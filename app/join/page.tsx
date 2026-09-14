@@ -1,26 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-
 export default function JoinPage() {
-  return (
-    <main className="join-page">
-      <div className="page-kicker">FOUNDING SEASON · COMPANY ENTRY</div>
-      <div className="join-grid">
-        <section>
-          <h1>Enter the first season.</h1>
-          <p className="profile-summary">Origin Trophy is preparing its founding field of companies. Entry will combine company verification, sector placement and evidence for eligible promotional activity.</p>
-        </section>
-        <ol className="process-list">
-          <li><span>01</span><div><strong>Company identity</strong><p>Verify the legal entity, official domain and authorised representative.</p></div></li>
-          <li><span>02</span><div><strong>Championship class</strong><p>Confirm the primary country and sector used in the public tables.</p></div></li>
-          <li><span>03</span><div><strong>Promotion evidence</strong><p>Submit eligible campaign records for review and audit.</p></div></li>
-        </ol>
-      </div>
-      <div className="application-state">
-        <div><span>APPLICATION WORKFLOW</span><strong>Scheduled for Milestone 2</strong></div>
-        <p>The public scaffold is live; secure submissions and reviewer tools are the next implementation step.</p>
-        <Link href="/rankings">Explore the demo ranking <ArrowUpRight aria-hidden="true" /></Link>
-      </div>
-    </main>
-  );
+  return <main className="join-page"><div className="page-kicker">PRE-SEASON · COMPANY ENTRY</div><div className="join-grid"><section><h1>Become a founding company.</h1><p className="profile-summary">Support the creation of Origin Trophy and receive sponsored visibility. Your position reflects confirmed eligible support, not future competitive results.</p></section><ol className="process-list"><li><span>01</span><div><strong>Verify your company</strong><p>Work-email verification, legal company details and representative review.</p></div></li><li><span>02</span><div><strong>Choose your support</strong><p>Review the applicable entry minimum, terms and the ranking effect of optional top-ups before paying.</p></div></li><li><span>03</span><div><strong>Enter the sponsored board</strong><p>Approved companies appear after eligible payment is confirmed.</p></div></li></ol></div><div className="application-state"><div><span>REGISTRATION STATUS</span><strong>Not open yet</strong></div><p>We are preparing secure registration and payment processing. No payment is collected on this page.</p><Link href="/policies/preseason">Read the pre-season rules</Link></div><p className="profile-summary">Planned introductory minimums: EUR 25 for the first 10 paid companies, EUR 50 for companies 11–50, then EUR 100. Founding Ten is an entry-order badge, not a ranking position. Final terms and the applicable price will be shown before checkout.</p></main>;
 }

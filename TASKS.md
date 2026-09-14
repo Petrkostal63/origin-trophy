@@ -23,7 +23,7 @@ Codex should work top to bottom within the highest-priority section. Complete on
 - [ ] Support subsequent top-ups from approved company accounts. A confirmed eligible top-up must update the company support total and recalculate sponsored rank deterministically.
 - [ ] Add a disclosed deterministic tie-break rule; working rule is the earlier timestamp at which the tied support total was first confirmed. Keep this configurable.
 - [ ] Implement test-mode checkout + webhook handling + idempotent payment ledger + refunds/chargebacks/audit model. Only confirmed eligible amounts may affect ranking. Store pricing tier/version used for every payment. Refunds/chargebacks must remove ineligible support and recalculate rank.
-- [ ] Build the public **Sponsored Founding Board** from real persisted records. Clearly label it commercial/sponsored and explain that position reflects paid promotional support, not company quality or future competitive results.
+- [x] Build the public **Sponsored Founding Board** from real persisted records. Clearly label it commercial/sponsored and explain that position reflects paid promotional support, not company quality or future competitive results. Local D1/read surfaces complete; live publication and payment ingest remain gated.
 - [ ] Make the **top-three podium** the primary public ranking surface: prominently show verified company logos and ranks #1/#2/#3; full ranking remains available below/elsewhere.
 - [ ] Trigger share/social-card generation primarily on podium composition/order changes (especially new #1), not every minor movement outside the top three.
 - [ ] Store approved company brand assets/logo usage state so podium/social placements never pull unverified or unauthorised assets.
@@ -36,7 +36,7 @@ Codex should work top to bottom within the highest-priority section. Complete on
 - [ ] Add a restrained mobile install experience and verify the OT icon is not clipped on Android launcher shapes or iOS home-screen presentation. Do not let PWA work delay payment/ranking launch-critical functionality.
 - [ ] Add basic share-card generation for new founding company / podium change / sponsored #1 / country-sector milestone.
 - [ ] Add analytics instrumentation for visit -> join -> submitted -> verified -> checkout -> paid -> top-up -> rank change -> podium change -> share, plus ad impressions/clicks once inventory is live.
-- [ ] Add launch legal surfaces/placeholders: Terms, Privacy, Sponsored/Commercial Disclosure, Pre-season Rules, Refund/Cancellation, verification statement. Keep copy easy to revise after counsel review.
+- [x] Add launch legal surfaces/placeholders: Terms, Privacy, Sponsored/Commercial Disclosure, Pre-season Rules, Refund/Cancellation, verification statement. Draft copy is explicitly marked, centrally editable, and does not claim legal clearance.
 - [ ] Run `npm run check`, `npm run lint`, and `npm run build` after every coherent slice and update docs/decisions.
 
 ## NEXT (P1) — harden launch and trust

@@ -1,17 +1,9 @@
 import Link from "next/link";
-
-import { RankingTable } from "@/components/ranking-table";
-
-export default function RankingsPage() {
-  return (
-    <main className="inner-page">
-      <div className="page-kicker">FOUNDING SEASON · DEMO DATA</div>
-      <div className="page-title-row">
-        <div><h1>World ranking</h1><p>One global table, recalculated weekly throughout the season.</p></div>
-        <div className="ranking-actions"><Link className="active" href="/rankings">Origin score</Link><Link href="/rankings/promotion">Promotional spend</Link></div>
-      </div>
-      <RankingTable />
-      <aside className="method-note"><span>METHODOLOGY 01</span><p>The current scaffold uses seeded demonstration data. The production score will combine verified promotional support, season momentum and editorially governed eligibility inputs. Exact weights remain an open product decision.</p></aside>
-    </main>
-  );
+import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
+import { publicBoard } from "@/lib/preseason/runtime";
+export const dynamic="force-dynamic";
+export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string;sector?:string}>}) {
+  const [board,filters]=await Promise.all([publicBoard(),searchParams]);
+  const rows=board.rows.filter(c=>(!filters.country||c.country===filters.country)&&(!filters.sector||c.sector===filters.sector));
+  return <main className="inner-page"><div className="page-kicker">PRE-SEASON · PAID VISIBILITY</div><div className="page-title-row"><div><h1>Sponsored Founding Board</h1><p>Global visibility ordered by confirmed eligible promotional support.</p></div></div>{(filters.country||filters.sector)&&<p>Showing {filters.country} {filters.sector}. Positions retain their world rank. <Link href="/rankings">Clear filters</Link></p>}<SponsoredBoard rows={rows} state={board.state} podium/><SponsoredDisclosure/></main>;
 }
