@@ -22,11 +22,16 @@ Codex should work top to bottom within the highest-priority section. Complete on
 - [ ] Add a disclosed deterministic tie-break rule; working rule is the earlier timestamp at which the tied support total was first confirmed. Keep this configurable.
 - [ ] Implement test-mode checkout + webhook handling + idempotent payment ledger + refunds/chargebacks/audit model. Only confirmed eligible amounts may affect ranking. Store pricing tier/version used for every payment. Refunds/chargebacks must remove ineligible support and recalculate rank.
 - [ ] Build the public **Sponsored Founding Board** from real persisted records. Clearly label it commercial/sponsored and explain that position reflects paid promotional support, not company quality or future competitive results.
+- [ ] Make the **top-three podium** the primary public ranking surface: prominently show verified company logos and ranks #1/#2/#3; full ranking remains available below/elsewhere.
+- [ ] Trigger share/social-card generation primarily on podium composition/order changes (especially new #1), not every minor movement outside the top three.
+- [ ] Store approved company brand assets/logo usage state so podium/social placements never pull unverified or unauthorised assets.
 - [ ] Add launch-scarcity UI support such as remaining Founding Ten paid spots. Never describe Founding Ten as ranking positions 1–10; a later company that pays more must be able to rank above an earlier Founding Ten company.
-- [ ] Add admin/reviewer workspace for application review, verification state, payment/ranking eligibility and manual overrides with audit trail.
+- [ ] Add a configurable **paid advertising inventory** boundary separate from ranking support: placement type, availability, price, company, creative asset, destination, campaign dates, approval/disclosure state, impressions/clicks and audit trail. Do not hard-code final packages/prices.
+- [ ] Keep ranking-support payments, advertising purchases and future Games payments/results distinguishable in the ledger. Buying an ad must not affect sponsored rank unless the offer explicitly includes an eligible promotional-support component.
+- [ ] Add admin/reviewer workspace for application review, verification state, payment/ranking eligibility, ad inventory/campaign management and manual overrides with audit trail.
 - [ ] Refine homepage intro and map to the restrained luxury direction in the handoff: dark field, custom OT/signature placeholder system, subtle ambient country pulses, no gaming HUD/network clutter.
-- [ ] Add basic share-card generation for new founding company / sponsored #1 / country-sector milestone.
-- [ ] Add analytics instrumentation for visit -> join -> submitted -> verified -> checkout -> paid -> top-up -> rank change -> share.
+- [ ] Add basic share-card generation for new founding company / podium change / sponsored #1 / country-sector milestone.
+- [ ] Add analytics instrumentation for visit -> join -> submitted -> verified -> checkout -> paid -> top-up -> rank change -> podium change -> share, plus ad impressions/clicks once inventory is live.
 - [ ] Add launch legal surfaces/placeholders: Terms, Privacy, Sponsored/Commercial Disclosure, Pre-season Rules, Refund/Cancellation, verification statement. Keep copy easy to revise after counsel review.
 - [ ] Run `npm run check`, `npm run lint`, and `npm run build` after every coherent slice and update docs/decisions.
 
@@ -81,6 +86,7 @@ These must not block safe technical groundwork:
 - Final post-introductory standard minimum entry price after the 25/50/100 launch experiment
 - Whether Sponsored Founding Board support is displayed as exact EUR amount or another legally reviewed transparent metric
 - Whether any per-company top-up cap should ever apply; current working rule is uncapped unless founder/legal/payment-provider review changes it
+- Final paid-ad placement catalogue and pricing
 - Final supported currencies beyond the initial EUR launch
 - Tax treatment, invoicing and refund policy after accountant/legal review
 - Eligible company definition and prohibited categories
