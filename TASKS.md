@@ -10,6 +10,21 @@ Codex should work top to bottom within the highest-priority section. Complete on
 
 ## NOW (P0) — paid pre-season launch within days
 
+### Saved implementation state (2026-09-14)
+
+Resume branch `codex/preseason-p0` and read [docs/CODEX_STATE.md](docs/CODEX_STATE.md). Unchecked tasks below may have tested foundations; do not confuse these with end-to-end launch completion.
+
+- Persistence: 17 tables, three append-only migrations, prepared repository; live-mode public reads replace fixtures.
+- Company trust: tested internal draft/submission/review/eligibility service, verified domain checks and Owner/Admin/Viewer authorization. Browser auth/session/provider integration and full application/admin UI are still blocked/incomplete.
+- Pricing/board: configurable tier parser and quote logic; tested support, ties, top-ups/reversals, test/live isolation. Checkout capacity/cohort allocation and admin configuration UI remain.
+- Payments: test-only Stripe Checkout adapter, signed webhook inbox and replay tests. No provider credentials; inbox-to-ledger reconciliation is not implemented and payment collection remains closed.
+- Advertising/logos: schema boundary only; campaigns/admin, asset delivery/approvals and operator workflows remain.
+- PWA: manifest, standard/maskable/Apple icons, optional install UI, icon-only service worker and safe-zone test. Final approved mark and Android/iOS device testing remain.
+- Sharing: escaped SVG download for eligible profiles and rendering test; raster derivatives and podium event processing remain.
+- Analytics: schema only; instrumentation and privacy-aware activation remain.
+
+### Launch checklist
+
 - [x] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
 - [ ] Replace fixture-only company/ranking data with persistence for accounts, companies, applications, verification state, payments, sponsored support, ranking eligibility and audit events.
 - [ ] Add authentication with email verification, secure sessions, account recovery and audit events.

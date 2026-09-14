@@ -31,6 +31,7 @@ export const applications = sqliteTable("applications",{
   applicantId:text("applicant_id").notNull().references(()=>accounts.id),
   state:text("state").notNull().default("draft"), attestedAt:integer("attested_at"),
   termsVersion:text("terms_version"), revision:integer("revision").notNull().default(1),
+  mutationId:text("mutation_id"),
   updatedAt:integer("updated_at").notNull(),
 },t=>[uniqueIndex("applications_company").on(t.companyId),
   check("applications_state",sql`${t.state} IN ('draft','submitted','under_review','accepted','rejected','changes_requested')`)]);
@@ -117,3 +118,15 @@ export const analyticsEvents=sqliteTable("analytics_events",{
   id:text("id").primaryKey(),name:text("name").notNull(),companyId:text("company_id"),
   campaignId:text("campaign_id"),createdAt:integer("created_at").notNull(),
 },t=>[index("analytics_name_time").on(t.name,t.createdAt)]);
+
+export const webhookInbox=sqliteTable("webhook_inbox",{
+  providerEventId:text("provider_event_id").primaryKey(),type:text("type").notNull(),
+  objectId:text("object_id").notNull(),mode:text("mode").notNull(),
+  payloadHash:text("payload_hash").notNull(),createdAt:integer("created_at").notNull(),
+  receivedAt:integer("received_at").notNull(),state:text("state").notNull().default("pending"),
+},t=>[check("inbox_mode",sql`${t.mode} IN ('test','live')`),index("inbox_pending").on(t.state,t.receivedAt)]);
+
+export const platformRoles=sqliteTable("platform_roles",{
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  role:text("role").notNull(),createdAt:integer("created_at").notNull(),
+},t=>[primaryKey({columns:[t.accountId,t.role]}),check("platform_role",sql`${t.role} IN ('reviewer','operator')`)]);

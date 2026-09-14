@@ -14,6 +14,18 @@ Issue #2 starts from origin/main in codex/preseason-p0. Earlier uncommitted desi
 
 Entries below are historical; supersession above wins where inconsistent.
 
+## D-010 — Test payment inbox is not settlement
+
+Stripe SDK verifies raw signed test bodies. Endpoint persists provider object references idempotently, without giving ranking credit. Canonical refund/dispute reconciliation with a per-order lease and monotonic internal sequence is required before event credit. Live keys/events are rejected by the test adapter. Partial reversals conservatively remove support allocation first; future changes need an explicit policy version.
+
+## D-011 — No fake launch completion
+
+The development branch is safe to review but not a production-capable paid launch yet. Public identity/email, Stripe credentials, terms/tax/refund approval and verified operator provisioning remain gates. Provider-free unit tests do not establish processor onboarding or end-to-end payment success.
+
+## D-012 — Provisional PWA artwork
+
+The abstract OT master is provisional. All install icons derive from it and pass a central safe-circle check. Final handwritten signature/mark approval and actual Android/iOS tests remain outstanding. Service worker caches icon assets only; all financial and identity data remains network-only.
+
 ## D-001 — Modular monolith first
 
 Status: accepted, 2026-09-14.

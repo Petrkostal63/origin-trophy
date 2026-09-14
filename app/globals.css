@@ -49,6 +49,10 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 5px; }
 .policy-page p { color: #b6b5b0; line-height: 1.75; }
 .policy-page h1 { font-size: clamp(2.5rem,6vw,5rem); line-height: 1.05; }
 .policy-page h2 { font-size: 1.5rem; margin-top: 2rem; }
+.install-strip { padding:2rem 4.5vw; border-top:1px solid var(--border); display:flex; align-items:center; flex-wrap:wrap; gap:1rem 2rem; }
+.install-strip span { font-size:.75rem; letter-spacing:.15em; color:#b6b2a8; }
+.install-strip p { font-size:1rem; color:#aaa9a4; }
+.install-strip button { background:transparent; cursor:pointer; font:inherit; }
 @media(max-width:700px) { .podium-grid { grid-template-columns: 1fr; } .preseason-hero { padding-inline:20px; } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 
@@ -56,6 +60,9 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 5px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: .82rem; font-weight: 700; letter-spacing: .16em; }
 .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #5b5a56; background: linear-gradient(145deg, #262625, #090909 62%); }
 .brand-mark svg { width: 16px; }
+.brand-mark { background:transparent url("/brand/ot-mark.svg") center / contain no-repeat; border:0; width:42px; height:42px; }
+.brand-signature { font-family:Georgia,"Times New Roman",serif; font-size:1.5rem; font-weight:400; font-style:italic; letter-spacing:-.045em; }
+.company-page h1 { overflow-wrap:anywhere; }
 nav { display: flex; align-items: center; gap: 2rem; color: #aaa9a4; font-size: .86rem; }
 nav a:hover, nav a:focus-visible { color: white; }
 .nav-cta { padding: 11px 17px; border: 1px solid #e4e1d9; color: #f6f3eb; }

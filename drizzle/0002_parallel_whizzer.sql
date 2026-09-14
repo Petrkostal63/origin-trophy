@@ -1,0 +1,1 @@
+ALTER TABLE `applications` ADD `mutation_id` text;
