@@ -6,7 +6,7 @@
 - Make score calculation deterministic and independent from rendering.
 - Keep public reads fast and immutable between weekly publications.
 - Preserve an append-only audit trail for evidence and decisions.
-- Isolate Origin Games behind a module and feature flag.
+- Share identity and company trust across Trophy and Games, while isolating both competition ledgers.
 
 ## Current scaffold
 
@@ -21,14 +21,16 @@
 
 ```text
 Browser
-  -> Public routes / Company workspace / Reviewer workspace
+  -> Public routes / Auth / Company workspace / Reviewer + moderator workspaces
   -> Application services
+      -> Identity, sessions, company memberships and roles
       -> Company catalog
       -> Season entries
       -> Promotion evidence ledger
       -> Review workflow
       -> Scoring engine
       -> Ranking publication
+      -> Challenges, matches, results and Games ratings
   -> Persistence adapters
       -> PostgreSQL + Drizzle (system of record)
       -> Object storage (evidence files)
@@ -61,7 +63,7 @@ Reviewer assignments, anomaly flags, dual approval, publication approval, correc
 
 ### Origin Games
 
-Future module owns events, rounds, participation, live state, and game results. It may publish a bounded championship input through a versioned interface; it does not write ranking tables directly.
+This module owns challenges, rosters, matches, game sessions, immutable results, disputes, and Games ratings. It may publish a bounded championship input through a versioned interface; it does not write Trophy ranking tables directly. The first format is asynchronous Company Duel, so the MVP requires no WebSocket service.
 
 ## Initial data model
 
@@ -69,6 +71,12 @@ Future module owns events, rounds, participation, live state, and game results. 
 - `company_profiles`
 - `company_claims`
 - `representatives`
+- `users`
+- `user_emails`
+- `auth_sessions`
+- `company_domain_verifications`
+- `company_memberships`
+- `company_invitations`
 - `seasons`
 - `season_entries`
 - `countries`
@@ -82,6 +90,16 @@ Future module owns events, rounds, participation, live state, and game results. 
 - `company_score_snapshots`
 - `ranking_snapshots`
 - `ranking_rows`
+- `challenges`
+- `challenge_rosters`
+- `matches`
+- `match_rounds`
+- `match_submissions`
+- `game_results`
+- `game_result_confirmations`
+- `game_disputes`
+- `games_rating_events`
+- `games_standings_snapshots`
 - `audit_events`
 
 Every season-scoped record carries `season_id`. Public ranking reads target a published `ranking_snapshot_id`, so a calculation never produces a partially updated table.
@@ -93,7 +111,10 @@ Public route paths in the scaffold are stable. Replace fixture reads behind comp
 ## Security baseline
 
 - Server-side authorization for every claim, review, and publish action
-- Least-privilege roles: representative, reviewer, senior reviewer, operator
+- Least-privilege company roles: Owner, Admin, Captain, Player, Viewer
+- Separate platform roles: reviewer, senior reviewer, moderator, operator
+- Verified work email and approved company membership required for play and challenges
+- Step-up authentication for ownership transfer, domain changes, billing, and result overrides
 - Signed upload URLs and private evidence objects
 - File type, size, and malware checks before review
 - CSRF protection and rate limits on writes
@@ -111,7 +132,9 @@ Public route paths in the scaffold are stable. Replace fixture reads behind comp
 ## Testing strategy
 
 - Unit tests for the scoring engine, money normalization, caps, and tie-breaks
+- Unit tests for challenge eligibility, match scoring, rating updates, concurrency limits, and anti-farming rules
 - Integration tests for review state changes and atomic publication
+- Integration tests for invite → roster → challenge → game → result → dispute transitions
 - Route tests for published snapshot reads
 - A single representative end-to-end flow: claim → submit → review → calculate → publish
 - Accessibility and responsive checks before public launch

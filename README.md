@@ -70,6 +70,7 @@ Read:
 
 - [Product specification](docs/PRODUCT.md)
 - [Architecture plan](docs/ARCHITECTURE.md)
+- [Complete platform map](docs/PLATFORM_MAP.md)
 - [Milestone roadmap](docs/ROADMAP.md)
 - [Decision log](docs/DECISIONS.md)
 - [Execution queue](TASKS.md)
@@ -80,8 +81,9 @@ Read:
 - Ranking outputs must be reproducible from versioned inputs and a versioned score formula.
 - Promotional support influences the championship but does not silently buy the title.
 - Corrections never erase audit history.
-- Origin Games stays isolated until the core leaderboard is operationally stable.
-- `origintrophy.com` is the intended production domain; DNS connection is a separate deployment task.
+- Origin Games shares verified company identity with the Trophy, but keeps results and ratings in a separate immutable ledger.
+- Playing and issuing challenges require a verified work email and company membership; public viewing does not.
+- `origintrophy.com` and `www.origintrophy.com` are connected to the public deployment.
 
 ## Definition of done
 

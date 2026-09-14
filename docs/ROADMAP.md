@@ -12,27 +12,46 @@ Status: complete.
 
 Exit: a new contributor can run the app, understand the product, and pick the next task from one file.
 
-## M1 — Ranking core
+## M1 — Identity and company trust
 
-- Approve Founding Season score policy
-- Add persistence and migrations
-- Implement evidence ledger primitives
-- Build deterministic scoring and ranking services
-- Replace public fixture reads with published snapshots
+- Add authentication, verified work email, secure sessions, and recovery
+- Add company claims and domain verification
+- Add company memberships, invitations, and roles
+- Add persistence, migrations, and audit events shared by both competitions
 
-Exit: one command can reproduce the same rankings from the same versioned inputs.
+Exit: an authorized representative can verify a company, invite colleagues, and assign a Captain and Players without operator database edits.
 
-## M2 — Claims and review
+## M2 — Company workspace and ranking core
 
-- Representative authentication and company claims
 - Resumable season application
+- Private company workspace and roster management
 - Private evidence upload
 - Reviewer workspace and decisions
+- Deterministic scoring and ranking services
 - Corrections, appeals, and audit views
 
-Exit: a fictional end-to-end applicant can reach an accepted entry through reviewer approval.
+Exit: a verified company can reach an accepted entry and the same versioned inputs reproduce the same published ranking.
 
-## M3 — Founding Season operations
+## M3 — Challenge MVP
+
+- Challenge creation, inbox, accept/decline/expiry, and scheduling
+- Company eligibility checks and roster lock
+- Public match page and private challenge preferences
+- Immutable lifecycle and notifications
+
+Exit: two verified companies can schedule an eligible match without operator help.
+
+## M4 — Company Duel
+
+- Five-round asynchronous browser game for teams of 3–5
+- Signed match seeds, deadlines, hidden submissions, and server-owned scoring
+- Result confirmation, forfeits, disputes, and moderator console
+- Separate Games rating and season-points table
+- Anti-farming, rate limits, and integrity monitoring
+
+Exit: two companies can complete a rated game and see an auditable standing update.
+
+## M5 — Founding Season operations
 
 - Weekly scheduling and atomic publication
 - Anomaly detection and two-person approval
@@ -42,21 +61,21 @@ Exit: a fictional end-to-end applicant can reach an accepted entry through revie
 
 Exit: operators can run two consecutive dry-run ranking cycles without manual database edits.
 
-## M4 — Public launch
+## M6 — Public launch
 
 - Verify initial company field
 - Production data migration
 - Accessibility, performance, security, and legal sign-off
-- Connect `origintrophy.com`
+- Operate `origintrophy.com` and `www.origintrophy.com` with rollback rehearsed
 - Publish and monitor the first official table
 
 Exit: the Founding Season is public, auditable, and recoverable.
 
-## M5 — Origin Games discovery
+## M7 — Games expansion
 
-- Separate rules and abuse-model RFC
-- Prototype event and live-state architecture
-- Test the bounded score-input contract
-- Decide service isolation and real-time transport
+- Add divisions, tournaments, achievements, and sponsor placements
+- Test a capped Games-to-Trophy score-input contract
+- Prototype live formats behind independent feature flags
+- Decide service isolation and real-time transport only when live play requires it
 
-Exit: an approved Games plan exists without coupling live play to the core ranking ledger.
+Exit: Games can grow without coupling match results, payments, or live transport to the Trophy ledger.

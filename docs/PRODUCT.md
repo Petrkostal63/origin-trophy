@@ -13,6 +13,9 @@ The product must feel closer to a premium sports championship than a directory o
 3. **Reviewer** — verifies eligibility and evidence consistently.
 4. **Operator** — runs a season, publishes snapshots, handles corrections, and audits decisions.
 5. **Sponsor or partner** — understands disclosed commercial participation without influencing hidden rules.
+6. **Company player** — joins an approved roster and represents a verified company in Origin Games.
+7. **Company captain** — issues challenges, schedules matches, locks rosters, and confirms results.
+8. **Moderator** — resolves game disputes, abuse reports, and integrity flags.
 
 ## Core user journeys
 
@@ -28,6 +31,10 @@ Verify representative identity, claim or create a company, confirm country and s
 
 Close the evidence window, resolve reviews, calculate scores with a versioned formula, inspect anomalies, approve a snapshot, publish it atomically, and preserve the previous snapshot.
 
+### Challenge another company
+
+Sign in with a verified work email, join a verified company, create or accept a challenge, lock an eligible roster, complete the game, confirm or dispute the result, and see the Games standings update.
+
 ## MVP scope
 
 ### Included
@@ -41,13 +48,13 @@ Close the evidence window, resolve reviews, calculate scores with a versioned fo
 - Operator review and publishing
 - Corrections and appeals with audit history
 
-### Excluded
+### Excluded from the ranking-first release
 
 - Payments and invoicing
 - Public comments or social feeds
 - Native mobile apps
 - Open self-service APIs
-- Live Origin Games
+- Origin Games play; it follows as the next product track described in [PLATFORM_MAP.md](PLATFORM_MAP.md)
 - Automated acceptance of evidence
 
 ## Ranking model
@@ -89,3 +96,7 @@ An entry needs a legal entity, official domain, authorised representative, prima
 ## Visual direction
 
 Black is the field, white is the information, and restrained metallic greys signal the trophy. Typography is large, condensed in rhythm, and editorial. Tables are treated as the hero. Decorative geometry is abstract and structural; the product should avoid startup gradients, pastel cards, and generic dashboard chrome.
+
+## Platform boundary
+
+Origin Trophy and Origin Games use one verified company identity, profile, season calendar, and trust system. Trophy rankings, promotional support, and Games ratings remain separate public measures. Games may affect the Trophy only through a capped, versioned rule; neither companies nor payment activity can edit match results or ratings directly.
