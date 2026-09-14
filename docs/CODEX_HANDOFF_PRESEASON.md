@@ -287,3 +287,42 @@ Initial working structure:
 Prepare the UI so a launch campaign can present the introductory scarcity honestly, for example **Founding Ten — first 10 paid founding companies get the EUR 25 entry minimum** with the number remaining. Do not describe these as rank positions 1–10. Their actual Sponsored Founding Board rank depends only on their total confirmed eligible support. Do not promise free entry if the active campaign is paid, and never exchange ranking position, benefits or payment discounts for Product Hunt upvotes or other platform engagement.
 
 Codex should implement both pricing and ranking as configurable data-driven rules so the founder can change 25/50/100, tier sizes, top-up options, campaign timing, or disclosed tie-break rules later without rebuilding checkout or ranking logic.
+
+## 15. Founder-approved podium + advertising model
+
+The marketing/content system should **not** generate noisy updates for every movement in the table. The public promotional focus is the podium and premium ad inventory.
+
+### Podium
+
+- The top **three** companies on the Sponsored Founding Board are the main public-facing positions.
+- Podium cards should prominently show the verified company logo, rank (#1/#2/#3), company name, country/sector context, and the sponsored/commercial nature of the placement.
+- Automatic social/share content should primarily trigger when the composition or order of the top three changes, especially a new #1.
+- Do not create a social post for every small movement outside the top three unless a separate campaign rule explicitly enables it.
+- The rest of the full ranking remains available on the site, but the podium is the high-value visual surface.
+- Company logos used in public podium/social placements must come from verified/approved company assets and be covered by the platform terms/brand-use permissions.
+
+### Paid advertising inventory
+
+Ranking support and advertising are related commercial products but should be tracked separately in the system.
+
+Create a configurable advertising inventory layer for additional paid brand exposure, for example:
+
+- homepage premium sponsor slot,
+- map/region spotlight,
+- sector sponsor placement,
+- country sponsor placement,
+- featured company/profile placement,
+- sponsored story/article/video slot,
+- newsletter/Telegram/social campaign sponsor,
+- future Origin Games match/challenge sponsor.
+
+Do not hard-code the final packages or prices yet. Build the data model/admin boundary so operators can create named placements, availability windows, prices, purchased campaigns, assets, destinations, start/end dates, impression/click tracking, approval state, and disclosure labels.
+
+A company buying an ad placement does not automatically receive Sponsored Founding Board rank credit unless the commercial offer explicitly includes an eligible promotional-support component. Keep **ranking-support payments**, **advertising purchases**, and **future Games payments/results** distinguishable in the ledger and UI.
+
+The intended monetisation is therefore two-track from the start:
+
+1. companies can pay more eligible promotional support to move higher on the Sponsored Founding Board;
+2. companies can separately purchase premium advertising/brand exposure across Origin Trophy surfaces.
+
+This distinction should allow the business to increase revenue without cluttering the public ranking or turning every site surface into a leaderboard.
