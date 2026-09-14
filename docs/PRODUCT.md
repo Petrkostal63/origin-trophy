@@ -1,102 +1,28 @@
-# Product specification
+# Product specification — paid pre-season
 
-## Product promise
+The founder-approved handoff and autonomous runbook govern this release.
+Origin Trophy is building a premium global company arena. The immediate product sells disclosed promotional visibility on a Sponsored Founding Board. Games and the annual competitive Trophy are separate future products.
 
-Origin Trophy is an annual, global company championship. It gives audiences a clear table to follow and gives eligible companies a transparent way to compete for visibility across the world, their country, and their sector.
+## Launch journey
+Work-email registration → mailbox verification → company details and representative attestation → manual domain/company review → acceptance → disclosed price and terms → confirmed payment → sponsored visibility → optional top-up → sharing.
+Owners/Admins manage applications and support; Viewers have read-only company access. Public visitors browse approved profiles and standings without sign-in.
 
-The product must feel closer to a premium sports championship than a directory or advertising marketplace.
+## Sponsored Founding Board
+Approved, eligible companies rank by total confirmed eligible support in EUR minor units, descending. Base entry and eligible top-ups count; advertising and Games purchases do not, unless an offer identifies a separate support component. No normalization, quality score or Games weighting.
+Equal totals use the earlier confirmation timestamp at which the current total was attained, then stable company ID. Reversals remove credit; corrections append events. Test payments never affect a live board.
+Position purchases visibility, not independent company quality or future competitive performance.
 
-## Audiences
+## Introductory pricing
+Configurable defaults: first 10 confirmed initial company payments EUR 25 minimum; companies 11–50 EUR 50; thereafter EUR 100. One company receives one initial ordinal; top-ups do not consume slots. Founding Ten is a permanent non-ranking badge.
+Retain exact configuration version on quotes/payments. Concurrent checkouts and late payments must never silently change an agreed charge.
 
-1. **Audience member** — discovers leading companies and follows weekly movement.
-2. **Company representative** — claims a company, submits evidence, and understands its standing.
-3. **Reviewer** — verifies eligibility and evidence consistently.
-4. **Operator** — runs a season, publishes snapshots, handles corrections, and audits decisions.
-5. **Sponsor or partner** — understands disclosed commercial participation without influencing hidden rules.
-6. **Company player** — joins an approved roster and represents a verified company in Origin Games.
-7. **Company captain** — issues challenges, schedules matches, locks rosters, and confirms results.
-8. **Moderator** — resolves game disputes, abuse reports, and integrity flags.
+## Presentation and operations
+Top-three sponsored podium with approved, permissioned company logos. Podium composition/order changes trigger share assets, not every minor table movement.
+Black/ivory/metal, restrained gold, handwritten readable Origin Trophy signature and abstract OT mark; calm world map and branded PWA. No fake activity, invented major-brand participants or unsupported trademark claims.
+Separate configurable ad inventory, prices, campaign windows, creative approvals, disclosures and impression/click tracking.
+All privileged changes are server-authorized and audited.
 
-## Core user journeys
-
-### Follow the championship
-
-Open the site, see the current world leader and update time, move between world/country/sector tables, and open a company profile.
-
-### Enter the Founding Season
-
-Verify representative identity, claim or create a company, confirm country and sector, submit eligible promotion evidence, respond to review, and see the accepted entry.
-
-### Operate a weekly ranking
-
-Close the evidence window, resolve reviews, calculate scores with a versioned formula, inspect anomalies, approve a snapshot, publish it atomically, and preserve the previous snapshot.
-
-### Challenge another company
-
-Sign in with a verified work email, join a verified company, create or accept a challenge, lock an eligible roster, complete the game, confirm or dispute the result, and see the Games standings update.
-
-## MVP scope
-
-### Included
-
-- One active Founding Season
-- Public world, country, sector, and promotional-support rankings
-- Public company profiles
-- Company claim and application workflow
-- Evidence submission and review
-- Versioned score and rank snapshots
-- Operator review and publishing
-- Corrections and appeals with audit history
-
-### Excluded from the ranking-first release
-
-- Payments and invoicing
-- Public comments or social feeds
-- Native mobile apps
-- Open self-service APIs
-- Origin Games play; it follows as the next product track described in [PLATFORM_MAP.md](PLATFORM_MAP.md)
-- Automated acceptance of evidence
-
-## Ranking model
-
-The production model is not yet approved. The implementation must support:
-
-- verified promotional support as one explicit input;
-- normalization so raw budget alone cannot automatically purchase the world title;
-- non-spend inputs such as verified momentum or championship performance;
-- sector, country, or company-size caps;
-- deterministic tie-breakers;
-- a human-readable formula version;
-- replayable weekly calculations;
-- separate public tables for overall score and verified promotional support.
-
-The current UI values are fictional fixtures and must remain labelled as demo data.
-
-## Company eligibility
-
-An entry needs a legal entity, official domain, authorised representative, primary country, primary sector, public display name, and accepted championship rules. A company cannot occupy multiple primary sectors in one season. Eligibility details remain a founder/legal decision before applications open.
-
-## Evidence principles
-
-- Every accepted amount points to evidence and a review decision.
-- Original submissions are immutable; corrections create a new revision.
-- Currency conversion stores source rate, source date, original amount, and normalized amount.
-- Reviewer identity and timestamps are retained.
-- High-value or anomalous submissions can require two reviewers.
-
-## Success measures
-
-- Ranking freshness and publication reliability
-- Percentage of displayed values backed by accepted evidence
-- Time from application to first reviewer decision
-- Correction and appeal rate
-- Returning visitors during weekly updates
-- Share of profile visits that originate from country or sector tables
-
-## Visual direction
-
-Black is the field, white is the information, and restrained metallic greys signal the trophy. Typography is large, condensed in rhythm, and editorial. Tables are treated as the hero. Decorative geometry is abstract and structural; the product should avoid startup gradients, pastel cards, and generic dashboard chrome.
-
-## Platform boundary
-
-Origin Trophy and Origin Games use one verified company identity, profile, season calendar, and trust system. Trophy rankings, promotional support, and Games ratings remain separate public measures. Games may affect the Trophy only through a capped, versioned rule; neither companies nor payment activity can edit match results or ratings directly.
+## Launch gates
+Supported identity and email delivery, processor onboarding and credentials, verified operator identities, reviewed commercial/tax/refund terms, approved company assets, migrations/backups and end-to-end testing.
+Required draft surfaces: Terms, Privacy, Commercial Disclosure, Pre-season Rules, Refund/Cancellation and Verification. Drafts are not legal clearance.
+Games, native store apps, AI video and external auto-posting must not delay launch.

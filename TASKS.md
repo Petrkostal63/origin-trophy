@@ -10,7 +10,7 @@ Codex should work top to bottom within the highest-priority section. Complete on
 
 ## NOW (P0) — paid pre-season launch within days
 
-- [ ] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
+- [x] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
 - [ ] Replace fixture-only company/ranking data with persistence for accounts, companies, applications, verification state, payments, sponsored support, ranking eligibility and audit events.
 - [ ] Add authentication with email verification, secure sessions, account recovery and audit events.
 - [ ] Require verified work email before a user can claim/register a company.

@@ -1,5 +1,10 @@
 # Origin Trophy
 
+## Current entry point
+
+Read [autonomous runbook](docs/CODEX_AUTONOMOUS_RUN.md), [handoff](docs/CODEX_HANDOFF_PRESEASON.md), [resume state](docs/CODEX_STATE.md), then TASKS.md.
+The paid pre-season pivot supersedes the historical scaffold description below. Sponsored rank reflects confirmed eligible support; Games and the annual Trophy are separate.
+
 The global sponsored company championship: one world table, country and sector rankings, verified promotional support, and one annual champion.
 
 This repository is the single source of truth for the product and its MVP implementation. The current app is a polished, responsive product scaffold with fictional demonstration data. It is ready for the first real backend milestone.

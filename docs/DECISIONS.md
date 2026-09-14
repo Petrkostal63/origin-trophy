@@ -1,5 +1,19 @@
 # Decision log
 
+## D-007 — Pre-season supersedes D-002, D-004, D-005 and D-006
+
+Accepted from founder handoff and issue #2, 2026-09-14. Sponsored Founding Board is explicitly pay-to-rank. No normalization. Immutable payment history remains mandatory; support changes need not wait for weekly publication. Games/annual Trophy are separate. Domains are already public. Signature/map presentation supersedes dashboard-first hero.
+
+## D-008 — D1 and provider boundaries
+
+Platform D1 with Drizzle migrations and prepared statements. Work-email verification and company authority are separate from ChatGPT contact headers. Supported public identity/email setup and payment onboarding remain integration gates, not reasons to skip independent work.
+
+## D-009 — Preserve local design work
+
+Issue #2 starts from origin/main in codex/preseason-p0. Earlier uncommitted design edits and handwritten-logo correction remain in the original checkout, untouched.
+
+Entries below are historical; supersession above wins where inconsistent.
+
 ## D-001 — Modular monolith first
 
 Status: accepted, 2026-09-14.
