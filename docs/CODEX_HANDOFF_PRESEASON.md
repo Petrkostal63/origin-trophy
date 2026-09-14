@@ -252,3 +252,28 @@ After each coherent slice run the repository quality commands and update TASKS.m
 ## 13. Codex operating rule
 
 Continue autonomously through safe, reversible work. If blocked by missing credentials, external approval, legal decision, payment-provider onboarding, or usage limits, save exact state and next action in the repo rather than losing context. Do not fabricate credentials, company data, legal approvals, payment success, or live activity.
+
+## 14. Founder-approved launch pricing experiment
+
+Use staged introductory pricing for the first launch instead of starting every company immediately at EUR 100. This is intended to reduce friction, create scarcity, and test whether companies will actually pay. Treat these values as configurable launch parameters, not permanent hard-coded business rules.
+
+Initial working structure:
+
+- **Founding Ten — positions 1–10:** EUR 25 base participation fee.
+- **Early Founders — positions 11–50:** EUR 50 base participation fee.
+- **Standard pre-season entry — position 51 onward:** EUR 100 base participation fee.
+- Start with EUR as the launch currency unless finance/legal requirements dictate otherwise.
+- Do not give the first ten away for free: the experiment should validate willingness to pay, even at a symbolic founding price.
+- Founding Ten participants keep a permanent non-ranking founding badge/status recognising that they were among the first ten paid companies.
+- The founding badge must not create fake promotional spend, fake ranking credit, or competitive advantage in future Origin Games.
+- Additional optional promotional support/top-ups may increase position on the clearly labelled **Sponsored Founding Board** according to transparent rules.
+- Never imply that paying the base fee or a larger top-up improves a future competitive Games result or buys the annual Trophy.
+- Display the applicable price before checkout; no surprise price at the end of the flow.
+- Pricing tiers, thresholds, currency, top-up rules and any campaign dates must be editable from admin/configuration without code changes.
+- Preserve the exact pricing tier and pricing version used for each payment in the audit/payment ledger.
+
+### Product Hunt / early-launch presentation
+
+Prepare the UI so a launch campaign can present the introductory scarcity honestly, for example **Founding Ten — 10 paid founding spots** with the number remaining. Do not promise free entry if the active campaign is paid, and never exchange ranking position, benefits or payment discounts for Product Hunt upvotes or other platform engagement.
+
+Codex should implement the pricing engine as data/configuration so the founder can change 25/50/100, tier sizes, or campaign timing later without rebuilding checkout or ranking logic.
