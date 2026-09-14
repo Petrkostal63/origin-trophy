@@ -15,9 +15,12 @@ Codex should work top to bottom within the highest-priority section. Complete on
 - [ ] Add company claim/domain-verification flow with domain mailbox and manual-review paths; keep DNS/KYB/KYC providers as pluggable later extensions.
 - [ ] Add company memberships and at least Owner/Admin/Viewer roles with server-side authorization.
 - [ ] Turn `/join` into a resumable pre-season application flow: draft -> submitted -> under review -> accepted/rejected/changes requested.
-- [ ] Add configurable base participation amount and configurable additional promotional-support amount. Working example discussed: EUR 100 minimum; do not hard-code as permanent business logic.
-- [ ] Implement test-mode checkout + webhook handling + idempotent payment ledger + refunds/chargebacks/audit model. Only confirmed eligible amounts may affect ranking.
+- [ ] Implement configurable staged launch pricing from the latest handoff: Founding Ten = EUR 25 for the first 10 paid companies; Early Founders = EUR 50 for positions 11–50; standard pre-season entry = EUR 100 from position 51 onward. Treat all thresholds/amounts/currency/campaign dates as admin-configurable, not hard-coded permanent rules.
+- [ ] Add a permanent non-ranking Founding Ten badge/status for the first ten paid companies; it must not create fake spend credit or future Games advantage.
+- [ ] Add configurable additional promotional-support/top-up amount that can influence only the clearly labelled Sponsored Founding Board under transparent rules.
+- [ ] Implement test-mode checkout + webhook handling + idempotent payment ledger + refunds/chargebacks/audit model. Only confirmed eligible amounts may affect ranking. Store pricing tier/version used for every payment.
 - [ ] Build the public **Sponsored Founding Board** from real persisted records. Label commercial ranking clearly and never imply it represents company quality or future competitive results.
+- [ ] Add launch-scarcity UI support such as remaining Founding Ten paid spots. Never exchange rank/discounts for Product Hunt upvotes or other platform engagement.
 - [ ] Add admin/reviewer workspace for application review, verification state, payment/ranking eligibility and manual overrides with audit trail.
 - [ ] Refine homepage intro and map to the restrained luxury direction in the handoff: dark field, custom OT/signature placeholder system, subtle ambient country pulses, no gaming HUD/network clutter.
 - [ ] Add basic share-card generation for new founding company / sponsored #1 / country-sector milestone.
@@ -73,8 +76,9 @@ Codex should work top to bottom within the highest-priority section. Complete on
 
 These must not block safe technical groundwork:
 
-- Final pre-season minimum participation amount and supported currencies
-- Exact sponsored-ranking increment/top-up mechanics
+- Final post-introductory standard price after the 25/50/100 launch experiment
+- Exact sponsored-ranking top-up mechanics and whether any per-company cap applies
+- Final supported currencies beyond the initial EUR launch
 - Tax treatment, invoicing and refund policy after accountant/legal review
 - Eligible company definition and prohibited categories
 - Which KYC/KYB provider to use and at what risk/value threshold
