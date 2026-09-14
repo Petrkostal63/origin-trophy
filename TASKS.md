@@ -4,64 +4,80 @@ Last updated: 2026-09-14
 
 Codex should work top to bottom within the highest-priority section. Complete one coherent slice, validate it, update this file, and continue while safe work remains.
 
-## Now (P0) — identity and trust foundation
+**Read first:** [docs/CODEX_HANDOFF_PRESEASON.md](docs/CODEX_HANDOFF_PRESEASON.md). It contains the latest founder-approved product pivot and supersedes older ranking-first assumptions where they conflict.
 
-- [ ] Add authentication with email verification, secure sessions, account recovery, and audit events.
-- [ ] Require a verified work email before a user can compete, challenge, or join a company roster.
-- [ ] Add company claim and domain-verification flows with DNS, domain mailbox, and manual-review paths.
-- [ ] Add company memberships and Owner, Admin, Captain, Player, and Viewer roles with server-side authorization.
-- [ ] Add invitations restricted to approved company domains and safe ownership transfer.
-- [ ] Replace fixtures with a persistence adapter and an initial schema shared by Trophy and Games.
+## NOW (P0) — paid pre-season launch within days
 
-## Next (P1) — company workspace and rankings
+- [ ] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
+- [ ] Replace fixture-only company/ranking data with persistence for accounts, companies, applications, verification state, payments, sponsored support, ranking eligibility and audit events.
+- [ ] Add authentication with email verification, secure sessions, account recovery and audit events.
+- [ ] Require verified work email before a user can claim/register a company.
+- [ ] Add company claim/domain-verification flow with domain mailbox and manual-review paths; keep DNS/KYB/KYC providers as pluggable later extensions.
+- [ ] Add company memberships and at least Owner/Admin/Viewer roles with server-side authorization.
+- [ ] Turn `/join` into a resumable pre-season application flow: draft -> submitted -> under review -> accepted/rejected/changes requested.
+- [ ] Add configurable base participation amount and configurable additional promotional-support amount. Working example discussed: EUR 100 minimum; do not hard-code as permanent business logic.
+- [ ] Implement test-mode checkout + webhook handling + idempotent payment ledger + refunds/chargebacks/audit model. Only confirmed eligible amounts may affect ranking.
+- [ ] Build the public **Sponsored Founding Board** from real persisted records. Label commercial ranking clearly and never imply it represents company quality or future competitive results.
+- [ ] Add admin/reviewer workspace for application review, verification state, payment/ranking eligibility and manual overrides with audit trail.
+- [ ] Refine homepage intro and map to the restrained luxury direction in the handoff: dark field, custom OT/signature placeholder system, subtle ambient country pulses, no gaming HUD/network clutter.
+- [ ] Add basic share-card generation for new founding company / sponsored #1 / country-sector milestone.
+- [ ] Add analytics instrumentation for visit -> join -> submitted -> verified -> checkout -> paid -> share.
+- [ ] Add launch legal surfaces/placeholders: Terms, Privacy, Sponsored/Commercial Disclosure, Pre-season Rules, Refund/Cancellation, verification statement. Keep copy easy to revise after counsel review.
+- [ ] Run `npm run check`, `npm run lint`, and `npm run build` after every coherent slice and update docs/decisions.
 
-- [ ] Turn `/join` into a resumable application flow with draft, submitted, under-review, changes-requested, accepted, and rejected states.
-- [ ] Add a private company workspace for profile, representatives, roster, entry status, and notifications.
-- [ ] Add evidence upload metadata, malware-safe object storage, review notes, and an append-only audit trail.
-- [ ] Finalize the Founding Season score policy and record the approved formula as version `founding-1`.
-- [ ] Add deterministic scoring and serve every public ranking from versioned snapshots.
-- [ ] Add a reviewer workspace with role checks and two-person approval for high-value promotion submissions.
+## NEXT (P1) — harden launch and trust
 
-## Games MVP (P2) — verified company challenges
+- [ ] Add passkeys/WebAuthn support for privileged company/operator accounts.
+- [ ] Add stronger company-domain verification (DNS) and provider interfaces for KYB/KYC/authorised-representative checks.
+- [ ] Add safer evidence/document metadata storage if legal review requires supporting documents.
+- [ ] Add monitoring for payment webhook failures, stale sponsored ranking, review backlog, suspicious activity and account takeover signals.
+- [ ] Complete accessibility, performance, security, backup and production-migration checks.
+- [ ] Publish real Founding Board only after every displayed company has a verified/approved state.
 
-- [ ] Implement the challenge lifecycle, eligibility checks, expiry, scheduling, and roster lock.
-- [ ] Add challenge inbox, public match page, and company challenge preferences.
-- [ ] Implement Company Duel as the first asynchronous game with signed match seeds and server-owned scoring.
-- [ ] Add immutable results, captain confirmation, forfeits, disputes, moderation, and audit history.
-- [ ] Add a separate Games rating and season-points leaderboard with anti-farming limits.
+## Games (P2) — future verified company challenges
 
-## Launch (P3) — operate the Founding Season
+- [ ] Keep Games data/ratings/results strictly separate from sponsored pre-season ranking.
+- [ ] Implement challenge lifecycle, eligibility checks, expiry, scheduling and roster lock.
+- [ ] Support a sponsored challenge commercial model where the challenger may offer to cover the production/entry fee if the opponent accepts. Never treat the fee as a wager or prize stake.
+- [ ] Add challenge inbox, public match page and company challenge preferences.
+- [ ] Prototype first premium game format after product/brand approval; chess is a prestige candidate, quizzes/knowledge battles and an original fast tactical game are future candidates.
+- [ ] Add immutable results, captain confirmation, forfeits, disputes, moderation and audit history.
+- [ ] Add a separate Games rating / season-points leaderboard with anti-farming limits.
+- [ ] Prototype AI-agent battles, employee battles and hybrid human+AI only after challenge integrity and moderation are stable.
 
-- [ ] Create weekly score and rank snapshot jobs with idempotency and a visible last-updated timestamp.
-- [ ] Add monitoring for failed calculations, stale rankings, evidence review backlog, and suspicious spend patterns.
-- [ ] Add legal pages, rules, privacy terms, sponsorship disclosures, and regional compliance review.
-- [ ] Complete accessibility, performance, security, and production data migration checks.
-- [x] Connect `origintrophy.com` and `www.origintrophy.com` to the public deployment.
-- [ ] Publish the Founding Season field only after every entry has a verified status.
+## Story / media (P3)
 
-## Later (P4) — expand Origin Games
+- [ ] Create cinematic story brief and visual bible from `docs/CODEX_HANDOFF_PRESEASON.md`.
+- [ ] Scaffold provider-agnostic AI-video pipeline: storyboard -> scene prompts -> style frames -> approvals -> outputs.
+- [ ] Generate one hero-film plan plus reusable teaser/social formats; do not hard-wire to one model/vendor.
+- [ ] Add reusable social templates for challenge/result/rivalry/champion content before attempting automatic cross-platform posting.
 
-- [ ] Validate the capped, versioned Games contribution to the Trophy score without mixing the ledgers.
-- [ ] Add divisions, tournaments, achievements, and sponsor placements.
-- [ ] Prototype live formats only after Company Duel participation and moderation are stable.
-- [ ] Decide whether real-time transport belongs in the main app or an isolated service.
+## Later (P4)
+
+- [ ] Divisions, tournaments, achievements, sector/country titles and sponsor placements.
+- [ ] Real-time transports/live match infrastructure only after proven demand.
+- [ ] Physical Trophy, NFC/QR verification, annual champion certificate system and Hall of Fame.
 
 ## Completed foundation
 
 - [x] Create the standalone `origin-trophy` repository.
 - [x] Add the premium championship visual system and responsive shell.
-- [x] Scaffold world, promotional, country, and sector rankings.
-- [x] Scaffold company profiles, Founding Season entry, and the Games boundary.
-- [x] Add product, architecture, roadmap, decision, and Codex operating documentation.
+- [x] Scaffold world, promotional, country and sector rankings.
+- [x] Scaffold company profiles, Founding Season entry and the Games boundary.
+- [x] Add product, architecture, roadmap, decision and Codex operating documentation.
 - [x] Add a private deployable preview.
+- [x] Connect `origintrophy.com` and `www.origintrophy.com` to the public deployment.
+- [x] Add the current pre-season Codex handoff.
 
-## Open decisions requiring founder input
+## Founder decisions still open / configurable
 
-These do not block technical groundwork, but they do block production scoring or public applications:
+These must not block safe technical groundwork:
 
-- Exact score weights and whether spend is capped by company size, sector, region, or all three
-- Accepted currencies, conversion source, tax treatment, and season cut-off rules
-- Evidence types and reviewer service-level targets
+- Final pre-season minimum participation amount and supported currencies
+- Exact sponsored-ranking increment/top-up mechanics
+- Tax treatment, invoicing and refund policy after accountant/legal review
 - Eligible company definition and prohibited categories
-- Sponsorship disclosure language and commercial terms
-- Whether the Founding Season is calendar-year 2026 or a custom season window
+- Which KYC/KYB provider to use and at what risk/value threshold
+- Exact official Games launch date and first game set
+- Final custom logo/OT mark assets and finished handwritten signature
+- Final season calendar and annual Trophy format
