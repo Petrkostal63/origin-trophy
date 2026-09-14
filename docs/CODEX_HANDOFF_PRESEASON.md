@@ -23,18 +23,24 @@ Do not block this launch on the Games engine, AI video pipeline, complex scoring
 
 ## 2. Product structure
 
-### A. Pre-season / Founding Board — launch now
+### A. Pre-season / Sponsored Founding Board — launch now
 
 This is the near-term monetisation and validation layer.
 
 - Companies join the upcoming Origin Trophy ecosystem before the official competitive season.
-- A base participation amount should be configurable. The working example discussed was EUR 100, but do not hard-code it as a permanent business rule.
-- Additional promotional support increases visibility/rank on the pre-season sponsored board.
+- The Sponsored Founding Board is intentionally a **direct pay-for-visibility ranking**.
+- **Ranking rule: the company with the highest total confirmed eligible promotional-support payment is #1; the next-highest is #2; and so on, descending by total paid support.**
+- Total paid support includes the applicable base participation payment plus any confirmed eligible promotional-support top-ups, unless an admin-configured campaign rule explicitly says otherwise.
+- There is no normalization, quality score, hidden editorial weighting, or performance score on this sponsored board. More confirmed eligible support = higher sponsored position.
+- The board must show this rule clearly enough that nobody can mistake it for an independent assessment of company quality or future competitive ability.
+- A base participation amount should be configurable by launch cohort. Introductory pricing is described in section 14 below.
+- Companies may add further promotional support after entry; once confirmed and eligible, the board must recalculate deterministically from total eligible paid support.
+- Publicly show ranking position, company, country, sector, total eligible support/visibility amount (or a legally reviewed transparent equivalent), and verification state.
+- Tie handling must be deterministic and disclosed. Working rule: equal support totals are ordered by the earlier timestamp at which the current tied total was first confirmed; keep this configurable if product/legal review changes it.
 - This ranking is explicitly commercial/sponsored. Never imply that the company is objectively the best, smartest, or the eventual Trophy winner because it paid more.
 - Copy and UI must make the distinction obvious: paid visibility/support now; competitive performance later.
-- Publicly show ranking position, company, country, sector, support/visibility amount or an equivalent transparent metric, and verification state.
 - Make payment/visibility rules configurable from admin.
-- Preserve complete payment and ranking audit history.
+- Preserve complete payment and ranking audit history, including every top-up and rank-changing event.
 
 ### B. Origin Games — build gradually, launch later
 
@@ -159,10 +165,12 @@ Do not implement bespoke identity-document handling if a specialist provider can
 - Use a normal commercial payment flow; Stripe Checkout or equivalent is acceptable subject to processor approval.
 - Payment purchases participation/visibility/marketing exposure, not a chance-based prize and not a wager.
 - Never use copy suggesting "bet", "stake", or "winner pays/loser pays".
-- Show price and commercial effect before payment.
-- Keep pricing, currency support, ranking increment/minimum, refund policy, taxes and season cut-off configurable.
+- Show price and commercial effect before payment, including the fact that larger confirmed eligible support produces a higher position on the Sponsored Founding Board.
+- Allow subsequent top-ups from an approved company account, subject to the same payment and eligibility controls.
+- Keep pricing, currency support, minimums, top-up rules, refund policy, taxes and season cut-off configurable.
 - Persist payment provider IDs, amount, currency, status, refunds, chargebacks and audit events.
 - Only confirmed/settled eligible amounts affect the public sponsored board.
+- Refunds/chargebacks must recalculate the eligible support total and sponsored rank deterministically; never leave stale paid ranking credit after money is no longer eligible.
 
 ## 8. Legal/compliance design requirements
 
@@ -230,7 +238,7 @@ P0-C. Authentication + work-email verification.
 P0-D. Company claim/application and manual review.
 P0-E. Configurable pre-season pricing/support model.
 P0-F. Payment checkout/webhook/audit model in test mode.
-P0-G. Public sponsored Founding Board sourced from real persisted records.
+P0-G. Public Sponsored Founding Board sourced from real persisted records and ranked directly by descending total confirmed eligible paid support.
 P0-H. Admin controls for applications, verification and ranking eligibility.
 P0-I. Refine homepage/intro/map to the restrained luxury visual direction above.
 P0-J. Share-card generation and basic analytics instrumentation.
@@ -240,6 +248,7 @@ After each coherent slice run the repository quality commands and update TASKS.m
 ## 12. Hard product rules
 
 - The official competitive Trophy is not purchasable.
+- The Sponsored Founding Board **is** intentionally pay-to-rank: more confirmed eligible promotional support means a higher sponsored position.
 - Sponsored visibility must be labelled as sponsored/commercial.
 - Games results must never be changed by payment amount.
 - Do not invent participation by major brands.
@@ -255,25 +264,26 @@ Continue autonomously through safe, reversible work. If blocked by missing crede
 
 ## 14. Founder-approved launch pricing experiment
 
-Use staged introductory pricing for the first launch instead of starting every company immediately at EUR 100. This is intended to reduce friction, create scarcity, and test whether companies will actually pay. Treat these values as configurable launch parameters, not permanent hard-coded business rules.
+Use staged introductory **minimum entry prices** for the first launch instead of starting every company immediately at EUR 100. These tiers reduce initial friction but do **not** determine Sponsored Founding Board position. Sponsored rank is always determined by total confirmed eligible paid support.
 
 Initial working structure:
 
-- **Founding Ten — positions 1–10:** EUR 25 base participation fee.
-- **Early Founders — positions 11–50:** EUR 50 base participation fee.
-- **Standard pre-season entry — position 51 onward:** EUR 100 base participation fee.
+- **Founding Ten:** the first 10 paid companies by accepted/confirmed initial payment timestamp have a EUR 25 minimum entry price.
+- **Early Founders:** companies 11–50 by accepted/confirmed initial payment order have a EUR 50 minimum entry price.
+- **Standard pre-season entry:** company 51 onward has a EUR 100 minimum entry price.
 - Start with EUR as the launch currency unless finance/legal requirements dictate otherwise.
 - Do not give the first ten away for free: the experiment should validate willingness to pay, even at a symbolic founding price.
 - Founding Ten participants keep a permanent non-ranking founding badge/status recognising that they were among the first ten paid companies.
-- The founding badge must not create fake promotional spend, fake ranking credit, or competitive advantage in future Origin Games.
-- Additional optional promotional support/top-ups may increase position on the clearly labelled **Sponsored Founding Board** according to transparent rules.
+- **Important example:** a Founding Ten company that pays only EUR 25 can rank below a later company that pays EUR 50, EUR 100, EUR 500, or more. The ranking follows total confirmed eligible paid support, not signup cohort.
+- Any approved company may add optional promotional-support top-ups. After confirmation, those top-ups increase its eligible support total and can move it upward immediately on the Sponsored Founding Board.
+- The founding badge must not create fake promotional spend, extra ranking credit, or competitive advantage in future Origin Games.
 - Never imply that paying the base fee or a larger top-up improves a future competitive Games result or buys the annual Trophy.
-- Display the applicable price before checkout; no surprise price at the end of the flow.
+- Display the applicable minimum entry price and the ranking effect of additional support before checkout; no surprise price at the end of the flow.
 - Pricing tiers, thresholds, currency, top-up rules and any campaign dates must be editable from admin/configuration without code changes.
 - Preserve the exact pricing tier and pricing version used for each payment in the audit/payment ledger.
 
 ### Product Hunt / early-launch presentation
 
-Prepare the UI so a launch campaign can present the introductory scarcity honestly, for example **Founding Ten — 10 paid founding spots** with the number remaining. Do not promise free entry if the active campaign is paid, and never exchange ranking position, benefits or payment discounts for Product Hunt upvotes or other platform engagement.
+Prepare the UI so a launch campaign can present the introductory scarcity honestly, for example **Founding Ten — first 10 paid founding companies get the EUR 25 entry minimum** with the number remaining. Do not describe these as rank positions 1–10. Their actual Sponsored Founding Board rank depends only on their total confirmed eligible support. Do not promise free entry if the active campaign is paid, and never exchange ranking position, benefits or payment discounts for Product Hunt upvotes or other platform engagement.
 
-Codex should implement the pricing engine as data/configuration so the founder can change 25/50/100, tier sizes, or campaign timing later without rebuilding checkout or ranking logic.
+Codex should implement both pricing and ranking as configurable data-driven rules so the founder can change 25/50/100, tier sizes, top-up options, campaign timing, or disclosed tie-break rules later without rebuilding checkout or ranking logic.
