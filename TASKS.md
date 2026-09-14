@@ -6,6 +6,8 @@ Codex should work top to bottom within the highest-priority section. Complete on
 
 **Read first:** [docs/CODEX_HANDOFF_PRESEASON.md](docs/CODEX_HANDOFF_PRESEASON.md). It contains the latest founder-approved product pivot and supersedes older ranking-first assumptions where they conflict.
 
+**Mobile/PWA direction:** [docs/PWA_MOBILE.md](docs/PWA_MOBILE.md).
+
 ## NOW (P0) — paid pre-season launch within days
 
 - [ ] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
@@ -30,6 +32,8 @@ Codex should work top to bottom within the highest-priority section. Complete on
 - [ ] Keep ranking-support payments, advertising purchases and future Games payments/results distinguishable in the ledger. Buying an ad must not affect sponsored rank unless the offer explicitly includes an eligible promotional-support component.
 - [ ] Add admin/reviewer workspace for application review, verification state, payment/ranking eligibility, ad inventory/campaign management and manual overrides with audit trail.
 - [ ] Refine homepage intro and map to the restrained luxury direction in the handoff: dark field, custom OT/signature placeholder system, subtle ambient country pulses, no gaming HUD/network clutter.
+- [ ] Make the current site an installable **Origin Trophy PWA** per `docs/PWA_MOBILE.md`: manifest, standalone mode, theme/background colors, favicon/Apple-touch assets, 192/512 icons and maskable variants. The installed phone icon must use the Origin Trophy OT mark/logo and look intentionally branded, not like a browser shortcut or generic letter tile.
+- [ ] Add a restrained mobile install experience and verify the OT icon is not clipped on Android launcher shapes or iOS home-screen presentation. Do not let PWA work delay payment/ranking launch-critical functionality.
 - [ ] Add basic share-card generation for new founding company / podium change / sponsored #1 / country-sector milestone.
 - [ ] Add analytics instrumentation for visit -> join -> submitted -> verified -> checkout -> paid -> top-up -> rank change -> podium change -> share, plus ad impressions/clicks once inventory is live.
 - [ ] Add launch legal surfaces/placeholders: Terms, Privacy, Sponsored/Commercial Disclosure, Pre-season Rules, Refund/Cancellation, verification statement. Keep copy easy to revise after counsel review.
@@ -66,6 +70,7 @@ Codex should work top to bottom within the highest-priority section. Complete on
 
 - [ ] Divisions, tournaments, achievements, sector/country titles and sponsor placements.
 - [ ] Real-time transports/live match infrastructure only after proven demand.
+- [ ] Native iOS/Android store apps using the same backend/API, likely before or alongside Origin Games when push notifications, challenges and richer device integration justify them.
 - [ ] Physical Trophy, NFC/QR verification, annual champion certificate system and Hall of Fame.
 
 ## Completed foundation
