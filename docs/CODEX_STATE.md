@@ -40,3 +40,15 @@ Core is not a completed checkout/webhook integration. appendVerifiedPaymentState
 Integration gates: supported public work-email identity/email delivery; payment test credentials/onboarding; operator identities; reviewed commercial/tax/refund terms; approved final brand assets.
 Verified hosting environment variables on 2026-09-14: zero configured keys, revision 0. Local D1 migration 0000 applied once in this checkout; do not replay it. Production status for the presentation release is recorded in the subsequent deployment checkpoint.
 Original uncommitted visual work is preserved in ../origin-trophy.
+
+## Deployment checkpoint — 2026-09-15
+
+Presentation version 2 successfully published. Deployment reported succeeded at 04:46:24 UTC.
+Exact deployed source: 0c6dff6175a07fbb8d36ce4f3765fac01a4d1818.
+Sites version: appgprj_6aa811cd63e4819184f7ddd6908add59~appgver_0bad09d89520819196db2f34adabcee9.
+Deployment: appgdep_6aa8cd8687448191b073b756d5c7ab05.
+Public URL: https://origintrophy.com (default origin https://origin-trophy.aglow-tick-4910.chatgpt.site).
+Archive includes the Worker, static assets, hosting configuration and migrations 0000–0002. Runtime environment revision remains 0: no identity/payment secrets activated. Registration and payments remain closed.
+Validation: 14 tests, TypeScript check, ESLint and production build passed; local homepage returned HTTP 200.
+Windows packaging fallback: use Git Bash with /c/... paths for package-site.sh; the .mjs launcher cannot find bash on the current PATH, and tar interprets C: as a remote archive. No plugin files were edited.
+This checkpoint is a documentation-only follow-up commit; the source above remains the exact deployed app. Continue P0 from the integration gates, not from branding. Preserve the original dirty checkout.
