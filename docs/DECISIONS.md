@@ -61,3 +61,9 @@ Promotional support is visible and material, but raw budget alone must not silen
 Status: accepted, 2026-09-14.
 
 The scaffold may be privately deployed for review. Connecting `origintrophy.com` and opening public access belong to the launch milestone.
+
+## D-007 — Presentation release, not paid launch
+
+Accepted 2026-09-15 following founder direction. Publish the restrained presentation release on the existing public domain while registration and payments remain explicitly closed. Do not treat deployment as evidence of end-to-end P0 completion. The current pre-season handoff supersedes historical D-002/D-005 ranking assumptions; paid support determines sponsored pre-season position only, never future Games results.
+
+The third supplied logo reference informs the vector OT mark and tracked uppercase name. Custom calligraphy remains separate. Use genuine Natural Earth geography rather than invented country outlines; no simulated activity or unauthorised company logos. Intro is cosmetic, brief, session-local and skipped for reduced motion.

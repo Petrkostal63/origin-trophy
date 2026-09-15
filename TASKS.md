@@ -1,6 +1,6 @@
 # Origin Trophy execution queue
 
-Last updated: 2026-09-14
+Last updated: 2026-09-15
 
 Codex should work top to bottom within the highest-priority section. Complete one coherent slice, validate it, update this file, and continue while safe work remains.
 
@@ -46,7 +46,7 @@ Resume branch `codex/preseason-p0` and read [docs/CODEX_STATE.md](docs/CODEX_STA
 - [ ] Add a configurable **paid advertising inventory** boundary separate from ranking support: placement type, availability, price, company, creative asset, destination, campaign dates, approval/disclosure state, impressions/clicks and audit trail. Do not hard-code final packages/prices.
 - [ ] Keep ranking-support payments, advertising purchases and future Games payments/results distinguishable in the ledger. Buying an ad must not affect sponsored rank unless the offer explicitly includes an eligible promotional-support component.
 - [ ] Add admin/reviewer workspace for application review, verification state, payment/ranking eligibility, ad inventory/campaign management and manual overrides with audit trail.
-- [ ] Refine homepage intro and map to the restrained luxury direction in the handoff: dark field, custom OT/signature placeholder system, subtle ambient country pulses, no gaming HUD/network clutter.
+- [x] Refine presentation homepage: dark field, reference-inspired OT vector, restrained typography, first-session reduced-motion-aware intro and sourced geographic map. No country activity pulses until real activity is available; bespoke calligraphy and final artwork approval remain separate.
 - [ ] Make the current site an installable **Origin Trophy PWA** per `docs/PWA_MOBILE.md`: manifest, standalone mode, theme/background colors, favicon/Apple-touch assets, 192/512 icons and maskable variants. The installed phone icon must use the Origin Trophy OT mark/logo and look intentionally branded, not like a browser shortcut or generic letter tile.
 - [ ] Add a restrained mobile install experience and verify the OT icon is not clipped on Android launcher shapes or iOS home-screen presentation. Do not let PWA work delay payment/ranking launch-critical functionality.
 - [ ] Add basic share-card generation for new founding company / podium change / sponsored #1 / country-sector milestone.

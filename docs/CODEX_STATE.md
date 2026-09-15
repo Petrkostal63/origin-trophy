@@ -10,6 +10,8 @@ Test-only Stripe adapter and signed inbox endpoint are implemented; no ledger cr
 
 ## Exact next run
 
+Presentation update 2026-09-15: founder authorized finishing and publishing the presentation release. Refined third-reference OT vector and regenerated safe-zone-tested icons; tracked uppercase wordmark; short first-session intro respecting reduced motion; actual Natural Earth map geometry; explicit registration-in-preparation CTA. Test/check/lint/build pass. Deployment outcome will be recorded below after confirmation. This is not a paid-launch completion.
+
 1. Fetch and check out `codex/preseason-p0`; preserve the original checkout's unrelated visual edits.
 2. Run npm run test/check/lint/build. Tests require Node 24 as used in this run (native TS stripping and node:sqlite).
 3. Read PAYMENTS_INTEGRATION.md. If no credentials are supplied, continue provider-neutral CompanyWorkflow draft editing/resumption and audited pricing/ad administration with SQLite tests; do not replace missing auth with trusted browser fields.
@@ -23,8 +25,8 @@ Test-only Stripe adapter and signed inbox endpoint are implemented; no ledger cr
 - No provider-backed confirmed payment has been processed. Stripe success redirect is never proof of payment.
 - No atomic founding cohort reservation/ordinal allocation or permanent badge assignment is implemented.
 - Ad inventory and analytics are schema boundaries, not complete operational features.
-- Brand signature is a temporary serif treatment, not finished custom calligraphy.
-- World-map/intro polish and real device install/open/update QA remain.
+- Brand mark is a vector interpretation of reference 3 with tracked uppercase name, not finished custom calligraphy or trademark clearance.
+- World-map/intro presentation is complete; real device install/open/update QA remains.
 - Pricing configuration parser exists but admin editing and runtime checkout activation remain.
 
 ## Verification and stop
@@ -36,5 +38,5 @@ Tooling: original lockfile missed optional @emnapi entries; npm install repaired
 
 Core is not a completed checkout/webhook integration. appendVerifiedPaymentState is internal-only and requires an authenticated provider adapter with canonical cumulative state and monotonic revision. No public event-write route exists.
 Integration gates: supported public work-email identity/email delivery; payment test credentials/onboarding; operator identities; reviewed commercial/tax/refund terms; approved final brand assets.
-Verified hosting environment variables on 2026-09-14: zero configured keys, revision 0. Local D1 migration 0000 applied once in this checkout; do not replay it. No production migration/publication has occurred.
+Verified hosting environment variables on 2026-09-14: zero configured keys, revision 0. Local D1 migration 0000 applied once in this checkout; do not replay it. Production status for the presentation release is recorded in the subsequent deployment checkpoint.
 Original uncommitted visual work is preserved in ../origin-trophy.

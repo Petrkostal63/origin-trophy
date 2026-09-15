@@ -1,6 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" fill="#080808"/>
-<g fill="none" stroke="#e0dcd2" stroke-linecap="round">
-<path d="M301 135C270 99 202 111 165 160C125 213 122 307 159 354C187 391 244 388 279 355C314 321 327 267 317 217" stroke-width="13"/>
-<path d="M205 155C250 143 303 142 362 151M294 150L257 363M230 364H282" stroke-width="13"/>
-</g></svg>
+  <title>Origin Trophy OT monogram</title>
+  <defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8f2e3"/><stop offset=".32" stop-color="#cfb58d"/><stop offset=".53" stop-color="#f2e5c9"/><stop offset=".8" stop-color="#bda17c"/><stop offset="1" stop-color="#e8d9bb"/></linearGradient></defs>
+  <rect width="512" height="512" fill="#080808"/>
+  <g fill="url(#metal)" transform="translate(35 35) scale(.86)">
+    <path d="M311 126C247 64 143 95 107 173C60 274 117 379 211 385C246 388 273 378 298 357C275 370 251 376 222 374C134 368 83 277 117 186C146 109 236 82 292 126Z"/>
+    <path d="M326 151C361 198 370 287 322 332L322 349C382 304 389 215 326 151Z"/>
+    <path d="M155 136L377 136Q394 136 415 128L389 156Q385 143 360 143L309 143L309 366Q309 392 337 397L259 397Q287 392 287 366L287 172Q287 146 259 144Z"/>
+    <circle cx="203" cy="249" r="14"/>
+  </g>
+</svg>

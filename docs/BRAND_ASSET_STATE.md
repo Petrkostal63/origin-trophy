@@ -1,7 +1,8 @@
 # Brand/PWA state
 The final handwritten Origin Trophy signature is still awaiting custom artwork/approval. Existing earlier local design work remains in the original checkout.
-public/brand/ot-mark.svg is a provisional abstract interlaced OT master, not a claim of final founder approval. It replaces the unrelated starter icon only in the development branch.
+public/brand/ot-mark.svg is a clean vector interpretation of the founder's third supplied OT reference: tapered circular O, serif T and origin dot, with a restrained champagne-metal gradient. It is a presentation asset, not a claim of final trademark clearance or final artwork approval. A tracked uppercase wordmark replaces the temporary italic serif signature; bespoke calligraphy remains future work.
 scripts/generate-icons.mjs produces 192/512 standard and maskable icons plus 180 Apple touch icon from that master. The mask-safe-zone test checks every foreground pixel against the central 80%-diameter circle.
 Manifest and opt-in install UI are implemented. Service worker caches only explicitly allowlisted icon paths; it never caches account, payment, API, HTML or board responses.
 Real-device Android/iOS install/open/update testing and final approved icon regeneration remain launch gates.
+The presentation revision regenerates all icons, passes the mask-safe-circle test and increments the icon cache to v2. Intro is once per browser session, noninteractive, disabled for reduced motion and safely skipped when storage is unavailable. The homepage uses an attributed Natural Earth geographic asset, with no simulated company activity.
 The SVG share template is downloadable from approved live profiles. Raster/social-channel derivatives, approved logos and podium-triggered generation await asset/ledger integration.

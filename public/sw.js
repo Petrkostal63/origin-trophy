@@ -1,4 +1,4 @@
-const CACHE="origin-trophy-icons-v1";
+const CACHE="origin-trophy-icons-v2";
 const ICONS=["/icons/icon-192.png","/icons/icon-512.png","/icons/maskable-192.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/brand/ot-mark.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ICONS))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("origin-trophy-icons-")&&key!==CACHE).map(key=>caches.delete(key))))));

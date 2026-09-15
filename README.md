@@ -5,6 +5,8 @@
 Read [autonomous runbook](docs/CODEX_AUTONOMOUS_RUN.md), [handoff](docs/CODEX_HANDOFF_PRESEASON.md), [resume state](docs/CODEX_STATE.md), then TASKS.md.
 The paid pre-season pivot supersedes the historical scaffold description below. Sponsored rank reflects confirmed eligible support; Games and the annual Trophy are separate.
 
+Current release (2026-09-15): presentation-only pre-season with a refined OT monogram, geographic homepage, persisted public board and honest empty states. Registration, work-email authentication, payments and Games are not open. The older scaffold sections below are historical; use the runbook and resume state for implementation status.
+
 The global sponsored company championship: one world table, country and sector rankings, verified promotional support, and one annual champion.
 
 This repository is the single source of truth for the product and its MVP implementation. The current app is a polished, responsive product scaffold with fictional demonstration data. It is ready for the first real backend milestone.
