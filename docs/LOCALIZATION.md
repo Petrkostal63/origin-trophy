@@ -24,3 +24,5 @@ Run npm run test/check/lint/build. Run node --experimental-strip-types scripts/c
 ## Intro revision
 
 The previous 1.1-second session-only fade was easy to miss. The homepage now includes the initial overlay in server HTML, with a 3.8-second outline → filled mark → name → map sequence on each homepage mount. Skip and replay are available. No sessionStorage gate. CSS completion hides the overlay even without JavaScript; reduced-motion users receive a brief static mark instead of drawing. Navigation/registration/payment behavior is unchanged.
+
+Follow-up: visible geographic map behind intro mark; separate unoccluded map panel on homepage with a slow decorative brightness pulse. Reduced motion disables the pulse. Czech core presentation copy and English hero/CTA received an editorial pass; other complete catalogs retain equivalent existing wording.

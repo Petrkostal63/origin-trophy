@@ -25,6 +25,9 @@ Resume branch `codex/preseason-p0` and read [docs/CODEX_STATE.md](docs/CODEX_STA
 
 ### Launch checklist
 
+- [x] Add decorative slow map brightness pulse and intro-screen geographic backdrop; disable motion for reduced-motion preferences. No simulated company activity.
+- [x] Prepare disabled-by-default transactional email delivery adapter with validation, idempotency header, timeout and redacted failures. Mock tests pass; real mailbox/provider configuration, trusted outbox and identity integration remain open. Read docs/EMAIL_SETUP.md.
+
 - [x] Make the world map a visible dedicated hero panel (not obscured background); verify main participation and country navigation in browser; clarify Czech presentation copy. Public registration/payment workflows remain closed.
 
 - [x] Localize the public presentation into 20 owned language catalogs with automatic language preference, persistent selector, RTL and complete draft-policy/registration-closed copy. Professional language/legal review remains a launch gate.

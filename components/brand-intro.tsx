@@ -6,6 +6,7 @@ export function BrandIntro({skip,replay}:{skip:string;replay:string}) {
   const dismiss=()=>overlay.current?.classList.add("intro-dismissed");
   return <>
     <div key={iteration} ref={overlay} className="brand-intro brand-intro-sequence" onAnimationEnd={e=>{if(e.target===e.currentTarget)dismiss();}}>
+      <div className="intro-world" aria-hidden="true"/>
       <div className="intro-art" aria-hidden="true">
         <svg className="intro-mark" viewBox="0 0 512 512">
           <g fill="none" stroke="currentColor" strokeWidth="2.5">
