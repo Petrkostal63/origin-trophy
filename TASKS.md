@@ -25,6 +25,8 @@ Resume branch `codex/preseason-p0` and read [docs/CODEX_STATE.md](docs/CODEX_STA
 
 ### Launch checklist
 
+- [x] Make the world map a visible dedicated hero panel (not obscured background); verify main participation and country navigation in browser; clarify Czech presentation copy. Public registration/payment workflows remain closed.
+
 - [x] Localize the public presentation into 20 owned language catalogs with automatic language preference, persistent selector, RTL and complete draft-policy/registration-closed copy. Professional language/legal review remains a launch gate.
 - [x] Replace the missed session-only logo fade with an SSR-visible drawing sequence, name reveal, map reveal, skip/replay and reduced-motion alternative.
 

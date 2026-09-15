@@ -10,6 +10,8 @@ Test-only Stripe adapter and signed inbox endpoint are implemented; no ledger cr
 
 ## Exact next run
 
+Map/copy follow-up 2026-09-15: removed negative stacking and opaque text scrim from world geography. Homepage uses a visible right-hand map panel on desktop and map-first stacked layout below 850px. Map links to /countries. Refined Czech homepage, empty board, participation copy and English hero/CTA without changing money rules. Browser confirmed the user's open production tab still contained the original scaffold until reload; refreshed successfully. Local screenshot verified visible geography, and main participation CTA and Countries navigation were clicked successfully. Other languages retain their complete existing catalogs.
+
 Current work 2026-09-15: public copy localized into 20 complete catalogs; request-local cookie/Accept-Language negotiation, native-name selector, RTL and locale number formatting. Intro replaced with SSR-visible 3.8-second drawing/name/map sequence and skip/replay. See LOCALIZATION.md. Local 240-page language integration checks and preference override pass after a fresh dev start (Vite HMR briefly retained the old two-language catalog). Payment/auth gates remain unchanged.
 
 Presentation update 2026-09-15: founder authorized finishing and publishing the presentation release. Refined third-reference OT vector and regenerated safe-zone-tested icons; tracked uppercase wordmark; short first-session intro respecting reduced motion; actual Natural Earth map geometry; explicit registration-in-preparation CTA. Test/check/lint/build pass. Deployment outcome will be recorded below after confirmation. This is not a paid-launch completion.

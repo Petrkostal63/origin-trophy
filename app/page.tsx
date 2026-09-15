@@ -9,7 +9,7 @@ export default async function Home() {
   return <main>
     <BrandIntro skip={t.skip} replay={t.replay}/>
     <section className="preseason-hero">
-      <div className="world-backdrop" aria-hidden="true"/>
+      <div className="hero-stage">
       <div className="hero-content">
         <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>
         <p className="hero-wordmark" translate="no">ORIGIN TROPHY</p>
@@ -18,6 +18,11 @@ export default async function Home() {
         <p className="lede">{t.hero}</p>
         <Link href="/join" className="nav-cta hero-entry">{t.discover}<span aria-hidden="true">↗</span></Link>
         <p className="hero-note">{t.preparing}</p>
+      </div>
+      <Link href="/countries" className="world-stage" aria-label={t.countries}>
+        <div className="world-backdrop" aria-hidden="true"/>
+        <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>
+      </Link>
       </div>
       <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{t.explore} ↓</a></div>
     </section>
