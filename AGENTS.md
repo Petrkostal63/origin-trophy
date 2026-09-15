@@ -1,22 +1,41 @@
-# Codex operating instructions
+# Origin Trophy — agent operating instructions
 
-Read `README.md` and `TASKS.md` before changing the repository.
+Before changing the repository, read only these active planning sources:
 
-Work autonomously from the first unchecked item in the highest-priority section. Make safe, reversible assumptions and record consequential product or architecture decisions in `docs/DECISIONS.md`. Ask the founder only when an unresolved choice changes scoring, money treatment, eligibility, legal claims, access, or public launch behavior.
+1. `docs/MASTER_PLAN.md` — authoritative product/architecture/launch specification.
+2. `TASKS.md` — ordered execution queue.
 
-Preserve these invariants:
+If any old commit, issue, comment or historical assumption conflicts with `docs/MASTER_PLAN.md`, the master plan wins.
 
-- Demo values remain labelled until backed by accepted evidence.
-- Ranking calculations are deterministic, versioned, and replayable.
-- Published snapshots are immutable and atomic.
-- Evidence and review changes append history.
-- Origin Games cannot write ranking tables directly.
-- Existing public route paths remain stable unless a migration is documented.
+## Working rule
 
-For each completed slice:
+Work autonomously from the first unchecked item in the highest-priority section of `TASKS.md`.
 
-1. Keep the visual system consistent with the championship-led black, white, and metal direction.
-2. Add only the tests that protect meaningful business behavior.
-3. Run `npm run check`, `npm run lint`, and `npm run build`.
-4. Update `TASKS.md` and affected documentation.
-5. Leave the repository in a deployable state.
+Implement the smallest **complete vertical slice**. Do not mark work done because UI renders. Where applicable, the slice must include persistence, authorization, loading/error/empty states, audit behavior and functional next actions.
+
+Do not skip launch-critical P0 work to build Origin Games, native apps, cinematic AI video, speculative hosting migration or nonessential visual experiments.
+
+## Preserve these invariants
+
+- Sponsored Founding Board rank is based on descending total confirmed eligible promotional support.
+- Paid sponsored position is commercial visibility, not independent quality or official competitive achievement.
+- Future official Games/Trophy results cannot be bought.
+- Ranking-support payments, ads and future Games ledgers remain distinct.
+- Refunds/chargebacks remove ineligible sponsored-rank credit.
+- Demo/fixture values are never presented as real participation.
+- Only approved company brand assets render publicly.
+- Money/ranking/provider events are idempotent and auditable.
+- Security-sensitive mutations use server-side authorization.
+- Do not fabricate credentials, payment success, company participation, legal approval or live activity.
+
+## After each coherent slice
+
+1. Run `npm run check`.
+2. Run `npm run lint`.
+3. Run `npm run build`.
+4. Fix failures before marking the slice complete.
+5. Update `TASKS.md` truthfully.
+6. Commit completed work.
+7. Continue while safe independent work remains.
+
+If a credential/provider/legal/accounting/usage-limit blocker appears, record the exact blocker and resume point in `TASKS.md`, save all safe work, and continue other independent tasks where possible.

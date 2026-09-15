@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deliverTransactional, MailDeliveryError } from "../lib/email/delivery.ts";
-const env={MAIL_PROVIDER:"resend",RESEND_API_KEY:"test-secret",MAIL_FROM:"noreply@example.com",MAIL_REPLY_TO:"hello@example.com"};
+const env={APP_ENV:"production",APP_BASE_URL:"https://origintrophy.com",COMPANY_EMAIL_READY:"true",MAIL_ENABLED:"true",MAIL_PROVIDER:"resend",RESEND_API_KEY:"test-secret",MAIL_FROM:"notifications@mail.origintrophy.com",MAIL_REPLY_TO:"support@origintrophy.com"};
 const message={to:"member@example.org",subject:"Test notification",text:"Example message",html:"<p>Example message</p>",idempotencyKey:"test-event-123"};
 
 test("mail is disabled by default and missing sender credentials fail closed",async()=>{
@@ -18,12 +18,27 @@ test("delivery carries stable idempotency, sender and reply-to; returns accepted
     assert.equal(new Headers(init?.headers).get("Idempotency-Key"),"test-event-123");
     const body=JSON.parse(init?.body as string);
     assert.deepEqual(body.to,["member@example.org"]);
-    assert.equal(body.reply_to,"hello@example.com");
-    assert.equal(body.from,"noreply@example.com");
+    assert.equal(body.reply_to,"support@origintrophy.com");
+    assert.equal(body.from,"Origin Trophy <notifications@mail.origintrophy.com>");
     assert.equal(init?.redirect,"error");
     return Response.json({id:"provider-123"});
   }) as typeof fetch;
   assert.deepEqual(await deliverTransactional(env,message,transport),{status:"accepted",providerId:"provider-123"});
+});
+
+test("capture never calls transport, requires reserved recipient and an explicit sink",async()=>{
+  let calls=0;
+  const transport=(async()=>{calls++;throw Error("unexpected network");}) as typeof fetch;
+  const captureEnv={APP_ENV:"test",MAIL_ENABLED:"true",MAIL_PROVIDER:"capture"};
+  const captured:unknown[]=[];
+  assert.deepEqual(await deliverTransactional(captureEnv,{...message,to:"member@example.test"},transport,m=>{captured.push(m);}),{status:"captured"});
+  assert.equal(captured.length,1);
+  await assert.rejects(()=>deliverTransactional(captureEnv,message,transport,()=>{}),MailDeliveryError);
+  await assert.rejects(()=>deliverTransactional(captureEnv,{...message,to:"member@example.test"},transport),MailDeliveryError);
+  await assert.rejects(()=>deliverTransactional({...captureEnv,APP_ENV:"production"},message,transport,()=>{}),MailDeliveryError);
+  await assert.rejects(()=>deliverTransactional({...env,APP_ENV:"development"},message,transport),MailDeliveryError);
+  assert.deepEqual(await deliverTransactional({...env,MAIL_ENABLED:"false"},message,transport),{status:"disabled"});
+  assert.equal(calls,0);
 });
 test("invalid input never reaches provider; provider/network errors stay redacted",async()=>{
   let calls=0;

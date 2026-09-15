@@ -1,54 +1,51 @@
 # Origin Trophy
 
-## Current entry point
+Origin Trophy is building a premium global company-competition platform.
 
-Read [autonomous runbook](docs/CODEX_AUTONOMOUS_RUN.md), [handoff](docs/CODEX_HANDOFF_PRESEASON.md), [resume state](docs/CODEX_STATE.md), then TASKS.md.
-The paid pre-season pivot supersedes the historical scaffold description below. Sponsored rank reflects confirmed eligible support; Games and the annual Trophy are separate.
+The **current launch product** is a paid pre-season called the **Sponsored Founding Board**: approved companies can buy clearly disclosed promotional support/visibility, and the board ranks them by total confirmed eligible support. This sponsored ranking is commercial and is **not** the future official competitive Trophy.
 
-Current release (2026-09-15): presentation-only pre-season with a refined OT monogram, geographic homepage, persisted public board and honest empty states. Registration, work-email authentication, payments and Games are not open. The older scaffold sections below are historical; use the runbook and resume state for implementation status.
+The future **Origin Games** layer will let verified companies compete directly through skill/strategy formats. Games results and the official Trophy cannot be bought.
 
-The global sponsored company championship: one world table, country and sector rankings, verified promotional support, and one annual champion.
+## Single source of truth
 
-This repository is the single source of truth for the product and its MVP implementation. The current app is a polished, responsive product scaffold with fictional demonstration data. It is ready for the first real backend milestone.
+There are only two active planning files contributors/Codex should use:
 
-## Start here
+1. [`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md) — authoritative product, architecture, launch and acceptance specification.
+2. [`TASKS.md`](TASKS.md) — ordered execution checklist derived from the master plan.
 
-If you are Codex or another contributor:
+If an old commit, issue, comment or historical document conflicts with the master plan, **the master plan wins**.
 
-1. Read this file completely.
-2. Open [TASKS.md](TASKS.md) and take the first unchecked item in **Now (P0)**.
-3. Read only the linked product or architecture section needed for that item.
-4. Implement the smallest complete vertical slice.
-5. Run `npm run check`, `npm run lint`, and `npm run build`.
-6. Update `TASKS.md` and any decision or specification affected by the change.
+Do not create parallel product specs unless the founder explicitly asks for one. Update the master plan instead.
 
-Do not wait for clarification when a safe, reversible decision is covered by the specification. Record consequential assumptions in [docs/DECISIONS.md](docs/DECISIONS.md).
+## Current implementation status
 
-## Current product
+The repository contains a polished responsive frontend scaffold with routes for homepage, rankings, Sponsored Founding Board, countries, sectors, company profiles, joining and a future Games teaser.
 
-- Premium black, white, and metal championship interface
-- World ranking and promotional-spend ranking
-- Country and sector standings
-- Company profile pages
-- Founding Season entry page
-- Future Origin Games route with an explicit module boundary
-- Responsive layouts and product-specific metadata
-- Fictional seed data, clearly labelled in the interface
+However, the product is **not yet production-ready for real paying companies**:
 
-The scaffold intentionally does not yet accept applications, store evidence, authenticate company owners, or calculate production scores.
+- public company/ranking reads use persisted live-mode records and honest empty states, not fictional participants;
+- 17-table persistence and internal workflow/payment foundations exist but do not constitute end-to-end launch readiness;
+- authentication, company verification, application review, payments, real sponsored ranking, admin operations and production email must be completed end-to-end;
+- every visible button/control must be audited and made functional or honestly marked as future/non-interactive.
 
-## Product map
+The active implementation issue is [#6](https://github.com/Petrkostal63/origin-trophy/issues/6).
+Google Workspace human-mailbox setup, transactional/marketing separation and deployment configuration are specified in MASTER_PLAN Phase 4. The repository does not create the Workspace account or enable email sending. Validate non-secret email configuration with `npm run email:check`.
 
-| Route | Purpose | State |
-| --- | --- | --- |
-| `/` | Live championship overview and top five | Scaffold complete |
-| `/rankings` | Full world ranking by Origin Score | Scaffold complete |
-| `/rankings/promotion` | Ranking by verified promotional support | Scaffold complete |
-| `/countries` | Country standings | Scaffold complete |
-| `/sectors` | Sector standings | Scaffold complete |
-| `/companies/[slug]` | Public company profile and season metrics | Scaffold complete |
-| `/join` | Founding Season entry flow | Informational; workflow is M2 |
-| `/games` | Reserved future Origin Games surface | Boundary only |
+Follow `TASKS.md` from the top. Do not skip ahead to Games, native apps, cinematic AI video or hosting migration while P0 launch-critical work remains.
+
+## Core launch rules
+
+- Sponsored Founding Board rank = descending total confirmed eligible promotional support.
+- Default tie-break = earlier timestamp at which the tied total became confirmed, then deterministic fallback.
+- Launch minimums: Founding Ten EUR 25, Early Founders EUR 50, Standard EUR 100; all configurable.
+- Founding Ten is a permanent non-ranking badge only.
+- Top 3 is the main public promotional podium.
+- Ranking support, advertising purchases and future Games payments/results remain separate.
+- Refunds/chargebacks remove ineligible rank credit and trigger deterministic recalculation.
+- Only approved logos/assets may appear publicly.
+- Sponsored visibility must be clearly disclosed as commercial.
+- Never call paid #1 the official/world champion or imply independent quality leadership.
+- The official future competitive Trophy cannot be bought.
 
 ## Local development
 
@@ -61,7 +58,7 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-Quality checks:
+Quality gate after every coherent implementation slice:
 
 ```bash
 npm run check
@@ -69,29 +66,21 @@ npm run lint
 npm run build
 ```
 
-## Architecture at a glance
+## Codex workflow
 
-The web app uses Next-compatible React, TypeScript, Vinext, and Tailwind. The current deployable slice reads typed fixtures. The production architecture adds a service layer, Drizzle-managed persistence, append-only promotion evidence, versioned score snapshots, and reviewer workflows without changing public route contracts.
+1. Read `docs/MASTER_PLAN.md`.
+2. Read `TASKS.md`.
+3. Take the first unchecked item in the highest-priority phase.
+4. Implement a complete vertical slice, not a visual placeholder.
+5. Test success/error/permission states where applicable.
+6. Run check/lint/build.
+7. Update `TASKS.md` truthfully.
+8. Commit completed work and continue while safe work remains.
 
-Read:
+If blocked by provider credentials, legal/accounting review or usage limits, save exact state and continue independent safe tasks rather than inventing credentials or stopping the whole project.
 
-- [Product specification](docs/PRODUCT.md)
-- [Architecture plan](docs/ARCHITECTURE.md)
-- [Complete platform map](docs/PLATFORM_MAP.md)
-- [Milestone roadmap](docs/ROADMAP.md)
-- [Decision log](docs/DECISIONS.md)
-- [Execution queue](TASKS.md)
+## Deployment
 
-## Product rules
+`origintrophy.com` and `www.origintrophy.com` are connected to the current public deployment.
 
-- Never present fictional or unverified values as real company facts.
-- Ranking outputs must be reproducible from versioned inputs and a versioned score formula.
-- Promotional support influences the championship but does not silently buy the title.
-- Corrections never erase audit history.
-- Origin Games shares verified company identity with the Trophy, but keeps results and ratings in a separate immutable ledger.
-- Playing and issuing challenges require a verified work email and company membership; public viewing does not.
-- `origintrophy.com` and `www.origintrophy.com` are connected to the public deployment.
-
-## Definition of done
-
-A task is complete when the user-facing flow works, states and copy are honest, responsive behavior is preserved, relevant documentation is updated, and all three quality commands pass.
+Final production hosting/database may remain on the managed runtime or move later to a VPS/server. Do not migrate infrastructure merely for its own sake before launch-critical product behavior is complete.

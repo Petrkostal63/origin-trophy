@@ -1,12 +1,7 @@
 // Server-side integration boundary. No public send endpoint or auth bypass.
 import { z } from "zod";
-
-export type MailEnvironment = {
-  MAIL_PROVIDER?: string;
-  RESEND_API_KEY?: string;
-  MAIL_FROM?: string;
-  MAIL_REPLY_TO?: string;
-};
+import { readMailConfig, type MailEnvironment } from "./config.ts";
+export type { MailEnvironment } from "./config.ts";
 const address = z.string().trim().email().max(254).refine(s=>!/[\r\n]/.test(s));
 const messageSchema = z.object({
   to: address,
@@ -16,7 +11,7 @@ const messageSchema = z.object({
   idempotencyKey: z.string().regex(/^[A-Za-z0-9:_-]{8,128}$/),
 }).strict();
 export type TransactionalMessage = z.infer<typeof messageSchema>;
-export type DeliveryResult = {status:"disabled"} | {status:"accepted";providerId:string};
+export type DeliveryResult = {status:"disabled"} | {status:"captured"} | {status:"accepted";providerId:string};
 export class MailDeliveryError extends Error {
   readonly code:"configuration"|"retryable"|"rejected"|"unknown";
   constructor(code:MailDeliveryError["code"]) { super("Mail delivery: "+code); this.code=code; }
@@ -31,19 +26,26 @@ export async function deliverTransactional(
   env:MailEnvironment,
   input:TransactionalMessage,
   transport:typeof fetch=fetch,
+  capture?: (message: Readonly<TransactionalMessage>) => void | Promise<void>,
 ):Promise<DeliveryResult> {
-  if(!env.MAIL_PROVIDER||env.MAIL_PROVIDER==="disabled")return {status:"disabled"};
-  if(env.MAIL_PROVIDER!=="resend"||!env.RESEND_API_KEY?.trim())throw new MailDeliveryError("configuration");
-  const from=address.safeParse(env.MAIL_FROM);
-  const reply=env.MAIL_REPLY_TO?address.safeParse(env.MAIL_REPLY_TO):undefined;
-  if(!from.success||(reply&&!reply.success))throw new MailDeliveryError("configuration");
-  const message=messageSchema.parse(input);
+  let config;
+  try { config=readMailConfig(env); } catch { throw new MailDeliveryError("configuration"); }
+  if(config.MAIL_ENABLED!=="true")return {status:"disabled"};
+  const parsed=messageSchema.safeParse(input);
+  if(!parsed.success)throw new MailDeliveryError("rejected");
+  const message=parsed.data;
+  if(config.MAIL_PROVIDER==="capture") {
+    // Capture never calls the network, logs payloads or accepts real-domain recipients.
+    if(!capture||!message.to.toLowerCase().endsWith(".test"))throw new MailDeliveryError("configuration");
+    try { await capture(Object.freeze({...message})); } catch { throw new MailDeliveryError("unknown"); }
+    return {status:"captured"};
+  }
   let response:Response;
   try {
     response=await transport("https://api.resend.com/emails",{
       method:"POST",redirect:"error",signal:AbortSignal.timeout(8000),
       headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":message.idempotencyKey},
-      body:JSON.stringify({from:from.data,to:[message.to],subject:message.subject,text:message.text,html:message.html,...(reply?.success?{reply_to:reply.data}:{})}),
+      body:JSON.stringify({from:config.MAIL_FROM_NAME+" <"+config.MAIL_FROM+">",to:[message.to],subject:message.subject,text:message.text,html:message.html,reply_to:config.MAIL_REPLY_TO}),
     });
   } catch { throw new MailDeliveryError("unknown"); }
   if(!response.ok)throw new MailDeliveryError(response.status===429||response.status>=500?"retryable":"rejected");

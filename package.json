@@ -6,6 +6,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "email:check": "node --experimental-strip-types --env-file-if-exists=.env scripts/check-email-config.ts",
     "icons:generate": "node scripts/generate-icons.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "install:ci": "node scripts/install-ci.mjs",
