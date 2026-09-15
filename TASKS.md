@@ -1,6 +1,6 @@
 # Origin Trophy execution queue
 
-Last updated: 2026-09-14
+Last updated: 2026-09-15
 
 Codex should work top to bottom within the highest-priority section. Complete one coherent slice, validate it, update this file, and continue while safe work remains.
 
@@ -8,8 +8,16 @@ Codex should work top to bottom within the highest-priority section. Complete on
 
 **Mobile/PWA direction:** [docs/PWA_MOBILE.md](docs/PWA_MOBILE.md).
 
+**Launch functional-completeness standard:** [docs/FUNCTIONAL_COMPLETENESS.md](docs/FUNCTIONAL_COMPLETENESS.md). A page is not complete merely because it renders; every visible control and launch-critical flow must work end-to-end.
+
 ## NOW (P0) — paid pre-season launch within days
 
+- [ ] Run a repository-wide and runtime interaction audit per `docs/FUNCTIONAL_COMPLETENESS.md`: every button, CTA, link, clickable card, menu action, form submit, icon control, share/install control and footer link must be implemented, intentionally non-interactive, or clearly labelled as future. No dead/placeholder controls may remain on launch-critical routes.
+- [ ] Deepen every public route so clicks lead to useful complete destinations rather than visual shells: homepage, sponsored ranking, company profiles, countries, sectors, ranking hub, join, Games teaser, legal/help/trust pages.
+- [ ] Implement complete loading, empty, validation, success, error, unauthorized/forbidden, not-found and retry states for all launch-critical data-driven flows.
+- [ ] Complete the end-to-end company journey without manual database edits: account -> email verification -> company details/domain/work-email -> representative attestation -> profile/logo -> terms -> resumable application -> review/changes -> eligible payment -> confirmed public listing.
+- [ ] Complete the end-to-end payment/top-up/rank loop in test mode: configured minimum -> checkout -> provider return/cancel -> idempotent webhook -> eligible ledger -> deterministic rank update -> provisional top-up rank preview -> confirmed top-up -> refunds/chargebacks -> rank recalculation -> audit trail.
+- [ ] Complete admin/reviewer operations so ordinary launch workflows do not require direct database edits: application review, verification, brand asset approval, payments, ranking eligibility, pricing/cohort config, ad inventory/campaigns, audited overrides and public visibility controls.
 - [ ] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
 - [ ] Replace fixture-only company/ranking data with persistence for accounts, companies, applications, verification state, payments, sponsored support, ranking eligibility and audit events.
 - [ ] Add authentication with email verification, secure sessions, account recovery and audit events.
@@ -37,6 +45,7 @@ Codex should work top to bottom within the highest-priority section. Complete on
 - [ ] Add basic share-card generation for new founding company / podium change / sponsored #1 / country-sector milestone.
 - [ ] Add analytics instrumentation for visit -> join -> submitted -> verified -> checkout -> paid -> top-up -> rank change -> podium change -> share, plus ad impressions/clicks once inventory is live.
 - [ ] Add launch legal surfaces/placeholders: Terms, Privacy, Sponsored/Commercial Disclosure, Pre-season Rules, Refund/Cancellation, verification statement. Keep copy easy to revise after counsel review.
+- [ ] Before launch, manually test every visible control and launch-critical flow on desktop, mobile and installed PWA in addition to automated checks. Test unauthenticated visitor, applicant, approved company admin and operator roles; zero/one/top-three/tie ranking states; payment success/cancel/duplicate-webhook/refund paths; missing/rejected logo assets; expired sessions and permission boundaries.
 - [ ] Run `npm run check`, `npm run lint`, and `npm run build` after every coherent slice and update docs/decisions.
 
 ## NEXT (P1) — harden launch and trust
