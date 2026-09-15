@@ -1,110 +1,321 @@
-# Origin Trophy execution queue
+# Origin Trophy — Execution Queue
 
 Last updated: 2026-09-15
 
-Codex should work top to bottom within the highest-priority section. Complete one coherent slice, validate it, update this file, and continue while safe work remains.
+**Source of truth:** `docs/MASTER_PLAN.md`.
 
-**Read first:** [docs/CODEX_HANDOFF_PRESEASON.md](docs/CODEX_HANDOFF_PRESEASON.md). It contains the latest founder-approved product pivot and supersedes older ranking-first assumptions where they conflict.
+Codex must work **top to bottom**. Do not skip to visual polish, Games, AI video, native apps or hosting migration while a launch-critical item above remains incomplete.
 
-**Mobile/PWA direction:** [docs/PWA_MOBILE.md](docs/PWA_MOBILE.md).
+A checked task means the behavior is implemented end-to-end, persisted where required, tested, and `npm run check`, `npm run lint`, and `npm run build` pass.
 
-**Launch functional-completeness standard:** [docs/FUNCTIONAL_COMPLETENESS.md](docs/FUNCTIONAL_COMPLETENESS.md). A page is not complete merely because it renders; every visible control and launch-critical flow must work end-to-end.
+---
 
-## NOW (P0) — paid pre-season launch within days
+## P0.0 — Repository/spec cleanup
 
-- [ ] Run a repository-wide and runtime interaction audit per `docs/FUNCTIONAL_COMPLETENESS.md`: every button, CTA, link, clickable card, menu action, form submit, icon control, share/install control and footer link must be implemented, intentionally non-interactive, or clearly labelled as future. No dead/placeholder controls may remain on launch-critical routes.
-- [ ] Deepen every public route so clicks lead to useful complete destinations rather than visual shells: homepage, sponsored ranking, company profiles, countries, sectors, ranking hub, join, Games teaser, legal/help/trust pages.
-- [ ] Implement complete loading, empty, validation, success, error, unauthorized/forbidden, not-found and retry states for all launch-critical data-driven flows.
-- [ ] Complete the end-to-end company journey without manual database edits: account -> email verification -> company details/domain/work-email -> representative attestation -> profile/logo -> terms -> resumable application -> review/changes -> eligible payment -> confirmed public listing.
-- [ ] Complete the end-to-end payment/top-up/rank loop in test mode: configured minimum -> checkout -> provider return/cancel -> idempotent webhook -> eligible ledger -> deterministic rank update -> provisional top-up rank preview -> confirmed top-up -> refunds/chargebacks -> rank recalculation -> audit trail.
-- [ ] Complete admin/reviewer operations so ordinary launch workflows do not require direct database edits: application review, verification, brand asset approval, payments, ranking eligibility, pricing/cohort config, ad inventory/campaigns, audited overrides and public visibility controls.
-- [ ] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
-- [ ] Replace fixture-only company/ranking data with persistence for accounts, companies, applications, verification state, payments, sponsored support, ranking eligibility and audit events.
-- [ ] Add authentication with email verification, secure sessions, account recovery and audit events.
-- [ ] Require verified work email before a user can claim/register a company.
-- [ ] Add company claim/domain-verification flow with domain mailbox and manual-review paths; keep DNS/KYB/KYC providers as pluggable later extensions.
-- [ ] Add company memberships and at least Owner/Admin/Viewer roles with server-side authorization.
-- [ ] Turn `/join` into a resumable pre-season application flow: draft -> submitted -> under review -> accepted/rejected/changes requested.
-- [ ] Implement configurable staged minimum entry pricing: Founding Ten = EUR 25 minimum for the first 10 paid companies; Early Founders = EUR 50 minimum for companies 11–50 by accepted initial-payment order; standard pre-season entry = EUR 100 minimum from company 51 onward. Treat all thresholds/amounts/currency/campaign dates as admin-configurable.
-- [ ] Add a permanent non-ranking Founding Ten badge/status for the first ten paid companies; it must not create fake spend credit or future Games advantage.
-- [ ] Implement the Sponsored Founding Board as a **direct pay-to-rank table**: sort approved companies by **descending total confirmed eligible promotional-support payments** (base entry + eligible top-ups). More confirmed eligible support = higher sponsored position. No normalization, quality weighting or Games-performance weighting on this board.
-- [ ] Support subsequent top-ups from approved company accounts. A confirmed eligible top-up must update the company support total and recalculate sponsored rank deterministically.
-- [ ] Add a disclosed deterministic tie-break rule; working rule is the earlier timestamp at which the tied support total was first confirmed. Keep this configurable.
-- [ ] Implement test-mode checkout + webhook handling + idempotent payment ledger + refunds/chargebacks/audit model. Only confirmed eligible amounts may affect ranking. Store pricing tier/version used for every payment. Refunds/chargebacks must remove ineligible support and recalculate rank.
-- [ ] Build the public **Sponsored Founding Board** from real persisted records. Clearly label it commercial/sponsored and explain that position reflects paid promotional support, not company quality or future competitive results.
-- [ ] Make the **top-three podium** the primary public ranking surface: prominently show verified company logos and ranks #1/#2/#3; full ranking remains available below/elsewhere.
-- [ ] Trigger share/social-card generation primarily on podium composition/order changes (especially new #1), not every minor movement outside the top three.
-- [ ] Store approved company brand assets/logo usage state so podium/social placements never pull unverified or unauthorised assets.
-- [ ] Add launch-scarcity UI support such as remaining Founding Ten paid spots. Never describe Founding Ten as ranking positions 1–10; a later company that pays more must be able to rank above an earlier Founding Ten company.
-- [ ] Add a configurable **paid advertising inventory** boundary separate from ranking support: placement type, availability, price, company, creative asset, destination, campaign dates, approval/disclosure state, impressions/clicks and audit trail. Do not hard-code final packages/prices.
-- [ ] Keep ranking-support payments, advertising purchases and future Games payments/results distinguishable in the ledger. Buying an ad must not affect sponsored rank unless the offer explicitly includes an eligible promotional-support component.
-- [ ] Add admin/reviewer workspace for application review, verification state, payment/ranking eligibility, ad inventory/campaign management and manual overrides with audit trail.
-- [ ] Refine homepage intro and map to the restrained luxury direction in the handoff: dark field, custom OT/signature placeholder system, subtle ambient country pulses, no gaming HUD/network clutter.
-- [ ] Make the current site an installable **Origin Trophy PWA** per `docs/PWA_MOBILE.md`: manifest, standalone mode, theme/background colors, favicon/Apple-touch assets, 192/512 icons and maskable variants. The installed phone icon must use the Origin Trophy OT mark/logo and look intentionally branded, not like a browser shortcut or generic letter tile.
-- [ ] Add a restrained mobile install experience and verify the OT icon is not clipped on Android launcher shapes or iOS home-screen presentation. Do not let PWA work delay payment/ranking launch-critical functionality.
-- [ ] Add basic share-card generation for new founding company / podium change / sponsored #1 / country-sector milestone.
-- [ ] Add analytics instrumentation for visit -> join -> submitted -> verified -> checkout -> paid -> top-up -> rank change -> podium change -> share, plus ad impressions/clicks once inventory is live.
-- [ ] Add launch legal surfaces/placeholders: Terms, Privacy, Sponsored/Commercial Disclosure, Pre-season Rules, Refund/Cancellation, verification statement. Keep copy easy to revise after counsel review.
-- [ ] Before launch, manually test every visible control and launch-critical flow on desktop, mobile and installed PWA in addition to automated checks. Test unauthenticated visitor, applicant, approved company admin and operator roles; zero/one/top-three/tie ranking states; payment success/cancel/duplicate-webhook/refund paths; missing/rejected logo assets; expired sessions and permission boundaries.
-- [ ] Run `npm run check`, `npm run lint`, and `npm run build` after every coherent slice and update docs/decisions.
+- [x] Create `docs/MASTER_PLAN.md` as the single authoritative product/architecture/launch specification.
+- [ ] Remove superseded/conflicting product docs from the active working tree after their requirements are consolidated into the master plan.
+- [ ] Update README and AGENTS so contributors read only `docs/MASTER_PLAN.md` and this queue as active product guidance.
+- [ ] Close/supersede old GitHub implementation issues that point at retired specs and keep one current master implementation issue.
+- [ ] Search the repo for stale references to retired docs or old normalized/overall-score assumptions and remove them.
 
-## NEXT (P1) — harden launch and trust
+## P0.1 — Persistence and configuration foundation
 
-- [ ] Add passkeys/WebAuthn support for privileged company/operator accounts.
-- [ ] Add stronger company-domain verification (DNS) and provider interfaces for KYB/KYC/authorised-representative checks.
-- [ ] Add safer evidence/document metadata storage if legal review requires supporting documents.
-- [ ] Add monitoring for payment webhook failures, stale sponsored ranking, review backlog, suspicious activity and account takeover signals.
-- [ ] Complete accessibility, performance, security, backup and production-migration checks.
-- [ ] Publish real Founding Board only after every displayed company has a verified/approved state.
+- [ ] Replace empty `db/schema.ts` with real Drizzle schema for identity, companies, memberships, applications, verification, brand assets, campaign config, payments, eligible support, ranking events, advertising, email outbox/consent, and audit events.
+- [ ] Add repeatable database migration(s).
+- [ ] Add repository/service layer so route components do not own business logic directly.
+- [ ] Implement campaign/pricing configuration with default EUR 25 / EUR 50 / EUR 100 launch tiers and configurable thresholds.
+- [ ] Store money as integer minor units + currency.
+- [ ] Implement reusable audit-event writer.
+- [ ] Isolate fixture/demo data strictly to development/demo use; never present it as real production participation.
+- [ ] Add runtime environment/config validation and a safe test configuration.
+- [ ] Run check/lint/build and commit.
 
-## Games (P2) — future verified company challenges
+## P0.2 — Authentication and account security
 
-- [ ] Keep Games data/ratings/results strictly separate from sponsored pre-season ranking.
-- [ ] Implement challenge lifecycle, eligibility checks, expiry, scheduling and roster lock.
-- [ ] Support a sponsored challenge commercial model where the challenger may offer to cover the production/entry fee if the opponent accepts. Never treat the fee as a wager or prize stake.
-- [ ] Add challenge inbox, public match page and company challenge preferences.
-- [ ] Prototype first premium game format after product/brand approval; chess is a prestige candidate, quizzes/knowledge battles and an original fast tactical game are future candidates.
-- [ ] Add immutable results, captain confirmation, forfeits, disputes, moderation and audit history.
-- [ ] Add a separate Games rating / season-points leaderboard with anti-farming limits.
-- [ ] Prototype AI-agent battles, employee battles and hybrid human+AI only after challenge integrity and moderation are stable.
+- [ ] Implement sign-up.
+- [ ] Implement sign-in and sign-out.
+- [ ] Implement secure sessions and session invalidation.
+- [ ] Implement verified-email flow with single-use/short-lived token behavior.
+- [ ] Implement expired/invalid/already-used verification states.
+- [ ] Implement password-reset request without account enumeration.
+- [ ] Implement password-reset completion and password-changed security event.
+- [ ] Add rate limiting to auth-sensitive routes/actions.
+- [ ] Add server-side role/authorization helpers.
+- [ ] Add audit events for security-sensitive actions.
+- [ ] Run check/lint/build and commit.
 
-## Story / media (P3)
+## P0.3 — Company onboarding, claim and verification
 
-- [ ] Create cinematic story brief and visual bible from `docs/CODEX_HANDOFF_PRESEASON.md`.
-- [ ] Scaffold provider-agnostic AI-video pipeline: storyboard -> scene prompts -> style frames -> approvals -> outputs.
-- [ ] Generate one hero-film plan plus reusable teaser/social formats; do not hard-wire to one model/vendor.
-- [ ] Add reusable social templates for challenge/result/rivalry/champion content before attempting automatic cross-platform posting.
+- [ ] Turn `/join` into a real resumable persisted application flow.
+- [ ] Require authenticated + verified email before company claim/application progresses.
+- [ ] Collect legal company data and public display name.
+- [ ] Collect official domain + work email.
+- [ ] Implement company-domain/work-email verification path plus manual-review fallback.
+- [ ] Collect primary country and sector.
+- [ ] Collect representative attestation.
+- [ ] Collect website, description and approved public profile fields.
+- [ ] Implement logo/brand-asset submission and approval status.
+- [ ] Record acceptance of current terms/disclosures with version/timestamp.
+- [ ] Implement draft save/resume.
+- [ ] Implement submitted / under review / changes requested / approved / rejected states.
+- [ ] Implement reviewer-safe change requests and resubmission.
+- [ ] Implement minimum Owner/Admin/Viewer company roles with server-side authorization.
+- [ ] Ensure approved company unlocks the correct payment step.
+- [ ] Run check/lint/build and commit.
 
-## Later (P4)
+## P0.4 — Production email system
 
-- [ ] Divisions, tournaments, achievements, sector/country titles and sponsor placements.
-- [ ] Real-time transports/live match infrastructure only after proven demand.
-- [ ] Native iOS/Android store apps using the same backend/API, likely before or alongside Origin Games when push notifications, challenges and richer device integration justify them.
-- [ ] Physical Trophy, NFC/QR verification, annual champion certificate system and Hall of Fame.
+- [ ] Implement provider-neutral transactional mail service with Resend adapter.
+- [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
+- [ ] Implement local/test capture mode that cannot accidentally email arbitrary real users.
+- [ ] Implement HTML + plain-text templates for all v1 account/security emails.
+- [ ] Implement all v1 company/application emails.
+- [ ] Implement all v1 payment/ranking emails.
+- [ ] Implement support confirmation email.
+- [ ] Implement separate newsletter consent model and confirm/welcome templates.
+- [ ] Implement working unsubscribe/preferences path that affects marketing only.
+- [ ] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
+- [ ] Rate-limit/dedupe ranking movement notifications.
+- [ ] Add admin/operator visibility for email delivery/failures and safe resend where valid.
+- [ ] Add non-secret environment placeholders for transactional sender/reply-to/base URL/enabled flag.
+- [ ] Document production DNS gate: provider domain verification, SPF, DKIM, DMARC.
+- [ ] Run check/lint/build and commit.
 
-## Completed foundation
+## P0.5 — Payments, pricing tiers and eligible-support ledger
 
-- [x] Create the standalone `origin-trophy` repository.
-- [x] Add the premium championship visual system and responsive shell.
-- [x] Scaffold world, promotional, country and sector rankings.
-- [x] Scaffold company profiles, Founding Season entry and the Games boundary.
-- [x] Add product, architecture, roadmap, decision and Codex operating documentation.
-- [x] Add a private deployable preview.
-- [x] Connect `origintrophy.com` and `www.origintrophy.com` to the public deployment.
-- [x] Add the current pre-season Codex handoff.
+- [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
+- [ ] Calculate applicable configured entry tier server-side.
+- [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
+- [ ] Implement server-side checkout creation.
+- [ ] Implement payment success/return/cancel routes.
+- [ ] Implement verified idempotent provider webhook processing as confirmation source of truth.
+- [ ] Persist provider IDs, amount, currency, pricing tier/version, status and audit history.
+- [ ] Post confirmed eligible entry payment into eligible-support ledger only after business rules allow it.
+- [ ] Implement permanent non-ranking Founding Ten badge for first ten confirmed paid companies.
+- [ ] Implement top-up selection and checkout.
+- [ ] Show current support + proposed top-up + provisional current-board rank effect before top-up checkout.
+- [ ] Apply rank effect only after confirmed eligible top-up.
+- [ ] Implement refund/chargeback states that remove affected eligible support and trigger rank recalculation.
+- [ ] Prove duplicate provider events cannot double-count money.
+- [ ] Keep ranking-support, advertising and future Games commercial records distinguishable.
+- [ ] Run check/lint/build and commit.
 
-## Founder decisions still open / configurable
+## P0.6 — Sponsored Founding Board and podium
 
-These must not block safe technical groundwork:
+- [ ] Replace fixture ranking with real persisted approved companies + eligible-support totals.
+- [ ] Rank strictly by descending total confirmed eligible promotional support.
+- [ ] Implement deterministic tie-break: earlier confirmation timestamp for tied total, then stable fallback.
+- [ ] Make tie-break/rule configurable and publicly explainable.
+- [ ] Build top-three podium from exactly the same canonical ranking data.
+- [ ] Show approved logo, company, country, sector, verification and support display metric.
+- [ ] Add unmistakable sponsored/commercial disclosure.
+- [ ] Implement zero-company, one-company, tie and large-board states.
+- [ ] Implement company-row/profile navigation.
+- [ ] Implement rank-change and podium-change event generation after committed recalculation.
+- [ ] Implement new-#1 and entered/left-top-three event behavior.
+- [ ] Ensure refunds/chargebacks cannot leave stale rank credit.
+- [ ] Run check/lint/build and commit.
 
-- Final post-introductory standard minimum entry price after the 25/50/100 launch experiment
-- Whether Sponsored Founding Board support is displayed as exact EUR amount or another legally reviewed transparent metric
-- Whether any per-company top-up cap should ever apply; current working rule is uncapped unless founder/legal/payment-provider review changes it
-- Final paid-ad placement catalogue and pricing
-- Final supported currencies beyond the initial EUR launch
-- Tax treatment, invoicing and refund policy after accountant/legal review
-- Eligible company definition and prohibited categories
-- Which KYC/KYB provider to use and at what risk/value threshold
-- Exact official Games launch date and first game set
-- Final custom logo/OT mark assets and finished handwritten signature
-- Final season calendar and annual Trophy format
+## P0.7 — Operator/reviewer/admin workspace
+
+- [ ] Application queue and detail.
+- [ ] Approve / reject / request changes.
+- [ ] Company/domain/work-email verification controls.
+- [ ] Company profile + brand asset approval.
+- [ ] Company public-visibility controls.
+- [ ] User/company role inspection and permitted management.
+- [ ] Payment/provider ledger visibility.
+- [ ] Eligible-support and ranking-eligibility visibility.
+- [ ] Refund/chargeback visibility.
+- [ ] Pricing/cohort/campaign configuration.
+- [ ] Founding Ten status inspection.
+- [ ] Tie-break/ranking configuration.
+- [ ] Email event/failure visibility and safe resend.
+- [ ] Marketing consent/suppression visibility.
+- [ ] Audit log.
+- [ ] Require reason + audit event for dangerous manual overrides.
+- [ ] Eliminate ordinary launch workflows that require direct DB editing.
+- [ ] Run check/lint/build and commit.
+
+## P0.8 — Advertising inventory
+
+- [ ] Implement configurable placement definitions.
+- [ ] Implement availability/date windows.
+- [ ] Implement price/config metadata without hard-coding final packages.
+- [ ] Implement campaign/company assignment.
+- [ ] Implement creative approval.
+- [ ] Implement destination URL validation.
+- [ ] Implement disclosure label.
+- [ ] Implement start/end scheduling.
+- [ ] Implement impression/click tracking.
+- [ ] Associate commercial/payment reference where applicable.
+- [ ] Prevent expired/unapproved campaigns from rendering.
+- [ ] Prove ad spend does not silently change Sponsored Founding Board rank.
+- [ ] Run check/lint/build and commit.
+
+## P0.9 — Public routes and every visible interaction
+
+- [ ] Perform runtime + code audit of every button, CTA, link, clickable card, icon action, form submit, menu item, footer link, share control and install control.
+- [ ] Remove/repair every dead launch-critical control.
+- [ ] Make non-interactive elements look non-interactive.
+- [ ] Clearly label future functionality rather than pretending it works.
+- [ ] Deepen homepage into a real product entry point with working join, podium, ranking, profile, country/sector, legal/help/contact links.
+- [ ] Make `/rankings/promotion` complete and functional.
+- [ ] Make `/rankings` a truthful ranking hub until official competitive Games ranking exists.
+- [ ] Make company profiles deep and useful, including verification/ranking/support/share context.
+- [ ] Make countries useful with participant counts, leaders, click-through/filter and honest empty states.
+- [ ] Make sectors useful with participant counts, leaders, click-through/filter and honest empty states.
+- [ ] Keep `/games` as a premium truthful teaser only; no fake Play/Challenge/Live controls.
+- [ ] Add complete loading/empty/success/validation/error/unauthorized/forbidden/not-found/retry states where applicable.
+- [ ] Add analytics events for launch-critical actions.
+- [ ] Run check/lint/build and commit.
+
+## P0.10 — PWA and mobile
+
+- [ ] Add valid web app manifest.
+- [ ] Add standalone mode + brand theme/background.
+- [ ] Add OT-branded favicon family.
+- [ ] Add 192x192 and 512x512 icons.
+- [ ] Add maskable variants.
+- [ ] Add Apple touch icon.
+- [ ] Verify safe zones for Android round/squircle launchers.
+- [ ] Add intentional splash/loading presentation.
+- [ ] Add install UX only when installation is actually available.
+- [ ] Test navigation and launch-critical flows as installed PWA on mobile.
+- [ ] Keep brand asset replaceable until final OT master vector is approved.
+- [ ] Run check/lint/build and commit.
+
+## P0.11 — Legal/trust/customer-support surfaces
+
+- [ ] Complete editable Terms page for later counsel review.
+- [ ] Complete Privacy page.
+- [ ] Complete Sponsored/Commercial Disclosure page.
+- [ ] Complete Pre-season Rules page with exact current paid-ranking rule.
+- [ ] Complete Refund/Cancellation page placeholder based on current configuration and later legal/accounting review.
+- [ ] Complete Verification explanation page.
+- [ ] Complete Contact/Support flow + confirmation.
+- [ ] Add cookie/analytics disclosure where required by final analytics implementation.
+- [ ] Never claim final legal/trademark clearance before it exists.
+- [ ] Run check/lint/build and commit.
+
+## P0.12 — Share cards and analytics
+
+- [ ] Generate share asset/card for new founding company.
+- [ ] Generate share asset/card for podium composition/order change.
+- [ ] Generate share asset/card for new sponsored #1.
+- [ ] Generate share asset/card for country/sector milestone when backed by real data.
+- [ ] Do not auto-post externally until credentials/review controls are intentionally enabled.
+- [ ] Instrument funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up -> rank change -> podium change -> share.
+- [ ] Track ad impressions/clicks.
+- [ ] Keep analytics configurable/privacy-compatible.
+- [ ] Run check/lint/build and commit.
+
+## P0.13 — Security, reliability and launch QA
+
+- [ ] Full server-side authorization review.
+- [ ] CSRF protection where applicable.
+- [ ] Sensitive-write rate limits.
+- [ ] Webhook signature verification for payment/email providers.
+- [ ] Idempotency tests for payment/email/ranking flows.
+- [ ] Upload type/size controls and private handling before asset approval.
+- [ ] Verify no secrets/tokens appear in logs or client bundle.
+- [ ] Add database backup/restore plan.
+- [ ] Add rollback/recovery plan.
+- [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
+- [ ] Accessibility basics.
+- [ ] Performance basics.
+- [ ] Manual desktop QA.
+- [ ] Manual mobile QA.
+- [ ] Installed PWA QA.
+- [ ] Test anonymous, unverified, applicant, Owner, Admin, Viewer, reviewer/operator roles.
+- [ ] Test zero companies, one company, top three, ties and larger board.
+- [ ] Test payment success/cancel/failure/duplicate webhook/refund/chargeback.
+- [ ] Test missing/rejected logo.
+- [ ] Test expired session/verification/reset tokens and permission denial.
+- [ ] Final check/lint/build clean.
+
+## P0.14 — Production cutover
+
+External founder/provider tasks may block only this final phase, not safe implementation above.
+
+- [ ] Choose production DB provider/runtime.
+- [ ] Choose final hosting: current managed deployment or later VPS/friend server.
+- [ ] Configure production secret store.
+- [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
+- [ ] Create `hello@`, `support@`, `billing@`, `legal@` human mailboxes.
+- [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
+- [ ] Finish payment-provider onboarding.
+- [ ] Confirm VAT/tax/invoicing/refund handling with accountant/legal review.
+- [ ] Apply final reviewed legal copy.
+- [ ] Production DB migration.
+- [ ] Production smoke test.
+- [ ] Explicitly enable real applications.
+- [ ] Explicitly enable live payments only after approval.
+- [ ] Onboard first real company with monitoring.
+
+---
+
+## P1 — After trustworthy pre-season launch
+
+- [ ] Passkeys/WebAuthn for privileged accounts.
+- [ ] Stronger DNS/company-domain verification.
+- [ ] KYB/KYC provider integration where risk/value requires it.
+- [ ] Two-person approval for high-risk/high-value operations if needed.
+- [ ] Richer monitoring/alerting and operations tooling.
+- [ ] More sophisticated campaign/advertising packages.
+
+## P2 — Origin Games
+
+- [ ] Verified company challenge lifecycle.
+- [ ] Captain/player roles and roster lock.
+- [ ] Scheduling and challenge expiry.
+- [ ] First real game discipline.
+- [ ] Immutable results and confirmations.
+- [ ] Disputes/moderation.
+- [ ] Separate Games rating/standings.
+- [ ] Match/challenge sponsorship that never becomes a wager.
+
+## P3 — Story/media/growth
+
+- [ ] Cinematic story visual bible.
+- [ ] Provider-agnostic AI-video pipeline.
+- [ ] Hero film + teaser/vertical formats.
+- [ ] Reviewed external social automation.
+
+## P4 — Later platform expansion
+
+- [ ] Native iOS/Android apps when Games/push/device integration justify them.
+- [ ] Physical Origin Trophy.
+- [ ] NFC/QR verification.
+- [ ] Annual champion certificates.
+- [ ] Hall of Fame.
+
+---
+
+## Open founder/external decisions — do not hard-code
+
+- Final OT master logo/vector.
+- Final payment-provider approval.
+- Final hosting and production DB provider.
+- Standard price after 25/50/100 experiment.
+- Exact public support display metric/amount.
+- Whether top-ups remain uncapped.
+- Final ad packages/prices.
+- Currencies beyond EUR.
+- VAT/tax/invoice/refund details.
+- Eligible/prohibited company categories.
+- KYB/KYC provider + thresholds.
+- Final counsel-approved legal copy/trademark path.
+- Exact Origin Games launch date/first game.
+- Physical Trophy design.
+
+## Resume point
+
+When a Codex run stops because of a usage/context limit, update this section with:
+
+- last completed task;
+- current branch/commit if relevant;
+- exact next unchecked task;
+- blockers requiring founder/provider action.
+
+Current resume point: **P0.0 repository/spec cleanup**.
