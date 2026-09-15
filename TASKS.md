@@ -25,6 +25,9 @@ Resume branch `codex/preseason-p0` and read [docs/CODEX_STATE.md](docs/CODEX_STA
 
 ### Launch checklist
 
+- [x] Localize the public presentation into 20 owned language catalogs with automatic language preference, persistent selector, RTL and complete draft-policy/registration-closed copy. Professional language/legal review remains a launch gate.
+- [x] Replace the missed session-only logo fade with an SSR-visible drawing sequence, name reveal, map reveal, skip/replay and reduced-motion alternative.
+
 - [x] Reconcile PRODUCT.md, PLATFORM_MAP.md, ROADMAP.md, ARCHITECTURE.md and DECISIONS.md with the pre-season launch pivot.
 - [ ] Replace fixture-only company/ranking data with persistence for accounts, companies, applications, verification state, payments, sponsored support, ranking eligibility and audit events.
 - [ ] Add authentication with email verification, secure sessions, account recovery and audit events.

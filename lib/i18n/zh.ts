@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const zh=parseCatalog("zh",`
+language: 语言
+rankings: 排行榜
+countries: 国家
+sectors: 行业
+entry: 创始企业
+chapter: 创始篇章
+titleA: 在世界舞台上
+titleB: 占据一席之地。
+hero: 为有抱负的企业打造全球舞台。先获得赞助展示机会，随后参与竞技。
+discover: 了解创始参与计划
+preparing: 季前阶段筹备中 · 注册稍后开放
+ambition: 同一个世界，独一无二的抱负。
+explore: 浏览排行榜
+board: 创始企业赞助排行榜
+boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
+all: 查看所有企业
+empty: 首批席位，静待开启。
+emptyDesc: 目前尚无获得批准且拥有已确认合格付费支持的企业上榜。
+unavailable: 暂时无法使用
+retry: 请稍后重试。
+sponsored: 赞助 / 商业展示
+disclosure: 排名反映已确认且符合条件的付费推广支持总额，而非企业质量。支持越多，赞助位置越高。金额相同时，先比较达到当前总额的确认时间，再比较企业 ID。退款和拒付会扣除不符合条件的支持。付款不能购买未来 Games 的结果或年度奖杯。
+next: 下一篇章 · 开发中
+gamesTitle: 智慧。策略。实力。
+gamesDesc: Origin Games 将让经过验证的企业开展竞技挑战。游戏正在开发，尚无进行中的比赛或正式结果。参与游戏和挑战其他企业将需要注册及经过验证的企业成员资格。
+gamesRule: 季前赞助购买的是展示机会，而不是 Games 结果或年度奖杯。
+joinTitle: 成为创始企业。
+joinDesc: 支持 Origin Trophy 的建设，获得明确标注的赞助展示机会。
+step1: 验证您的企业
+step1Desc: 验证工作邮箱、企业资料及代表企业的权限。
+step2: 选择支持金额
+step2Desc: 付款前查看最低参与金额、条款及追加支持对排名的影响。
+step3: 加入赞助排行榜
+step3Desc: 企业获批且合格付款确认后即可展示。
+closed: 注册尚未开放
+closedDesc: 安全注册和付款处理正在筹备。本网站目前不收取任何款项。
+prices: 计划最低金额：前 10 家付款企业为 25 EUR，第 11–50 家为 50 EUR，此后为 100 EUR。Founding Ten 表彰加入顺序，而非排名，不增加排名支持额或 Games 优势。追加合格支持可提高位置。最终条款及适用价格版本将在付款前显示。
+terms: 参与条款
+privacy: 隐私
+commercial: 商业披露
+preseason: 季前规则
+refunds: 退款
+verification: 企业验证
+draft: 上线前草案 · 待审核
+draftDesc: 本页面介绍计划中的产品。经审核的最终条款将在注册和付款开放前公布。
+termsText: 运营方身份、联系方式、合同条款及争议处理流程将在付费参与开放前公布。季前阶段提供明确披露的推广展示；未来 Games 与年度竞技奖杯相互独立。
+privacyText: 数据控制方、服务商、处理目的、保留期限及隐私联系方式正在整理。本版本不接收申请或付款。托管服务可能处理技术请求数据。所选语言保存在偏好 Cookie 中，最终政策将说明这些处理过程。
+adsText: 广告与排名支持相互独立。购买广告不会增加排名支持，除非报价明确列出单独的合格支持部分。
+eligibilityText: 付费参与需要通过工作邮箱验证、企业审核及代表权限确认。最终准入类别和活动日期将在付款开放前公布。
+refundsText: 本版本不收款。退款、取消、开票及税务条款将在付款开放前公布。已确认的退款和拒付会扣除相应的不合格支持；付款和排名审计历史会保留。
+verificationText: 邮箱控制权、企业域名关联、法人资料及代表权限分别核查。邮箱验证本身不能证明代表企业的权限。已验证资料表示平台审核已完成，不代表对质量、偿付能力或竞技表现的独立评估。
+position: 赞助位置
+company: 企业
+support: 合格支持
+companyCount: 企业数量
+clear: 清除筛选
+filtered: 筛选视图 · 位置保留全球排名
+back: 返回
+download: 下载赞助展示卡
+verified: 已验证企业
+countriesDesc: 按企业所在国家浏览已确认的赞助展示。
+sectorsDesc: 按企业所属行业浏览已确认的赞助展示。
+install: 添加到主屏幕
+installDesc: 将 Origin Trophy 放在您的手机上。
+ios: 在 Safari 中打开“分享”，然后选择“添加到主屏幕”。
+installed: 正在将 Origin Trophy 添加到您的设备。
+installLater: 您可以通过浏览器菜单添加 Origin Trophy。
+skip: 跳过开场
+replay: 重播开场
+`);

@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const pl=parseCatalog("pl",`
+language: Język
+rankings: Ranking
+countries: Kraje
+sectors: Branże
+entry: Firmy założycielskie
+chapter: ROZDZIAŁ ZAŁOŻYCIELSKI
+titleA: Twoje miejsce na
+titleB: światowej scenie.
+hero: Globalna scena dla ambitnych firm. Najpierw sponsorowana widoczność. Później rywalizacja.
+discover: Poznaj udział założycielski
+preparing: Przygotowujemy przedsezon · Rejestracja otworzy się później
+ambition: JEDEN ŚWIAT. WŁASNA AMBICJA.
+explore: Zobacz ranking
+board: Sponsorowany ranking założycieli
+boardDesc: Globalna widoczność według potwierdzonego kwalifikowanego wsparcia promocyjnego.
+all: Wszystkie firmy
+empty: Pierwsze miejsca jeszcze czekają.
+emptyDesc: Nie ma jeszcze zatwierdzonych firm z potwierdzonym kwalifikowanym płatnym wsparciem.
+unavailable: Obecnie niedostępne
+retry: Spróbuj ponownie za chwilę.
+sponsored: SPONSOROWANE / KOMERCYJNE
+disclosure: Pozycja odzwierciedla potwierdzone kwalifikowane płatne wsparcie promocyjne, nie jakość firmy. Większe wsparcie oznacza wyższą pozycję. Przy remisie decyduje wcześniejsze potwierdzenie obecnej sumy, potem ID firmy. Zwroty i obciążenia zwrotne usuwają niekwalifikowane wsparcie. Płatność nie kupuje wyników Games ani rocznego trofeum.
+next: NASTĘPNY ROZDZIAŁ · W PRZYGOTOWANIU
+gamesTitle: Inteligencja. Strategia. Umiejętności.
+gamesDesc: Origin Games połączy zweryfikowane firmy w rywalizacji. Gry są w przygotowaniu; nie ma jeszcze aktywnych meczów ani wyników. Gra i wyzywanie innych firm będą wymagały rejestracji i zweryfikowanego członkostwa w firmie.
+gamesRule: Wsparcie przedsezonowe kupuje widoczność, nie wynik Games ani roczne trofeum.
+joinTitle: Zostań firmą założycielską.
+joinDesc: Wesprzyj powstanie Origin Trophy i zyskaj jasno oznaczoną sponsorowaną widoczność.
+step1: Zweryfikuj firmę
+step1Desc: Zweryfikuj służbowy e-mail, dane firmy i prawo do jej reprezentowania.
+step2: Wybierz wsparcie
+step2Desc: Przed płatnością sprawdź minimum wejścia, warunki i wpływ dodatkowych wpłat na ranking.
+step3: Dołącz do sponsorowanego rankingu
+step3Desc: Zatwierdzone firmy pojawią się po potwierdzeniu kwalifikowanej płatności.
+closed: Rejestracja nie jest jeszcze otwarta
+closedDesc: Przygotowujemy bezpieczną rejestrację i płatności. Ta strona nie przyjmuje płatności.
+prices: Planowane minima: 25 EUR dla pierwszych 10 płacących firm, 50 EUR dla firm 11–50, następnie 100 EUR. Founding Ten wyróżnia kolejność wejścia, nie pozycję, i nie daje dodatkowego wsparcia rankingowego ani przewagi w Games. Dodatkowe kwalifikowane wsparcie może poprawić pozycję. Ostateczne warunki i wersja cennika pojawią się przed płatnością.
+terms: Warunki uczestnictwa
+privacy: Prywatność
+commercial: Informacja handlowa
+preseason: Zasady przedsezonu
+refunds: Zwroty
+verification: Weryfikacja firm
+draft: PROJEKT PRZED STARTEM · DO WERYFIKACJI
+draftDesc: Ta strona opisuje planowany produkt. Ostateczne sprawdzone warunki opublikujemy przed uruchomieniem rejestracji i płatności.
+termsText: Tożsamość operatora, kontakt, warunki umowne i procedury sporów pojawią się przed płatnym udziałem. Przedsezon oferuje oznaczoną widoczność promocyjną; Games i roczne trofeum sportowe są oddzielne.
+privacyText: Dokumentujemy administratora, dostawców, cele, okresy przechowywania i kontakt dotyczący prywatności. Ta wersja nie przyjmuje zgłoszeń ani płatności. Hosting może przetwarzać techniczne dane żądań. Wybrany język zapisujemy w pliku cookie preferencji; ostateczna polityka opisze te procesy.
+adsText: Reklama jest oddzielna od wsparcia rankingu. Zakup reklamy nie daje uznania w rankingu, chyba że oferta wyraźnie wskazuje osobny kwalifikowany składnik wsparcia.
+eligibilityText: Płatny udział wymaga zweryfikowanego służbowego e-maila, kontroli firmy i potwierdzenia uprawnień przedstawiciela. Kategorie uprawnionych firm i daty kampanii pojawią się przed płatnościami.
+refundsText: Ta wersja nie przyjmuje płatności. Warunki zwrotów, anulowania, faktur i podatków opublikujemy przed płatnościami. Potwierdzone zwroty i obciążenia zwrotne usuwają odpowiednie niekwalifikowane wsparcie; historia audytowa pozostaje.
+verificationText: Kontrola skrzynki, związek z domeną, dane podmiotu i uprawnienia przedstawiciela to osobne kontrole. Sama zweryfikowana skrzynka nie potwierdza prawa do reprezentacji. Zweryfikowany profil oznacza ukończenie kontroli platformy, nie niezależną ocenę jakości, wypłacalności lub wyników.
+position: Pozycja sponsorowana
+company: Firma
+support: Kwalifikowane wsparcie
+companyCount: Firmy
+clear: Wyczyść filtry
+filtered: Widok filtrowany · Pozycje zachowują ranking światowy
+back: Wstecz
+download: Pobierz kartę sponsorowanej widoczności
+verified: Zweryfikowana firma
+countriesDesc: Poznaj potwierdzoną sponsorowaną widoczność według kraju.
+sectorsDesc: Poznaj potwierdzoną sponsorowaną widoczność według branży.
+install: Dodaj do ekranu głównego
+installDesc: Miej Origin Trophy w telefonie.
+ios: W Safari otwórz Udostępnij, a następnie Dodaj do ekranu początkowego.
+installed: Origin Trophy jest dodawane do urządzenia.
+installLater: Origin Trophy możesz dodać z menu przeglądarki.
+skip: Pomiń wstęp
+replay: Odtwórz wstęp ponownie
+`);

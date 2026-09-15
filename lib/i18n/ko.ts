@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const ko=parseCatalog("ko",`
+language: 언어
+rankings: 순위
+countries: 국가
+sectors: 업종
+entry: 창립 기업 참여
+chapter: 창립의 시작
+titleA: 세계 무대 위,
+titleB: 당신의 자리.
+hero: 포부 있는 기업을 위한 글로벌 무대. 먼저 후원 노출, 그다음 경쟁.
+discover: 창립 기업 참여 알아보기
+preparing: 프리시즌 준비 중 · 등록은 추후 시작
+ambition: 하나의 세계. 고유한 포부.
+explore: 순위 살펴보기
+board: 창립 기업 후원 순위
+boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
+all: 모든 기업 보기
+empty: 첫 자리는 아직 기다리고 있습니다.
+emptyDesc: 확인된 적격 유료 지원을 보유한 승인 기업은 아직 없습니다.
+unavailable: 현재 이용할 수 없습니다
+retry: 잠시 후 다시 시도해 주세요.
+sponsored: 후원 / 상업적 노출
+disclosure: 순위는 기업 품질이 아닌 확인된 적격 유료 홍보 지원금 총액을 반영합니다. 지원금이 많을수록 후원 순위가 높습니다. 금액이 같으면 현재 총액이 먼저 확인된 시각, 그다음 기업 ID를 적용합니다. 환불 및 지불 거절은 부적격 지원금을 차감합니다. 결제로 향후 Games 결과나 연간 트로피를 살 수 없습니다.
+next: 다음 장 · 개발 중
+gamesTitle: 지능. 전략. 실력.
+gamesDesc: Origin Games는 검증된 기업 간 경쟁 도전을 제공합니다. 게임은 개발 중이며 진행 중인 경기나 결과는 없습니다. 플레이와 다른 기업에 대한 도전에는 등록 및 검증된 기업 구성원 자격이 필요합니다.
+gamesRule: 프리시즌 지원으로 구매하는 것은 노출이며, Games 결과나 연간 트로피가 아닙니다.
+joinTitle: 창립 기업이 되어 보세요.
+joinDesc: Origin Trophy의 탄생을 지원하고 명확히 표시된 후원 노출을 받으세요.
+step1: 기업 확인
+step1Desc: 업무 이메일, 기업 정보 및 대표 권한을 확인합니다.
+step2: 지원금 선택
+step2Desc: 결제 전에 최소 참여 금액, 약관 및 추가 지원금의 순위 영향을 확인하세요.
+step3: 후원 순위 참여
+step3Desc: 승인 기업은 적격 결제가 확인된 후 표시됩니다.
+closed: 아직 등록이 시작되지 않았습니다
+closedDesc: 안전한 등록 및 결제 처리를 준비 중입니다. 이 사이트는 현재 결제를 받지 않습니다.
+prices: 예정 최소 금액: 첫 결제 기업 10곳은 25 EUR, 11–50번째 기업은 50 EUR, 이후는 100 EUR입니다. Founding Ten은 순위가 아닌 참여 순서를 인정하며 순위 지원금이나 Games 혜택을 부여하지 않습니다. 추가 적격 지원금은 순위를 높일 수 있습니다. 최종 약관과 적용 가격 버전은 결제 전에 표시됩니다.
+terms: 참여 약관
+privacy: 개인정보
+commercial: 상업적 고지
+preseason: 프리시즌 규칙
+refunds: 환불
+verification: 기업 검증
+draft: 출시 전 초안 · 검토 예정
+draftDesc: 이 페이지는 계획 중인 제품을 설명합니다. 검토된 최종 약관은 등록과 결제 시작 전에 공개됩니다.
+termsText: 운영자 신원, 연락처, 계약 조건 및 분쟁 처리 절차는 유료 참여 시작 전에 공개됩니다. 프리시즌은 고지된 홍보 노출을 제공하며 향후 Games 및 연간 경쟁 트로피와 별개입니다.
+privacyText: 데이터 관리자, 제공업체, 목적, 보관 기간 및 개인정보 연락처를 정리 중입니다. 이 버전은 신청이나 결제를 받지 않습니다. 호스팅은 기술 요청 데이터를 처리할 수 있습니다. 선택한 언어는 환경설정 쿠키에 저장되며 최종 정책에서 이 과정을 설명합니다.
+adsText: 광고는 순위 지원과 분리됩니다. 제안에 별도의 적격 지원 요소가 명시되지 않는 한 광고 구매는 순위 지원금을 늘리지 않습니다.
+eligibilityText: 유료 참여에는 검증된 업무 이메일, 기업 심사 및 대표 권한 확인이 필요합니다. 최종 자격 범주와 캠페인 날짜는 결제 시작 전에 공개됩니다.
+refundsText: 이 버전은 결제를 받지 않습니다. 환불, 취소, 청구 및 세금 조건은 결제 시작 전에 공개됩니다. 확인된 환불과 지불 거절은 해당 부적격 지원금을 차감하며 결제와 순위 감사 기록은 보존됩니다.
+verificationText: 이메일함 관리, 기업 도메인 관계, 법인 정보 및 대표 권한은 별도 검사입니다. 이메일 확인만으로 기업 대표 권한이 증명되지는 않습니다. 검증된 프로필은 플랫폼 심사 완료를 뜻하며 품질, 지급 능력 또는 경쟁 실적에 대한 독립 평가가 아닙니다.
+position: 후원 순위
+company: 기업
+support: 적격 지원금
+companyCount: 기업 수
+clear: 필터 해제
+filtered: 필터 보기 · 세계 순위 유지
+back: 뒤로
+download: 후원 노출 카드 다운로드
+verified: 검증된 기업
+countriesDesc: 국가별 확인된 후원 노출을 살펴보세요.
+sectorsDesc: 업종별 확인된 후원 노출을 살펴보세요.
+install: 홈 화면에 추가
+installDesc: 휴대전화에서 Origin Trophy를 만나세요.
+ios: Safari에서 공유를 열고 홈 화면에 추가를 선택하세요.
+installed: Origin Trophy를 기기에 추가하고 있습니다.
+installLater: 브라우저 메뉴에서 Origin Trophy를 추가할 수 있습니다.
+skip: 소개 건너뛰기
+replay: 소개 다시 보기
+`);

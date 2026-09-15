@@ -10,6 +10,8 @@ Test-only Stripe adapter and signed inbox endpoint are implemented; no ledger cr
 
 ## Exact next run
 
+Current work 2026-09-15: public copy localized into 20 complete catalogs; request-local cookie/Accept-Language negotiation, native-name selector, RTL and locale number formatting. Intro replaced with SSR-visible 3.8-second drawing/name/map sequence and skip/replay. See LOCALIZATION.md. Local 240-page language integration checks and preference override pass after a fresh dev start (Vite HMR briefly retained the old two-language catalog). Payment/auth gates remain unchanged.
+
 Presentation update 2026-09-15: founder authorized finishing and publishing the presentation release. Refined third-reference OT vector and regenerated safe-zone-tested icons; tracked uppercase wordmark; short first-session intro respecting reduced motion; actual Natural Earth map geometry; explicit registration-in-preparation CTA. Test/check/lint/build pass. Deployment outcome will be recorded below after confirmation. This is not a paid-launch completion.
 
 1. Fetch and check out `codex/preseason-p0`; preserve the original checkout's unrelated visual edits.

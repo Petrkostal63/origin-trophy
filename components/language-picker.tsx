@@ -1,0 +1,19 @@
+"use client";
+import { useState } from "react";
+import { Globe2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { locales, isLocale, type Locale } from "@/lib/i18n/locales";
+export function LanguagePicker({ locale, label }: { locale: Locale; label: string }) {
+  const [pending, setPending] = useState(false);
+  return <Select value={locale} disabled={pending} onValueChange={value => {
+    if (!isLocale(value) || value === locale) return;
+    setPending(true);
+    document.cookie = `ot-language=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+    location.reload();
+  }}>
+    <SelectTrigger className="language-picker" aria-label={label}><Globe2 aria-hidden="true"/><SelectValue>{locales.find(([code])=>code===locale)?.[1]}</SelectValue></SelectTrigger>
+    <SelectContent position="popper" align="end" className="language-menu">
+      {locales.map(([code, name]) => <SelectItem key={code} value={code}><span lang={code} dir={code === "ar" ? "rtl" : "ltr"}>{name}</span></SelectItem>)}
+    </SelectContent>
+  </Select>;
+}

@@ -67,3 +67,9 @@ The scaffold may be privately deployed for review. Connecting `origintrophy.com`
 Accepted 2026-09-15 following founder direction. Publish the restrained presentation release on the existing public domain while registration and payments remain explicitly closed. Do not treat deployment as evidence of end-to-end P0 completion. The current pre-season handoff supersedes historical D-002/D-005 ranking assumptions; paid support determines sponsored pre-season position only, never future Games results.
 
 The third supplied logo reference informs the vector OT mark and tracked uppercase name. Custom calligraphy remains separate. Use genuine Natural Earth geography rather than invented country outlines; no simulated activity or unauthorised company logos. Intro is cosmetic, brief, session-local and skipped for reduced motion.
+
+## D-008 — Owned translations and visible introduction
+
+Accepted 2026-09-15 following founder request. Select 20 languages for broad business reach, including Czech, without claiming a statistical ranking. Render catalog text on the server, prefer an explicit language cookie over browser preferences, preserve route contracts, and support Arabic RTL. Do not silently substitute English for missing selected-language content. Policies are translated drafts, not a claim of legal clearance.
+
+Supersedes D-007's session-only intro behavior: show an initial server-rendered mark drawing, name and map reveal on homepage mount, with skip/replay and a short static reduced-motion alternative. No session-storage suppression, because the founder could not see the prior brief introduction.

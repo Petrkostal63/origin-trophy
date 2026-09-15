@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const es=parseCatalog("es",`
+language: Idioma
+rankings: Clasificación
+countries: Países
+sectors: Sectores
+entry: Empresas fundadoras
+chapter: EL CAPÍTULO FUNDADOR
+titleA: Tu lugar en el
+titleB: escenario mundial.
+hero: Un escenario global para empresas ambiciosas. Primero, visibilidad patrocinada. Después, competición.
+discover: Descubre la participación fundadora
+preparing: Pretemporada en preparación · Inscripciones próximamente
+ambition: UN MUNDO. AMBICIÓN PROPIA.
+explore: Explorar la clasificación
+board: Clasificación patrocinada de fundadores
+boardDesc: Visibilidad global ordenada por apoyo promocional admisible confirmado.
+all: Todas las empresas
+empty: Los primeros puestos aún esperan.
+emptyDesc: Todavía no hay empresas aprobadas con apoyo pagado admisible confirmado.
+unavailable: No disponible en este momento
+retry: Vuelve a intentarlo en unos instantes.
+sponsored: PATROCINADO / COMERCIAL
+disclosure: La posición refleja el apoyo promocional pagado admisible confirmado, no la calidad empresarial. Más apoyo significa una posición superior. En caso de empate, cuenta la confirmación más temprana del total actual y luego el ID de empresa. Los reembolsos y contracargos retiran el apoyo no admisible. Pagar no compra resultados de Games ni el trofeo anual.
+next: EL PRÓXIMO CAPÍTULO · EN DESARROLLO
+gamesTitle: Inteligencia. Estrategia. Habilidad.
+gamesDesc: Origin Games reunirá empresas verificadas en desafíos competitivos. Los juegos están en desarrollo; no hay partidas ni resultados activos. Jugar y desafiar a otras empresas requerirá registro y pertenencia verificada a la empresa.
+gamesRule: El apoyo de pretemporada compra visibilidad, no resultados de Games ni el trofeo anual.
+joinTitle: Conviértete en empresa fundadora.
+joinDesc: Apoya la creación de Origin Trophy y recibe visibilidad patrocinada claramente identificada.
+step1: Verifica tu empresa
+step1Desc: Verifica tu correo laboral, los datos de la empresa y tu autorización para representarla.
+step2: Elige tu apoyo
+step2Desc: Revisa el mínimo de entrada, las condiciones y el efecto de aportes adicionales antes de pagar.
+step3: Entra en la clasificación patrocinada
+step3Desc: Las empresas aprobadas aparecen tras confirmar un pago admisible.
+closed: El registro aún no está abierto
+closedDesc: Estamos preparando el registro seguro y los pagos. Este sitio no cobra ningún pago.
+prices: Mínimos previstos: 25 EUR para las primeras 10 empresas de pago, 50 EUR para las empresas 11–50 y después 100 EUR. Founding Ten reconoce el orden de entrada, no el puesto, y no otorga crédito de clasificación ni ventajas en Games. El apoyo admisible adicional puede mejorar la posición. Las condiciones finales y la versión de precios se mostrarán antes del pago.
+terms: Condiciones de participación
+privacy: Privacidad
+commercial: Información comercial
+preseason: Reglas de pretemporada
+refunds: Reembolsos
+verification: Verificación de empresas
+draft: BORRADOR PREVIO AL LANZAMIENTO · SUJETO A REVISIÓN
+draftDesc: Esta página describe el producto previsto. Las condiciones finales revisadas se publicarán antes de abrir el registro y los pagos.
+termsText: La identidad del operador, los contactos, las condiciones contractuales y la resolución de disputas se publicarán antes de la participación de pago. La pretemporada ofrece visibilidad promocional identificada; Games y el trofeo competitivo anual son independientes.
+privacyText: Estamos documentando al responsable, los proveedores, las finalidades, la conservación y los contactos de privacidad. Esta versión no recibe solicitudes ni pagos. El alojamiento puede procesar datos técnicos de las peticiones. El idioma elegido se guarda en una cookie de preferencias; la política final describirá estos procesos.
+adsText: La publicidad es independiente del apoyo a la clasificación. Comprar un anuncio no añade crédito salvo que la oferta identifique expresamente un componente separado de apoyo admisible.
+eligibilityText: La entrada de pago requiere correo laboral verificado, revisión empresarial y autorización del representante. Las categorías admisibles y fechas de campaña se publicarán antes de abrir los pagos.
+refundsText: Esta versión no cobra pagos. Las condiciones de reembolso, cancelación, facturación e impuestos se publicarán antes de abrir los pagos. Los reembolsos y contracargos confirmados eliminan el apoyo no admisible correspondiente; el historial de auditoría se conserva.
+verificationText: El control del buzón, la vinculación al dominio, los datos de la entidad y la autorización del representante son verificaciones distintas. Un buzón verificado no demuestra por sí solo autoridad empresarial. Una ficha verificada indica revisión de la plataforma, no evaluación independiente de calidad, solvencia o rendimiento competitivo.
+position: Posición patrocinada
+company: Empresa
+support: Apoyo admisible
+companyCount: Empresas
+clear: Borrar filtros
+filtered: Vista filtrada · Las posiciones conservan el rango mundial
+back: Volver
+download: Descargar tarjeta de visibilidad patrocinada
+verified: Empresa verificada
+countriesDesc: Explora la visibilidad patrocinada confirmada por país.
+sectorsDesc: Explora la visibilidad patrocinada confirmada por sector.
+install: Añadir a la pantalla de inicio
+installDesc: Lleva Origin Trophy en tu teléfono.
+ios: En Safari, abre Compartir y elige Añadir a la pantalla de inicio.
+installed: Origin Trophy se está añadiendo a tu dispositivo.
+installLater: Puedes añadir Origin Trophy desde el menú del navegador.
+skip: Saltar introducción
+replay: Repetir introducción
+`);

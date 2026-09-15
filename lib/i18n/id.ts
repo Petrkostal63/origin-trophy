@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const id=parseCatalog("id",`
+language: Bahasa
+rankings: Peringkat
+countries: Negara
+sectors: Sektor
+entry: Perusahaan pendiri
+chapter: BAB PENDIRIAN
+titleA: Tempat Anda di
+titleB: panggung dunia.
+hero: Panggung global untuk perusahaan ambisius. Visibilitas bersponsor lebih dahulu. Kompetisi menyusul.
+discover: Kenali partisipasi pendiri
+preparing: Pramusim sedang disiapkan · Pendaftaran dibuka nanti
+ambition: SATU DUNIA. AMBISI SENDIRI.
+explore: Jelajahi peringkat
+board: Peringkat Pendiri Bersponsor
+boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
+all: Semua perusahaan
+empty: Posisi pertama masih menanti.
+emptyDesc: Belum ada perusahaan yang disetujui dengan dukungan berbayar yang memenuhi syarat dan terkonfirmasi.
+unavailable: Saat ini tidak tersedia
+retry: Silakan coba lagi sebentar.
+sponsored: BERSPONSOR / KOMERSIAL
+disclosure: Posisi mencerminkan total dukungan promosi berbayar yang memenuhi syarat dan terkonfirmasi, bukan kualitas perusahaan. Dukungan lebih besar memberi posisi lebih tinggi. Jika sama, waktu konfirmasi total saat ini yang lebih awal diutamakan, lalu ID perusahaan. Pengembalian dana dan sanggahan pembayaran menghapus dukungan yang tidak memenuhi syarat. Pembayaran tidak membeli hasil Games atau trofi tahunan.
+next: BAB BERIKUTNYA · DALAM PENGEMBANGAN
+gamesTitle: Kecerdasan. Strategi. Keterampilan.
+gamesDesc: Origin Games akan mempertemukan perusahaan terverifikasi dalam tantangan kompetitif. Gim sedang dikembangkan; belum ada pertandingan atau hasil aktif. Bermain dan menantang perusahaan lain akan memerlukan pendaftaran dan keanggotaan perusahaan terverifikasi.
+gamesRule: Dukungan pramusim membeli visibilitas, bukan hasil Games atau trofi tahunan.
+joinTitle: Jadilah perusahaan pendiri.
+joinDesc: Dukung pembangunan Origin Trophy dan dapatkan visibilitas bersponsor yang ditandai dengan jelas.
+step1: Verifikasi perusahaan Anda
+step1Desc: Verifikasi email kerja, data perusahaan, dan wewenang perwakilan Anda.
+step2: Pilih dukungan Anda
+step2Desc: Tinjau minimum masuk, ketentuan, dan pengaruh tambahan dukungan terhadap peringkat sebelum membayar.
+step3: Masuk ke peringkat bersponsor
+step3Desc: Perusahaan yang disetujui tampil setelah pembayaran yang memenuhi syarat dikonfirmasi.
+closed: Pendaftaran belum dibuka
+closedDesc: Pendaftaran aman dan pemrosesan pembayaran sedang disiapkan. Situs ini tidak menerima pembayaran.
+prices: Minimum rencana: 25 EUR untuk 10 perusahaan pembayar pertama, 50 EUR untuk perusahaan 11–50, lalu 100 EUR. Founding Ten mengakui urutan masuk, bukan peringkat, tanpa kredit peringkat atau keuntungan Games. Dukungan tambahan yang memenuhi syarat dapat meningkatkan posisi. Ketentuan akhir dan versi harga akan ditampilkan sebelum pembayaran.
+terms: Ketentuan partisipasi
+privacy: Privasi
+commercial: Pengungkapan komersial
+preseason: Aturan pramusim
+refunds: Pengembalian dana
+verification: Verifikasi perusahaan
+draft: DRAF PRAPELUNCURAN · DALAM PENINJAUAN
+draftDesc: Halaman ini menjelaskan produk yang direncanakan. Ketentuan akhir yang ditinjau akan terbit sebelum pendaftaran dan pembayaran dibuka.
+termsText: Identitas operator, kontak, ketentuan kontrak, dan penyelesaian sengketa akan diterbitkan sebelum partisipasi berbayar. Pramusim menawarkan visibilitas promosi yang diungkapkan; Games dan trofi kompetitif tahunan terpisah.
+privacyText: Pengendali data, penyedia, tujuan, masa penyimpanan, dan kontak privasi sedang didokumentasikan. Versi ini tidak menerima permohonan atau pembayaran. Hosting dapat memproses data teknis permintaan. Bahasa pilihan disimpan dalam cookie preferensi; kebijakan akhir akan menjelaskan proses ini.
+adsText: Iklan terpisah dari dukungan peringkat. Pembelian iklan tidak menambah kredit kecuali penawarannya secara jelas menyebut komponen dukungan terpisah yang memenuhi syarat.
+eligibilityText: Partisipasi berbayar memerlukan email kerja terverifikasi, peninjauan perusahaan, dan konfirmasi wewenang perwakilan. Kategori kelayakan dan tanggal kampanye akan terbit sebelum pembayaran dibuka.
+refundsText: Versi ini tidak menerima pembayaran. Ketentuan pengembalian, pembatalan, faktur, dan pajak akan terbit sebelum pembayaran. Pengembalian dan sanggahan yang dikonfirmasi menghapus dukungan terkait yang tidak memenuhi syarat; riwayat audit tetap disimpan.
+verificationText: Kontrol email, hubungan domain, data badan hukum, dan wewenang perwakilan merupakan pemeriksaan terpisah. Email terverifikasi saja tidak membuktikan kewenangan perusahaan. Profil terverifikasi menandakan peninjauan platform selesai, bukan penilaian independen kualitas, solvabilitas, atau kinerja kompetitif.
+position: Posisi bersponsor
+company: Perusahaan
+support: Dukungan yang memenuhi syarat
+companyCount: Perusahaan
+clear: Hapus filter
+filtered: Tampilan terfilter · Posisi mempertahankan peringkat dunia
+back: Kembali
+download: Unduh kartu visibilitas bersponsor
+verified: Perusahaan terverifikasi
+countriesDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut negara.
+sectorsDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut sektor.
+install: Tambahkan ke layar utama
+installDesc: Simpan Origin Trophy di ponsel Anda.
+ios: Di Safari, buka Bagikan, lalu pilih Tambahkan ke Layar Utama.
+installed: Origin Trophy sedang ditambahkan ke perangkat Anda.
+installLater: Anda dapat menambahkan Origin Trophy melalui menu browser.
+skip: Lewati pembuka
+replay: Putar ulang pembuka
+`);
