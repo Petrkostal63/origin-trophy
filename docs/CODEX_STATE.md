@@ -54,3 +54,13 @@ Archive includes the Worker, static assets, hosting configuration and migrations
 Validation: 14 tests, TypeScript check, ESLint and production build passed; local homepage returned HTTP 200.
 Windows packaging fallback: use Git Bash with /c/... paths for package-site.sh; the .mjs launcher cannot find bash on the current PATH, and tar interprets C: as a remote archive. No plugin files were edited.
 This checkpoint is a documentation-only follow-up commit; the source above remains the exact deployed app. Continue P0 from the integration gates, not from branding. Preserve the original dirty checkout.
+
+## Localization deployment checkpoint — 2026-09-15
+
+Version 3 successfully published at 07:00:47 UTC.
+Exact deployed source: 3c29c094df8639f4ff8fd1947e377391eccaf9df.
+Sites version: appgprj_6aa811cd63e4819184f7ddd6908add59~appgver_2c7252694bb88191ae988ff323f0cee2.
+Deployment: appgdep_6aa8ecfebc388191b0b7d92f1dcb7819.
+Confirmed live at https://origintrophy.com: all 240 localized HTTP page checks plus saved-language override passed, matching the local verification. 16 unit/integration tests, typecheck, lint and production build passed.
+20 full public message catalogs, header language picker, localized draft policies/closed registration, Arabic RTL, localized monetary formatting, SSR-visible logo drawing and skip/replay are deployed. No browser/device visual QA was requested or claimed. Native editorial/legal review and share-asset localization remain documented follow-ups.
+Runtime environment revision remains 0; registration and payments stay closed. This checkpoint is a documentation-only follow-up to the deployed source.
