@@ -2,7 +2,7 @@
 
 Status: **single source of truth**  
 Owner: Founder  
-Last updated: 2026-09-15
+Last updated: 2026-09-16
 
 > This file is the authoritative product, architecture, launch and acceptance specification for `Petrkostal63/origin-trophy`.
 >
@@ -12,106 +12,216 @@ Last updated: 2026-09-15
 
 ---
 
-# 1. Immediate objective
+# 1. Product direction
 
-Ship a **production-capable paid pre-season MVP** of Origin Trophy that can accept the first real company safely and transparently.
+Origin Trophy is one platform with two long-term participant verticals:
 
-The first real company must be able to:
+1. **Business** — companies, brands and organizations;
+2. **People** — individuals, creators, musicians, athletes, public figures and ordinary users.
 
-1. understand what Origin Trophy is and what the sponsored pre-season is;
-2. create an account and verify its email;
-3. create/claim a company and prove a work/company relationship;
-4. submit a complete resumable application;
-5. be reviewed without direct database edits;
-6. provide an approved company logo/profile;
-7. see the correct launch price before payment;
-8. pay in test/live mode through a proper provider flow;
-9. appear on the Sponsored Founding Board only after approval and confirmed eligible payment;
-10. add eligible promotional-support top-ups;
-11. see deterministic rank changes after confirmed payments/refunds;
-12. receive transactional emails for important account/company/payment/ranking events;
-13. share its approved public profile/podium position;
-14. use the product on desktop, mobile web and installed PWA.
+The two verticals share platform infrastructure but **never share one mixed ranking**. A person does not compete against a company.
 
-Do **not** block this launch on Origin Games, native mobile apps, AI video, physical Trophy production, full automated KYB/KYC, final self-hosting, or final brand trademark registration.
+The first production launch remains **Business-first**. People must be supported by the architecture now so the product does not require a major rewrite later, but People must not delay the Business paid pre-season launch.
+
+The immediate objective is therefore:
+
+> Ship a production-capable paid Business pre-season MVP while designing the canonical participant, support, ranking and payments layers so they can later serve People without replacing the core architecture.
+
+Do **not** block the Business launch on People UI, live payouts, Origin Games, native mobile apps, AI video, physical Trophy production, full automated KYB/KYC, final self-hosting or final trademark registration.
 
 ---
 
-# 2. Product boundaries and non-negotiable rules
+# 2. Core product model
 
-## 2.1 Sponsored Founding Board — launch product
+## 2.1 Participant types
 
-The pre-season board is intentionally a **commercial sponsored visibility ranking**.
+Canonical participant type:
 
-Canonical ranking rule:
+- `business`;
+- `person`.
 
-> **Higher total confirmed eligible promotional-support payment = higher Sponsored Founding Board position.**
+A participant has a public profile, country, category/sector, verification state, visibility state and ranking eligibility state.
+
+Business-specific data remains separate from person-specific data. Do not force person records into company tables or vice versa.
+
+Recommended conceptual model:
+
+- `participants` — shared public/ranking identity;
+- `business_profiles` — legal/display company data;
+- `person_profiles` — display name, public profile, categories and permitted public identity data;
+- role/membership tables for businesses;
+- ownership/control relationship for person profiles;
+- shared verification, support, ranking, payment, audit and analytics services.
+
+## 2.2 Separate sponsored rankings
+
+There are two independent sponsored ranking universes:
+
+- **Business Sponsored Ranking**;
+- **People Sponsored Ranking**.
+
+Each may later expose:
+
+- Global;
+- Country;
+- Category/sector;
+- verified-only or other clearly disclosed views.
+
+A single eligible support event may affect multiple filtered views for the **same participant type**, but never the other participant type.
+
+Public copy must state clearly that sponsored position represents **commercial/promotional support and visibility**, not an independent quality score, talent score, fame score or official competitive result.
+
+## 2.3 Canonical ranking rule
+
+For each sponsored ranking universe:
+
+> **Higher total confirmed eligible promotional support = higher sponsored position.**
 
 Eligible support normally equals:
 
-- confirmed base-entry payment; plus
-- confirmed eligible promotional-support top-ups; minus
-- refunds, chargebacks or amounts made ineligible by an audited operator decision.
+- confirmed eligible entry/support payments;
+- plus confirmed eligible top-ups or third-party support;
+- minus refunds, chargebacks or audited ineligible adjustments.
 
 There is:
 
 - no quality score;
 - no editorial score;
 - no hidden normalization;
-- no Games-performance weighting;
-- no ability for advertising purchases to silently add rank credit.
+- no Origin Games-performance weighting;
+- no advertising spend silently added to rank credit.
 
-Public copy must say clearly that sponsored position is commercial visibility based on confirmed eligible promotional support and is **not** an independent company-quality assessment, official competitive result, or Trophy championship result.
+Default deterministic tie-break:
 
-## 2.2 Tie-break
-
-Default tie-break:
-
-1. higher eligible support total;
+1. higher confirmed eligible support total;
 2. if equal, earlier timestamp at which the currently tied total first became confirmed;
-3. then deterministic stable fallback such as company ID.
+3. then a stable fallback such as participant ID.
 
-The rule must be disclosed and configurable.
+The rule must be reproducible, configurable and publicly explainable.
 
-## 2.3 Launch pricing experiment
+## 2.4 Business launch pricing
 
-Initial EUR minimum-entry tiers:
+Initial Business EUR minimum-entry tiers:
 
-- **Founding Ten:** first 10 paid/accepted companies — minimum **EUR 25**;
-- **Early Founders:** companies 11–50 by accepted confirmed initial-payment order — minimum **EUR 50**;
-- **Standard:** company 51 onward — minimum **EUR 100**.
+- **Founding Ten:** first 10 accepted/confirmed paid businesses — minimum **EUR 25**;
+- **Early Founders:** businesses 11–50 — minimum **EUR 50**;
+- **Standard:** business 51 onward — minimum **EUR 100**.
 
-These are minimum entry prices, **not rank positions**.
-
-A later company paying EUR 500 must rank above an earlier Founding Ten company with EUR 25 if both amounts are eligible and confirmed.
+These are minimum entry prices, **not guaranteed rank positions**.
 
 Requirements:
 
 - pricing tier, thresholds, currency, campaign dates and top-up rules are admin-configurable;
-- every payment stores pricing tier/version used;
-- first ten paid companies receive a permanent non-ranking **Founding Ten** badge;
-- badge creates no extra rank credit and no future Games advantage;
-- launch UI may display remaining Founding Ten spots truthfully;
-- no ranking/discount benefit may be exchanged for Product Hunt votes or similar engagement.
+- every payment stores pricing tier/version;
+- first ten confirmed paid businesses receive a permanent non-ranking **Founding Ten** badge;
+- badge creates no rank credit and no future Games advantage;
+- no ranking/discount benefit may be exchanged for votes or unrelated engagement.
 
-## 2.4 Podium
+People pricing/onboarding is a later decision and must not be hard-coded into the Business MVP.
 
-Top 3 is the primary public promotional surface.
+## 2.5 Support from other users
 
-For #1/#2/#3 show:
+Long-term, both People and Business participants may receive support from third parties.
 
-- approved company logo;
-- rank;
-- company name;
-- country;
-- sector;
-- sponsored/commercial disclosure;
-- approved support display metric/amount;
-- public profile link.
+Examples:
 
-Share/social content primarily triggers when podium composition/order changes, especially a new #1. Do not spam every lower-table movement.
+- a fan supports a musician;
+- a customer supports a brand;
+- a partner supports a company;
+- a user supports another person they want to see rise in the sponsored ranking.
 
-## 2.5 Advertising
+The supporter must always see:
+
+- who receives support;
+- gross amount;
+- sponsored-ranking effect/rule;
+- whether part of the payment may become a recipient reward/payout;
+- platform fee/revenue disclosure where legally required;
+- refund/cancellation terms.
+
+Self-support/top-ups and third-party support may use the same support ledger, but source/relationship must be stored explicitly for audit and abuse controls.
+
+## 2.6 Recipient rewards / payouts
+
+Origin Trophy may later share part of eligible support revenue with the supported participant.
+
+Example target model for exploration:
+
+- gross supporter payment: EUR 100;
+- ranking credit: based on EUR 100 confirmed eligible support;
+- configurable recipient reward: e.g. 50%;
+- configurable platform gross share: e.g. 50% before processor fees, taxes, reserves, refunds and chargebacks.
+
+**The 50/50 split is a product hypothesis, not a hard-coded rule.** Reward rates must be configurable by participant type, campaign, jurisdiction or program.
+
+Canonical accounting layers must remain distinct:
+
+1. gross supporter payment;
+2. eligible sponsored-ranking credit;
+3. recipient reward/payout liability;
+4. platform revenue/fee;
+5. payment-processor fees;
+6. refunds/chargebacks/reserves;
+7. advertising revenue;
+8. future Games/production revenue.
+
+Do not expose one ambiguous “balance” that merges these concepts.
+
+### Payout guardrails
+
+Live payouts must not launch until the required provider, legal, tax and identity controls are ready.
+
+Preferred architecture: marketplace/platform payout provider such as **Stripe Connect** behind an internal adapter.
+
+Before a recipient can withdraw where required:
+
+- KYC for people / KYB for businesses;
+- payout account onboarding;
+- jurisdiction eligibility;
+- tax/reporting information where required;
+- fraud/risk review;
+- settlement/hold period;
+- reserve handling;
+- refund/chargeback clawback rules.
+
+Never build a bespoke unregulated stored-value wallet or manually relay customer funds as a substitute for a proper platform-payments provider.
+
+Refunds/chargebacks must reduce affected ranking credit and recipient reward liability consistently and idempotently.
+
+## 2.7 Podium and rivalry
+
+Top 3 is the primary public promotional surface for each sponsored ranking universe.
+
+For Business top 3 show approved business identity, logo, country, sector, rank and clearly disclosed support metric.
+
+For People top 3 later show approved portrait/avatar/identity fields for which the platform has permission to display, country, category, rank and clearly disclosed support metric.
+
+Useful rivalry mechanics may include:
+
+- current rank;
+- highest rank achieved;
+- amount of confirmed support to reach the next current position;
+- entered/left top 3;
+- overtaken notifications;
+- new #1 event;
+- podium history;
+- duration at #1;
+- country/category milestones;
+- share cards.
+
+These mechanics must not misrepresent sponsored rank as objective human worth, talent, popularity or business quality.
+
+## 2.8 Public figures and identity integrity
+
+People is open to ordinary users as well as public figures.
+
+Paid/active participation by a named public figure must be controlled by the person or an authorized representative after appropriate verification.
+
+Do not impersonate a celebrity, suggest endorsement, or accept paid boosting on behalf of an unclaimed person without a legally reviewed model and clear disclosure.
+
+If lawful public-information directory pages are ever added, they must be clearly labeled as unclaimed/public-data profiles and kept distinct from verified active participants.
+
+## 2.9 Advertising
 
 Advertising is a separate commercial system.
 
@@ -119,107 +229,146 @@ Examples:
 
 - homepage premium sponsor;
 - map/region spotlight;
-- country sponsor;
-- sector sponsor;
-- featured company/profile;
+- country/category sponsor;
+- featured participant/profile;
 - sponsored story/video;
 - newsletter/social sponsor;
-- later Games match/challenge sponsor.
+- later Games sponsor.
 
-An ad purchase does **not** affect Sponsored Founding Board rank unless a commercial offer explicitly creates a distinct eligible support ledger component.
+An ad purchase does **not** affect sponsored rank unless a commercial offer explicitly creates a distinct, disclosed eligible-support transaction under the sponsored-ranking rules.
 
-Keep these ledgers distinct:
-
-1. ranking-support payments;
-2. advertising purchases;
-3. future Games/production payments;
-4. future Games results/ratings.
-
-## 2.6 Future Origin Games
-
-Origin Games is a later verified company-vs-company competition layer.
-
-Hard rule: **the official competitive Trophy cannot be bought**.
-
-Future disciplines may include chess, knowledge battles, original tactical games, employee battles, AI-agent battles and hybrid formats. Games results/ratings remain separate from sponsored ranking.
-
-No fake Play/Challenge/Live buttons are allowed before those flows genuinely exist.
+Keep advertising ledger and rank-support ledger separate.
 
 ---
 
-# 3. Current codebase reality
+# 3. Origin Games — include, but do not complicate launch
 
-The repository already contains a premium responsive frontend scaffold and public routes, but launch-critical backend behavior is not complete.
+Origin Games remains part of the long-term product vision, but it is **not a P0 launch dependency**.
 
-Current known technical state:
+The right approach is to keep Games as a separate competitive layer that can later serve both People and Business.
 
-- Next-compatible React/Vinext + TypeScript;
-- premium black/ivory/metal frontend shell;
-- homepage, rankings, promotion ranking, countries, sectors, company profile, join and Games teaser routes;
-- current public company/ranking data still comes from fictional fixtures in `lib/origin-data.ts`;
-- `db/schema.ts` is currently effectively empty;
-- production account/company/payment/ranking persistence is therefore not yet the system of record;
-- public domain deployment exists, but the product must not be treated as production-ready just because pages render.
+Possible future formats:
 
-Priority is now **functional implementation**, not additional concept redesign.
+### People
+
+- chess;
+- quizzes/knowledge battles;
+- original tactical games;
+- creator or public-figure challenges;
+- reaction/skill formats;
+- AI-agent battles linked to verified users;
+- hybrid online/live events.
+
+### Business
+
+- employee/team challenges;
+- company knowledge battles;
+- chess or strategy events;
+- original business-v-business tactical games;
+- AI-agent competitions;
+- hybrid online/live formats.
+
+Hard rules:
+
+- **official Games results cannot be bought**;
+- sponsored support does not affect Games score, matchmaking result or Trophy winner;
+- Games ratings/results are separate from People/Business sponsored rankings;
+- Games sponsorship and production payments are separate commercial records;
+- no fake Play/Challenge/Live controls before the actual flow exists;
+- no gambling/wager framing.
+
+Games should be designed after the paid pre-season core works. The architecture should reserve clean boundaries now, not implement a large game system prematurely.
 
 ---
 
-# 4. Target architecture for the launch MVP
+# 4. Current launch objective — Business first
 
-Use a modular monolith. Keep the repository platform-portable.
+The first real Business participant must be able to:
+
+1. understand Origin Trophy and the sponsored pre-season;
+2. create an account and verify email;
+3. create/claim a business and prove a work/company relationship;
+4. submit a complete resumable application;
+5. be reviewed without direct DB edits;
+6. provide an approved logo/profile;
+7. see the correct launch price and ranking disclosure;
+8. pay through a proper provider flow;
+9. appear on the Business Sponsored Founding Board only after approval and confirmed eligible payment;
+10. add eligible support/top-ups;
+11. see deterministic rank changes after payments/refunds;
+12. receive transactional emails;
+13. share its approved profile/podium position;
+14. use the product on desktop, mobile web and installed PWA.
+
+People-specific public onboarding, third-party support and payouts remain feature-flagged/deferred until the Business core is production-ready and the payout/legal model is approved.
+
+---
+
+# 5. Target architecture
+
+Use a modular monolith and keep the repository platform-portable.
 
 Suggested shape:
 
 ```text
 Browser / PWA
-  -> Public routes
-  -> Account + company workspace
-  -> Operator/reviewer workspace
+  -> Public Business routes
+  -> Future People routes
+  -> Account workspace
+  -> Business workspace
+  -> Future Person workspace
+  -> Operator/reviewer/admin workspace
   -> Server actions/API boundaries
       -> auth/session service
-      -> company/application service
+      -> participant service
+      -> business/application service
+      -> person-profile service (future)
       -> verification service
-      -> payment service
+      -> payment/support service
+      -> payout/reward service (future-enabled, live-off initially)
       -> sponsored ranking service
+      -> games service boundary (future)
       -> ad inventory service
       -> email/outbox service
       -> analytics/event service
   -> persistence
       -> relational DB via Drizzle
       -> object storage for approved/queued assets
-      -> provider adapters (payment/email/storage)
+      -> provider adapters (payment/email/storage/payout/KYC)
 ```
 
-## 4.1 Database
+## 5.1 Database
 
-Production target should remain compatible with PostgreSQL + Drizzle. If the current hosted runtime requires an HTTP/worker-compatible DB connection, use an adapter rather than coupling business logic to raw TCP.
+Production target remains compatible with PostgreSQL + Drizzle.
 
-Do not let the final hosting decision block application-layer work.
+If a hosted runtime requires an HTTP/worker-compatible DB connection, use an adapter rather than coupling business logic to raw TCP.
 
-## 4.2 Provider abstraction
+Do not let final hosting choice block application-layer work.
+
+## 5.2 Provider abstraction
 
 External providers must be behind internal adapters:
 
-- payment provider — Stripe is the preferred first test-mode candidate, but business logic must not be Stripe-specific;
+- payment provider — Stripe preferred first test-mode candidate;
+- platform payouts — Stripe Connect preferred candidate;
 - transactional email — Resend preferred;
-- marketing email — Brevo preferred or equivalent;
-- object storage — provider-neutral interface;
-- future KYB/KYC — provider-neutral interface.
+- marketing email — Brevo or equivalent;
+- object storage — provider-neutral;
+- future KYC/KYB — provider-neutral.
 
 No arbitrary UI component should call provider APIs directly.
 
-## 4.3 Auditability
+## 5.3 Auditability
 
-Money, eligibility, verification, rank changes, privileged account changes and manual overrides must be traceable.
+Money, eligibility, support source, payout liability, verification, rank changes, privileged changes and manual overrides must be traceable.
 
-No secret tokens/API keys/raw sensitive evidence in application logs.
+No secret tokens/API keys/raw sensitive evidence in logs.
 
 ---
 
-# 5. Canonical launch data model
+# 6. Canonical data model
 
-Implement and migrate at least the following logical entities. Exact table names may vary, but business behavior may not.
+Exact table names may vary, but business behavior may not.
 
 ## Identity and access
 
@@ -232,72 +381,115 @@ Implement and migrate at least the following logical entities. Exact table names
 
 Requirements:
 
-- tokens single-use where appropriate;
-- short expiry for security tokens;
-- store token hashes rather than reusable cleartext secrets where practical;
+- short-lived/single-use tokens where appropriate;
+- token hashes rather than reusable cleartext secrets where practical;
 - secure session invalidation/recovery;
 - server-side authorization on every protected mutation.
 
-## Company and membership
+## Participants
 
-- companies;
-- company_profiles;
-- company_memberships;
-- company_claims/applications;
-- company_domain_verifications;
+- participants (`business | person`);
+- participant_publication_state;
+- participant_verification_state;
+- participant_categories/countries;
+- participant ranking eligibility;
+- participant audit history.
+
+## Business
+
+- businesses/business_profiles;
+- business_memberships;
+- company claims/applications;
+- domain/work-email verifications;
 - representative attestations;
-- company_brand_assets;
-- review decisions/requests;
-- company audit history.
+- brand assets;
+- review decisions/change requests.
 
-Minimum company roles:
+Minimum business roles:
 
 - Owner;
 - Admin;
 - Viewer.
 
-## Pre-season campaign/config
+## People — future-ready
+
+- person_profiles;
+- profile ownership/authorized representative relationship;
+- public identity verification state;
+- permitted avatar/portrait assets;
+- categories/country;
+- public-figure/representative verification metadata where applicable.
+
+Do not require People launch UI during Business P0, but do not create a schema that makes People impossible without migration/rewrite.
+
+## Campaign/config
 
 - campaign/season configuration;
+- participant-type rules;
 - pricing tiers + versions;
 - cohort counters/order;
 - ranking/tie-break configuration;
+- support/reward-share configuration;
 - feature/publication flags;
-- supported currency configuration.
+- supported currencies;
+- jurisdiction/payout enablement flags.
 
-## Payments and commercial ledger
+## Payments/support/rewards
 
 - checkout/payment records;
-- provider event/webhook records;
-- payment ledger entries;
-- refunds/chargebacks;
+- provider events/webhooks;
+- support transactions;
+- support source type (`self`, `third_party`, etc.);
 - eligible support ledger;
+- rank-credit adjustments;
+- recipient reward ledger;
+- platform fee/revenue ledger;
+- processor fee references;
+- refunds/chargebacks/reserves;
+- payout account references;
+- payout records;
 - invoices/receipt references where applicable;
 - idempotency keys;
-- pricing version reference;
+- pricing/reward-config version references;
 - audit history.
 
 Store money as integer minor units + currency code.
 
 ## Sponsored ranking
 
-- calculated current support totals;
-- rank snapshots/events or another replayable deterministic representation;
+- calculated current eligible-support totals;
+- ranking universe/participant type;
+- rank snapshots/events or replayable deterministic representation;
 - podium-change events;
 - support/rank history.
 
-The public board must be reproducible from eligible persisted ledger state.
+Every public board must be reproducible from persisted eligible ledger state.
+
+## Games — future boundary
+
+Reserve a separate model when implemented:
+
+- challenge/match;
+- participants/teams;
+- discipline;
+- scheduling;
+- result confirmation;
+- immutable result history;
+- disputes/moderation;
+- separate Games rating/standings.
+
+Never derive Games standings from sponsored support.
 
 ## Advertising
 
 - placement definitions;
-- placement availability/windows;
+- availability/windows;
 - campaigns/purchases;
 - creatives;
 - destination URLs;
 - approval status;
 - disclosure label;
-- start/end dates;
+- dates;
 - impressions/clicks;
 - commercial/payment reference;
 - audit history.
@@ -306,128 +498,58 @@ The public board must be reproducible from eligible persisted ledger state.
 
 - email outbox/events;
 - template key/version;
-- recipient references;
-- provider + provider message ID;
-- requested/sent/delivered/bounced/complained/suppressed state;
-- related entity references;
+- recipient reference;
+- provider/provider message ID;
+- delivery state;
+- related entity reference;
 - idempotency key;
-- retry count/error category;
+- retry/error category;
 - marketing consent/preference state.
 
 Never store verification/reset tokens in email audit rows.
 
 ---
 
-# 6. Exact execution order
+# 7. Business onboarding and verification
 
-Codex must work in this order unless a later step can be safely implemented in parallel without introducing a conflicting architecture.
-
-## Phase 0 — repository cleanup and guardrails
-
-Goal: one unambiguous source of truth.
-
-- Use this file as the only master spec.
-- Use `TASKS.md` as the only live execution checklist.
-- Remove/replace old contradictory product docs.
-- Keep history in Git rather than leaving obsolete active specs in the working tree.
-- Do not reintroduce old overall-score logic into the Sponsored Founding Board.
-
-Acceptance:
-
-- README and AGENTS point to this file + TASKS only;
-- no active doc tells Codex that payments are excluded from launch;
-- no active doc says sponsored rank is normalized by company quality.
-
-## Phase 1 — persistence and configuration foundation
-
-Goal: stop treating fixtures as production state.
-
-Implement:
-
-- Drizzle schema + migration(s);
-- repository/service layer;
-- campaign configuration with EUR 25/50/100 default tiers;
-- audit event framework;
-- seed data clearly isolated as dev/demo only;
-- config/env validation;
-- test DB path.
-
-Acceptance:
-
-- app can create/read/update persisted launch records;
-- production routes do not silently treat fixture companies as real;
-- migrations are repeatable;
-- all money fields use integer minor units;
-- `npm run check`, `npm run lint`, `npm run build` pass.
-
-## Phase 2 — authentication and account security
-
-Implement end-to-end:
-
-- sign up;
-- sign in;
-- sign out;
-- verified email;
-- invalid/expired verification link state;
-- password reset/recovery;
-- session persistence + logout/invalidation;
-- rate limiting on auth-sensitive routes;
-- security events;
-- role-aware authorization helper.
-
-Acceptance:
-
-- no account enumeration in password reset UX;
-- protected mutations enforce authorization server-side;
-- expired/used tokens fail safely;
-- account recovery works without database edits.
-
-## Phase 3 — company onboarding and verification
-
-Implement `/join` as a resumable real workflow:
+`/join` must become a real resumable Business workflow:
 
 1. authenticated account;
 2. verified email;
 3. legal/display company data;
 4. official domain;
-5. work email/domain verification path;
+5. work-email/domain verification path;
 6. country + primary sector;
 7. representative attestation;
-8. company description + website;
+8. description + website;
 9. logo/brand asset submission;
 10. acceptance of current rules/disclosures;
 11. save draft/resume;
 12. submit;
-13. submitted/under-review/changes-requested/approved/rejected states;
+13. submitted/under-review/changes-requested/approved/rejected;
 14. reviewer-safe change requests;
 15. resubmission;
-16. approved company unlocks payment step.
+16. approved business unlocks payment step.
 
-Do not require bespoke identity-document uploads at launch unless later explicitly approved. Keep KYB/KYC integration points pluggable.
+Do not require bespoke ID-document storage at launch unless explicitly approved. Keep KYC/KYB integration points pluggable.
 
-Acceptance:
+---
 
-- founder/operator can process a normal application through UI;
-- customer never needs a manual DB correction to continue;
-- company roles/ownership are enforced;
-- public logo never appears until approved for use.
+# 8. Human mail and email system
 
-## Phase 4 — transactional email and newsletter plumbing
+## Human inboxes
 
-### Human inboxes
+Production intent:
 
-Plan these addresses independently of the mailbox provider:
+- primary Google Workspace user: `petr@origintrophy.com`;
+- aliases initially routed to that mailbox: `hello@origintrophy.com`, `support@origintrophy.com`, `billing@origintrophy.com`, `legal@origintrophy.com`;
+- optional `admin@origintrophy.com` as a non-public technical alias if desired.
 
-- `hello@origintrophy.com`;
-- `support@origintrophy.com`;
-- `billing@origintrophy.com`;
-- `legal@origintrophy.com`.
+Actual Workspace tenant creation, billing acceptance, domain ownership verification and provider-issued DNS records are founder/provider deployment tasks.
 
-Google Workspace is preferred for human mailboxes; Zoho is acceptable if chosen later.
+## Transactional email
 
-### Transactional sending
-
-Preferred launch provider: Resend through internal adapter.
+Preferred provider: Resend through an internal adapter.
 
 Recommended:
 
@@ -437,606 +559,380 @@ Recommended:
 
 Pipeline:
 
-`committed business event -> persisted email outbox -> versioned template renderer -> provider adapter -> provider webhook -> delivery/audit state`
+`committed business event -> persisted email outbox -> versioned template renderer -> provider adapter -> verified provider webhook -> delivery/audit state`
 
-### Marketing
+Required Business-v1 template families:
 
-Keep marketing/newsletter separate from transactional reputation and consent.
+- email verification;
+- verified confirmation;
+- password reset/security notice;
+- application received/changes requested/approved/rejected;
+- domain/brand approval;
+- payment confirmed/failed/refund;
+- support/top-up confirmation;
+- ranking overtaken/top-three/new-#1/left-top-three;
+- support/contact confirmation;
+- newsletter confirm/welcome.
 
-Preferred provider: Brevo or equivalent.
+Future People support/reward templates should reuse the same system rather than create a second mail stack.
 
-Recommended subdomain: `news.origintrophy.com`.
-
-Marketing consent must be explicit and independently revocable. Unsubscribing from marketing must never disable security/payment/service mail.
-
-### Required v1 templates
-
-Account/security:
-
-- `account.verify_email` — subject `Verify your email for Origin Trophy`;
-- `account.email_verified`;
-- `account.password_reset_requested` — subject `Reset your Origin Trophy password`;
-- `account.password_changed`;
-- `account.security_notice`.
-
-Company/application:
-
-- `company.application_received`;
-- `company.changes_requested`;
-- `company.approved`;
-- `company.rejected`;
-- `company.domain_verified`;
-- `company.brand_asset_approved`.
-
-Payment/ranking:
-
-- `payment.confirmed`;
-- `payment.failed`;
-- `payment.top_up_confirmed`;
-- `payment.refund_confirmed`;
-- `ranking.overtaken`;
-- `ranking.entered_top_three`;
-- `ranking.new_number_one`;
-- `ranking.left_top_three`.
-
-Operational/marketing:
-
-- `support.message_received`;
-- `newsletter.confirm_subscription`;
-- `newsletter.welcome`.
-
-All templates need:
-
-- English launch copy;
-- HTML + plain text;
-- premium restrained visual system;
-- functional HTTPS links;
-- mobile rendering;
-- no casino/esports hype;
-- sponsored-position disclosure where relevant.
-
-Guardrails:
-
-- sponsored #1 is never called world champion/official champion;
-- payment is never called bet/wager/stake;
-- ranking alerts send only after committed deterministic rank update;
-- payment emails are driven by persisted provider/payment state, not browser return URL;
-- ranking notifications are rate-limited/deduplicated;
-- local/test mode cannot accidentally mail arbitrary real users;
-- provider webhook signatures must be verified.
+Marketing consent must be separate; unsubscribe must never disable security/payment/service mail.
 
 Production DNS gate:
 
 - SPF;
 - DKIM;
 - DMARC;
-- provider domain verification;
-- secrets in deployment secret store only.
+- provider verification;
+- secrets only in deployment secret store.
 
-## Phase 5 — payments and support ledger
+---
 
-Implement provider adapter + test-mode checkout first.
+# 9. Payments and support ledger
 
-Required flow:
+Business P0:
 
-1. server calculates applicable configured entry tier;
-2. user sees exact price and what it buys;
+1. server calculates configured entry tier;
+2. user sees exact price and commercial meaning;
 3. checkout created server-side;
 4. success/cancel/return routes work;
-5. provider webhook is source of truth for confirmation;
-6. webhook processing idempotent;
-7. eligible confirmed payment posts to support ledger;
-8. board recalculates;
-9. subsequent top-up flow shows current support + selected top-up + provisional rank effect;
-10. only confirmed top-up changes rank;
-11. refund/chargeback removes eligible credit and recalculates;
+5. verified webhook is confirmation source of truth;
+6. processing is idempotent;
+7. confirmed eligible payment posts to support ledger;
+8. Business board recalculates;
+9. top-up flow shows current support + selected amount + provisional current-board effect;
+10. only confirmed support changes rank;
+11. refund/chargeback removes affected credit and recalculates;
 12. duplicate provider event cannot double-count;
-13. operator can inspect provider/payment/audit state.
+13. operator can inspect payment/support/audit state.
 
-Keep provider IDs, amount, currency, tier/version, status, refund/chargeback and idempotency metadata.
+Architecture must allow future third-party supporters and recipient rewards without altering the canonical rank calculation.
 
-Do not enable live mode until payment account, tax/accounting, legal copy and refund policy are ready.
+Live recipient payouts remain off until provider/KYC/KYB/tax/legal gates are complete.
 
-## Phase 6 — Sponsored Founding Board and podium
+---
 
-Replace fixture ranking with canonical persisted records.
+# 10. Sponsored boards
 
-Public board requirements:
+## Business launch board
 
-- sort by descending total confirmed eligible support;
-- apply deterministic tie-break;
-- top-three podium uses same canonical data;
-- full table below/elsewhere;
-- approved logo only;
-- company/country/sector;
-- verification state;
-- support amount or founder/legal-approved transparent equivalent;
-- clear sponsored/commercial disclosure;
-- public rule explanation;
-- profile links;
-- sensible empty/one-company/tie states.
-
-Company workspace:
-
-- current support;
-- current rank;
-- top-up action;
-- provisional target/gap information if enabled;
-- payment history;
-- ranking history where appropriate.
-
-Event rules:
-
-- emit rank-change event after committed recalculation;
-- emit podium composition/order event;
-- new #1 event;
-- no noisy social generation for every minor movement.
-
-## Phase 7 — operator/reviewer/admin workspace
-
-Normal launch operations must not require direct DB edits.
-
-Minimum admin capabilities:
-
-- application queue/detail;
-- approve/reject/request changes;
-- verification state;
-- brand/logo approval;
-- company public visibility;
-- user/company role inspection;
-- payment ledger/provider state;
-- eligible support/ranking eligibility;
-- refund/chargeback visibility;
-- pricing/cohort configuration;
-- tie-break/campaign config;
-- Founding Ten status;
-- email event/delivery failures + safe resend where valid;
-- marketing consent state;
-- ad inventory/campaign management;
-- audit log;
-- reason-required manual overrides.
-
-Privileged actions need server-side authorization and audit events.
-
-## Phase 8 — paid advertising inventory
-
-Implement configurable placement catalog rather than hard-coded final packages.
-
-Operators can:
-
-- create/edit/deactivate placement;
-- set availability/date window;
-- set price/config;
-- assign company/campaign;
-- approve creative;
-- validate destination URL;
-- schedule start/end;
-- apply disclosure label;
-- inspect impressions/clicks;
-- associate commercial/payment reference.
-
-Public rendering rules:
-
-- only approved active campaigns render;
-- expired campaigns disappear;
-- ad links work;
-- sponsored disclosure visible;
-- ad spend never silently changes board rank.
-
-## Phase 9 — route depth and complete interaction audit
-
-A page is not finished because it renders.
-
-Audit every:
-
-- button;
-- CTA;
-- link;
-- clickable card;
-- icon action;
-- form submit;
-- dropdown/menu action;
-- footer link;
-- share action;
-- install action;
-- external/social link.
-
-Classify each as:
-
-1. implemented + tested;
-2. intentionally non-interactive and styled accordingly;
-3. future feature, clearly labelled/disabled and not pretending to work.
-
-No dead controls on launch-critical surfaces.
-
-### Route requirements
-
-`/`
-
-- real join CTA;
-- podium/profile links;
-- full ranking link;
-- country/sector links;
-- honest ambient map;
-- sponsor/ad destinations;
-- legal/help/contact links;
-- install affordance only when available.
-
-`/rankings/promotion`
-
-- canonical sponsored ranking;
-- podium;
-- full table;
-- rule/disclosure;
-- profile links;
-- authorized top-up path.
-
-`/rankings`
-
-Until official Games scoring exists, use as a clear ranking hub. Do not display a fake overall competitive champion.
-
-`/companies/[slug]`
-
-Public:
-
-- approved logo/name;
-- verification explanation;
-- website;
-- country/sector;
-- sponsored rank/support;
-- Founding Ten badge when applicable;
-- approved description/social links;
-- share;
-- future Games area clearly marked future.
-
-Owner/admin protected area:
-
-- edit allowed profile fields;
-- submit brand asset;
-- see verification/application/payment/ranking state;
-- top-up action.
-
-`/countries` and `/sectors`
-
-- browse/search;
-- participant counts;
-- leader where real data exists;
-- useful click-through/filter/detail context;
-- honest empty states;
-- no fabricated activity.
-
-`/join`
-
-- full Phase 3 workflow.
-
-`/games`
-
-- premium future-product explanation;
-- no fake gameplay/challenge/live state;
-- optional waitlist only if a real stored workflow exists.
-
-Every data-driven surface must handle where applicable:
-
-- loading;
-- empty;
-- success;
-- validation error;
-- provider/server error;
-- unauthorized;
-- forbidden;
-- not found;
-- retry/stale state;
-- mobile layout;
-- reduced motion.
-
-## Phase 10 — PWA/mobile
-
-PWA first; no native app before there is a clear product reason.
+Replace fixtures with persisted approved businesses + eligible support totals.
 
 Requirements:
 
-- manifest;
-- standalone display mode;
-- branded theme/background;
-- OT icon family from the final/approved current mark;
-- 192x192;
-- 512x512;
+- strict deterministic ranking rule;
+- canonical top-three podium from the same data;
+- approved logo/name/country/sector/verification/support display;
+- unmistakable sponsored disclosure;
+- zero/one/tie/large-board states;
+- profile navigation;
+- committed rank-change and podium-change events;
+- refunds/chargebacks never leave stale credit.
+
+## People board — later activation
+
+When enabled, use the same ranking engine but a separate participant universe.
+
+People-specific UX may include:
+
+- Global/Country/Category positions;
+- supporters count;
+- highest rank;
+- podium history;
+- verified public figure badge where appropriate;
+- support CTA;
+- private recipient earnings/payout dashboard.
+
+Do not expose People UI as functional until identity, support, abuse and payout rules are ready.
+
+---
+
+# 11. Operator/reviewer/admin requirements
+
+Business P0 admin must support:
+
+- application queue/detail;
+- approve/reject/request changes;
+- domain/work-email verification;
+- profile/brand asset approval;
+- public visibility controls;
+- role inspection/management;
+- payment/support ledger visibility;
+- ranking eligibility;
+- refund/chargeback visibility;
+- pricing/campaign configuration;
+- Founding Ten inspection;
+- ranking/tie-break configuration;
+- email event/failure visibility + safe resend;
+- marketing consent/suppression visibility;
+- audit log;
+- reason + audit event for dangerous overrides.
+
+Future admin must additionally support:
+
+- People identity/profile verification;
+- payout/KYC/KYB state;
+- reward-share configuration;
+- supporter abuse/fraud review;
+- payout holds/reserves/reversals.
+
+Ordinary workflows must not require direct DB editing.
+
+---
+
+# 12. Public routes and interaction completeness
+
+Every visible launch control must work or be clearly non-interactive/future-labeled.
+
+Business P0 routes should provide:
+
+- homepage entry point;
+- Business ranking/podium;
+- Business profiles;
+- country/sector views;
+- join/application;
+- legal/help/contact;
+- truthful Games teaser only.
+
+Future information architecture may expose:
+
+- `/business/...`;
+- `/people/...`;
+
+but do not migrate route structure purely for aesthetics before P0 behavior is stable.
+
+Add complete loading, empty, success, validation, error, unauthorized, forbidden, not-found and retry states where applicable.
+
+---
+
+# 13. PWA/mobile
+
+P0 must include:
+
+- valid manifest;
+- standalone mode;
+- brand theme/background;
+- favicon/icon family;
+- 192x192 and 512x512 icons;
 - maskable variants;
 - Apple touch icon;
-- favicon family;
-- safe-zone testing for Android round/squircle masks;
-- intentional branded splash/loading;
-- install UX only when supported;
-- navigation/layout tested as installed PWA.
+- Android safe zones;
+- intentional splash/loading;
+- install UX only when available;
+- mobile testing of launch-critical flows.
 
-PWA work must not block money/auth/ranking launch-critical functionality.
+Native apps remain later work unless Games/push/device integration justifies them.
 
-## Phase 11 — legal/trust surfaces
+---
 
-Create complete, editable launch pages/placeholders for counsel/accountant review:
+# 14. Legal, trust and safety
+
+Before production enablement complete/review:
 
 - Terms;
 - Privacy;
 - Sponsored/Commercial Disclosure;
-- Pre-season Rules;
-- Refund/Cancellation;
-- Verification explanation;
-- Contact/support;
-- cookie/analytics disclosure where required by the chosen implementation.
+- Business pre-season rules;
+- refund/cancellation policy;
+- verification explanation;
+- support/contact;
+- analytics/cookie disclosure where required;
+- trademark/legal review.
 
-Do not claim legal/trademark clearance that has not happened.
+Before People support/payout launch also review:
 
-Commercial disclosure must make the paid ranking mechanism obvious.
+- participant identity/publicity rights;
+- public-figure/representative claims;
+- marketplace/platform-payment terms;
+- payout/KYC/KYB requirements;
+- tax/reporting obligations by jurisdiction;
+- creator/business reward treatment;
+- fraud/chargeback/reserve policy;
+- age eligibility;
+- prohibited content/categories.
 
-## Phase 12 — share cards, analytics and growth instrumentation
+Never claim final legal/trademark clearance before it exists.
 
-Share assets:
+---
 
-- new founding company;
-- podium change;
-- new #1;
-- country/sector milestone.
+# 15. Visual direction
 
-Do not auto-post to third-party networks until credentials, moderation and review controls are deliberately enabled.
+Origin Trophy should remain premium, exclusive, modern and restrained:
 
-Track at minimum:
+- black;
+- ivory;
+- restrained champagne gold;
+- strong typography;
+- premium podium/profile presentation;
+- no casino/esports visual language;
+- no fake live activity;
+- no swords/crowns/controllers/laurels as generic gaming clichés.
 
-`visit -> join started -> account created -> email verified -> application draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up -> rank change -> podium change -> share`
+Preferred logo direction remains a clean recognisable OT system; final master vector is still an external/founder decision.
 
-Ad system additionally tracks impressions/clicks.
+People can have a more personal/profile-led presentation while remaining part of the same visual system.
 
-Keep analytics privacy-compatible and configurable.
+---
 
-## Phase 13 — security, reliability and pre-launch QA
+# 16. Analytics and share assets
 
-Before a real paying company is onboarded:
+Instrument Business launch funnel:
 
-- run full route/control audit;
-- run auth/authorization review;
-- CSRF protections where applicable;
-- rate limits on sensitive writes;
+`visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share`
+
+Future People funnel:
+
+`visit -> create/claim profile -> verify -> publish -> receive support -> rank change -> share -> supporter conversion -> eligible reward -> payout onboarding -> payout`
+
+Share assets may include:
+
+- new participant;
+- podium composition/order change;
+- new sponsored #1;
+- country/category milestone;
+- later longest reign/highest-rank milestone.
+
+Do not auto-post externally until credentials and review controls are intentionally enabled.
+
+---
+
+# 17. Security and reliability
+
+Requirements include:
+
+- server-side authorization;
+- CSRF protection where applicable;
+- rate limiting;
+- verified payment/email/payout webhooks;
 - idempotency tests;
-- webhook signature verification;
-- payment duplicate/refund tests;
-- email retry/bounce/suppression tests;
-- object upload type/size controls;
+- safe uploads;
 - no secrets in logs/client bundle;
-- database backup plan;
+- backup/restore plan;
 - rollback/recovery plan;
-- monitoring for payment webhook failures, email failures, stale ranking and application backlog;
+- monitoring for payment/email/ranking/application failures;
+- future payout/fraud monitoring;
 - accessibility basics;
 - performance basics;
-- desktop + mobile + installed PWA manual QA.
+- desktop/mobile/PWA QA.
 
-Test roles/states:
-
-- anonymous visitor;
-- unverified account;
-- applicant;
-- approved company Owner/Admin/Viewer;
-- operator/reviewer;
-- zero companies;
-- one company;
-- top 3;
-- tied support totals;
-- larger board;
-- payment success;
-- payment cancel/failure;
-- duplicate webhook;
-- refund/chargeback;
-- missing/rejected logo;
-- expired session/token;
-- permission denial.
-
-After each coherent implementation slice run:
-
-```bash
-npm run check
-npm run lint
-npm run build
-```
-
-Fix failures before marking the slice done.
-
-## Phase 14 — production launch cutover
-
-Only after all previous gates:
-
-1. choose/finalize production DB runtime;
-2. choose final hosting (current managed deployment or later VPS); hosting migration is not required before product logic is ready;
-3. create production secrets;
-4. create/verify Resend sending domain and DNS;
-5. create human mailboxes;
-6. configure marketing provider only when newsletter goes live;
-7. complete payment-provider onboarding;
-8. confirm tax/invoice/refund handling with accountant/legal review;
-9. migrate DB;
-10. run smoke tests in production;
-11. enable real company application;
-12. enable live payments only when explicitly approved;
-13. onboard first real company carefully;
-14. monitor payment/email/ranking/audit signals.
+Support economy abuse controls should eventually include self-dealing detection, linked-account/payment-risk checks, settlement holds, payout reserves and operator review hooks.
 
 ---
 
-# 7. Brand and design requirements
+# 18. Execution order
 
-Origin Trophy should feel:
+## P0 — Business production-capable pre-season
 
-- exclusive;
-- modern;
-- globally relevant;
-- premium;
-- serious enough for real companies;
-- competitive without esports/casino clichés.
+1. repository/spec guardrails;
+2. persistence/config foundation with participant abstraction;
+3. authentication/security;
+4. Business onboarding/verification;
+5. transactional email;
+6. payments + support ledger;
+7. Business Sponsored Founding Board + podium;
+8. operator/reviewer/admin;
+9. advertising inventory;
+10. public interaction completeness;
+11. PWA/mobile;
+12. legal/trust/support;
+13. share assets/analytics;
+14. security/reliability/full QA;
+15. production cutover.
 
-Core palette:
+The schema/services created in P0 must be compatible with future `person` participants and third-party support, but P0 does not require live People routes or recipient payouts.
 
-- deep black;
-- ivory/white;
-- restrained metallic/champagne gold accent.
+## P1 — People + support economy
 
-Avoid as core identity:
+After Business P0 is trustworthy:
 
-- literal trophy/cup;
-- crowns;
-- laurels;
-- swords;
-- controllers;
-- gaming HUD;
-- neon esports effects;
-- cheap startup gradients.
+- People onboarding/profile ownership;
+- identity/representative verification;
+- People Global/Country/Category boards;
+- third-party support for People;
+- third-party support for Business where appropriate;
+- configurable recipient reward share;
+- Stripe Connect or equivalent onboarding;
+- KYC/KYB and payout eligibility;
+- settlement/hold/reserve/refund/chargeback logic;
+- recipient earnings dashboard;
+- payout history;
+- supporter notifications/share loops;
+- abuse/fraud controls;
+- People-specific legal/tax rollout by jurisdiction.
 
-## Logo direction
+## P2 — Origin Games
 
-Current preferred direction:
+After sponsored-ranking/support economy foundations are stable:
 
-- minimal OT monogram;
-- thin, precise geometry;
-- `O`/circle as world/origin/wholeness;
-- one memorable **origin point** inside/related to the O, conceptually representing the point where everything begins / Big Bang;
-- T should suggest structure/ascent/competition without an obvious arrow cliché;
-- mark must work flat in one color first;
-- premium champagne-gold treatment is secondary presentation, not structural dependency;
-- must work at favicon/PWA/engraving size.
+- challenge lifecycle;
+- People and/or Business participants;
+- first real discipline;
+- scheduling and expiry;
+- roster/team rules where needed;
+- immutable results;
+- confirmations/disputes/moderation;
+- separate Games rating/standings;
+- sponsorship that never determines results;
+- no wagering.
 
-Final master vector is **not yet approved**. Do not let this block backend launch work. Use a replaceable brand-asset slot.
+## P3 — Growth/media
 
-## Homepage/map
+- richer share/story system;
+- cinematic brand/media pipeline;
+- reviewed social automation;
+- premium sponsor packages;
+- deeper country/category rivalry.
 
-- dramatic logo intro, short and skippable/reduced-motion aware;
-- calm world map with thin geometric lines;
-- restrained ambient country pulses only when truthful/decorative;
-- no fake network battles;
-- future real match can highlight exactly two locations and one connection line.
+## P4 — Expansion
 
----
-
-# 8. Email visual/copy standard
-
-Launch language: English.
-
-Tone:
-
-- concise;
-- premium;
-- factual;
-- no hype that turns sponsored visibility into merit/award claims.
-
-Shared transactional footer concept:
-
-`Origin Trophy — Verified companies. Visible competition. One global stage.`
-
-Support contact: `support@origintrophy.com`.
-
-Marketing mail contains unsubscribe/preferences. Transactional mail does not require marketing unsubscribe and must remain service-focused.
-
-Important ranking wording:
-
-- `Sponsored Founding Board`;
-- `sponsored rank`;
-- `confirmed eligible promotional support`;
-- never `world champion` for paid #1;
-- never `best company` because of payment.
+- native iOS/Android when justified;
+- physical Trophy;
+- NFC/QR verification;
+- certificates;
+- Hall of Fame.
 
 ---
 
-# 9. Launch acceptance / definition of done
+# 19. Production external gates
 
-A feature is **not done because it renders**.
+External/founder/provider decisions must not block safe implementation work, but live production features must wait for their gates.
 
-A feature is done only when a real user can:
+Open items include:
 
-1. discover the action;
-2. understand what it does;
-3. complete it;
-4. have the result persisted correctly;
-5. see that result reflected everywhere it should be;
-6. recover from normal validation/provider/network failures;
-7. receive appropriate transactional feedback;
-8. pass authorization/security rules;
-9. use it on desktop and mobile;
-10. pass check/lint/build and relevant tests.
-
-Launch is blocked by:
-
-- dead launch-critical buttons;
-- fixture data presented as real;
-- missing persistence for account/company/payment/rank state;
-- direct DB edits required for normal customer lifecycle;
-- unaudited money/ranking overrides;
-- unverified payment webhook logic;
-- broken verification/password recovery;
-- missing sponsored disclosure;
-- public unapproved logos;
-- live payment before external legal/tax/payment-account readiness.
+- final OT logo/vector;
+- payment provider production approval;
+- platform payout provider/Connect approval;
+- production DB/hosting;
+- Google Workspace creation + DNS;
+- Resend account/DNS/API key;
+- marketing provider if enabled;
+- VAT/tax/invoice/refund handling;
+- People payout/tax/reporting model;
+- final reviewed legal copy;
+- trademark clearance;
+- exact public support display metric;
+- final Business/People pricing;
+- reward-share percentage (50% is hypothesis, not fixed);
+- top-up/support limits;
+- eligible/prohibited categories;
+- People age rules;
+- KYC/KYB thresholds/provider;
+- Origin Games launch date/first discipline.
 
 ---
 
-# 10. Founder/external decisions still open
+# 20. Codex operating rules
 
-These are intentionally not hard-coded and must not block safe groundwork:
+Codex must:
 
-- final master OT logo/vector;
-- final payment provider approval (Stripe preferred first candidate);
-- final production hosting / possible friend-operated VPS;
-- final production DB provider/runtime;
-- final standard minimum price after launch experiment;
-- whether exact EUR support total is public or another legally reviewed transparent metric;
-- whether top-ups remain uncapped;
-- final advertising catalog/prices;
-- currencies beyond EUR;
-- VAT/tax/invoicing treatment;
-- final refund/cancellation policy;
-- exact eligible/prohibited company categories;
-- final KYB/KYC provider and thresholds;
-- final legal copy/counsel approval;
-- trademark filing/clearance;
-- exact Games launch date and first discipline;
-- physical Trophy design/NFC/QR/Hall of Fame.
-
-When a decision is open, implement configuration/interfaces rather than hard-coding an assumption that would require a rewrite.
-
----
-
-# 11. Explicitly out of P0 launch scope
-
-Do not divert P0 effort into:
-
-- playable Origin Games;
-- native iOS/Android apps;
-- cinematic AI-video production pipeline beyond harmless scaffolding;
-- automated social posting;
-- physical Trophy production;
-- full automatic KYB/KYC;
-- complex official championship scoring;
-- public comments/social network;
-- open public API;
-- speculative infrastructure migration.
-
-These can begin only after the paid pre-season core is trustworthy.
-
----
-
-# 12. Codex operating rule
-
-For every run:
-
-1. read this file;
-2. read `TASKS.md`;
-3. start with the first unchecked item in the highest-priority phase;
-4. implement the smallest complete vertical slice, not a visual stub;
-5. test it;
-6. run check/lint/build;
-7. update `TASKS.md` truthfully;
-8. commit completed work;
-9. continue autonomously while safe work exists.
-
-If blocked by credentials, provider onboarding, legal/accounting decision or usage limit:
-
-- save all safe completed work;
-- record the blocker and exact next action in `TASKS.md`;
-- continue on independent tasks where possible;
-- never fabricate credentials, payment success, real company participation, legal approval or live activity.
-
-If the run is about to stop because of usage/context limits, leave the repository deployable and write the exact resume point into `TASKS.md` before stopping.
+- read this file first;
+- use `TASKS.md` as the only live execution queue;
+- work top-to-bottom;
+- implement end-to-end slices rather than UI-only placeholders;
+- persist state where required;
+- keep business logic out of arbitrary components;
+- run check/lint/build after completed slices;
+- update `TASKS.md` with the exact resume point before stopping;
+- never revive superseded specs from Git history;
+- never let People/Games scope delay the Business P0 launch unless an architectural decision would otherwise create a known rewrite;
+- never mix sponsored rank, recipient earnings, advertising or Games results into one ledger or score.
