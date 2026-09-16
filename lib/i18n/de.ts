@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const de=parseCatalog("de",`
+language: Sprache
+rankings: Rangliste
+countries: Länder
+sectors: Branchen
+entry: Gründungsphase
+chapter: DAS GRÜNDUNGSKAPITEL
+titleA: Ihr Platz auf der
+titleB: Weltbühne.
+hero: Eine globale Bühne für ambitionierte Unternehmen. Zuerst gesponserte Sichtbarkeit. Später der Wettbewerb.
+discover: Gründungsteilnahme entdecken
+preparing: Vorsaison in Vorbereitung · Anmeldung öffnet später
+ambition: EINE WELT. EIGENE AMBITIONEN.
+explore: Rangliste entdecken
+board: Gesponserte Gründer-Rangliste
+boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
+all: Alle Unternehmen
+empty: Die ersten Plätze warten noch.
+emptyDesc: Noch keine freigegebenen Unternehmen mit bestätigter anrechenbarer bezahlter Unterstützung.
+unavailable: Derzeit nicht verfügbar
+retry: Bitte versuchen Sie es in Kürze erneut.
+sponsored: GESPONSERT / KOMMERZIELL
+disclosure: Die Position richtet sich nach der gesamten bestätigten anrechenbaren Werbeunterstützung, nicht nach Unternehmensqualität. Mehr Unterstützung bedeutet eine höhere Position. Bei Gleichstand zählt der frühere Bestätigungszeitpunkt des aktuellen Gesamtbetrags, danach die Unternehmens-ID. Erstattungen und Rückbuchungen reduzieren die anrechenbare Unterstützung. Zahlungen kaufen weder künftige Games-Ergebnisse noch die Jahrestrophäe.
+next: DAS NÄCHSTE KAPITEL · IN ENTWICKLUNG
+gamesTitle: Intelligenz. Strategie. Können.
+gamesDesc: Origin Games verbindet verifizierte Unternehmen in Wettbewerben. Die Spiele sind in Entwicklung; es gibt noch keine laufenden Spiele oder Ergebnisse. Spielen und Herausfordern erfordern künftig eine Registrierung und verifizierte Unternehmensmitgliedschaft.
+gamesRule: Vorsaison-Unterstützung kauft Sichtbarkeit, keine Games-Ergebnisse oder Jahrestrophäe.
+joinTitle: Werden Sie Gründungsunternehmen.
+joinDesc: Unterstützen Sie den Aufbau von Origin Trophy und erhalten Sie klar gekennzeichnete gesponserte Sichtbarkeit.
+step1: Unternehmen verifizieren
+step1Desc: Geschäftliche E-Mail, Unternehmensdaten und Vertretungsberechtigung prüfen lassen.
+step2: Unterstützung wählen
+step2Desc: Prüfen Sie Mindestbetrag, Bedingungen und Ranglistenwirkung zusätzlicher Beiträge vor der Zahlung.
+step3: In die Rangliste eintreten
+step3Desc: Freigegebene Unternehmen erscheinen nach Bestätigung einer anrechenbaren Zahlung.
+closed: Anmeldung noch nicht geöffnet
+closedDesc: Sichere Anmeldung und Zahlungsabwicklung sind in Vorbereitung. Diese Website nimmt keine Zahlungen an.
+prices: Geplante Mindestbeträge: 25 EUR für die ersten 10 zahlenden Unternehmen, 50 EUR für Unternehmen 11–50, danach 100 EUR. Founding Ten würdigt die Eintrittsreihenfolge, nicht den Rang, und gewährt weder Ranglistenguthaben noch Games-Vorteile. Zusätzliche anrechenbare Unterstützung kann die Position verbessern. Endgültige Bedingungen und Preisversion werden vor Zahlung angezeigt.
+terms: Teilnahmebedingungen
+privacy: Datenschutz
+commercial: Kommerzielle Offenlegung
+preseason: Vorsaison-Regeln
+refunds: Erstattungen
+verification: Unternehmensprüfung
+draft: ENTWURF VOR DEM START · IN PRÜFUNG
+draftDesc: Diese Seite beschreibt das geplante Produkt. Geprüfte endgültige Bedingungen erscheinen vor Öffnung von Anmeldung und Zahlungen.
+termsText: Betreiberidentität, Kontaktdaten, Vertragsbedingungen und Streitbeilegung werden vor bezahlter Teilnahme veröffentlicht. Die Vorsaison bietet gekennzeichnete Werbesichtbarkeit; Games und die jährliche Wettbewerbstrophäe sind getrennt.
+privacyText: Verantwortlicher, Dienstleister, Zwecke, Speicherfristen und Datenschutzkontakte werden dokumentiert. Diese Version nimmt keine Anträge oder Zahlungen an. Hosting kann technische Anfragedaten verarbeiten. Die Sprachwahl wird in einem Präferenz-Cookie gespeichert; die endgültigen Hinweise erläutern diese Vorgänge.
+adsText: Werbung ist von Ranglistenunterstützung getrennt. Ein Anzeigenkauf bringt keine Ranglistengutschrift, sofern das Angebot keinen separaten anrechenbaren Unterstützungsanteil ausweist.
+eligibilityText: Bezahlter Eintritt erfordert verifizierte Geschäfts-E-Mail, Unternehmensprüfung und bestätigte Vertretungsberechtigung. Endgültige Zulassungskategorien und Kampagnentermine erscheinen vor Zahlungsöffnung.
+refundsText: Diese Version nimmt keine Zahlungen an. Erstattungs-, Stornierungs-, Rechnungs- und Steuerbedingungen erscheinen vor Zahlungsöffnung. Bestätigte Erstattungen und Rückbuchungen entfernen entsprechende nicht anrechenbare Unterstützung; Zahlungs- und Ranglistenprüfverläufe bleiben erhalten.
+verificationText: Postfachkontrolle, Domainzugehörigkeit, Rechtsträgerdaten und Vertretungsberechtigung sind separate Prüfungen. Ein verifiziertes Postfach allein belegt keine Unternehmensvollmacht. Ein verifizierter Eintrag bedeutet eine abgeschlossene Plattformprüfung, keine unabhängige Bewertung von Qualität, Zahlungsfähigkeit oder Wettbewerbsleistung.
+position: Gesponserte Position
+company: Unternehmen
+support: Anrechenbare Unterstützung
+companyCount: Unternehmen
+clear: Filter zurücksetzen
+filtered: Gefilterte Ansicht · Positionen behalten den Weltrang
+back: Zurück
+download: Karte zur gesponserten Sichtbarkeit herunterladen
+verified: Verifiziertes Unternehmen
+countriesDesc: Bestätigte gesponserte Sichtbarkeit nach Unternehmensland.
+sectorsDesc: Bestätigte gesponserte Sichtbarkeit nach Branche.
+install: Zum Startbildschirm hinzufügen
+installDesc: Origin Trophy auf Ihrem Smartphone.
+ios: In Safari „Teilen“ öffnen und „Zum Home-Bildschirm“ wählen.
+installed: Origin Trophy wird Ihrem Gerät hinzugefügt.
+installLater: Origin Trophy lässt sich über das Browsermenü hinzufügen.
+skip: Intro überspringen
+replay: Intro erneut abspielen
+`);

@@ -1,22 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { InstallApp } from "@/components/install-app";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getLanguage } from "@/lib/i18n/server";
 import "./globals.css";
-
-export const metadata: Metadata = {
-  title: "Origin Trophy — The Global Brand Championship",
-  description: "The global sponsored company leaderboard. Follow the Founding Season across world, country and sector rankings.",
-  icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
-};
-
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en">
-      <body>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
-      </body>
-    </html>
-  );
+export const dynamic="force-dynamic";
+export async function generateMetadata():Promise<Metadata> {
+  const {t}=await getLanguage();
+  return {
+    title:"Origin Trophy — "+t.board, description:t.hero,
+    other:{google:"notranslate"},
+    manifest:"/manifest.webmanifest",
+    appleWebApp:{capable:true,title:"Origin Trophy",statusBarStyle:"black-translucent"},
+    icons:{icon:"/brand/ot-mark.svg",shortcut:"/brand/ot-mark.svg",apple:"/icons/apple-touch-icon.png"},
+  };
+}
+export const viewport:Viewport={themeColor:"#080808"};
+export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>) {
+  const {locale,dir,t}=await getLanguage();
+  return <html lang={locale} dir={dir}><body><SiteHeader/>{children}<InstallApp labels={{install:t.install,installDesc:t.installDesc,ios:t.ios,installed:t.installed,installLater:t.installLater}}/><SiteFooter/></body></html>;
 }

@@ -1,8 +1,7 @@
-export function SiteFooter() {
-  return (
-    <footer>
-      <span>ORIGIN TROPHY®</span>
-      <span>One year. One trophy. One world champion.</span>
-    </footer>
-  );
+import Link from "next/link";
+import { getLanguage } from "@/lib/i18n/server";
+export async function SiteFooter() {
+  const {t}=await getLanguage();
+  const items=[["terms",t.terms],["privacy",t.privacy],["commercial",t.commercial],["preseason",t.preseason],["refunds",t.refunds],["verification",t.verification]];
+  return <footer><span translate="no">ORIGIN TROPHY</span><div className="policy-links">{items.map(([slug,label])=><Link key={slug} href={"/policies/"+slug}>{label}</Link>)}</div></footer>;
 }

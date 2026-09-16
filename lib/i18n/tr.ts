@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const tr=parseCatalog("tr",`
+language: Dil
+rankings: Sıralama
+countries: Ülkeler
+sectors: Sektörler
+entry: Kurucu şirketler
+chapter: KURUCU BÖLÜM
+titleA: Dünya sahnesinde
+titleB: sizin yeriniz.
+hero: İddialı şirketler için küresel bir sahne. Önce sponsorlu görünürlük. Ardından rekabet.
+discover: Kurucu katılımını keşfedin
+preparing: Sezon öncesi hazırlanıyor · Kayıt daha sonra açılacak
+ambition: TEK DÜNYA. ÖZGÜN HEDEFLER.
+explore: Sıralamayı keşfedin
+board: Sponsorlu Kurucular Sıralaması
+boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük.
+all: Tüm şirketler
+empty: İlk sıralar henüz bekliyor.
+emptyDesc: Henüz onaylanmış uygun ücretli desteği olan kabul edilmiş şirket bulunmuyor.
+unavailable: Şu anda kullanılamıyor
+retry: Lütfen biraz sonra tekrar deneyin.
+sponsored: SPONSORLU / TİCARİ
+disclosure: Konum, şirket kalitesini değil onaylanmış uygun ücretli tanıtım desteğini yansıtır. Daha fazla destek daha yüksek konum demektir. Eşitlikte mevcut toplamın daha erken onaylandığı zaman, ardından şirket kimliği kullanılır. İadeler ve ters ibrazlar uygun olmayan desteği kaldırır. Ödeme Games sonuçlarını veya yıllık kupayı satın alamaz.
+next: SONRAKİ BÖLÜM · GELİŞTİRİLİYOR
+gamesTitle: Zekâ. Strateji. Beceri.
+gamesDesc: Origin Games, doğrulanmış şirketleri rekabetçi karşılaşmalarda buluşturacak. Oyunlar geliştiriliyor; aktif maç veya sonuç yok. Oynamak ve şirketlere meydan okumak kayıt ve doğrulanmış şirket üyeliği gerektirecek.
+gamesRule: Sezon öncesi destek görünürlük satın alır; Games sonucu veya yıllık kupayı değil.
+joinTitle: Kurucu şirket olun.
+joinDesc: Origin Trophy’nin kuruluşunu destekleyin ve açıkça belirtilen sponsorlu görünürlük kazanın.
+step1: Şirketinizi doğrulayın
+step1Desc: İş e-postanızı, şirket bilgilerini ve temsil yetkinizi doğrulayın.
+step2: Desteğinizi seçin
+step2Desc: Ödeme öncesinde giriş alt sınırını, koşulları ve ek desteğin sıralama etkisini inceleyin.
+step3: Sponsorlu sıralamaya katılın
+step3Desc: Kabul edilen şirketler uygun ödeme onaylandıktan sonra görünür.
+closed: Kayıt henüz açılmadı
+closedDesc: Güvenli kayıt ve ödeme işlemleri hazırlanıyor. Bu site ödeme almıyor.
+prices: Planlanan asgari tutarlar: ilk 10 ödeme yapan şirkete 25 EUR, 11–50 arasına 50 EUR, sonrasında 100 EUR. Founding Ten sıralamayı değil giriş sırasını tanır; sıralama desteği veya Games avantajı sağlamaz. Ek uygun destek konumu iyileştirebilir. Nihai koşullar ve geçerli fiyat sürümü ödeme öncesi gösterilecek.
+terms: Katılım koşulları
+privacy: Gizlilik
+commercial: Ticari açıklama
+preseason: Sezon öncesi kuralları
+refunds: İadeler
+verification: Şirket doğrulama
+draft: LANSMAN ÖNCESİ TASLAK · İNCELEMEYE TABİ
+draftDesc: Bu sayfa planlanan ürünü açıklar. İncelenmiş nihai koşullar kayıt ve ödemeler açılmadan yayımlanacak.
+termsText: İşletmeci kimliği, iletişim bilgileri, sözleşme koşulları ve uyuşmazlık süreçleri ücretli katılım öncesi yayımlanacak. Sezon öncesi, belirtilmiş tanıtım görünürlüğü sunar; Games ve yıllık rekabet kupası ayrıdır.
+privacyText: Veri sorumlusu, sağlayıcılar, amaçlar, saklama süreleri ve gizlilik iletişim bilgileri hazırlanıyor. Bu sürüm başvuru veya ödeme almıyor. Barındırma teknik istek verilerini işleyebilir. Dil seçiminiz tercih çerezinde saklanır; nihai politika bu süreçleri açıklayacak.
+adsText: Reklam, sıralama desteğinden ayrıdır. Teklif ayrı bir uygun destek bileşenini açıkça belirtmedikçe reklam alımı sıralama desteği sağlamaz.
+eligibilityText: Ücretli giriş için doğrulanmış iş e-postası, şirket incelemesi ve temsil yetkisi gerekir. Nihai uygunluk kategorileri ve kampanya tarihleri ödemeler açılmadan yayımlanacak.
+refundsText: Bu sürüm ödeme almıyor. İade, iptal, fatura ve vergi koşulları ödemelerden önce yayımlanacak. Onaylanmış iadeler ve ters ibrazlar ilgili uygunsuz desteği kaldırır; ödeme ve sıralama denetim geçmişi korunur.
+verificationText: Posta kutusu kontrolü, alan adı ilişkisi, tüzel kişi bilgileri ve temsil yetkisi ayrı kontrollerdir. Doğrulanmış posta kutusu tek başına şirket yetkisini kanıtlamaz. Doğrulanmış profil platform incelemesinin tamamlandığını gösterir; kalite, ödeme gücü veya rekabet performansının bağımsız değerlendirmesi değildir.
+position: Sponsorlu konum
+company: Şirket
+support: Uygun destek
+companyCount: Şirketler
+clear: Filtreleri temizle
+filtered: Filtrelenmiş görünüm · Dünya sıraları korunur
+back: Geri
+download: Sponsorlu görünürlük kartını indir
+verified: Doğrulanmış şirket
+countriesDesc: Ülkelere göre onaylanmış sponsorlu görünürlüğü keşfedin.
+sectorsDesc: Sektörlere göre onaylanmış sponsorlu görünürlüğü keşfedin.
+install: Ana ekrana ekle
+installDesc: Origin Trophy telefonunuzda olsun.
+ios: Safari’de Paylaş’ı açın, ardından Ana Ekrana Ekle’yi seçin.
+installed: Origin Trophy cihazınıza ekleniyor.
+installLater: Origin Trophy’yi tarayıcı menüsünden ekleyebilirsiniz.
+skip: Girişi atla
+replay: Girişi yeniden oynat
+`);

@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const vi=parseCatalog("vi",`
+language: Ngôn ngữ
+rankings: Xếp hạng
+countries: Quốc gia
+sectors: Ngành
+entry: Doanh nghiệp sáng lập
+chapter: CHƯƠNG KHỞI ĐẦU
+titleA: Vị trí của bạn trên
+titleB: sân khấu thế giới.
+hero: Sân khấu toàn cầu cho doanh nghiệp tham vọng. Hiển thị tài trợ trước. Tranh tài sau.
+discover: Khám phá tư cách sáng lập
+preparing: Đang chuẩn bị tiền mùa giải · Đăng ký sẽ mở sau
+ambition: MỘT THẾ GIỚI. KHÁT VỌNG RIÊNG.
+explore: Khám phá bảng xếp hạng
+board: Bảng xếp hạng sáng lập được tài trợ
+boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
+all: Tất cả doanh nghiệp
+empty: Những vị trí đầu tiên vẫn đang chờ.
+emptyDesc: Chưa có doanh nghiệp được duyệt với hỗ trợ trả phí hợp lệ đã xác nhận.
+unavailable: Hiện không khả dụng
+retry: Vui lòng thử lại sau ít phút.
+sponsored: ĐƯỢC TÀI TRỢ / THƯƠNG MẠI
+disclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp lệ đã xác nhận, không phải chất lượng doanh nghiệp. Hỗ trợ nhiều hơn có vị trí cao hơn. Nếu bằng nhau, ưu tiên thời điểm xác nhận tổng hiện tại sớm hơn, rồi ID doanh nghiệp. Hoàn tiền và bồi hoàn loại bỏ hỗ trợ không hợp lệ. Thanh toán không mua được kết quả Games hay cúp thường niên.
+next: CHƯƠNG TIẾP THEO · ĐANG PHÁT TRIỂN
+gamesTitle: Trí tuệ. Chiến lược. Kỹ năng.
+gamesDesc: Origin Games sẽ kết nối doanh nghiệp đã xác minh trong các thử thách cạnh tranh. Trò chơi đang phát triển; chưa có trận đấu hay kết quả đang hoạt động. Chơi và thách đấu sẽ cần đăng ký và tư cách thành viên doanh nghiệp đã xác minh.
+gamesRule: Hỗ trợ tiền mùa giải mua khả năng hiển thị, không mua kết quả Games hay cúp thường niên.
+joinTitle: Trở thành doanh nghiệp sáng lập.
+joinDesc: Hỗ trợ xây dựng Origin Trophy và nhận khả năng hiển thị tài trợ được ghi rõ.
+step1: Xác minh doanh nghiệp
+step1Desc: Xác minh email công việc, thông tin doanh nghiệp và quyền đại diện.
+step2: Chọn mức hỗ trợ
+step2Desc: Xem mức tham gia tối thiểu, điều khoản và tác động của hỗ trợ bổ sung trước khi trả tiền.
+step3: Vào bảng xếp hạng tài trợ
+step3Desc: Doanh nghiệp được duyệt xuất hiện khi thanh toán hợp lệ được xác nhận.
+closed: Chưa mở đăng ký
+closedDesc: Đang chuẩn bị đăng ký an toàn và xử lý thanh toán. Trang web này chưa thu tiền.
+prices: Mức tối thiểu dự kiến: 25 EUR cho 10 doanh nghiệp thanh toán đầu tiên, 50 EUR cho doanh nghiệp 11–50, sau đó 100 EUR. Founding Ten ghi nhận thứ tự tham gia, không phải thứ hạng, không cộng điểm xếp hạng hay lợi thế Games. Hỗ trợ hợp lệ bổ sung có thể cải thiện vị trí. Điều khoản cuối cùng và phiên bản giá sẽ hiển thị trước khi thanh toán.
+terms: Điều khoản tham gia
+privacy: Quyền riêng tư
+commercial: Công bố thương mại
+preseason: Quy tắc tiền mùa giải
+refunds: Hoàn tiền
+verification: Xác minh doanh nghiệp
+draft: BẢN NHÁP TRƯỚC RA MẮT · CHỜ RÀ SOÁT
+draftDesc: Trang này mô tả sản phẩm dự kiến. Điều khoản cuối cùng đã rà soát sẽ công bố trước khi mở đăng ký và thanh toán.
+termsText: Danh tính đơn vị vận hành, liên hệ, hợp đồng và giải quyết tranh chấp sẽ công bố trước khi tham gia trả phí. Tiền mùa giải cung cấp hiển thị quảng bá được ghi rõ; Games và cúp tranh tài thường niên độc lập.
+privacyText: Đang lập tài liệu về bên kiểm soát dữ liệu, nhà cung cấp, mục đích, thời gian lưu và liên hệ quyền riêng tư. Bản này không nhận đơn hay thanh toán. Hosting có thể xử lý dữ liệu kỹ thuật yêu cầu. Ngôn ngữ đã chọn được lưu bằng cookie tùy chọn; chính sách cuối cùng sẽ mô tả các quy trình này.
+adsText: Quảng cáo tách biệt với hỗ trợ xếp hạng. Mua quảng cáo không cộng hỗ trợ trừ khi đề nghị ghi rõ một phần hỗ trợ hợp lệ riêng.
+eligibilityText: Tham gia trả phí cần email công việc đã xác minh, rà soát doanh nghiệp và xác nhận quyền đại diện. Nhóm đủ điều kiện và ngày chiến dịch sẽ công bố trước khi mở thanh toán.
+refundsText: Bản này chưa thu tiền. Điều kiện hoàn tiền, hủy, hóa đơn và thuế sẽ công bố trước khi thanh toán. Hoàn tiền và bồi hoàn đã xác nhận loại bỏ phần hỗ trợ không hợp lệ tương ứng; lịch sử kiểm toán được giữ lại.
+verificationText: Kiểm soát hộp thư, liên hệ tên miền, thông tin pháp nhân và quyền đại diện là các kiểm tra riêng. Chỉ xác minh hộp thư không chứng minh quyền đại diện. Hồ sơ đã xác minh nghĩa là hoàn tất kiểm tra nền tảng, không phải đánh giá độc lập về chất lượng, khả năng thanh toán hay thành tích.
+position: Vị trí được tài trợ
+company: Doanh nghiệp
+support: Hỗ trợ hợp lệ
+companyCount: Doanh nghiệp
+clear: Xóa bộ lọc
+filtered: Chế độ lọc · Vị trí giữ nguyên thứ hạng thế giới
+back: Quay lại
+download: Tải thẻ hiển thị tài trợ
+verified: Doanh nghiệp đã xác minh
+countriesDesc: Khám phá hiển thị tài trợ đã xác nhận theo quốc gia.
+sectorsDesc: Khám phá hiển thị tài trợ đã xác nhận theo ngành.
+install: Thêm vào màn hình chính
+installDesc: Mang Origin Trophy vào điện thoại.
+ios: Trong Safari, mở Chia sẻ rồi chọn Thêm vào Màn hình chính.
+installed: Đang thêm Origin Trophy vào thiết bị.
+installLater: Bạn có thể thêm Origin Trophy từ menu trình duyệt.
+skip: Bỏ qua mở đầu
+replay: Phát lại mở đầu
+`);

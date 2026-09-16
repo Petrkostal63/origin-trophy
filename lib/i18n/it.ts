@@ -1,0 +1,72 @@
+import { parseCatalog } from "./parse.ts";
+export const it=parseCatalog("it",`
+language: Lingua
+rankings: Classifica
+countries: Paesi
+sectors: Settori
+entry: Aziende fondatrici
+chapter: IL CAPITOLO FONDATORE
+titleA: Il tuo posto sulla
+titleB: scena mondiale.
+hero: Un palcoscenico globale per aziende ambiziose. Prima la visibilità sponsorizzata. Poi la competizione.
+discover: Scopri la partecipazione fondatrice
+preparing: Pre-stagione in preparazione · Iscrizioni prossimamente
+ambition: UN MONDO. UN’AMBIZIONE ORIGINALE.
+explore: Esplora la classifica
+board: Classifica sponsorizzata dei fondatori
+boardDesc: Visibilità globale ordinata per sostegno promozionale ammissibile confermato.
+all: Tutte le aziende
+empty: I primi posti aspettano ancora.
+emptyDesc: Nessuna azienda approvata con sostegno pagato ammissibile confermato è ancora presente.
+unavailable: Momentaneamente non disponibile
+retry: Riprova tra poco.
+sponsored: SPONSORIZZATO / COMMERCIALE
+disclosure: La posizione riflette il sostegno promozionale pagato ammissibile confermato, non la qualità aziendale. Più sostegno significa una posizione superiore. A parità, conta la prima conferma del totale attuale, poi l’ID aziendale. Rimborsi e storni eliminano il sostegno non ammissibile. Pagare non compra risultati Games né il trofeo annuale.
+next: IL PROSSIMO CAPITOLO · IN SVILUPPO
+gamesTitle: Intelligenza. Strategia. Abilità.
+gamesDesc: Origin Games riunirà aziende verificate in sfide competitive. I giochi sono in sviluppo; nessuna partita o risultato è attivo. Giocare e sfidare altre aziende richiederà registrazione e appartenenza aziendale verificata.
+gamesRule: Il sostegno pre-stagionale compra visibilità, non risultati Games né il trofeo annuale.
+joinTitle: Diventa un’azienda fondatrice.
+joinDesc: Sostieni la creazione di Origin Trophy e ottieni visibilità sponsorizzata chiaramente indicata.
+step1: Verifica la tua azienda
+step1Desc: Verifica e-mail di lavoro, dati aziendali e autorizzazione a rappresentare l’azienda.
+step2: Scegli il tuo sostegno
+step2Desc: Controlla importo minimo, condizioni ed effetto dei contributi aggiuntivi prima di pagare.
+step3: Entra nella classifica sponsorizzata
+step3Desc: Le aziende approvate appaiono dopo la conferma di un pagamento ammissibile.
+closed: Le iscrizioni non sono ancora aperte
+closedDesc: Registrazione sicura e pagamenti sono in preparazione. Questo sito non incassa pagamenti.
+prices: Minimi previsti: 25 EUR per le prime 10 aziende paganti, 50 EUR per le aziende 11–50, poi 100 EUR. Founding Ten riconosce l’ordine d’ingresso, non il rango, senza credito in classifica o vantaggi Games. Ulteriore sostegno ammissibile può migliorare la posizione. Condizioni finali e versione tariffaria saranno mostrate prima del pagamento.
+terms: Condizioni di partecipazione
+privacy: Privacy
+commercial: Informativa commerciale
+preseason: Regole pre-stagionali
+refunds: Rimborsi
+verification: Verifica aziendale
+draft: BOZZA PRE-LANCIO · SOGGETTA A REVISIONE
+draftDesc: Questa pagina descrive il prodotto previsto. Le condizioni definitive revisionate saranno pubblicate prima di aprire iscrizioni e pagamenti.
+termsText: Identità dell’operatore, contatti, condizioni contrattuali e procedure per le controversie saranno pubblicati prima della partecipazione a pagamento. La pre-stagione offre visibilità promozionale dichiarata; Games e trofeo competitivo annuale sono separati.
+privacyText: Sono in preparazione titolare, fornitori, finalità, conservazione e contatti privacy. Questa versione non accetta domande né pagamenti. L’hosting può trattare dati tecnici delle richieste. La lingua scelta viene salvata in un cookie di preferenza; l’informativa finale descriverà questi processi.
+adsText: La pubblicità è separata dal sostegno alla classifica. Un acquisto pubblicitario non dà credito salvo che l’offerta indichi espressamente una componente separata di sostegno ammissibile.
+eligibilityText: L’ingresso a pagamento richiede e-mail professionale verificata, esame aziendale e autorizzazione del rappresentante. Categorie ammissibili e date della campagna saranno pubblicate prima dei pagamenti.
+refundsText: Questa versione non incassa pagamenti. Condizioni di rimborso, cancellazione, fatturazione e imposte saranno pubblicate prima dei pagamenti. Rimborsi e storni confermati rimuovono il sostegno non ammissibile corrispondente; lo storico di controllo viene conservato.
+verificationText: Controllo della casella, legame con il dominio, dati dell’entità e autorizzazione del rappresentante sono verifiche distinte. Una casella verificata da sola non prova autorità aziendale. Un profilo verificato indica controllo della piattaforma completato, non una valutazione indipendente di qualità, solvibilità o prestazioni competitive.
+position: Posizione sponsorizzata
+company: Azienda
+support: Sostegno ammissibile
+companyCount: Aziende
+clear: Rimuovi filtri
+filtered: Vista filtrata · Le posizioni mantengono il rango mondiale
+back: Indietro
+download: Scarica la scheda di visibilità sponsorizzata
+verified: Azienda verificata
+countriesDesc: Esplora la visibilità sponsorizzata confermata per paese.
+sectorsDesc: Esplora la visibilità sponsorizzata confermata per settore.
+install: Aggiungi alla schermata Home
+installDesc: Porta Origin Trophy sul tuo telefono.
+ios: In Safari apri Condividi, poi scegli Aggiungi alla schermata Home.
+installed: Origin Trophy viene aggiunto al dispositivo.
+installLater: Puoi aggiungere Origin Trophy dal menu del browser.
+skip: Salta introduzione
+replay: Ripeti introduzione
+`);

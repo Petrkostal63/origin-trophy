@@ -1,26 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-
-export default function JoinPage() {
-  return (
-    <main className="join-page">
-      <div className="page-kicker">FOUNDING SEASON · COMPANY ENTRY</div>
-      <div className="join-grid">
-        <section>
-          <h1>Enter the first season.</h1>
-          <p className="profile-summary">Origin Trophy is preparing its founding field of companies. Entry will combine company verification, sector placement and evidence for eligible promotional activity.</p>
-        </section>
-        <ol className="process-list">
-          <li><span>01</span><div><strong>Company identity</strong><p>Verify the legal entity, official domain and authorised representative.</p></div></li>
-          <li><span>02</span><div><strong>Championship class</strong><p>Confirm the primary country and sector used in the public tables.</p></div></li>
-          <li><span>03</span><div><strong>Promotion evidence</strong><p>Submit eligible campaign records for review and audit.</p></div></li>
-        </ol>
-      </div>
-      <div className="application-state">
-        <div><span>APPLICATION WORKFLOW</span><strong>Scheduled for Milestone 2</strong></div>
-        <p>The public scaffold is live; secure submissions and reviewer tools are the next implementation step.</p>
-        <Link href="/rankings">Explore the demo ranking <ArrowUpRight aria-hidden="true" /></Link>
-      </div>
-    </main>
-  );
+import { getLanguage } from "@/lib/i18n/server";
+export default async function JoinPage() {
+  const {t}=await getLanguage();
+  return <main className="join-page"><div className="page-kicker">{t.chapter}</div><div className="join-grid"><section><h1>{t.joinTitle}</h1><p className="profile-summary">{t.joinDesc}</p></section><ol className="process-list">{[[t.step1,t.step1Desc],[t.step2,t.step2Desc],[t.step3,t.step3Desc]].map(([title,text],i)=><li key={title}><span>0{i+1}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ol></div><div className="application-state"><div><strong>{t.closed}</strong></div><p>{t.closedDesc}</p><Link href="/policies/preseason">{t.preseason} ↗</Link></div><p className="profile-summary">{t.prices}</p></main>;
 }

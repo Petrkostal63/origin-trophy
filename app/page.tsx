@@ -1,62 +1,35 @@
 import Link from "next/link";
-import { ArrowUpRight, Globe2 } from "lucide-react";
-
-import { RankingTable } from "@/components/ranking-table";
-import { companies } from "@/lib/origin-data";
-
-export default function Home() {
-  const champion = companies[0];
-
-  return (
-    <main>
-      <section className="scoreboard" aria-labelledby="season-title">
-        <div className="season-rail">
-          <span>FOUNDING SEASON</span>
-          <span>2026 · LIVE</span>
-        </div>
-        <div className="champion-grid">
-          <div className="champion-copy">
-            <p className="eyebrow"><Globe2 aria-hidden="true" /> World leader · Week 37</p>
-            <h1 id="season-title">The world’s<br />brand championship.</h1>
-            <p className="lede">Companies compete across one global table. Visibility, momentum and verified promotional support shape the standings.</p>
-          </div>
-          <article className="number-one" aria-label="Current world number one">
-            <div className="rank-watermark">01</div>
-            <div className="leader-meta">
-              <span className="leader-badge">WORLD #1</span>
-              <p>{champion.name}</p>
-              <div className="leader-line"><span>{champion.country}</span><span>{champion.sector}</span></div>
-              <div className="leader-score"><strong>{champion.originScore.toFixed(2)}</strong><span>ORIGIN SCORE</span></div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section className="ranking-section" aria-labelledby="ranking-title">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">THE OFFICIAL TABLE · DEMO DATA</p>
-            <h2 id="ranking-title">World ranking</h2>
-          </div>
-          <div className="ranking-actions" aria-label="Ranking views">
-            <Link href="/rankings" className="active">World</Link>
-            <Link href="/countries">By country</Link>
-            <Link href="/sectors">By sector</Link>
-          </div>
-        </div>
-
-        <RankingTable rows={companies.slice(0, 5)} />
-        <div className="ranking-footer">
-          <p>Standings update weekly during the Founding Season.</p>
-          <Link href="/rankings">View the full ranking <ArrowUpRight aria-hidden="true" /></Link>
-        </div>
-      </section>
-
-      <section className="games-strip">
-        <div><span>COMING NEXT</span><h2><Link href="/games">Origin Games</Link></h2></div>
-        <p>Live brand challenges will extend the championship beyond the table. Planned for 2027.</p>
-        <span className="games-year">27</span>
-      </section>
-    </main>
-  );
+import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
+import { BrandIntro } from "@/components/brand-intro";
+import { publicBoard } from "@/lib/preseason/runtime";
+import { getLanguage } from "@/lib/i18n/server";
+export const dynamic="force-dynamic";
+export default async function Home() {
+  const [board,{t}]=await Promise.all([publicBoard(),getLanguage()]);
+  return <main>
+    <BrandIntro skip={t.skip} replay={t.replay}/>
+    <section className="preseason-hero">
+      <div className="hero-stage">
+      <div className="hero-content">
+        <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>
+        <p className="hero-wordmark" translate="no">ORIGIN TROPHY</p>
+        <p className="eyebrow">{t.chapter}</p>
+        <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
+        <p className="lede">{t.hero}</p>
+        <Link href="/join" className="nav-cta hero-entry">{t.discover}<span aria-hidden="true">↗</span></Link>
+        <p className="hero-note">{t.preparing}</p>
+      </div>
+      <Link href="/countries" className="world-stage" aria-label={t.countries}>
+        <div className="world-backdrop" aria-hidden="true"/>
+        <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>
+      </Link>
+      </div>
+      <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{t.explore} ↓</a></div>
+    </section>
+    <section className="ranking-section" id="founding-board">
+      <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><Link href="/rankings">{t.all} ↗</Link></div>
+      <SponsoredBoard rows={board.rows.slice(0,5)} state={board.state} podium/><SponsoredDisclosure/>
+    </section>
+    <section className="games-strip"><div><span>{t.next}</span><h2><Link href="/games" translate="no">Origin Games</Link></h2></div><p>{t.gamesDesc}</p></section>
+  </main>;
 }
