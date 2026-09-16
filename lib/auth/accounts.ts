@@ -6,16 +6,26 @@ import {
 } from "./password.ts";
 import {
   AuthTokenService, CONSUMABLE_GUARD, EMAIL_VERIFICATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS,
+  type TokenPurpose,
 } from "./tokens.ts";
 
 export const PASSWORD_PROVIDER="password";
 
+export type DeliveryIntent={accountId:string;email:string;token:string;expiresAt:number;purpose:TokenPurpose};
+
 /**
- * Hands the freshly minted secret to the caller's delivery path. P0.4 owns the
- * production mail provider; this slice only produces the message intent, and
- * nothing here enables sending or touches provider configuration.
+ * Hand-off point for a freshly minted secret. P0.4 owns the production mail
+ * provider; this slice only produces the intent and never sends anything.
+ *
+ * `enqueue` returns void on purpose. The request path must not await delivery:
+ * if a known address synchronously performed network I/O and an unknown one
+ * returned after a single lookup, the neutral response would be undone by how
+ * long it took. Handing over is therefore a bounded, non-blocking append, and
+ * the service never awaits it, so no HTTP caller has to remember a special case
+ * to stay non-enumerable. A queue that blocks or throws cannot change the
+ * response either — see requestPasswordReset.
  */
-export type DeliverToken=(intent:{accountId:string;email:string;token:string;expiresAt:number})=>void|Promise<void>;
+export type DeliveryQueue={enqueue(intent:DeliveryIntent):void};
 
 /**
  * Sign-up never reports whether the address was already registered. Returning
@@ -140,14 +150,15 @@ export class AccountService {
    * return value, so a route cannot accidentally serialise it into a response.
    * `deliver` is invoked only when a token was actually issued.
    */
-  async requestEmailVerification(accountId:string,now:number,deliver?:DeliverToken):Promise<{status:"verification_sent"}> {
+  async requestEmailVerification(accountId:string,now:number,queue?:DeliveryQueue):Promise<{status:"verification_sent"}> {
     const account=await this.db.prepare("SELECT id,email,email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt FROM accounts WHERE id=?")
       .bind(accountId).first<{id:string;email:string;emailVerifiedAt:number|null;disabledAt:number|null}>();
     if(account&&account.disabledAt===null&&account.emailVerifiedAt===null) {
       const issued=await this.tokens.issue(account.id,"email_verification",now,EMAIL_VERIFICATION_LIFETIME_MS);
       await this.audit(`email-verify-request:${issued.tokenId}`,account.id,"account.email_verification_requested",
         {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
-      await deliver?.({accountId:account.id,email:account.email,token:issued.token,expiresAt:issued.expiresAt});
+      this.handOff(queue,{accountId:account.id,email:account.email,token:issued.token,
+        expiresAt:issued.expiresAt,purpose:"email_verification"});
     }
     return {status:"verification_sent"};
   }
@@ -163,12 +174,16 @@ export class AccountService {
    */
   async verifyEmail(token:unknown,now:number):Promise<{status:"verified"}|{status:"rejected"}> {
     const inspected=await this.tokens.inspect(token,"email_verification",now);
-    if(!inspected||!await this.isEnabled(inspected.accountId))return {status:"rejected"};
+    if(!inspected)return {status:"rejected"};
     const {tokenId,accountId}=inspected;
+    // Account-enabled state is inside CONSUMABLE_GUARD, evaluated within the
+    // transaction, rather than read beforehand. A pre-check would leave a window
+    // in which the account is disabled after the check and the verification
+    // still commits.
     const guard=this.tokens.guardBindings(tokenId,accountId,"email_verification",now);
     const applied=await this.tokens.consumeWith(tokenId,accountId,"email_verification",now,[
       this.db.prepare(`UPDATE accounts SET email_verified_at=COALESCE(email_verified_at,?)
-        WHERE id=? AND disabled_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+        WHERE id=? AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'account.email_verified',?,?,? WHERE ${CONSUMABLE_GUARD}`)
         .bind(`email-verified:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
@@ -182,20 +197,34 @@ export class AccountService {
    * unknown address, a disabled account, a different provider or any
    * verification state.
    */
-  async requestPasswordReset(email:string,now:number,deliver?:DeliverToken):Promise<{status:"reset_requested"}> {
+  async requestPasswordReset(email:string,now:number,queue?:DeliveryQueue):Promise<{status:"reset_requested"}> {
     const parsed=emailSchema.safeParse(email);
-    if(parsed.success) {
-      const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
-        JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
-        .bind(parsed.data).first<{id:string;email:string}>();
-      if(account) {
-        const issued=await this.tokens.issue(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS);
-        await this.audit(`reset-request:${issued.tokenId}`,account.id,"account.password_reset_requested",
-          {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
-        await deliver?.({accountId:account.id,email:account.email,token:issued.token,expiresAt:issued.expiresAt});
-      }
+    // The secret and its digest are generated on every path, including unknown
+    // and malformed addresses, so the dominant bounded cost of a request does
+    // not depend on whether the account exists. Nothing is persisted for an
+    // address that has no account: the prepared secret is simply dropped.
+    const prepared=await this.tokens.prepareSecret();
+    const account=parsed.success?await this.db.prepare(`SELECT a.id,a.email FROM accounts a
+      JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
+      .bind(parsed.data).first<{id:string;email:string}>():null;
+    if(account) {
+      const issued=await this.tokens.persistPrepared(prepared,account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS);
+      await this.audit(`reset-request:${issued.tokenId}`,account.id,"account.password_reset_requested",
+        {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
+      this.handOff(queue,{accountId:account.id,email:account.email,token:issued.token,
+        expiresAt:issued.expiresAt,purpose:"password_reset"});
     }
     return {status:"reset_requested"};
+  }
+
+  /**
+   * Never awaited and never allowed to fail the request. If handing over threw
+   * only for real accounts, the exception itself would become the oracle the
+   * neutral response exists to prevent.
+   */
+  private handOff(queue:DeliveryQueue|undefined,intent:DeliveryIntent):void {
+    if(!queue)return;
+    try { queue.enqueue(intent); } catch { /* delivery is best-effort and must not shape the response */ }
   }
 
   /**
@@ -207,10 +236,11 @@ export class AccountService {
    */
   async completePasswordReset(token:unknown,newPassword:string,now:number):Promise<{status:"reset"}|{status:"rejected"}> {
     const inspected=await this.tokens.inspect(token,"password_reset",now);
-    // An account disabled after the token was issued must not be able to reset,
-    // otherwise disabling is only as durable as the newest outstanding token.
-    if(!inspected||!await this.isEnabled(inspected.accountId))return {status:"rejected"};
+    if(!inspected)return {status:"rejected"};
     if(!passwordSchema.safeParse(newPassword).success)return {status:"rejected"};
+    // Account-enabled state lives in CONSUMABLE_GUARD and in the consumption
+    // itself, so an account disabled between inspection and the transaction
+    // fails the whole batch rather than resetting a disabled account's password.
     const {tokenId,accountId}=inspected;
     const credential=await hashPassword(newPassword,this.iterations);
     const guard=this.tokens.guardBindings(tokenId,accountId,"password_reset",now);
@@ -254,12 +284,6 @@ export class AccountService {
         .bind(`password-changed-sessions:${identity.accountId}:${now}`,identity.accountId,identity.accountId,JSON.stringify({reason:"password_changed"}),now),
     ]);
     return {status:"changed"};
-  }
-
-  private async isEnabled(accountId:string):Promise<boolean> {
-    const row=await this.db.prepare("SELECT disabled_at AS disabledAt FROM accounts WHERE id=?")
-      .bind(accountId).first<{disabledAt:number|null}>();
-    return Boolean(row)&&row!.disabledAt===null;
   }
 
   private async audit(id:string,actorId:string,action:string,details:Record<string,unknown>,now:number):Promise<void> {

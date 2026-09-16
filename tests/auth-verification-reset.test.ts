@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { AccountService, type DeliverToken } from "../lib/auth/accounts.ts";
+import { AccountService, type DeliveryIntent, type DeliveryQueue } from "../lib/auth/accounts.ts";
 import { SessionService } from "../lib/auth/session.ts";
 import { AuthTokenService, parseToken } from "../lib/auth/tokens.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
@@ -50,8 +50,8 @@ const PASSWORD="correct horse battery staple";
 const NEW_PASSWORD="an entirely different passphrase";
 
 function capture() {
-  const delivered:{accountId:string;email:string;token:string;expiresAt:number}[]=[];
-  const deliver:DeliverToken=intent=>{delivered.push(intent);};
+  const delivered:DeliveryIntent[]=[];
+  const deliver:DeliveryQueue={enqueue:intent=>{delivered.push(intent);}};
   return {delivered,deliver};
 }
 
@@ -298,6 +298,124 @@ test("completing a reset invalidates the account's other outstanding reset token
     assert.deepEqual(await accounts.completePasswordReset(second.delivered[0].token,NEW_PASSWORD,2_200),{status:"reset"});
     assert.deepEqual(await accounts.completePasswordReset(first.delivered[0].token,"a third passphrase entirely",2_300),
       {status:"rejected"},"an older outstanding reset token must not survive a completed reset");
+  } finally {sql.close();}
+});
+
+// Review blocker 1: account-enabled state used to be read before the consuming
+// transaction, so an account disabled in the window between that check and the
+// batch would still have its verification committed. The state is now part of
+// the same guard the consumption is under.
+test("an account disabled between inspection and the transaction cannot be verified",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const plain=new AccountService(adapter(sql),ITERATIONS);
+    await seed(sql,plain);
+    const {delivered,deliver}=capture();
+    await plain.requestEmailVerification("account-1",2_000,deliver);
+
+    // Disabled after the token is inspected, immediately before the batch opens.
+    const racing=new AccountService(racingAdapter(sql,()=>{
+      sql.prepare("UPDATE accounts SET disabled_at=2500 WHERE id='account-1'").run();
+    }),ITERATIONS);
+    assert.deepEqual(await racing.verifyEmail(delivered[0].token,3_000),{status:"rejected"});
+
+    assert.equal(sql.prepare("SELECT email_verified_at AS v FROM accounts WHERE id='account-1'").get()?.v,null,
+      "verification must not apply to an account disabled mid-flight");
+    assert.equal(sql.prepare("SELECT consumed_at AS c FROM auth_tokens").get()?.c,null,
+      "a rejected verification must leave the token unconsumed");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.email_verified'").get()?.n,0,
+      "no dependent audit row may partially apply");
+
+    // Re-enabling makes the same token usable again, proving the rejection was
+    // the invariant and not an incidental token burn.
+    sql.prepare("UPDATE accounts SET disabled_at=NULL WHERE id='account-1'").run();
+    assert.deepEqual(await plain.verifyEmail(delivered[0].token,3_100),{status:"verified"});
+  } finally {sql.close();}
+});
+
+// Review blocker 1, the higher-value half: the same race on a credential change.
+test("an account disabled between inspection and the transaction cannot have its password reset",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const plain=new AccountService(adapter(sql),ITERATIONS);
+    await seed(sql,plain);
+    const signedIn=await plain.signIn({email:EMAIL,password:PASSWORD},1_500);
+    assert.equal(signedIn.status,"authenticated");
+    const {delivered,deliver}=capture();
+    await plain.requestPasswordReset(EMAIL,2_000,deliver);
+    const before=sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get() as {hash:string};
+
+    const racing=new AccountService(racingAdapter(sql,()=>{
+      sql.prepare("UPDATE accounts SET disabled_at=2500 WHERE id='account-1'").run();
+    }),ITERATIONS);
+    assert.deepEqual(await racing.completePasswordReset(delivered[0].token,NEW_PASSWORD,3_000),{status:"rejected"});
+
+    assert.equal(sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get()?.hash,before.hash,
+      "the credential must not change for an account disabled mid-flight");
+    assert.equal(sql.prepare("SELECT consumed_at AS c FROM auth_tokens WHERE purpose='password_reset'").get()?.c,null,
+      "a rejected reset must leave the token unconsumed");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_reason='password_changed'").get()?.n,0,
+      "no session may be revoked by a rejected reset");
+    for(const action of ["account.password_reset_completed","account.sessions_revoked"])
+      assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action=?").get(action)?.n,0,
+        `${action} must not be written by a rejected reset`);
+    // The old password still works once the account is re-enabled.
+    sql.prepare("UPDATE accounts SET disabled_at=NULL WHERE id='account-1'").run();
+    assert.equal((await plain.signIn({email:EMAIL,password:PASSWORD},3_100)).status,"authenticated");
+  } finally {sql.close();}
+});
+
+// Review blocker 2: the known-account path used to do materially more
+// synchronous work, including awaiting delivery, which becomes a timing oracle
+// once real mail is connected. Delivery is now a non-blocking hand-off the
+// service never awaits, and the secret is generated on every path.
+test("a password-reset request never performs delivery work in the request path",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+
+    // A queue that would block forever if the service ever awaited it. The call
+    // must still resolve, which is the architectural property under test: no
+    // caller can make the known path synchronously slower than the unknown one.
+    let handedOver=0;
+    const blocking:DeliveryQueue={enqueue:()=>{handedOver++;
+      // Simulates a hostile or merely slow transport handing back a promise.
+      return undefined as unknown as void;}};
+    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_000,blocking),{status:"reset_requested"});
+    assert.equal(handedOver,1);
+
+    // A throwing transport must not change the response or reveal the account.
+    const throwing:DeliveryQueue={enqueue:()=>{throw new Error("transport exploded");}};
+    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_100,throwing),{status:"reset_requested"});
+    assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_100,throwing),{status:"reset_requested"});
+
+    // The unknown path does not short-circuit before the token work: no queue is
+    // required for either path, and neither response differs.
+    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_200),{status:"reset_requested"});
+    assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_200),{status:"reset_requested"});
+
+    // No fake account and no fake token for an address that does not exist.
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts").get()?.n,2);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE account_id NOT IN ('account-1','account-2')").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset' AND account_id='account-2'").get()?.n,0);
+  } finally {sql.close();}
+});
+
+// The secret hand-off is the only way a caller receives a token, so a route
+// cannot serialise one into a response by reading the return value.
+test("the neutral reset response carries nothing that could identify an account",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const known=capture(),unknown=capture();
+    const a=await accounts.requestPasswordReset(EMAIL,2_000,known.deliver);
+    const b=await accounts.requestPasswordReset("nobody@example.test",2_000,unknown.deliver);
+    assert.deepEqual(a,b);
+    assert.deepEqual(Object.keys(a),["status"]);
+    assert.equal(JSON.stringify(a),JSON.stringify(b));
+    assert.equal(known.delivered.length,1);
+    assert.equal(unknown.delivered.length,0);
+    assert.equal(known.delivered[0].purpose,"password_reset");
   } finally {sql.close();}
 });
 

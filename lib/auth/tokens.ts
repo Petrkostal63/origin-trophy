@@ -26,13 +26,17 @@ export function parseToken(value:unknown):{id:string;secret:string}|null {
 }
 
 /**
- * The single-use guard that every consumption shares. It is evaluated inside the
- * caller's transaction on every dependent statement, so either all of the
- * statements apply or none do, and a concurrent second consumption sees
- * consumed_at already set and turns the whole batch into a no-op.
+ * The single invariant every consumption shares: the token is open and unexpired
+ * AND its account is still enabled. Both halves belong in one guard, because
+ * checking the account before the transaction leaves a window in which it is
+ * disabled after the check and the operation still commits. Evaluated inside the
+ * caller's transaction on every dependent statement, so either all of them apply
+ * or none do.
  */
-export const CONSUMABLE_GUARD=`EXISTS (SELECT 1 FROM auth_tokens
-  WHERE id=? AND account_id=? AND purpose=? AND consumed_at IS NULL AND expires_at>?)`;
+export const CONSUMABLE_GUARD=`EXISTS (SELECT 1 FROM auth_tokens t
+  JOIN accounts a ON a.id=t.account_id
+  WHERE t.id=? AND t.account_id=? AND t.purpose=? AND t.consumed_at IS NULL AND t.expires_at>?
+    AND a.disabled_at IS NULL)`;
 
 export class AuthTokenService {
   private readonly db:Database;
@@ -79,11 +83,37 @@ export class AuthTokenService {
     identifier.parse(tokenId);identifier.parse(accountId);
     const results=await this.db.batch<{id:string}>([
       ...dependents,
+      // Carries the same account-enabled condition as CONSUMABLE_GUARD, so the
+      // consumption cannot succeed under an invariant the dependents were denied.
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=?
-        WHERE id=? AND account_id=? AND purpose=? AND consumed_at IS NULL AND expires_at>? RETURNING id`)
+        WHERE id=? AND account_id=? AND purpose=? AND consumed_at IS NULL AND expires_at>?
+          AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=auth_tokens.account_id AND a.disabled_at IS NULL)
+        RETURNING id`)
         .bind(now,tokenId,accountId,purpose,now),
     ]);
     return (results.at(-1)?.results.length??0)===1;
+  }
+
+  /**
+   * Generates the secret and its digest without touching the database, so the
+   * caller can pay this cost unconditionally and only persist when there is a
+   * real account to persist for.
+   */
+  async prepareSecret():Promise<{secret:string;tokenId:string;tokenHash:string}> {
+    const tokenId=base64url(crypto.getRandomValues(new Uint8Array(16)));
+    const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+    return {secret,tokenId,tokenHash:await sha256(secret)};
+  }
+
+  /** Persists a secret produced by prepareSecret(). */
+  async persistPrepared(prepared:{secret:string;tokenId:string;tokenHash:string},accountId:string,
+    purpose:TokenPurpose,now:number,lifetimeMs:number):Promise<IssuedToken> {
+    identifier.parse(accountId);
+    if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(lifetimeMs)||lifetimeMs<=0)throw new Error("Invalid token window");
+    const expiresAt=now+lifetimeMs;
+    await this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,created_at,expires_at)
+      VALUES (?,?,?,?,?,?)`).bind(prepared.tokenId,prepared.tokenHash,accountId,purpose,now,expiresAt).all();
+    return {token:`${prepared.tokenId}.${prepared.secret}`,tokenId:prepared.tokenId,expiresAt};
   }
 
   /** Guard bindings, in the order CONSUMABLE_GUARD expects them. */
