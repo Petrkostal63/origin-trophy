@@ -4,45 +4,49 @@ Last updated: 2026-09-16
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
-Codex must work **top to bottom**. Business P0 remains the first production launch. People, live recipient payouts and Origin Games must not delay launch, but P0 architecture must avoid hard-coding the system so deeply around companies that People requires a rewrite later.
+Codex must work **top to bottom**. Business P0 remains the first production launch. People, live recipient payouts and Origin Games must not delay launch, but P0 architecture must avoid hard-coding the system so deeply around companies that later phases require a rewrite.
 
-A checked task means the behavior is implemented end-to-end, persisted where required, tested, and `npm run check`, `npm run lint`, and `npm run build` pass.
+A checked task means the behavior is implemented end-to-end, persisted where required, tested, documented where operationally important, and `npm run check`, `npm run lint`, and `npm run build` pass.
 
 ---
+
+# P0 — Business production-capable pre-season
 
 ## P0.0 — Repository/spec cleanup
 
 - [x] Create `docs/MASTER_PLAN.md` as the single authoritative product/architecture/launch specification.
-- [x] Remove superseded/conflicting product docs from the active working tree after their requirements are consolidated.
+- [x] Remove superseded/conflicting product docs after consolidation.
 - [x] Update README and AGENTS so contributors read only `docs/MASTER_PLAN.md` and this queue as active product guidance.
-- [x] Close/supersede old GitHub implementation issues and keep one current master implementation issue.
-- [ ] Search repo for stale references to retired docs, old normalized/quality-score ranking assumptions or company-only architecture that blocks the participant abstraction.
-- [ ] Run check/lint/build and commit any cleanup changes.
+- [x] Close/supersede old GitHub implementation issues and keep one current master issue.
+- [ ] Search repo for stale references to retired docs, normalized/quality-score ranking assumptions or company-only architecture blocking participant abstraction.
+- [ ] Search for stale fixture/demo copy that could be mistaken for real participation.
+- [ ] Run check/lint/build and commit cleanup.
 
 ## P0.1 — Persistence, participant abstraction and configuration
 
 - [ ] Replace empty `db/schema.ts` with real Drizzle schema.
-- [ ] Add canonical participant abstraction with `participant_type = business | person` or equivalent shared identity model.
-- [ ] Keep Business-specific legal/profile/membership/application records separate from future Person-specific profile/ownership records.
-- [ ] Add shared verification/publication/ranking-eligibility state at the participant level where appropriate.
-- [ ] Add campaign configuration with Business launch defaults EUR 25 / EUR 50 / EUR 100 and configurable thresholds.
-- [ ] Add participant-type/ranking-universe configuration so People and Business can never be mixed into one board accidentally.
-- [ ] Add payment/support ledger model that can distinguish self-support/top-up from future third-party support.
-- [ ] Reserve clean fields/tables for future recipient reward/payout liability without enabling live payouts in P0.
-- [ ] Keep gross support, eligible rank credit, reward liability, platform revenue, processor fees, advertising and Games commercial records distinguishable.
+- [ ] Add canonical participant abstraction with `participant_type = business | person` or equivalent.
+- [ ] Keep Business-specific legal/profile/membership/application records separate from Person-specific profile/ownership records.
+- [ ] Add shared publication/verification/ranking-eligibility/moderation/lifecycle state where appropriate.
+- [ ] Add Business launch campaign defaults EUR 25 / EUR 50 / EUR 100 with configurable thresholds.
+- [ ] Add participant-type/ranking-universe configuration so People and Business cannot be mixed accidentally.
+- [ ] Add payment/support ledger model distinguishing `self`, `third_party` and future support-source types.
+- [ ] Reserve clean reward/payout-liability structures without enabling live payouts in P0.
+- [ ] Keep gross support, rank credit, reward liability, platform revenue, processor fees, reserves/refunds, advertising and Games commercial records distinct.
 - [ ] Store money as integer minor units + currency.
-- [ ] Add repeatable database migration(s).
-- [ ] Add repository/service layer so route components do not own business logic directly.
+- [ ] Add repeatable migrations.
+- [ ] Add repository/service layer so route components do not own business logic.
 - [ ] Implement reusable audit-event writer.
-- [ ] Isolate fixture/demo data strictly to development/demo use; never present it as real participation.
-- [ ] Add runtime environment/config validation and safe test configuration.
+- [ ] Isolate fixture/demo data strictly to development/demo use.
+- [ ] Add runtime environment/config validation and safe test config.
+- [ ] Add feature flags for future People, payouts and Games activation.
 - [ ] Run check/lint/build and commit.
 
 ## P0.2 — Authentication and account security
 
 - [ ] Implement sign-up.
 - [ ] Implement sign-in and sign-out.
-- [ ] Implement secure sessions and session invalidation.
+- [ ] Implement secure sessions and invalidation.
 - [ ] Implement verified-email flow with single-use/short-lived tokens.
 - [ ] Implement expired/invalid/already-used verification states.
 - [ ] Implement password-reset request without account enumeration.
@@ -50,6 +54,8 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Add rate limiting to auth-sensitive routes/actions.
 - [ ] Add server-side role/authorization helpers.
 - [ ] Add audit events for security-sensitive actions.
+- [ ] Add account notification preferences model compatible with future ranking/support notifications.
+- [ ] Add account lifecycle state compatible with future deletion/deactivation workflows.
 - [ ] Run check/lint/build and commit.
 
 ## P0.3 — Business onboarding, claim and verification
@@ -58,7 +64,7 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Require authenticated + verified email before business claim/application progresses.
 - [ ] Collect legal company data and public display name.
 - [ ] Collect official domain + work email.
-- [ ] Implement company-domain/work-email verification plus manual-review fallback.
+- [ ] Implement domain/work-email verification plus manual-review fallback.
 - [ ] Collect primary country and sector.
 - [ ] Collect representative attestation.
 - [ ] Collect website, description and approved public profile fields.
@@ -67,9 +73,10 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Implement draft save/resume.
 - [ ] Implement submitted / under review / changes requested / approved / rejected states.
 - [ ] Implement reviewer-safe change requests and resubmission.
-- [ ] Implement minimum Owner/Admin/Viewer business roles with server-side authorization.
-- [ ] Ensure approved business unlocks the correct payment step.
-- [ ] Do not implement bespoke identity-document storage unless later explicitly approved.
+- [ ] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
+- [ ] Ensure approved Business unlocks correct payment step.
+- [ ] Add safe Business ownership/admin-transfer design for later operations.
+- [ ] Do not implement bespoke ID-document storage unless explicitly approved.
 - [ ] Run check/lint/build and commit.
 
 ## P0.4 — Production email system
@@ -80,52 +87,53 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Implement HTML + plain-text templates for account/security emails.
 - [ ] Implement Business application/verification emails.
 - [ ] Implement payment/support/ranking emails.
-- [ ] Implement support confirmation email.
+- [ ] Implement support/contact confirmation email.
 - [ ] Implement separate newsletter consent model and confirm/welcome templates.
 - [ ] Implement working unsubscribe/preferences path affecting marketing only.
 - [ ] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
 - [ ] Rate-limit/dedupe ranking movement notifications.
-- [ ] Add admin/operator visibility for delivery/failures and safe resend where valid.
-- [ ] Add non-secret environment placeholders for transactional sender/reply-to/base URL/enabled flag.
-- [ ] Document production Google Workspace setup: primary `petr@origintrophy.com`; aliases `hello@`, `support@`, `billing@`, `legal@`; optional non-public `admin@` alias.
-- [ ] Document Resend sending subdomain `mail.origintrophy.com` and production SPF/DKIM/DMARC/domain-verification gate.
+- [ ] Add admin visibility for delivery/failures and safe resend.
+- [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
+- [ ] Document Google Workspace setup: primary `petr@origintrophy.com`; aliases `hello@`, `support@`, `billing@`, `legal@`; optional non-public `admin@`.
+- [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
-- [ ] Calculate applicable configured Business entry tier server-side.
+- [ ] Calculate configured Business entry tier server-side.
 - [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
 - [ ] Implement server-side checkout creation.
 - [ ] Implement payment success/return/cancel routes.
 - [ ] Implement verified idempotent provider webhook processing as confirmation source of truth.
 - [ ] Persist provider IDs, amount, currency, pricing tier/version, status and audit history.
 - [ ] Post confirmed eligible Business entry payment into support ledger only after business rules allow it.
-- [ ] Store support source so future `self` vs `third_party` support is explicit.
+- [ ] Persist support source explicitly.
 - [ ] Implement permanent non-ranking Founding Ten badge for first ten confirmed paid businesses.
 - [ ] Implement top-up selection and checkout.
-- [ ] Show current support + proposed top-up + provisional current-board rank effect before top-up checkout.
+- [ ] Show current support + proposed top-up + provisional rank effect before top-up checkout.
 - [ ] Apply rank effect only after confirmed eligible support.
-- [ ] Implement refund/chargeback states that remove affected rank credit and trigger recalculation.
+- [ ] Implement refund/chargeback states removing affected rank credit and recalculating rank.
 - [ ] Prove duplicate provider events cannot double-count money.
-- [ ] Keep rank support, future recipient rewards, advertising and Games ledgers separate.
+- [ ] Keep rank support, future rewards, advertising and Games ledgers separate.
 - [ ] Do **not** enable recipient payouts in P0.
 - [ ] Run check/lint/build and commit.
 
 ## P0.6 — Business Sponsored Founding Board and podium
 
-- [ ] Replace fixture ranking with persisted approved Business participants + eligible-support totals.
-- [ ] Rank strictly by descending total confirmed eligible promotional support.
+- [ ] Replace fixture ranking with persisted approved Business participants + eligible support totals.
+- [ ] Rank strictly by descending confirmed eligible promotional support.
 - [ ] Scope ranking universe explicitly to `business`.
-- [ ] Implement deterministic tie-break: earlier confirmation timestamp for tied total, then stable fallback.
+- [ ] Implement deterministic tie-break: earlier timestamp at tied total, then stable fallback.
 - [ ] Make tie-break/rule configurable and publicly explainable.
-- [ ] Build top-three podium from exactly the same canonical ranking data.
-- [ ] Show approved logo, business, country, sector, verification and approved support display metric.
+- [ ] Build top-three podium from the same canonical ranking data.
+- [ ] Show approved logo, business, country, sector, verification and approved support metric.
 - [ ] Add unmistakable sponsored/commercial disclosure.
-- [ ] Implement zero-company, one-company, tie and large-board states.
+- [ ] Implement zero-business, one-business, tie and large-board states.
 - [ ] Implement business-row/profile navigation.
 - [ ] Implement rank-change and podium-change events after committed recalculation.
-- [ ] Implement new-#1 and entered/left-top-three event behavior.
+- [ ] Implement new-#1 and entered/left-top-three behavior.
+- [ ] Persist highest-rank/podium history in a replayable way where useful.
 - [ ] Ensure refunds/chargebacks cannot leave stale rank credit.
 - [ ] Ensure no Person participant can appear in Business rankings.
 - [ ] Run check/lint/build and commit.
@@ -147,8 +155,8 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Email event/failure visibility and safe resend.
 - [ ] Marketing consent/suppression visibility.
 - [ ] Audit log.
-- [ ] Require reason + audit event for dangerous manual overrides.
-- [ ] Eliminate ordinary launch workflows that require direct DB editing.
+- [ ] Require reason + audit event for dangerous overrides.
+- [ ] Eliminate ordinary launch workflows requiring direct DB editing.
 - [ ] Run check/lint/build and commit.
 
 ## P0.8 — Advertising inventory
@@ -167,22 +175,28 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Prove ad spend does not silently change sponsored rank.
 - [ ] Run check/lint/build and commit.
 
-## P0.9 — Public routes and every visible interaction
+## P0.9 — Complete website UX and every visible interaction
 
 - [ ] Audit every button, CTA, link, clickable card, icon action, form submit, menu item, footer link, share control and install control.
 - [ ] Remove/repair every dead launch-critical control.
-- [ ] Make non-interactive elements look non-interactive.
+- [ ] Make non-interactive elements visually non-interactive.
 - [ ] Clearly label future People/Games functionality rather than pretending it works.
 - [ ] Deepen homepage into a real Business launch entry point with working join, podium, ranking, profile, country/sector, legal/help/contact links.
-- [ ] Keep information architecture compatible with future `/business/...` and `/people/...` without forcing a premature route migration.
+- [ ] Explain pricing/ranking/support logic and sponsored disclosure clearly on public surfaces.
+- [ ] Keep information architecture compatible with future `/business/...` and `/people/...` without premature route migration.
 - [ ] Make `/rankings/promotion` complete and functional.
 - [ ] Make `/rankings` truthful until official Games ranking exists.
 - [ ] Make business profiles useful, including verification/ranking/support/share context.
 - [ ] Make countries useful with participant counts/leaders/filtering and honest empty states.
 - [ ] Make sectors useful with participant counts/leaders/filtering and honest empty states.
 - [ ] Keep `/games` as premium truthful teaser only; no fake Play/Challenge/Live controls.
-- [ ] Add complete loading/empty/success/validation/error/unauthorized/forbidden/not-found/retry states where applicable.
+- [ ] Add loading/empty/success/validation/error/unauthorized/forbidden/not-found/retry states where applicable.
+- [ ] Finish responsive desktop/tablet/mobile layouts intentionally.
+- [ ] Standardize typography, spacing, hierarchy, forms, navigation, animations and interaction feedback.
+- [ ] Ensure production public pages never present fixtures/demo participants as real.
+- [ ] Add accessibility basics to navigation/forms/buttons/contrast/focus states.
 - [ ] Add analytics events for launch-critical actions.
+- [ ] Perform full manual click-through audit on desktop and mobile.
 - [ ] Run check/lint/build and commit.
 
 ## P0.10 — PWA and mobile
@@ -195,34 +209,36 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Add Apple touch icon.
 - [ ] Verify Android launcher safe zones.
 - [ ] Add intentional splash/loading presentation.
-- [ ] Add install UX only when installation is actually available.
-- [ ] Test navigation and launch-critical flows as installed PWA on mobile.
-- [ ] Keep brand assets replaceable until final OT master vector is approved.
+- [ ] Add install UX only when installation is genuinely available.
+- [ ] Test launch-critical flows as installed PWA on mobile.
+- [ ] Keep brand assets replaceable until final master vector is approved.
 - [ ] Run check/lint/build and commit.
 
-## P0.11 — Legal/trust/customer-support surfaces
+## P0.11 — Business legal/trust/customer-support surfaces
 
 - [ ] Complete editable Terms page for counsel review.
 - [ ] Complete Privacy page.
 - [ ] Complete Sponsored/Commercial Disclosure page.
 - [ ] Complete Business Pre-season Rules page with exact paid-ranking rule.
-- [ ] Complete Refund/Cancellation page placeholder based on current configuration and later legal/accounting review.
+- [ ] Complete Refund/Cancellation page placeholder based on current configuration and later review.
 - [ ] Complete Verification explanation page.
 - [ ] Complete Contact/Support flow + confirmation.
 - [ ] Add cookie/analytics disclosure where required.
+- [ ] Add prohibited Business/category policy placeholder for final review.
 - [ ] State that sponsored rank is not an independent quality assessment or official Games result.
 - [ ] Never claim final legal/trademark clearance before it exists.
 - [ ] Run check/lint/build and commit.
 
 ## P0.12 — Share cards and analytics
 
-- [ ] Generate share asset/card for new founding business.
-- [ ] Generate share asset/card for podium composition/order change.
-- [ ] Generate share asset/card for new sponsored #1.
-- [ ] Generate share asset/card for country/sector milestone when backed by real data.
+- [ ] Generate share card for new founding Business.
+- [ ] Generate share card for podium composition/order change.
+- [ ] Generate share card for new sponsored #1.
+- [ ] Generate share card for country/sector milestone when backed by real data.
 - [ ] Do not auto-post externally until credentials/review controls are intentionally enabled.
 - [ ] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share.
 - [ ] Track ad impressions/clicks.
+- [ ] Track key payment/support failure points.
 - [ ] Keep analytics configurable/privacy-compatible.
 - [ ] Run check/lint/build and commit.
 
@@ -238,6 +254,8 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Add database backup/restore plan.
 - [ ] Add rollback/recovery plan.
 - [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
+- [ ] Add basic incident-response/contact procedure.
+- [ ] Add provider-degraded/outage handling where practical.
 - [ ] Accessibility basics.
 - [ ] Performance basics.
 - [ ] Manual desktop QA.
@@ -257,110 +275,269 @@ External founder/provider tasks may block only final production enablement, not 
 - [ ] Choose production DB provider/runtime.
 - [ ] Choose final hosting: current managed deployment or later VPS/friend server.
 - [ ] Configure production secret store.
+- [ ] Define secret rotation/deployment config procedure.
 - [ ] Create Google Workspace primary account `petr@origintrophy.com` and aliases `hello@`, `support@`, `billing@`, `legal@`.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
 - [ ] Confirm VAT/tax/invoicing/refund handling with accountant/legal review.
-- [ ] Apply final reviewed legal copy.
+- [ ] Apply final reviewed Business legal copy.
+- [ ] Complete trademark/name review to required launch standard.
 - [ ] Production DB migration.
 - [ ] Production smoke test.
 - [ ] Explicitly enable real Business applications.
 - [ ] Explicitly enable live Business payments only after approval.
 - [ ] Onboard first real Business participant with monitoring.
+- [ ] Verify first real application/payment/rank/email/support path end-to-end.
 
 ---
 
-# P1 — People + shared support/reward economy
+# P1 — People foundation, identity, trust and discovery
 
 Do not start this phase at the expense of incomplete Business P0.
 
-## P1.1 People onboarding and identity
+## P1.1 — People onboarding and profile ownership
 
 - [ ] Build Person profile flow on canonical participant model.
 - [ ] Support ordinary individuals, creators, musicians, athletes and public figures.
 - [ ] Implement profile ownership verification.
-- [ ] Implement authorized-representative path for public figures where appropriate.
+- [ ] Implement authorized-representative/management path where appropriate.
 - [ ] Implement approved portrait/avatar handling and publicity-rights controls.
 - [ ] Add country/category selection.
-- [ ] Add feature flags and age/jurisdiction eligibility.
+- [ ] Add age/jurisdiction eligibility state.
+- [ ] Default monetized payout eligibility to 18+ unless reviewed rules intentionally support another model.
 - [ ] Do not present unclaimed public figures as active/endorsing participants.
+- [ ] Add duplicate-profile detection and claim/dispute workflow.
+- [ ] Add Person profile deactivation/delete-request lifecycle.
+- [ ] Run check/lint/build and commit.
 
-## P1.2 People sponsored rankings
+## P1.2 — People sponsored rankings and discovery
 
 - [ ] Add People Global ranking.
 - [ ] Add People Country ranking.
 - [ ] Add People Category ranking.
-- [ ] Reuse exact canonical support/tie-break engine but scope universe to `person`.
-- [ ] Ensure People and Business can never appear in the same ranking.
+- [ ] Reuse canonical support/tie-break engine but scope universe to `person`.
+- [ ] Ensure People and Business never share one ranking.
 - [ ] Add People podium/history/highest-rank/rivalry UX.
-- [ ] Keep paid position clearly disclosed as sponsored/promotional visibility, not objective fame/talent/human worth.
+- [ ] Add search by profile/display name.
+- [ ] Add country/category filtering.
+- [ ] Add Verified view.
+- [ ] Add Rising view using a clearly defined non-sponsored discovery rule.
+- [ ] Add New profiles view.
+- [ ] Keep sponsored placements clearly labeled.
+- [ ] Keep paid position disclosed as promotional visibility, not objective fame/talent/worth.
+- [ ] Run check/lint/build and commit.
 
-## P1.3 Third-party supporter flow for People and Business
+## P1.3 — Non-paid achievements and retention
+
+- [ ] Add achievement framework separate from sponsored-rank calculation.
+- [ ] Add Verified achievement/status.
+- [ ] Add Longest #1 Reign record.
+- [ ] Add Highest Rank Achieved record.
+- [ ] Add Most Supporters achievement where appropriate.
+- [ ] Add Country/Category milestone badges.
+- [ ] Add early/founding participant badge only if rules are defined and truthful.
+- [ ] Ensure achievements do not silently create paid rank credit.
+- [ ] Add share cards for achievement milestones.
+- [ ] Run check/lint/build and commit.
+
+## P1.4 — People moderation, reporting and appeals
+
+- [ ] Implement report-profile/content flow.
+- [ ] Add impersonation/fake-celebrity report reason.
+- [ ] Add harassment/hate/threat policy handling.
+- [ ] Add sexual/explicit-content policy handling.
+- [ ] Add scam/fraud report handling.
+- [ ] Add prohibited goods/services/category controls.
+- [ ] Add moderation case queue/detail.
+- [ ] Add hide/restrict/suspend/remove actions with audit trail.
+- [ ] Add appeal/review workflow.
+- [ ] Add repeat-abuse handling.
+- [ ] Add public-figure/profile ownership dispute workflow.
+- [ ] Add moderation backlog monitoring.
+- [ ] Run check/lint/build and commit.
+
+## P1.5 — Notifications and preferences
+
+- [ ] Add optional ranking notification preferences.
+- [ ] Add overtaken notification.
+- [ ] Add entered/left top 3 notification.
+- [ ] Add new #1 notification.
+- [ ] Add verification/moderation/account-status notifications.
+- [ ] Dedupe/rate-limit optional notifications.
+- [ ] Keep marketing consent independent from service/security/payment notifications.
+- [ ] Add preferences UI.
+- [ ] Run check/lint/build and commit.
+
+## P1.6 — People legal/trust launch gate
+
+- [ ] Review identity/publicity-rights terms.
+- [ ] Review public-figure/representative claim terms.
+- [ ] Finalize age/consent rules by launch jurisdiction.
+- [ ] Finalize prohibited content/category policy.
+- [ ] Finalize moderation/appeal policy.
+- [ ] Finalize People sponsored-ranking disclosure.
+- [ ] Confirm image/profile rights model.
+- [ ] Do not enable People public launch until required legal/trust gates are satisfied.
+
+## P1.7 — People seeding and launch
+
+- [ ] Decide waitlist/pre-registration model.
+- [ ] Decide invite/referral model; do not ship incentives without abuse/economics review.
+- [ ] Define first category/country seed strategy.
+- [ ] Directly onboard initial verified creators/public figures only with permission/representation.
+- [ ] Add launch share loops.
+- [ ] Never fabricate celebrity participation or fake activity.
+- [ ] Monitor first real People cohort before scaling acquisition.
+
+---
+
+# P2 — Shared support/reward economy
+
+## P2.1 — Third-party supporter flow
 
 - [ ] Allow supporter to choose an eligible Person or Business participant.
 - [ ] Show gross support amount, ranking rule, recipient-reward disclosure and refund terms before payment.
 - [ ] Persist supporter, recipient, source type, gross amount and eligible rank credit separately.
 - [ ] Add supporter receipts/history where appropriate.
-- [ ] Add notifications/share loops after confirmed support.
-- [ ] Add anti-self-dealing and linked-account/payment-risk hooks.
+- [ ] Add support-confirmed/refunded notifications.
+- [ ] Add share loops after confirmed support.
+- [ ] Add self-support and linked-account/payment-risk hooks.
+- [ ] Run check/lint/build and commit.
 
-## P1.4 Configurable recipient rewards and payouts
+## P2.2 — Reward configuration and accounting
 
-- [ ] Implement reward-share configuration; **50% is a starting hypothesis, not a hard-coded value**.
-- [ ] Keep gross payment, rank credit, recipient reward, platform revenue, processor fee, reserve and refund amounts separately auditable.
+- [ ] Implement configurable reward share; **50% remains only a hypothesis**.
+- [ ] Support different rates by participant type/campaign/jurisdiction/program.
+- [ ] Keep gross payment, rank credit, reward, platform revenue, processor fee, reserve and refund separately auditable.
+- [ ] Version reward configuration used by each support transaction.
+- [ ] Add minimum payout threshold configuration.
+- [ ] Add settlement/hold configuration.
+- [ ] Add reserve configuration.
+- [ ] Run accounting invariants/idempotency tests.
+
+## P2.3 — Marketplace payouts
+
 - [ ] Add Stripe Connect or equivalent provider adapter.
 - [ ] Implement Person KYC / Business KYB where required.
 - [ ] Implement payout-account onboarding and eligibility state.
+- [ ] Implement supported-jurisdiction/currency gates.
 - [ ] Implement settlement/hold periods.
 - [ ] Implement reserve rules.
-- [ ] Implement recipient earnings dashboard and payout history.
+- [ ] Implement recipient earnings dashboard.
+- [ ] Implement payout history.
 - [ ] Implement payout/reversal/refund/chargeback reconciliation.
-- [ ] Ensure refund/chargeback reduces rank credit and payout/reward liability consistently.
+- [ ] Ensure refund/chargeback reduces rank credit and reward liability consistently.
 - [ ] Implement provider webhook verification and idempotency.
-- [ ] Add payout/fraud/admin monitoring.
-- [ ] Complete jurisdiction-specific legal/tax/reporting review before enabling live payouts.
+- [ ] Add payout failure/retry/hold states.
 - [ ] Do not implement an internal stored-value wallet as a shortcut.
+
+## P2.4 — Anti-fraud and ranking-integrity controls
+
+- [ ] Detect duplicate/multi-account patterns where feasible.
+- [ ] Detect prohibited self-support through linked accounts.
+- [ ] Add linked-payment-instrument/risk signals where provider data permits.
+- [ ] Add stolen-card/provider-fraud response hooks.
+- [ ] Add bot/automation abuse controls.
+- [ ] Add suspicious rapid-top-up rules.
+- [ ] Add coordinated manipulation review hooks.
+- [ ] Add chargeback-abuse controls.
+- [ ] Add payout-risk holds/reserves/clawbacks.
+- [ ] Add operator fraud review and audit trail.
+- [ ] Add fraud/risk monitoring dashboard/alerts.
+
+## P2.5 — Tax/legal/reporting gate
+
+- [ ] Review marketplace/platform-payment terms.
+- [ ] Review payout tax/reporting obligations by jurisdiction.
+- [ ] Review creator/business reward treatment.
+- [ ] Review platform fee disclosure requirements.
+- [ ] Review sanctions/prohibited-country constraints.
+- [ ] Finalize refund/chargeback/reserve policy.
+- [ ] Enable live payouts only after provider/legal/tax gates are satisfied.
 
 ---
 
-# P2 — Origin Games
+# P3 — Origin Games
 
-Games are included in the product vision but intentionally deferred until sponsored-ranking/support foundations are stable.
+Games stay separate from sponsored support/ranking.
 
-- [ ] Define first real discipline instead of building many games at once.
-- [ ] Support People and/or Business participants through a separate Games identity boundary.
+## P3.1 — First discipline MVP
+
+- [ ] Select one first real discipline instead of building many at once.
+- [ ] Define eligibility and rules.
 - [ ] Implement verified challenge/match lifecycle.
-- [ ] Add captain/player/team roles where relevant.
+- [ ] Support People and/or Business participants through separate Games identity boundary.
 - [ ] Add scheduling and challenge expiry.
+- [ ] Add captain/player/team roles where relevant.
 - [ ] Add roster lock where relevant.
 - [ ] Add immutable results and confirmations.
 - [ ] Add disputes/moderation.
 - [ ] Add separate Games rating/standings.
-- [ ] Prove sponsored support cannot change a Games result/rating/Trophy winner.
-- [ ] Add sponsorship/production records separately from result data.
+- [ ] Prove sponsored support cannot change result/rating/Trophy winner.
+- [ ] Add Games sponsorship/production records separately from result data.
 - [ ] No betting/wager/stake framing.
-- [ ] Potential disciplines: chess, knowledge battles, original tactical games, employee/team challenges, AI-agent battles and selected hybrid formats.
+- [ ] Run first-discipline QA and monitored pilot.
+
+## P3.2 — Games expansion
+
+- [ ] Add more disciplines only after first discipline proves demand/operations.
+- [ ] Candidate formats: chess, knowledge battles, original tactical games, employee/team challenges, AI-agent battles, hybrid formats.
+- [ ] Add richer match history/profile integration.
+- [ ] Add Games achievements separate from sponsored rank.
+- [ ] Add live/hybrid-event operations only when justified.
 
 ---
 
-# P3 — Story/media/growth
+# P4 — Growth, media and commercial expansion
 
 - [ ] Richer People/Business share-story system.
 - [ ] Country/category rivalry campaigns.
+- [ ] Referral/invite program after abuse/economics controls.
+- [ ] Premium sponsor packages.
 - [ ] Cinematic visual bible.
 - [ ] Provider-agnostic AI-video pipeline.
 - [ ] Hero film + teaser/vertical formats.
 - [ ] Reviewed external social automation.
-- [ ] Premium sponsor packages.
+- [ ] Deeper funnel/unit-economics analytics.
+- [ ] Controlled A/B/feature experiments.
+- [ ] Internationalization/localization when justified.
+- [ ] Country-specific legal/payment/payout rollout controls.
 
-# P4 — Later platform expansion
+---
 
-- [ ] Native iOS/Android apps when Games/push/device integration justify them.
+# P5 — Native and physical ecosystem
+
+- [ ] Native iOS/Android apps when push/device/Games usage justifies them.
+- [ ] Push notification integration.
 - [ ] Physical Origin Trophy.
 - [ ] NFC/QR verification.
 - [ ] Annual champion certificates.
 - [ ] Hall of Fame.
+- [ ] Live/hybrid events.
+- [ ] Mature Games production tooling.
+
+---
+
+# P6 — Mature platform operations
+
+- [ ] Multi-region/provider resilience when scale requires it.
+- [ ] Formal incident response/on-call process.
+- [ ] Provider outage/degraded-mode playbooks.
+- [ ] Provider migration playbooks.
+- [ ] Secret rotation and access-review process.
+- [ ] Periodic security review/penetration testing when warranted.
+- [ ] Mature moderation operations and SLAs.
+- [ ] Mature fraud/risk operations and review queues.
+- [ ] Automated data-retention/deletion workflows.
+- [ ] Account/profile/business ownership-transfer tooling.
+- [ ] Deceased/public-figure lifecycle process if public-data profiles exist.
+- [ ] Mature BI/unit-economics dashboards.
+- [ ] Governance for ranking-rule/pricing/reward-policy changes.
+- [ ] Audit/version history for materially changed public rules.
+- [ ] Compliance/tax expansion by jurisdiction.
+- [ ] Controlled feature-flag/experiment governance.
+- [ ] Documented export/shutdown path if any vertical is retired.
 
 ---
 
@@ -375,6 +552,7 @@ Games are included in the product vision but intentionally deferred until sponso
 - Exact public support display metric/amount.
 - Whether support/top-ups remain uncapped.
 - Recipient reward percentage; 50% is only a hypothesis.
+- Minimum payout amount.
 - Payout settlement/hold/reserve policy.
 - Final ad packages/prices.
 - Currencies beyond EUR.
@@ -382,14 +560,20 @@ Games are included in the product vision but intentionally deferred until sponso
 - People payout/tax/reporting obligations by jurisdiction.
 - Eligible/prohibited participant categories.
 - People minimum age/consent rules.
+- Supported payout countries/currencies.
 - KYC/KYB provider + thresholds.
+- Final moderation/prohibited-content policy.
 - Final counsel-approved legal copy/trademark path.
 - Exact Origin Games launch date/first discipline.
 - Physical Trophy design.
 
+## Definition of done
+
+A task is not complete because a page renders or looks polished. It is complete only when the real journey works, state persists where required, authorization is server-enforced, normal error/empty/permission states exist, financial/audit state is correct where relevant, tests/check/lint/build pass, and the UI is usable on required devices.
+
 ## Resume point
 
-When a Codex run stops because of a usage/context limit, update this section with:
+When a Codex run stops because of usage/context limits, update this section with:
 
 - last completed task;
 - current branch/commit if relevant;
