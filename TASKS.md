@@ -79,6 +79,14 @@ operator overrides in P0.7. Do not widen this exception.
 
 ## P0.2 — Authentication and account security
 
+> **Status: P0.2A in independent review on `claude/p02-auth-security`, not
+> accepted.** The slice covers the auth data model, password hashing, the
+> session service and sign-up/sign-in/sign-out as server-side services. HTTP
+> routes and CSRF tokens are deliberately held back so the credential and session
+> core can be reviewed on its own. Boxes stay unchecked until review accepts it,
+> and P0.2B (verification and reset tokens, rotation, security events) must not
+> start on top of an unaccepted credential core.
+
 - [ ] Implement sign-up.
 - [ ] Implement sign-in and sign-out.
 - [ ] Implement secure sessions and invalidation.

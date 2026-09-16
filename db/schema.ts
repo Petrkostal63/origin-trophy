@@ -7,6 +7,32 @@ export const accounts = sqliteTable("accounts", {
   disabledAt: integer("disabled_at"), createdAt: integer("created_at").notNull(),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email)]);
 
+// Password material lives beside the account rather than on it, so that a query
+// selecting an account cannot accidentally carry the hash into a log or a
+// response. The iteration floor is enforced here as well as in code: a
+// misconfigured deployment must not be able to persist a weak credential.
+export const accountCredentials = sqliteTable("account_credentials", {
+  accountId: text("account_id").primaryKey().references(()=>accounts.id),
+  algorithm: text("algorithm").notNull(), iterations: integer("iterations").notNull(),
+  salt: text("salt").notNull(), hash: text("hash").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, t => [check("account_credentials_algorithm",sql`${t.algorithm} IN ('pbkdf2-sha256')`),
+  check("account_credentials_iterations",sql`${t.iterations} >= 210000`)]);
+
+// The cookie carries "<id>.<secret>". Only the secret's SHA-256 is stored, so a
+// database disclosure yields no usable session. The id is a non-secret handle,
+// which keeps the lookup indexed and lets the secret comparison be constant time.
+export const authSessions = sqliteTable("auth_sessions", {
+  id: text("id").primaryKey(), tokenHash: text("token_hash").notNull(),
+  accountId: text("account_id").notNull().references(()=>accounts.id),
+  createdAt: integer("created_at").notNull(), expiresAt: integer("expires_at").notNull(),
+  lastSeenAt: integer("last_seen_at").notNull(),
+  revokedAt: integer("revoked_at"), revokedReason: text("revoked_reason"),
+}, t => [uniqueIndex("auth_sessions_token").on(t.tokenHash),
+  index("auth_sessions_account").on(t.accountId,t.expiresAt),
+  check("auth_sessions_window",sql`${t.expiresAt} > ${t.createdAt}`),
+  check("auth_sessions_revocation",sql`(${t.revokedAt} IS NULL) = (${t.revokedReason} IS NULL)`)]);
+
 export const companies = sqliteTable("companies", {
   id: text("id").primaryKey(), slug: text("slug").notNull(), name: text("name").notNull(),
   legalName: text("legal_name").notNull(), registrationNumber: text("registration_number").notNull(),

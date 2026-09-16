@@ -1,0 +1,101 @@
+import type { Database } from "../preseason/repository.ts";
+import { SessionService } from "./session.ts";
+import {
+  DEFAULT_ITERATIONS, emailSchema, equalizeVerificationCost, hashPassword, passwordSchema,
+  verifyPassword, type StoredCredential,
+} from "./password.ts";
+
+export const PASSWORD_PROVIDER="password";
+
+/**
+ * Sign-up never reports whether the address was already registered. Returning
+ * "already registered" here would turn the form into an account-existence
+ * oracle, which is the same leak the master plan forbids for password reset;
+ * there is no reason to close it in one flow and leave it open in the other.
+ * The person who actually controls the mailbox learns which case occurred from
+ * the email sent in P0.2B: "confirm your address" or "you already have one".
+ */
+export type SignUpResult={status:"verification_pending"};
+export type SignInResult=
+  |{status:"authenticated";token:string;sessionId:string;accountId:string;expiresAt:number}
+  |{status:"rejected"};
+
+type CredentialRow=StoredCredential&{accountId:string;disabledAt:number|null};
+
+export class AccountService {
+  private readonly db:Database;
+  private readonly sessions:SessionService;
+  private readonly iterations:number;
+  constructor(db:Database,iterations=DEFAULT_ITERATIONS) {
+    this.db=db;this.sessions=new SessionService(db);this.iterations=iterations;
+  }
+
+  async signUp(input:{email:string;password:string},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
+    const email=emailSchema.parse(input.email);
+    passwordSchema.parse(input.password);
+    const existing=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
+    if(existing) {
+      // Spend the same work as a real registration so the neutral response is
+      // not undermined by an obviously faster one.
+      await equalizeVerificationCost(this.iterations);
+      return {status:"verification_pending"};
+    }
+    const credential=await hashPassword(input.password,this.iterations);
+    await this.db.batch([
+      this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES (?,?,?,?,?)")
+        .bind(id,PASSWORD_PROVIDER,email,email,now),
+      this.db.prepare("INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at) VALUES (?,?,?,?,?,?)")
+        .bind(id,credential.algorithm,credential.iterations,credential.salt,credential.hash,now),
+      this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.created',?,?,?)")
+        .bind(`account-created:${id}`,id,id,JSON.stringify({provider:PASSWORD_PROVIDER}),now),
+    ]);
+    return {status:"verification_pending"};
+  }
+
+  /**
+   * One rejection shape for every failure - unknown address, wrong password,
+   * disabled account, credential-less account - and comparable work in each
+   * case, so neither the response nor its timing distinguishes them.
+   */
+  async signIn(input:{email:string;password:string},now:number):Promise<SignInResult> {
+    const parsedEmail=emailSchema.safeParse(input.email);
+    if(!parsedEmail.success||typeof input.password!=="string") {
+      await equalizeVerificationCost(this.iterations);
+      return {status:"rejected"};
+    }
+    const row=await this.db.prepare(`SELECT c.account_id AS accountId,c.algorithm,c.iterations,c.salt,c.hash,a.disabled_at AS disabledAt
+      FROM accounts a LEFT JOIN account_credentials c ON c.account_id=a.id WHERE a.email=?`)
+      .bind(parsedEmail.data).first<CredentialRow|null>();
+    if(!row||!row.accountId) {
+      await equalizeVerificationCost(this.iterations);
+      return {status:"rejected"};
+    }
+    const valid=await verifyPassword(input.password,row);
+    // Check the password even for a disabled account, so that disabling does not
+    // become a faster, distinguishable path.
+    if(!valid||row.disabledAt!==null) {
+      await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
+        {reason:valid?"disabled":"invalid_credentials"},now);
+      return {status:"rejected"};
+    }
+    const session=await this.sessions.create(row.accountId,now);
+    await this.audit(`signin:${session.sessionId}`,row.accountId,"account.signin",{sessionId:session.sessionId},now);
+    return {status:"authenticated",token:session.token,sessionId:session.sessionId,accountId:row.accountId,expiresAt:session.expiresAt};
+  }
+
+  async signOut(sessionId:string,accountId:string,now:number):Promise<void> {
+    await this.sessions.revoke(sessionId,"signed_out",now);
+    await this.audit(`signout:${sessionId}`,accountId,"account.signout",{sessionId},now);
+  }
+
+  /** Revokes every live session, e.g. after a password change or a disable. */
+  async signOutEverywhere(accountId:string,reason:"signed_out_all"|"password_changed"|"account_disabled",now:number):Promise<void> {
+    await this.sessions.revokeAllForAccount(accountId,reason,now);
+    await this.audit(`signout-all:${accountId}:${now}`,accountId,"account.signout_all",{reason},now);
+  }
+
+  private async audit(id:string,actorId:string,action:string,details:Record<string,unknown>,now:number):Promise<void> {
+    await this.db.prepare("INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,?,?,?,?)")
+      .bind(id,actorId,action,actorId,JSON.stringify(details),now).all();
+  }
+}
