@@ -2,7 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { AccountService, type DeliveryIntent, type DeliveryQueue } from "../lib/auth/accounts.ts";
+import {
+  AccountService, type DeliveryIntent, type MailIntentSink, type PasswordResetRequestIntent,
+  type ResetRequestScheduler,
+} from "../lib/auth/accounts.ts";
 import { SessionService } from "../lib/auth/session.ts";
 import { AuthTokenService, parseToken } from "../lib/auth/tokens.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
@@ -51,8 +54,27 @@ const NEW_PASSWORD="an entirely different passphrase";
 
 function capture() {
   const delivered:DeliveryIntent[]=[];
-  const deliver:DeliveryQueue={enqueue:intent=>{delivered.push(intent);}};
+  const deliver:MailIntentSink={deliver:async intent=>{delivered.push(intent);}};
   return {delivered,deliver};
+}
+
+/** Records what the request path scheduled, and can replay it through fulfilment. */
+function scheduling() {
+  const scheduled:PasswordResetRequestIntent[]=[];
+  const scheduler:ResetRequestScheduler={schedule:async intent=>{scheduled.push(intent);}};
+  return {scheduled,scheduler};
+}
+
+/**
+ * Drives a reset the way production will: the request schedules a generic
+ * intent, then a worker fulfils it. Returns the request-side response, so tests
+ * still assert on exactly what a caller would see.
+ */
+async function requestReset(accounts:AccountService,email:string,now:number,mail:ReturnType<typeof capture>) {
+  const {scheduled,scheduler}=scheduling();
+  const result=await accounts.requestPasswordReset(email,now,scheduler);
+  for(const intent of scheduled)await accounts.fulfilPasswordResetRequest(intent,now,mail.deliver);
+  return result;
 }
 
 async function seed(sql:DatabaseSync,accounts:AccountService) {
@@ -72,8 +94,8 @@ test("an email-verification token verifies once, cannot be replayed, and never g
   const {sql,accounts}=setup();
   try {
     await seed(sql,accounts);
-    const {delivered,deliver}=capture();
-    assert.deepEqual(await accounts.requestEmailVerification("account-1",2_000,deliver),{status:"verification_sent"});
+    const mail=capture(),delivered=mail.delivered;
+    assert.deepEqual(await accounts.requestEmailVerification("account-1",2_000,mail.deliver),{status:"verification_sent"});
     assert.equal(delivered.length,1);
 
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,3_000),{status:"verified"});
@@ -96,8 +118,8 @@ test("an expired verification token fails closed and stays unconsumed",async()=>
   const {sql,accounts}=setup();
   try {
     await seed(sql,accounts);
-    const {delivered,deliver}=capture();
-    await accounts.requestEmailVerification("account-1",2_000,deliver);
+    const mail=capture(),delivered=mail.delivered;
+    await accounts.requestEmailVerification("account-1",2_000,mail.deliver);
     const expiry=delivered[0].expiresAt;
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,expiry),{status:"rejected"});
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,expiry+1),{status:"rejected"});
@@ -115,8 +137,8 @@ test("a concurrent second verification cannot consume the same token twice",asyn
   try {
     const plain=new AccountService(adapter(sql),ITERATIONS);
     await seed(sql,plain);
-    const {delivered,deliver}=capture();
-    await plain.requestEmailVerification("account-1",2_000,deliver);
+    const mail=capture(),delivered=mail.delivered;
+    await plain.requestEmailVerification("account-1",2_000,mail.deliver);
     const token=delivered[0].token;
 
     // A competing consumption commits between inspect() and the transaction.
@@ -139,14 +161,14 @@ test("a password-reset request is neutral for known, unknown, disabled and malfo
   try {
     await seed(sql,accounts);
     const neutral={status:"reset_requested"};
-    const {delivered,deliver}=capture();
-    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_000,deliver),neutral);
-    assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_000,deliver),neutral);
-    assert.deepEqual(await accounts.requestPasswordReset("not-an-email",2_000,deliver),neutral);
-    assert.deepEqual(await accounts.requestPasswordReset("",2_000,deliver),neutral);
+    const mail=capture(),delivered=mail.delivered;
+    assert.deepEqual(await requestReset(accounts,EMAIL,2_000,mail),neutral);
+    assert.deepEqual(await requestReset(accounts,"nobody@example.test",2_000,mail),neutral);
+    assert.deepEqual(await requestReset(accounts,"not-an-email",2_000,mail),neutral);
+    assert.deepEqual(await requestReset(accounts,"",2_000,mail),neutral);
 
     sql.prepare("UPDATE accounts SET disabled_at=2100 WHERE id='account-2'").run();
-    assert.deepEqual(await accounts.requestPasswordReset(OTHER,2_200,deliver),neutral);
+    assert.deepEqual(await requestReset(accounts,OTHER,2_200,mail),neutral);
 
     // Only the genuine, enabled account produced a token; the response never said so.
     assert.equal(delivered.length,1);
@@ -166,8 +188,8 @@ test("a reset token works once, replaces the credential and revokes every sessio
     const tokens=[first,second] as Extract<typeof first,{status:"authenticated"}>[];
     const before=sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get() as {hash:string};
 
-    const {delivered,deliver}=capture();
-    await accounts.requestPasswordReset(EMAIL,2_000,deliver);
+    const mail=capture(),delivered=mail.delivered;
+    await requestReset(accounts,EMAIL,2_000,mail);
     assert.deepEqual(await accounts.completePasswordReset(delivered[0].token,NEW_PASSWORD,3_000),{status:"reset"});
 
     const after=sql.prepare("SELECT hash,updated_at AS updatedAt FROM account_credentials WHERE account_id='account-1'").get() as Record<string,unknown>;
@@ -193,8 +215,8 @@ test("expired, consumed and malformed reset tokens all fail closed without side 
   const {sql,accounts}=setup();
   try {
     await seed(sql,accounts);
-    const {delivered,deliver}=capture();
-    await accounts.requestPasswordReset(EMAIL,2_000,deliver);
+    const mail=capture(),delivered=mail.delivered;
+    await requestReset(accounts,EMAIL,2_000,mail);
     const {token,expiresAt}=delivered[0];
     const original=sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get() as {hash:string};
 
@@ -225,7 +247,7 @@ test("a token cannot cross purpose or account boundaries",async()=>{
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
     await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
-    await accounts.requestPasswordReset(EMAIL,2_000,reset.deliver);
+    await requestReset(accounts,EMAIL,2_000,reset);
 
     // Purpose is matched on consumption, so neither token works as the other.
     assert.deepEqual(await accounts.completePasswordReset(verification.delivered[0].token,NEW_PASSWORD,2_500),{status:"rejected"});
@@ -235,7 +257,7 @@ test("a token cannot cross purpose or account boundaries",async()=>{
 
     // account-2's reset must not touch account-1, and vice versa.
     const otherReset=capture();
-    await accounts.requestPasswordReset(OTHER,2_000,otherReset.deliver);
+    await requestReset(accounts,OTHER,2_000,otherReset);
     const victimHash=(sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get() as {hash:string}).hash;
     assert.deepEqual(await accounts.completePasswordReset(otherReset.delivered[0].token,NEW_PASSWORD,2_600),{status:"reset"});
     assert.equal(sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get()?.hash,victimHash,
@@ -256,7 +278,7 @@ test("tokens issued before an account was disabled stop working",async()=>{
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
     await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
-    await accounts.requestPasswordReset(EMAIL,2_000,reset.deliver);
+    await requestReset(accounts,EMAIL,2_000,reset);
     sql.prepare("UPDATE accounts SET disabled_at=2500 WHERE id='account-1'").run();
 
     assert.deepEqual(await accounts.verifyEmail(verification.delivered[0].token,2_600),{status:"rejected"});
@@ -293,8 +315,8 @@ test("completing a reset invalidates the account's other outstanding reset token
   try {
     await seed(sql,accounts);
     const first=capture(),second=capture();
-    await accounts.requestPasswordReset(EMAIL,2_000,first.deliver);
-    await accounts.requestPasswordReset(EMAIL,2_100,second.deliver);
+    await requestReset(accounts,EMAIL,2_000,first);
+    await requestReset(accounts,EMAIL,2_100,second);
     assert.deepEqual(await accounts.completePasswordReset(second.delivered[0].token,NEW_PASSWORD,2_200),{status:"reset"});
     assert.deepEqual(await accounts.completePasswordReset(first.delivered[0].token,"a third passphrase entirely",2_300),
       {status:"rejected"},"an older outstanding reset token must not survive a completed reset");
@@ -310,8 +332,8 @@ test("an account disabled between inspection and the transaction cannot be verif
   try {
     const plain=new AccountService(adapter(sql),ITERATIONS);
     await seed(sql,plain);
-    const {delivered,deliver}=capture();
-    await plain.requestEmailVerification("account-1",2_000,deliver);
+    const mail=capture(),delivered=mail.delivered;
+    await plain.requestEmailVerification("account-1",2_000,mail.deliver);
 
     // Disabled after the token is inspected, immediately before the batch opens.
     const racing=new AccountService(racingAdapter(sql,()=>{
@@ -341,8 +363,8 @@ test("an account disabled between inspection and the transaction cannot have its
     await seed(sql,plain);
     const signedIn=await plain.signIn({email:EMAIL,password:PASSWORD},1_500);
     assert.equal(signedIn.status,"authenticated");
-    const {delivered,deliver}=capture();
-    await plain.requestPasswordReset(EMAIL,2_000,deliver);
+    const mail=capture(),delivered=mail.delivered;
+    await requestReset(plain,EMAIL,2_000,mail);
     const before=sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get() as {hash:string};
 
     const racing=new AccountService(racingAdapter(sql,()=>{
@@ -369,35 +391,97 @@ test("an account disabled between inspection and the transaction cannot have its
 // synchronous work, including awaiting delivery, which becomes a timing oracle
 // once real mail is connected. Delivery is now a non-blocking hand-off the
 // service never awaits, and the secret is generated on every path.
-test("a password-reset request never performs delivery work in the request path",async()=>{
+test("known and unknown addresses traverse an identical request-side contract",async()=>{
   const {sql,accounts}=setup();
   try {
     await seed(sql,accounts);
+    sql.prepare("UPDATE accounts SET disabled_at=1500 WHERE id='account-2'").run();
 
-    // A queue that would block forever if the service ever awaited it. The call
-    // must still resolve, which is the architectural property under test: no
-    // caller can make the known path synchronously slower than the unknown one.
-    let handedOver=0;
-    const blocking:DeliveryQueue={enqueue:()=>{handedOver++;
-      // Simulates a hostile or merely slow transport handing back a promise.
-      return undefined as unknown as void;}};
-    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_000,blocking),{status:"reset_requested"});
-    assert.equal(handedOver,1);
+    // Every syntactically valid address schedules exactly one generic intent,
+    // and the intents are indistinguishable apart from the address the requester
+    // supplied. Nothing about account existence is resolved here.
+    const observed=[];
+    for(const address of [EMAIL,"nobody@example.test",OTHER]) {
+      const {scheduled,scheduler}=scheduling();
+      const before=sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens").get()?.n;
+      const response=await accounts.requestPasswordReset(address,2_000,scheduler);
+      const after=sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens").get()?.n;
+      assert.deepEqual(response,{status:"reset_requested"});
+      assert.equal(scheduled.length,1,`${address} must schedule exactly one intent`);
+      assert.deepEqual(Object.keys(scheduled[0]).sort(),["email","kind","requestedAt"]);
+      assert.equal(scheduled[0].kind,"password_reset_request");
+      // The request path writes nothing at all, so there is no account-dependent
+      // database work left whose cost could differ on an edge store.
+      assert.equal(after,before,`${address} must create no token on the request path`);
+      observed.push({response,keys:Object.keys(scheduled[0]).sort()});
+    }
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_reset_requested'").get()?.n,0,
+      "the request path must write no account-specific audit event");
+    assert.equal(JSON.stringify(observed[0]),JSON.stringify(observed[1]));
+    assert.equal(JSON.stringify(observed[1]),JSON.stringify(observed[2]));
 
-    // A throwing transport must not change the response or reveal the account.
-    const throwing:DeliveryQueue={enqueue:()=>{throw new Error("transport exploded");}};
-    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_100,throwing),{status:"reset_requested"});
-    assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_100,throwing),{status:"reset_requested"});
+    // A malformed address is rejected by validation, not by account lookup.
+    const malformed=scheduling();
+    assert.deepEqual(await accounts.requestPasswordReset("not-an-email",2_000,malformed.scheduler),{status:"reset_requested"});
+    assert.equal(malformed.scheduled.length,0);
+  } finally {sql.close();}
+});
 
-    // The unknown path does not short-circuit before the token work: no queue is
-    // required for either path, and neither response differs.
-    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_200),{status:"reset_requested"});
-    assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_200),{status:"reset_requested"});
+test("only a real enabled password account produces a token during fulfilment",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    sql.prepare("UPDATE accounts SET disabled_at=1500 WHERE id='account-2'").run();
+    // An account with no password credential at all, e.g. a future SSO identity.
+    sql.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES ('account-3','sso','s','sso@example.test',1000)").run();
+    const mail=capture();
 
-    // No fake account and no fake token for an address that does not exist.
-    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts").get()?.n,2);
-    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE account_id NOT IN ('account-1','account-2')").get()?.n,0);
-    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset' AND account_id='account-2'").get()?.n,0);
+    const outcomes:Record<string,string>={};
+    for(const address of [EMAIL,"nobody@example.test",OTHER,"sso@example.test"]) {
+      const result=await accounts.fulfilPasswordResetRequest(
+        {kind:"password_reset_request",email:address,requestedAt:2_000},2_000,mail.deliver);
+      outcomes[address]=result.status;
+    }
+    assert.equal(outcomes[EMAIL],"issued");
+    assert.equal(outcomes["nobody@example.test"],"discarded","an unknown address must be discarded silently");
+    assert.equal(outcomes[OTHER],"discarded","a disabled account must be discarded silently");
+    assert.equal(outcomes["sso@example.test"],"discarded","an account without a password credential must be discarded");
+
+    // Exactly one real token, for the one eligible account, and no fake rows.
+    const tokens=(sql.prepare("SELECT account_id AS accountId FROM auth_tokens WHERE purpose='password_reset'").all() as {accountId:string}[])
+      .map(row=>row.accountId);
+    assert.deepEqual(tokens,["account-1"]);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts").get()?.n,3,"fulfilment must never create an account");
+    // Only the eligible account got an audit event; discards leave no trace tied
+    // to an address, so the audit log itself cannot answer "does this exist?".
+    const audits=(sql.prepare("SELECT actor_id AS actorId FROM audit_events WHERE action='account.password_reset_requested'").all() as {actorId:string}[])
+      .map(row=>row.actorId);
+    assert.deepEqual(audits,["account-1"]);
+    assert.equal(mail.delivered.length,1);
+    assert.equal(mail.delivered[0].accountId,"account-1");
+  } finally {sql.close();}
+});
+
+test("a failing scheduler cannot become an oracle or an unhandled rejection",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const rejections:unknown[]=[];
+    const onRejection=(reason:unknown)=>rejections.push(reason);
+    process.on("unhandledRejection",onRejection);
+    try {
+      // Rejects asynchronously, which a synchronous try/catch around a void
+      // callback would have missed entirely.
+      const failing:ResetRequestScheduler={schedule:async()=>{throw new Error("scheduler unavailable");}};
+      assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_000,failing),{status:"reset_requested"});
+      assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_000,failing),{status:"reset_requested"});
+      // A scheduler that never settles would hang the request for everyone
+      // equally, so it is not an oracle; what matters is that a rejection is
+      // awaited and handled rather than escaping the isolate.
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.deepEqual(rejections,[],"the scheduler rejection must be handled, not unhandled");
+    } finally { process.off("unhandledRejection",onRejection); }
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,0);
   } finally {sql.close();}
 });
 
@@ -408,8 +492,8 @@ test("the neutral reset response carries nothing that could identify an account"
   try {
     await seed(sql,accounts);
     const known=capture(),unknown=capture();
-    const a=await accounts.requestPasswordReset(EMAIL,2_000,known.deliver);
-    const b=await accounts.requestPasswordReset("nobody@example.test",2_000,unknown.deliver);
+    const a=await requestReset(accounts,EMAIL,2_000,known);
+    const b=await requestReset(accounts,"nobody@example.test",2_000,unknown);
     assert.deepEqual(a,b);
     assert.deepEqual(Object.keys(a),["status"]);
     assert.equal(JSON.stringify(a),JSON.stringify(b));
@@ -426,7 +510,7 @@ test("no plaintext token or password reaches any stored row or audit record",asy
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
     await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
-    await accounts.requestPasswordReset(EMAIL,2_000,reset.deliver);
+    await requestReset(accounts,EMAIL,2_000,reset);
     await accounts.verifyEmail(verification.delivered[0].token,2_100);
     await accounts.completePasswordReset(reset.delivered[0].token,NEW_PASSWORD,2_200);
 
@@ -457,8 +541,8 @@ test("an unrelated database failure during reset completion is not reported as a
   try {
     const plain=new AccountService(adapter(sql),ITERATIONS);
     await seed(sql,plain);
-    const {delivered,deliver}=capture();
-    await plain.requestPasswordReset(EMAIL,2_000,deliver);
+    const mail=capture(),delivered=mail.delivered;
+    await requestReset(plain,EMAIL,2_000,mail);
 
     const broken=new AccountService(racingAdapter(sql,()=>{sql.exec("DROP TABLE account_credentials");}),ITERATIONS);
     await assert.rejects(broken.completePasswordReset(delivered[0].token,NEW_PASSWORD,2_500),

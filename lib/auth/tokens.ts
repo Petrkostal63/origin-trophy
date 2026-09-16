@@ -94,27 +94,6 @@ export class AuthTokenService {
     return (results.at(-1)?.results.length??0)===1;
   }
 
-  /**
-   * Generates the secret and its digest without touching the database, so the
-   * caller can pay this cost unconditionally and only persist when there is a
-   * real account to persist for.
-   */
-  async prepareSecret():Promise<{secret:string;tokenId:string;tokenHash:string}> {
-    const tokenId=base64url(crypto.getRandomValues(new Uint8Array(16)));
-    const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
-    return {secret,tokenId,tokenHash:await sha256(secret)};
-  }
-
-  /** Persists a secret produced by prepareSecret(). */
-  async persistPrepared(prepared:{secret:string;tokenId:string;tokenHash:string},accountId:string,
-    purpose:TokenPurpose,now:number,lifetimeMs:number):Promise<IssuedToken> {
-    identifier.parse(accountId);
-    if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(lifetimeMs)||lifetimeMs<=0)throw new Error("Invalid token window");
-    const expiresAt=now+lifetimeMs;
-    await this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,created_at,expires_at)
-      VALUES (?,?,?,?,?,?)`).bind(prepared.tokenId,prepared.tokenHash,accountId,purpose,now,expiresAt).all();
-    return {token:`${prepared.tokenId}.${prepared.secret}`,tokenId:prepared.tokenId,expiresAt};
-  }
 
   /** Guard bindings, in the order CONSUMABLE_GUARD expects them. */
   guardBindings(tokenId:string,accountId:string,purpose:TokenPurpose,now:number):unknown[] {

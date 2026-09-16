@@ -13,19 +13,32 @@ export const PASSWORD_PROVIDER="password";
 
 export type DeliveryIntent={accountId:string;email:string;token:string;expiresAt:number;purpose:TokenPurpose};
 
+/** What the request path schedules. It says nothing about whether an account exists. */
+export type PasswordResetRequestIntent={kind:"password_reset_request";email:string;requestedAt:number};
+
 /**
- * Hand-off point for a freshly minted secret. P0.4 owns the production mail
- * provider; this slice only produces the intent and never sends anything.
+ * The one boundary the request path crosses, for every syntactically valid
+ * address alike.
  *
- * `enqueue` returns void on purpose. The request path must not await delivery:
- * if a known address synchronously performed network I/O and an unknown one
- * returned after a single lookup, the neutral response would be undone by how
- * long it took. Handing over is therefore a bounded, non-blocking append, and
- * the service never awaits it, so no HTTP caller has to remember a special case
- * to stay non-enumerable. A queue that blocks or throws cannot change the
- * response either — see requestPasswordReset.
+ * `schedule` returns a Promise and is awaited, deliberately. A void callback
+ * looked cheaper but is not a durable async boundary: an async implementation
+ * would return a Promise nobody holds, a later rejection would escape a
+ * synchronous try/catch as an unhandled rejection, and a serverless runtime can
+ * tear down the isolate before an unawaited hand-off is durable. Awaiting an
+ * explicit Promise is what makes the hand-off real.
+ *
+ * Because the call is identical whether or not the address has an account, its
+ * cost and its failure mode are account-independent, which is what keeps the
+ * neutral response neutral in practice and not just in shape.
  */
-export type DeliveryQueue={enqueue(intent:DeliveryIntent):void};
+export interface ResetRequestScheduler { schedule(intent:PasswordResetRequestIntent):Promise<void>; }
+
+/**
+ * Worker-side hand-off to the future P0.4 mail/outbox boundary. Awaited, since
+ * by this point the account has already been resolved off the request path and
+ * timing no longer reveals anything to a requester.
+ */
+export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; }
 
 /**
  * Sign-up never reports whether the address was already registered. Returning
@@ -150,14 +163,16 @@ export class AccountService {
    * return value, so a route cannot accidentally serialise it into a response.
    * `deliver` is invoked only when a token was actually issued.
    */
-  async requestEmailVerification(accountId:string,now:number,queue?:DeliveryQueue):Promise<{status:"verification_sent"}> {
+  async requestEmailVerification(accountId:string,now:number,mail?:MailIntentSink):Promise<{status:"verification_sent"}> {
     const account=await this.db.prepare("SELECT id,email,email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt FROM accounts WHERE id=?")
       .bind(accountId).first<{id:string;email:string;emailVerifiedAt:number|null;disabledAt:number|null}>();
     if(account&&account.disabledAt===null&&account.emailVerifiedAt===null) {
       const issued=await this.tokens.issue(account.id,"email_verification",now,EMAIL_VERIFICATION_LIFETIME_MS);
       await this.audit(`email-verify-request:${issued.tokenId}`,account.id,"account.email_verification_requested",
         {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
-      this.handOff(queue,{accountId:account.id,email:account.email,token:issued.token,
+      // Keyed by account id, so this path never reveals anything a requester
+      // did not already have to know to reach it.
+      await mail?.deliver({accountId:account.id,email:account.email,token:issued.token,
         expiresAt:issued.expiresAt,purpose:"email_verification"});
     }
     return {status:"verification_sent"};
@@ -197,34 +212,50 @@ export class AccountService {
    * unknown address, a disabled account, a different provider or any
    * verification state.
    */
-  async requestPasswordReset(email:string,now:number,queue?:DeliveryQueue):Promise<{status:"reset_requested"}> {
+  /**
+   * Does not resolve whether the address belongs to an account. It normalises,
+   * schedules one generic intent, and returns. No lookup, no token, no audit,
+   * no account-dependent work of any kind happens on the request path, so there
+   * is nothing left whose cost could differ between a known and an unknown
+   * address on D1 or any other edge store.
+   *
+   * A scheduler failure is swallowed rather than surfaced. The call is identical
+   * for every valid address, so a failure is account-independent and cannot be
+   * an oracle; awaiting it means it can never surface as an unhandled rejection
+   * either. Durability, retry and alerting belong to the scheduler.
+   */
+  async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):Promise<{status:"reset_requested"}> {
     const parsed=emailSchema.safeParse(email);
-    // The secret and its digest are generated on every path, including unknown
-    // and malformed addresses, so the dominant bounded cost of a request does
-    // not depend on whether the account exists. Nothing is persisted for an
-    // address that has no account: the prepared secret is simply dropped.
-    const prepared=await this.tokens.prepareSecret();
-    const account=parsed.success?await this.db.prepare(`SELECT a.id,a.email FROM accounts a
-      JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
-      .bind(parsed.data).first<{id:string;email:string}>():null;
-    if(account) {
-      const issued=await this.tokens.persistPrepared(prepared,account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS);
-      await this.audit(`reset-request:${issued.tokenId}`,account.id,"account.password_reset_requested",
-        {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
-      this.handOff(queue,{accountId:account.id,email:account.email,token:issued.token,
-        expiresAt:issued.expiresAt,purpose:"password_reset"});
+    if(parsed.success&&scheduler) {
+      try { await scheduler.schedule({kind:"password_reset_request",email:parsed.data,requestedAt:now}); }
+      catch { /* account-independent by construction; the scheduler owns durability */ }
     }
     return {status:"reset_requested"};
   }
 
   /**
-   * Never awaited and never allowed to fail the request. If handing over threw
-   * only for real accounts, the exception itself would become the oracle the
-   * neutral response exists to prevent.
+   * Worker side of the same flow, never reachable by the requester, so it may
+   * resolve the account and report a specific outcome.
+   *
+   * An address with no account, a disabled account or an account without a
+   * password credential is discarded silently: no account is created, no token
+   * is written, no account-specific audit event is recorded, and nothing about
+   * the outcome travels back to whoever made the request.
    */
-  private handOff(queue:DeliveryQueue|undefined,intent:DeliveryIntent):void {
-    if(!queue)return;
-    try { queue.enqueue(intent); } catch { /* delivery is best-effort and must not shape the response */ }
+  async fulfilPasswordResetRequest(intent:PasswordResetRequestIntent,now:number,mail?:MailIntentSink):
+    Promise<{status:"issued"}|{status:"discarded"}> {
+    const parsed=emailSchema.safeParse(intent.email);
+    if(!parsed.success)return {status:"discarded"};
+    const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
+      JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
+      .bind(parsed.data).first<{id:string;email:string}>();
+    if(!account)return {status:"discarded"};
+    const issued=await this.tokens.issue(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS);
+    await this.audit(`reset-request:${issued.tokenId}`,account.id,"account.password_reset_requested",
+      {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
+    await mail?.deliver({accountId:account.id,email:account.email,token:issued.token,
+      expiresAt:issued.expiresAt,purpose:"password_reset"});
+    return {status:"issued"};
   }
 
   /**
