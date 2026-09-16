@@ -24,12 +24,14 @@ The repository contains a polished responsive frontend scaffold with routes for 
 However, the product is **not yet production-ready for real paying companies**:
 
 - public company/ranking reads use persisted live-mode records and honest empty states, not fictional participants;
-- 17-table persistence and internal workflow/payment foundations exist but do not constitute end-to-end launch readiness;
+- canonical participant, 27-table persistence and internal workflow/payment foundations exist but do not constitute end-to-end launch readiness;
 - authentication, company verification, application review, payments, real sponsored ranking, admin operations and production email must be completed end-to-end;
 - every visible button/control must be audited and made functional or honestly marked as future/non-interactive.
 
 The active implementation issue is [#6](https://github.com/Petrkostal63/origin-trophy/issues/6).
 Google Workspace human-mailbox setup, transactional/marketing separation and deployment configuration are specified in MASTER_PLAN Phase 4. The repository does not create the Workspace account or enable email sending. Validate non-secret email configuration with `npm run email:check`.
+
+Implemented persistence boundaries are documented in [`docs/PERSISTENCE_ARCHITECTURE.md`](docs/PERSISTENCE_ARCHITECTURE.md). This is implementation documentation, not a competing product specification.
 
 Follow `TASKS.md` from the top. Do not skip ahead to Games, native apps, cinematic AI video or hosting migration while P0 launch-critical work remains.
 

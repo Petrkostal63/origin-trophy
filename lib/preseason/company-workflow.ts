@@ -33,8 +33,11 @@ export class CompanyWorkflow {
     if(account.email.split("@").at(-1)?.toLowerCase()!==data.domain)throw new Error("Verified mailbox must match company domain");
     const companyId=crypto.randomUUID(),applicationId=crypto.randomUUID();
     await this.db.batch([
+      this.db.prepare("INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at) VALUES (?,'business',?,?,?,?,'draft','private','pending','clear',0,?,?)")
+        .bind(companyId,data.slug,data.name,data.country,data.sector,now,now),
       this.db.prepare("INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
         .bind(companyId,data.slug,data.name,data.legalName,data.registrationNumber,data.domain,data.country,data.sector,data.summary,now),
+      this.db.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES (?,?)").bind(companyId,companyId),
       this.db.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES (?,?,'owner',?)").bind(companyId,accountId,now),
       this.db.prepare("INSERT INTO applications(id,company_id,applicant_id,state,updated_at) VALUES (?,?,?,'draft',?)").bind(applicationId,companyId,accountId,now),
       this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'application.created',?,'{}',?)")
@@ -65,7 +68,11 @@ export class CompanyWorkflow {
       this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) SELECT ?,?,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?")
         .bind(mutationId,accountId,JSON.stringify({from:application.state,to,notes:options.notes??null,checks:options.checks??null}),now,application.id,mutationId),
     ];
-    if(to==="accepted") statements.push(this.db.prepare("UPDATE companies SET verification='verified' WHERE id=? AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)").bind(companyId,application.id,mutationId));
+    if(to==="accepted") {
+      statements.push(this.db.prepare("UPDATE companies SET verification='verified' WHERE id=? AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)").bind(companyId,application.id,mutationId));
+      statements.push(this.db.prepare("UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)")
+        .bind(now,companyId,application.id,mutationId));
+    }
     const result=await this.db.batch<{id:string}>(statements);
     if(result[0].results.length!==1)throw new Error("Application changed; reload before saving");
     return {state:to,revision:expectedRevision+1};
@@ -77,6 +84,8 @@ export class CompanyWorkflow {
     if(!c||eligible&&c.verification!=="verified")throw new Error("Only verified companies are eligible");
     await this.db.batch([
       this.db.prepare("UPDATE companies SET ranking_eligible=? WHERE id=?").bind(eligible?1:0,companyId),
+      this.db.prepare("UPDATE participants SET ranking_eligible=?,updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?)")
+        .bind(eligible?1:0,now,companyId),
       this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'company.eligibility',?,?,?)")
         .bind(crypto.randomUUID(),accountId,companyId,JSON.stringify({eligible,reason}),now),
     ]);
