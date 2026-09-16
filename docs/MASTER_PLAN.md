@@ -157,7 +157,7 @@ Current known technical state:
 - Next-compatible React/Vinext + TypeScript;
 - premium black/ivory/metal frontend shell;
 - homepage, rankings, promotion ranking, countries, sectors, company profile, join and Games teaser routes;
-- merged implementation branch has 17 Drizzle tables, three migrations and tested internal company/payment repositories;
+- implementation branch has a canonical participant boundary, 27 Drizzle tables, five migrations and tested internal company/payment repositories;
 - public company/ranking reads use persisted live-mode records with honest empty states; fixtures are not production participants;
 - authentication, workflow UI, canonical payment reconciliation and email outbox are not complete end-to-end;
 - public domain deployment exists, but the product must not be treated as production-ready just because pages render.
@@ -257,6 +257,19 @@ Minimum company roles:
 - Admin;
 - Viewer.
 
+## Participant and ranking-universe boundary
+
+Business is the only P0 launch vertical. Shared infrastructure must remain compatible with a future People vertical without mixing the two ranking universes.
+
+- every company/person profile maps to one canonical participant identity;
+- Business-specific and Person-specific records remain separate;
+- lifecycle, publication, verification, moderation and ranking-eligibility state are shared canonical concepts;
+- every ranking universe explicitly declares `business` or `person`;
+- Business and People Sponsored Rankings never mix;
+- People launch functionality must not delay Business P0;
+- future public-figure/representative activation requires appropriate ownership or representation verification;
+- no fabricated celebrity participation or endorsement.
+
 ## Pre-season campaign/config
 
 - campaign/season configuration;
@@ -279,6 +292,10 @@ Minimum company roles:
 - audit history.
 
 Store money as integer minor units + currency code.
+
+Keep gross supporter payment, eligible Sponsored Ranking credit, future reward liability, platform revenue, processor fees, reserves, refunds, chargebacks, advertising revenue and Games/production revenue as distinct accounting categories. Support source must distinguish self-support from third-party support and remain extensible. Duplicate provider events must not double-count money or ranking credit.
+
+P0 does not enable live payouts, does not assume a 50/50 reward split and must not create a bespoke stored-value wallet. Any future reward/payout policy requires an explicit configurable version before liability is posted.
 
 ## Sponsored ranking
 
@@ -462,7 +479,7 @@ Repository work creates no tenant, subscription, user, alias or DNS record. Foun
 1. Inventory/export current DNS and existing mail routing; verify the authoritative nameservers. Namecheap registration does not prove Namecheap hosts authoritative DNS. Preserve all web A/AAAA/CNAME and certificate-verification records.
 2. Sign up for/reuse Google Workspace for origintrophy.com. Founder chooses subscription and accepts billing/terms. Create the primary user office@origintrophy.com, set a unique password privately, configure recovery and two-step verification. Keep recovery access outside this domain to avoid lockout.
 3. In Admin console, follow domain verification for origintrophy.com. Copy the issued TXT host/value into authoritative DNS, then complete verification. Never substitute an example ownership token.
-4. Under Directory → Users → Petr → Add Alternate Emails, add hello, support, billing and legal on origintrophy.com; save. Aliases route to Petr, are not separate login accounts, and do not require four extra mailboxes. [Google alias instructions](https://knowledge.workspace.google.com/admin/users/add-or-delete-an-alternate-email-address-email-alias).
+4. Under Directory → Users → `office@origintrophy.com` → Add Alternate Emails, add hello, support, billing and legal on origintrophy.com; save. Aliases route to the office mailbox, are not separate login accounts, and do not require four extra mailboxes. [Google alias instructions](https://knowledge.workspace.google.com/admin/users/add-or-delete-an-alternate-email-address-email-alias).
 5. Plan inbound cutover after the mailbox exists. Use the exact MX host/value/priority shown by Google's current setup wizard. Replace only the superseded root inbound MX at the agreed cutover; preserve a rollback copy. Activate Gmail under Account → Domains → Manage domains. Wait for provider verification/propagation, not merely a saved DNS form. [Google MX setup](https://knowledge.workspace.google.com/admin/domains/set-up-mx-records-for-google-workspace).
 6. Inventory all root-domain senders and publish one SPF TXT policy at that host. Use Google's documented Workspace-only policy only if Google is the sole root-domain sender; merge existing authorized senders when necessary, never add a second SPF policy. Do not add Resend blindly to root SPF. [Google SPF setup](https://knowledge.workspace.google.com/admin/security/set-up-spf).
 7. In Apps → Google Workspace → Gmail → Authenticate email, choose origintrophy.com, generate a 2048-bit DKIM key when available, and publish Google's exact selector/TXT value. Return and start authentication. If key generation is not available yet, wait as instructed by Google. Verify a received message's DKIM result; DNS presence alone is not activation. [Google DKIM setup](https://knowledge.workspace.google.com/admin/security/set-up-dkim).

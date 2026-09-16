@@ -18,6 +18,57 @@ export const companies = sqliteTable("companies", {
 }, t => [uniqueIndex("companies_slug").on(t.slug), uniqueIndex("companies_domain").on(t.domain),
   check("companies_verification",sql`${t.verification} IN ('pending','verified','rejected','suspended')`)]);
 
+// Canonical identity shared by the Business launch and the future People vertical.
+// Vertical-specific legal/profile data remains in its own table and rankings always
+// select an explicit universe, so Business and People can never mix implicitly.
+export const participants = sqliteTable("participants", {
+  id: text("id").primaryKey(),
+  type: text("type", {enum:["business","person"]}).notNull(),
+  slug: text("slug").notNull(), displayName: text("display_name").notNull(),
+  country: text("country").notNull(), category: text("category").notNull(),
+  lifecycleState: text("lifecycle_state").notNull().default("draft"),
+  publicationState: text("publication_state").notNull().default("private"),
+  verificationState: text("verification_state").notNull().default("pending"),
+  moderationState: text("moderation_state").notNull().default("clear"),
+  rankingEligible: integer("ranking_eligible", {mode:"boolean"}).notNull().default(false),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("participants_slug").on(t.slug), index("participants_universe_state").on(t.type,t.publicationState,t.rankingEligible),
+  check("participants_type",sql`${t.type} IN ('business','person')`),
+  check("participants_lifecycle",sql`${t.lifecycleState} IN ('draft','active','suspended','retired')`),
+  check("participants_publication",sql`${t.publicationState} IN ('private','review','published')`),
+  check("participants_verification",sql`${t.verificationState} IN ('pending','verified','rejected','suspended')`),
+  check("participants_moderation",sql`${t.moderationState} IN ('clear','review','blocked')`)]);
+
+export const businessParticipants = sqliteTable("business_participants", {
+  participantId: text("participant_id").primaryKey().references(()=>participants.id),
+  companyId: text("company_id").notNull().references(()=>companies.id),
+}, t => [uniqueIndex("business_participants_company").on(t.companyId)]);
+
+export const personParticipants = sqliteTable("person_participants", {
+  participantId: text("participant_id").primaryKey().references(()=>participants.id),
+  ownerAccountId: text("owner_account_id").references(()=>accounts.id),
+  representationState: text("representation_state").notNull().default("unverified"),
+}, t => [check("person_representation",sql`${t.representationState} IN ('unverified','self_verified','representative_verified','rejected')`)]);
+
+export const rankingUniverses = sqliteTable("ranking_universes", {
+  id: text("id").primaryKey(), key: text("key").notNull(),
+  participantType: text("participant_type", {enum:["business","person"]}).notNull(),
+  campaignId: text("campaign_id").notNull(), mode: text("mode").notNull(),
+  currency: text("currency").notNull(), state: text("state").notNull().default("draft"),
+  tieBreakRule: text("tie_break_rule").notNull().default("earliest_attainment"),
+  createdAt: integer("created_at").notNull(),
+}, t => [uniqueIndex("ranking_universes_key").on(t.key),
+  uniqueIndex("ranking_universes_scope").on(t.participantType,t.campaignId,t.mode,t.currency),
+  check("ranking_universes_type",sql`${t.participantType} IN ('business','person')`),
+  check("ranking_universes_mode",sql`${t.mode} IN ('test','live')`),
+  check("ranking_universes_state",sql`${t.state} IN ('draft','hidden','published','closed')`),
+  check("ranking_universes_tie_break",sql`${t.tieBreakRule} = 'earliest_attainment'`)]);
+
+export const featureFlags = sqliteTable("feature_flags", {
+  key: text("key").primaryKey(), enabled: integer("enabled", {mode:"boolean"}).notNull().default(false),
+  configJson: text("config_json").notNull().default("{}"), updatedAt: integer("updated_at").notNull(),
+});
+
 export const memberships = sqliteTable("memberships", {
   companyId: text("company_id").notNull().references(()=>companies.id),
   accountId: text("account_id").notNull().references(()=>accounts.id),
@@ -72,6 +123,57 @@ export const paymentEvents=sqliteTable("payment_events",{
   check("events_kind",sql`${t.kind} IN ('confirmed','refunded','disputed','reinstated')`),
   check("events_money",sql`${t.confirmedMinor} >= 0 AND ${t.reversedMinor} >= 0 AND ${t.reversedMinor} <= ${t.confirmedMinor}`)]);
 
+// A support record describes the commercial relationship. It is not a wallet
+// balance and it does not by itself grant rank credit; confirmed ledger entries do.
+export const supportRecords=sqliteTable("support_records",{
+  id:text("id").primaryKey(), universeId:text("universe_id").notNull().references(()=>rankingUniverses.id),
+  recipientParticipantId:text("recipient_participant_id").notNull().references(()=>participants.id),
+  supporterAccountId:text("supporter_account_id").references(()=>accounts.id),
+  supporterParticipantId:text("supporter_participant_id").references(()=>participants.id),
+  source:text("source").notNull(), orderId:text("order_id").references(()=>paymentOrders.id),
+  grossMinor:integer("gross_minor").notNull(), currency:text("currency").notNull(),
+  state:text("state").notNull().default("pending"), createdAt:integer("created_at").notNull(),
+  updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("support_records_order").on(t.orderId),index("support_records_recipient").on(t.universeId,t.recipientParticipantId,t.state),
+  check("support_records_source",sql`${t.source} IN ('self','third_party','operator_migration')`),
+  check("support_records_state",sql`${t.state} IN ('pending','confirmed','partially_reversed','reversed','disputed')`),
+  check("support_records_money",sql`${t.grossMinor} > 0`)]);
+
+// Append-only accounting facts. Categories are intentionally separate so ranking,
+// future rewards, provider fees and other revenue can be reconciled independently.
+export const commercialLedgerEntries=sqliteTable("commercial_ledger_entries",{
+  id:text("id").primaryKey(), idempotencyKey:text("idempotency_key").notNull(),
+  supportId:text("support_id").references(()=>supportRecords.id),
+  orderId:text("order_id").references(()=>paymentOrders.id),
+  paymentEventId:text("payment_event_id").references(()=>paymentEvents.id),
+  participantId:text("participant_id").references(()=>participants.id),
+  category:text("category").notNull(), direction:text("direction").notNull(),
+  amountMinor:integer("amount_minor").notNull(), currency:text("currency").notNull(),
+  effectiveAt:integer("effective_at").notNull(), createdAt:integer("created_at").notNull(),
+  metadataJson:text("metadata_json").notNull().default("{}"),
+},t=>[uniqueIndex("commercial_ledger_idempotency").on(t.idempotencyKey),
+  index("commercial_ledger_support").on(t.supportId,t.effectiveAt),
+  index("commercial_ledger_participant").on(t.participantId,t.category,t.effectiveAt),
+  check("commercial_ledger_category",sql`${t.category} IN ('gross_support','eligible_rank_credit','reward_liability','platform_revenue','processor_fee','reserve','refund','chargeback','advertising_revenue','games_revenue')`),
+  check("commercial_ledger_direction",sql`${t.direction} IN ('credit','debit')`),
+  check("commercial_ledger_money",sql`${t.amountMinor} > 0`)]);
+
+// No split is assumed. A future founder-approved reward policy must be explicitly
+// versioned and activated before any reward liability can be created.
+export const rewardPolicyVersions=sqliteTable("reward_policy_versions",{
+  id:text("id").primaryKey(), universeId:text("universe_id").references(()=>rankingUniverses.id),
+  configJson:text("config_json").notNull(), active:integer("active",{mode:"boolean"}).notNull().default(false),
+  createdAt:integer("created_at").notNull(),
+},t=>[uniqueIndex("reward_policy_active_universe").on(t.universeId).where(sql`${t.active} = 1`)]);
+
+export const participantEvents=sqliteTable("participant_events",{
+  id:text("id").primaryKey(), participantId:text("participant_id").notNull().references(()=>participants.id),
+  universeId:text("universe_id").references(()=>rankingUniverses.id), kind:text("kind").notNull(),
+  deduplicationKey:text("deduplication_key").notNull(), payloadJson:text("payload_json").notNull().default("{}"),
+  occurredAt:integer("occurred_at").notNull(), createdAt:integer("created_at").notNull(),
+},t=>[uniqueIndex("participant_events_deduplication").on(t.deduplicationKey),index("participant_events_timeline").on(t.participantId,t.occurredAt),
+  check("participant_events_kind",sql`${t.kind} IN ('participant_created','participant_approved','founder_joined','support_created','support_confirmed','support_reversed','rank_changed','participant_overtaken','entered_top_10','left_top_10','entered_top_3','left_top_3','new_number_one','podium_changed','highest_rank_reached','share_created')`)]);
+
 export const foundingEntries=sqliteTable("founding_entries",{
   companyId:text("company_id").notNull().references(()=>companies.id), campaignId:text("campaign_id").notNull(),
   mode:text("mode").notNull(), ordinal:integer("ordinal").notNull(), confirmedAt:integer("confirmed_at").notNull(),
@@ -113,6 +215,16 @@ export const outbox=sqliteTable("outbox",{
   kind:text("kind").notNull(),payloadJson:text("payload_json").notNull(),
   state:text("state").notNull().default("pending"),createdAt:integer("created_at").notNull(),
 },t=>[uniqueIndex("outbox_deduplication").on(t.deduplicationKey)]);
+
+export const emailConsents=sqliteTable("email_consents",{
+  id:text("id").primaryKey(),accountId:text("account_id").references(()=>accounts.id),
+  email:text("email").notNull(),purpose:text("purpose").notNull(),status:text("status").notNull(),
+  policyVersion:text("policy_version").notNull(),source:text("source").notNull(),
+  grantedAt:integer("granted_at"),revokedAt:integer("revoked_at"),createdAt:integer("created_at").notNull(),
+},t=>[uniqueIndex("email_consents_identity_purpose").on(t.email,t.purpose),index("email_consents_account").on(t.accountId),
+  check("email_consents_purpose",sql`${t.purpose} IN ('transactional','newsletter')`),
+  check("email_consents_status",sql`${t.status} IN ('pending','granted','revoked')`),
+  check("email_consents_timestamps",sql`(${t.status} != 'granted' OR ${t.grantedAt} IS NOT NULL) AND (${t.status} != 'revoked' OR ${t.revokedAt} IS NOT NULL)`)]);
 
 export const analyticsEvents=sqliteTable("analytics_events",{
   id:text("id").primaryKey(),name:text("name").notNull(),companyId:text("company_id"),

@@ -80,6 +80,12 @@ test("company application persists, enforces verified domains, reviewer separati
     await assert.rejects(workflow.setEligibility("owner",companyId,true,"self approval"));
     await workflow.setEligibility("reviewer",companyId,true,"Approved for test campaign");
     assert.equal(sql.prepare("SELECT verification FROM companies WHERE id=?").get(companyId)?.verification,"verified");
+    const participant=sql.prepare("SELECT type,verification_state AS verificationState,publication_state AS publicationState,ranking_eligible AS rankingEligible FROM participants WHERE id=?").get(companyId);
+    assert.equal(participant?.type,"business");
+    assert.equal(participant?.verificationState,"verified");
+    assert.equal(participant?.publicationState,"published");
+    assert.equal(participant?.rankingEligible,1);
+    assert.equal(sql.prepare("SELECT company_id AS companyId FROM business_participants WHERE participant_id=?").get(companyId)?.companyId,companyId);
     assert.equal(sql.prepare("SELECT revision FROM applications WHERE company_id=?").get(companyId)?.revision,4);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'").get()?.n,3);
   } finally {sql.close();}

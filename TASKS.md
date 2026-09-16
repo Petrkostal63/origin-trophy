@@ -15,19 +15,19 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [x] Create `docs/MASTER_PLAN.md` as the single authoritative product/architecture/launch specification.
 - [x] Remove superseded/conflicting product docs from the active working tree after their requirements are consolidated into the master plan.
 - [x] Update README and AGENTS so contributors read only `docs/MASTER_PLAN.md` and this queue as active product guidance.
-- [ ] Close/supersede old GitHub implementation issues that point at retired specs and keep one current master implementation issue.
+- [x] Close/supersede old GitHub implementation issues that point at retired specs and keep one current master implementation issue (#6 is the sole open implementation issue).
 - [x] Search active Markdown for stale references to retired docs; reconcile current implementation facts and archive obsolete checkpoints in Git history.
 
 ## P0.1 — Persistence and configuration foundation
 
-- [ ] Replace empty `db/schema.ts` with real Drizzle schema for identity, companies, memberships, applications, verification, brand assets, campaign config, payments, eligible support, ranking events, advertising, email outbox/consent, and audit events.
-- [ ] Add repeatable database migration(s).
-- [ ] Add repository/service layer so route components do not own business logic directly.
-- [ ] Implement campaign/pricing configuration with default EUR 25 / EUR 50 / EUR 100 launch tiers and configurable thresholds.
-- [ ] Store money as integer minor units + currency.
-- [ ] Implement reusable audit-event writer.
+- [x] Replace empty `db/schema.ts` with real Drizzle schema for identity, companies, memberships, applications, verification, brand assets, campaign config, payments, eligible support, ranking events, advertising, email outbox/consent, and audit events.
+- [x] Add repeatable database migration(s).
+- [x] Add repository/service layer so route components do not own business logic directly.
+- [x] Implement campaign/pricing configuration with default EUR 25 / EUR 50 / EUR 100 launch tiers and configurable thresholds.
+- [x] Store money as integer minor units + currency.
+- [x] Implement reusable audit-event writer.
 - [ ] Isolate fixture/demo data strictly to development/demo use; never present it as real production participation.
-- [ ] Add runtime environment/config validation and a safe test configuration.
+- [x] Add runtime environment/config validation and a safe test configuration.
 - [ ] Run check/lint/build and commit.
 
 ## P0.2 — Authentication and account security
@@ -79,7 +79,7 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [ ] Add admin/operator visibility for email delivery/failures and safe resend where valid.
 - [x] Add non-secret environment placeholders for transactional sender/reply-to/base URL/enabled flag, strict validation and read-only email:check command.
 - [x] Document production DNS gate: provider domain verification, SPF, DKIM, DMARC, exact Workspace setup workflow and provider-issued-value worksheet in MASTER_PLAN Phase 4.
-- [x] Centralize founder-approved petr mailbox + hello/support/billing/legal destinations, branded transactional sender and gated contact helper; separate disabled marketing configuration.
+- [x] Centralize founder-approved office mailbox + hello/support/billing/legal destinations, branded transactional sender and gated contact helper; separate disabled marketing configuration.
 - [ ] Run check/lint/build and commit.
 
 ## P0.5 — Payments, pricing tiers and eligible-support ledger
