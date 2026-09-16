@@ -4,8 +4,15 @@ import { z } from "zod";
 // the one crypto surface shared by the Cloudflare Workers runtime and the Node
 // test runner. Argon2id or scrypt would be preferable and both are absent here
 // without a WASM dependency, so the algorithm is stored per credential and
-// verification dispatches on it: adding 'argon2id' later is an additive change
-// plus a rehash-on-login, not a migration of existing rows.
+// verification dispatches on it.
+//
+// Adding 'argon2id' later therefore needs three things, not one: this module
+// gains a second derivation path, existing rows upgrade through
+// rehash-on-login, and a small schema migration must widen the
+// account_credentials algorithm CHECK, which currently pins the single allowed
+// value. That CHECK is deliberate defence in depth against a downgrade written
+// straight to the database, and the migration is the accepted cost of keeping
+// it. Existing rows are not rewritten by that migration.
 //
 // OWASP's current PBKDF2-HMAC-SHA256 guidance is 600k iterations, which costs
 // roughly 140ms of CPU per hash in this runtime. That is affordable on a paid

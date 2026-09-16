@@ -86,6 +86,19 @@ operator overrides in P0.7. Do not widen this exception.
 > core can be reviewed on its own. Boxes stay unchecked until review accepts it,
 > and P0.2B (verification and reset tokens, rotation, security events) must not
 > start on top of an unaccepted credential core.
+>
+> **Constraint carried into P0.2B (reviewer decision):** do not reuse
+> `accounts.work_email_verified_at` as the generic account email-verification
+> flag. It means "this mailbox was proven to belong to the company domain", which
+> `requireVerifiedIdentity` already relies on for Business authorization. Account
+> email verification is a separate fact and needs its own state, or confirming a
+> personal address would silently grant company-domain standing.
+>
+> **Constraint carried from P0.2A:** the `account_credentials` algorithm CHECK
+> pins the single allowed value on purpose, as defence against a downgrade
+> written straight to the database. Adding Argon2id later therefore needs a small
+> schema migration to widen that CHECK, alongside the second derivation path and
+> rehash-on-login. Existing rows are not rewritten by that migration.
 
 - [ ] Implement sign-up.
 - [ ] Implement sign-in and sign-out.

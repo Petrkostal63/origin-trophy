@@ -67,10 +67,21 @@ export class SessionService {
     return {sessionId:parsed.id,accountId:row.accountId,email:row.email,expiresAt:row.expiresAt};
   }
 
-  async revoke(sessionId:string,reason:RevocationReason,now:number):Promise<void> {
-    identifier.parse(sessionId);
-    await this.db.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason=? WHERE id=? AND revoked_at IS NULL")
-      .bind(now,reason,sessionId).all();
+  /**
+   * Scoped by account as well as session id, so a caller holding one identity
+   * can never revoke a session belonging to someone else. Returns true only when
+   * a session with that id is genuinely owned by that account.
+   *
+   * COALESCE makes a repeat call idempotent: an already-revoked session keeps
+   * its original timestamp and reason rather than being relabelled, and a second
+   * sign-out is a no-op instead of an error.
+   */
+  async revoke(sessionId:string,accountId:string,reason:RevocationReason,now:number):Promise<boolean> {
+    identifier.parse(sessionId);identifier.parse(accountId);
+    const row=await this.db.prepare(`UPDATE auth_sessions
+      SET revoked_at=COALESCE(revoked_at,?),revoked_reason=COALESCE(revoked_reason,?)
+      WHERE id=? AND account_id=? RETURNING id`).bind(now,reason,sessionId,accountId).first<{id:string}>();
+    return Boolean(row);
   }
 
   /** Used by password change, account disable and explicit "sign out everywhere". */

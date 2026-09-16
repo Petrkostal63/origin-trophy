@@ -136,6 +136,113 @@ test("duplicate registration neither reveals the account nor disturbs the existi
   } finally {sql.close();}
 });
 
+/**
+ * Wraps the database so that a competing registration lands between the
+ * existence check and the insert, putting this caller on the losing side of the
+ * uniqueness race that the neutral response has to survive.
+ */
+function racingAdapter(sql:DatabaseSync,intercept:()=>void):Database {
+  const inner=adapter(sql);
+  let fired=false;
+  return {
+    prepare:(query:string)=>inner.prepare(query),
+    async batch<T>(statements:Statement[]) {
+      if(!fired) {fired=true;intercept();}
+      return inner.batch<T>(statements);
+    },
+  };
+}
+
+// Review finding 1: the existence check cannot be atomic with the insert, so the
+// loser of a concurrent duplicate registration used to escape as a raw unique
+// constraint error. A caller able to tell "error" from "verification_pending"
+// can use sign-up as an account-existence oracle, which is exactly what the
+// neutral response is for.
+test("the losing side of a duplicate registration race still returns the neutral result",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const winnerCredential=await hashPassword("winner password value",ITERATIONS);
+    const racing=new AccountService(racingAdapter(sql,()=>{
+      // A concurrent registration commits first, after our existence check.
+      sql.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES ('winner','password',?,?,900)").run(EMAIL,EMAIL);
+      sql.prepare(`INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at)
+        VALUES ('winner',?,?,?,?,900)`).run(winnerCredential.algorithm,winnerCredential.iterations,winnerCredential.salt,winnerCredential.hash);
+    }),ITERATIONS);
+
+    const result=await racing.signUp({email:EMAIL,password:PASSWORD},1_000,"loser");
+    assert.deepEqual(result,{status:"verification_pending"},"the loser must not surface a database error");
+
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts").get()?.n,1);
+    assert.equal(sql.prepare("SELECT id FROM accounts WHERE email=?").get(EMAIL)?.id,"winner");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts WHERE id='loser'").get()?.n,0,
+      "the rolled-back loser must leave no partial account row");
+    const stored=sql.prepare("SELECT account_id AS accountId,hash FROM account_credentials").all() as Record<string,unknown>[];
+    assert.equal(stored.length,1);
+    assert.equal(stored[0].accountId,"winner");
+    assert.equal(stored[0].hash,winnerCredential.hash,"the winner's credential must not be overwritten by the loser");
+
+    // The winner's password is the one that works afterwards.
+    const plain=new AccountService(adapter(sql),ITERATIONS);
+    assert.equal((await plain.signIn({email:EMAIL,password:"winner password value"},2_000)).status,"authenticated");
+    assert.equal((await plain.signIn({email:EMAIL,password:PASSWORD},2_000)).status,"rejected");
+  } finally {sql.close();}
+});
+
+// The neutral result must be reserved for the race. A database failure that is
+// not a lost duplicate has to keep propagating, or real faults become invisible.
+test("an unrelated database failure during sign-up is not swallowed",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const broken=new AccountService(racingAdapter(sql,()=>{
+      sql.exec("DROP TABLE account_credentials");
+    }),ITERATIONS);
+    await assert.rejects(broken.signUp({email:EMAIL,password:PASSWORD},1_000,"account-1"),
+      error=>!/verification_pending/.test(String(error)),
+      "a genuine failure must propagate rather than be reported as neutral success");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts").get()?.n,0);
+  } finally {sql.close();}
+});
+
+// Review finding 2: sign-out used to accept a loose (sessionId, accountId) pair,
+// so a caller could end someone else's session and write an audit line naming
+// the wrong account. It now takes the proven identity and is scoped by account
+// in SQL.
+test("sign-out cannot end a session belonging to another account",async()=>{
+  const {sql,accounts,sessions}=setup();
+  try {
+    await accounts.signUp({email:EMAIL,password:PASSWORD},1_000,"account-1");
+    await accounts.signUp({email:"other@example.test",password:PASSWORD},1_000,"account-2");
+    const victim=await accounts.signIn({email:EMAIL,password:PASSWORD},1_001);
+    assert.equal(victim.status,"authenticated");
+    const target=victim as Extract<typeof victim,{status:"authenticated"}>;
+    const auditBefore=sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.signout'").get()?.n;
+
+    // account-2 presents its own account id with account-1's session id.
+    await assert.rejects(
+      accounts.signOut({sessionId:target.sessionId,accountId:"account-2",email:"other@example.test",expiresAt:target.expiresAt},1_100),
+      /does not belong/);
+    await assert.rejects(
+      accounts.signOut({sessionId:"no-such-session",accountId:"account-2",email:"other@example.test",expiresAt:9_999},1_100),
+      /does not belong/);
+
+    assert.ok(await sessions.resolve(target.token,1_200),"a mismatched sign-out must not revoke the victim's session");
+    assert.equal(sql.prepare("SELECT revoked_at AS revokedAt FROM auth_sessions WHERE id=?").get(target.sessionId)?.revokedAt,null);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.signout'").get()?.n,auditBefore,
+      "a mismatched sign-out must not write a misleading audit record");
+    assert.equal(await sessions.revoke(target.sessionId,"account-2","signed_out",1_100),false);
+
+    // The rightful owner can still sign out, and repeating it is idempotent
+    // rather than an error, keeping the original revocation reason.
+    const identity={sessionId:target.sessionId,accountId:"account-1",email:EMAIL,expiresAt:target.expiresAt};
+    await accounts.signOut(identity,1_300);
+    await accounts.signOut(identity,1_400);
+    const row=sql.prepare("SELECT revoked_at AS revokedAt,revoked_reason AS reason FROM auth_sessions WHERE id=?").get(target.sessionId) as Record<string,unknown>;
+    assert.equal(row.revokedAt,1_300,"a repeat sign-out must not relabel the original revocation");
+    assert.equal(row.reason,"signed_out");
+    assert.equal(await sessions.resolve(target.token,1_500),null);
+  } finally {sql.close();}
+});
+
 test("sign-in rejects unknown address, wrong password and disabled account identically",async()=>{
   const {sql,accounts}=setup();
   try {
@@ -199,7 +306,7 @@ test("session resolution rejects tampering, expiry, revocation and malformed coo
     assert.equal(await sessions.resolve(signedIn.token,signedIn.expiresAt+1),null);
     assert.ok(await sessions.resolve(signedIn.token,signedIn.expiresAt-1));
 
-    await sessions.revoke(id,"signed_out",1_500);
+    assert.equal(await sessions.revoke(id,"account-1","signed_out",1_500),true);
     assert.equal(await sessions.resolve(signedIn.token,1_600),null,"a revoked session must not resolve");
     const row=sql.prepare("SELECT revoked_at AS revokedAt,revoked_reason AS reason FROM auth_sessions WHERE id=?").get(id) as Record<string,unknown>;
     assert.equal(row.revokedAt,1_500);
@@ -216,7 +323,7 @@ test("sign-out revokes only its own session and disabling an account kills every
     assert.equal(a.status,"authenticated");assert.equal(b.status,"authenticated");
     const first=a as Extract<typeof a,{status:"authenticated"}>,second=b as Extract<typeof b,{status:"authenticated"}>;
 
-    await accounts.signOut(first.sessionId,"account-1",1_100);
+    await accounts.signOut({sessionId:first.sessionId,accountId:"account-1",email:EMAIL,expiresAt:first.expiresAt},1_100);
     assert.equal(await sessions.resolve(first.token,1_200),null);
     assert.ok(await sessions.resolve(second.token,1_200),"signing out one session must not affect the others");
 
@@ -296,7 +403,7 @@ test("auth failures never surface the password, session secret or hash",async()=
     try { await hashPassword("short",ITERATIONS); } catch(error) { collect(error); }
     try { await hashPassword(PASSWORD,10); } catch(error) { collect(error); }
     try { sessionCookie({APP_ENV:"production"},"bad value",3600); } catch(error) { collect(error); }
-    try { await new SessionService(adapter(sql)).revoke("not a valid id!","signed_out",1); } catch(error) { collect(error); }
+    try { await new SessionService(adapter(sql)).revoke("not a valid id!","account-1","signed_out",1); } catch(error) { collect(error); }
     // Audit rows are written on every attempt and are a normal read surface.
     for(const row of sql.prepare("SELECT details_json AS details FROM audit_events").all() as {details:string}[])messages.push(row.details);
 

@@ -1,5 +1,5 @@
 import type { Database } from "../preseason/repository.ts";
-import { SessionService } from "./session.ts";
+import { SessionService, type SessionIdentity } from "./session.ts";
 import {
   DEFAULT_ITERATIONS, emailSchema, equalizeVerificationCost, hashPassword, passwordSchema,
   verifyPassword, type StoredCredential,
@@ -41,14 +41,33 @@ export class AccountService {
       return {status:"verification_pending"};
     }
     const credential=await hashPassword(input.password,this.iterations);
-    await this.db.batch([
-      this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES (?,?,?,?,?)")
-        .bind(id,PASSWORD_PROVIDER,email,email,now),
-      this.db.prepare("INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at) VALUES (?,?,?,?,?,?)")
-        .bind(id,credential.algorithm,credential.iterations,credential.salt,credential.hash,now),
-      this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.created',?,?,?)")
-        .bind(`account-created:${id}`,id,id,JSON.stringify({provider:PASSWORD_PROVIDER}),now),
-    ]);
+    try {
+      await this.db.batch([
+        this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES (?,?,?,?,?)")
+          .bind(id,PASSWORD_PROVIDER,email,email,now),
+        this.db.prepare("INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at) VALUES (?,?,?,?,?,?)")
+          .bind(id,credential.algorithm,credential.iterations,credential.salt,credential.hash,now),
+        this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.created',?,?,?)")
+          .bind(`account-created:${id}`,id,id,JSON.stringify({provider:PASSWORD_PROVIDER}),now),
+      ]);
+    } catch(error) {
+      // The existence check above cannot be atomic with the insert, so two
+      // concurrent registrations of the same new address both reach this point
+      // and one loses the unique index. The loser must still return the neutral
+      // result, or the race becomes the account-existence oracle that the
+      // neutral response exists to prevent.
+      //
+      // Whether this was that race is decided by re-reading the row rather than
+      // by matching a driver error string, which differs between node:sqlite and
+      // D1 and would silently stop working on one of them. A foreign winner
+      // means the race happened; anything else is a real failure and is
+      // rethrown, so unrelated database errors are not swallowed. The insert is
+      // a plain INSERT inside a transaction, never an upsert, so the winner's
+      // credential is left exactly as it was.
+      const winner=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
+      if(!winner||winner.id===id)throw error;
+      return {status:"verification_pending"};
+    }
     return {status:"verification_pending"};
   }
 
@@ -83,9 +102,20 @@ export class AccountService {
     return {status:"authenticated",token:session.token,sessionId:session.sessionId,accountId:row.accountId,expiresAt:session.expiresAt};
   }
 
-  async signOut(sessionId:string,accountId:string,now:number):Promise<void> {
-    await this.sessions.revoke(sessionId,"signed_out",now);
-    await this.audit(`signout:${sessionId}`,accountId,"account.signout",{sessionId},now);
+  /**
+   * Takes the authenticated identity rather than a loose pair of ids, so the
+   * session being ended is the one the caller actually proved control of. The
+   * revocation is scoped by account in SQL, so a mismatch cannot touch another
+   * account's session even if the caller constructs the identity by hand.
+   *
+   * A mismatch fails closed: nothing is revoked and no audit record is written,
+   * because an audit line naming an account that did not own the session is
+   * worse than no line at all.
+   */
+  async signOut(identity:SessionIdentity,now:number):Promise<void> {
+    const revoked=await this.sessions.revoke(identity.sessionId,identity.accountId,"signed_out",now);
+    if(!revoked)throw new Error("Session does not belong to the authenticated account");
+    await this.audit(`signout:${identity.sessionId}`,identity.accountId,"account.signout",{sessionId:identity.sessionId},now);
   }
 
   /** Revokes every live session, e.g. after a password change or a disable. */
