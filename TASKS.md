@@ -35,30 +35,47 @@ ranking and support are keyed to the canonical `participants` identity.
 
 ## P0.1 — Persistence, participant abstraction and configuration
 
-> **Status: implemented on `integration/p01-on-current-docs`, under review as
-> PR #7, not yet accepted.** Every item below is built and covered by tests, and
-> the first round of independent review findings has been corrected, but
-> participant architecture, migrations and the support/ledger model sit behind
-> the critical-review gate in `docs/AI_REVIEW_PROTOCOL.md`. These boxes stay
-> unchecked until the re-review explicitly accepts the block.
+> **Status: independently accepted at commit `398e245a1925d7b5159f2851829ee472620f643c`
+> (PR #7, foundation review).** Participant architecture, migrations and the
+> support/ledger model passed the critical-review gate in
+> `docs/AI_REVIEW_PROTOCOL.md` after three review rounds. The accepted commit is
+> the base of `integration/business-p0-foundation-to-main`, which is the gate for
+> landing this work on `main`.
 
-- [ ] Replace empty `db/schema.ts` with real Drizzle schema.
-- [ ] Add canonical participant abstraction with `participant_type = business | person` or equivalent.
-- [ ] Keep Business-specific legal/profile/membership/application records separate from Person-specific profile/ownership records.
-- [ ] Add shared publication/verification/ranking-eligibility/moderation/lifecycle state where appropriate.
-- [ ] Add Business launch campaign defaults EUR 25 / EUR 50 / EUR 100 with configurable thresholds.
-- [ ] Add participant-type/ranking-universe configuration so People and Business cannot be mixed accidentally.
-- [ ] Add payment/support ledger model distinguishing `self`, `third_party` and future support-source types.
-- [ ] Reserve clean reward/payout-liability structures without enabling live payouts in P0.
-- [ ] Keep gross support, rank credit, reward liability, platform revenue, processor fees, reserves/refunds, advertising and Games commercial records distinct.
-- [ ] Store money as integer minor units + currency.
-- [ ] Add repeatable migrations.
-- [ ] Add repository/service layer so route components do not own business logic.
-- [ ] Implement reusable audit-event writer.
-- [ ] Isolate fixture/demo data strictly to development/demo use.
-- [ ] Add runtime environment/config validation and safe test config.
-- [ ] Add feature flags for future People, payouts and Games activation.
-- [ ] Run check/lint/build and commit.
+- [x] Replace empty `db/schema.ts` with real Drizzle schema.
+- [x] Add canonical participant abstraction with `participant_type = business | person` or equivalent.
+- [x] Keep Business-specific legal/profile/membership/application records separate from Person-specific profile/ownership records.
+- [x] Add shared publication/verification/ranking-eligibility/moderation/lifecycle state where appropriate.
+- [x] Add Business launch campaign defaults EUR 25 / EUR 50 / EUR 100 with configurable thresholds.
+- [x] Add participant-type/ranking-universe configuration so People and Business cannot be mixed accidentally.
+- [x] Add payment/support ledger model distinguishing `self`, `third_party` and future support-source types.
+- [x] Reserve clean reward/payout-liability structures without enabling live payouts in P0.
+- [x] Keep gross support, rank credit, reward liability, platform revenue, processor fees, reserves/refunds, advertising and Games commercial records distinct.
+- [x] Store money as integer minor units + currency.
+- [x] Add repeatable migrations.
+- [x] Add repository/service layer so route components do not own business logic.
+- [x] Implement reusable audit-event writer.
+- [x] Isolate fixture/demo data strictly to development/demo use.
+- [x] Add runtime environment/config validation and safe test config.
+- [x] Add feature flags for future People, payouts and Games activation.
+- [x] Run check/lint/build and commit.
+
+Accepted P0.1 invariants, carried forward so later blocks cannot weaken them:
+
+- eligible rank credit is bounded by current confirmed, non-reversed payment
+  evidence, never by immutable historical `gross_minor`;
+- the bound is on the net of credits minus debits and is evaluated inside the
+  writing statement, so it stays atomic and race-safe;
+- a credit requires a ranking-eligible recipient; a debit does not, so a refund
+  can always remove stale credit;
+- ordinary `self` and `third_party` support requires a payment order, and only
+  `operator_migration` may exist without one.
+
+**Carried requirement for P0.7:** `operator_migration` is the single support
+source whose rank-credit ceiling is caller-supplied gross with no external
+payment evidence. It must be restricted to authorized operator tooling, require
+an explicit reason, and write an audit event, exactly like the other dangerous
+operator overrides in P0.7. Do not widen this exception.
 
 ## P0.2 — Authentication and account security
 
@@ -174,6 +191,7 @@ ranking and support are keyed to the canonical `participants` identity.
 - [ ] Marketing consent/suppression visibility.
 - [ ] Audit log.
 - [ ] Require reason + audit event for dangerous overrides.
+- [ ] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
 - [ ] Eliminate ordinary launch workflows requiring direct DB editing.
 - [ ] Run check/lint/build and commit.
 
@@ -598,23 +616,28 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-16): **P0.0 complete. P0.1 is implemented, pushed
-and under independent review as PR #7, with the first round of review findings
-corrected. Next unchecked work is P0.2 authentication and account security, which
-must not start until PR #7 is accepted.**
+Current resume point (2026-09-16): **P0.0 and P0.1 are complete and
+independently accepted. The remaining gate is PR #8, which lands the accepted
+Business P0 foundation on `main`. Next unchecked work is P0.2 authentication and
+account security, which must not start until PR #8 is merged and the accepted
+foundation is safely on `main`.**
 
 Repository state:
 
 - `main` = `789166c`, documentation only. All implementation was developed
   off-main and never merged, so `main` still carries the empty `db/schema.ts`.
+  PR #8 is what changes that.
 - `origin/codex/preseason-p0` = `304e5a2`, twelve unmerged implementation commits
   (persistence, sponsored support core, Stripe sandbox, PWA, 20-language site).
 - `codex/p01-foundation` = `d8f5a08`, the P0.1 participant/ledger foundation,
   built on that unmerged line and still tracking the pre-rewrite TASKS.md.
-- `integration/p01-on-current-docs` = the review branch, pushed to origin and
-  open as **PR #7**. It merges `codex/p01-foundation` with `origin/main`, with
-  doc conflicts resolved in favour of the current master plan, and now carries
-  the corrections for the first independent review round.
+- `integration/p01-on-current-docs` = `398e245`, **PR #7, accepted**. This is the
+  independently accepted P0.1 foundation commit.
+- `integration/business-p0-foundation-to-main` = **PR #8, the gate into `main`**.
+  Starts from the accepted `398e245` and fast-forwards onto current `main` with
+  no conflicts. Carries the full-line integration audit: the header-trusted auth
+  scaffolding and the unrendered duplicate policy copy were removed, and the
+  migration 0005 backfill gained the data-path coverage it never had.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone.
 - `wip/preserved-main-worktree-2026-09-16` = snapshot of uncommitted homepage/
@@ -627,15 +650,32 @@ was rooted outside the repository, not a credential problem.
 
 Agreed merge path (reviewer decision, 2026-09-16):
 
-1. Finish and independently accept PR #7. Nothing merges into `main` before that.
+1. ~~Finish and independently accept PR #7.~~ **Done** — accepted at `398e245`.
 2. `origin/codex/preseason-p0` is **not** merged into `main` directly.
-3. After P0.1 acceptance, open a separate integration PR
-   `integration/p01-on-current-docs` -> `main`, which brings the older preseason
-   implementation foundation plus the accepted P0.1 work onto current `main`.
-4. Before merging that integration PR: review the full implementation diff;
-   preserve the current MASTER_PLAN/TASKS/AGENTS; run test/check/lint/build;
-   audit the older preseason implementation that has not yet passed the current
-   independent-review protocol; fix any findings.
+3. ~~Open a separate integration PR after P0.1 acceptance.~~ **Done** — PR #8,
+   `integration/business-p0-foundation-to-main` -> `main`.
+4. Before merging PR #8: review the full implementation diff; preserve the
+   current MASTER_PLAN/TASKS/AGENTS; run test/check/lint/build; audit the older
+   preseason implementation that has not yet passed the current
+   independent-review protocol; fix any findings. **The audit is done and its
+   findings are fixed on the branch; PR #8 now awaits final independent
+   approval.**
+
+Integration-audit findings left open by choice, scheduled rather than fixed:
+
+- `lib/preseason/runtime.ts` hardcodes campaign `preseason`, mode `live` and
+  currency EUR while `lib/platform/config.ts` validates `CAMPAIGN_ID`,
+  `RANKING_MODE` and `RANKING_CURRENCY` that nothing consumes. Wiring them
+  naively is more dangerous than the gap: `RANKING_MODE` defaults to `test`, so a
+  deployment missing `APP_ENV` would flip the public board to test mode. Close
+  this together with production configuration in P0.14.
+- `/rankings/promotion` is currently a bare re-export of `/rankings`; P0.9.
+- `companies.ranking_eligible` and `participants.ranking_eligible` are kept in
+  step only by `setEligibility` and the backfill, with no database-level tie;
+  P0.6.
+- eligible support is computed twice, by `calculateBoard` for the public board
+  and by the ledger ceiling. Both now use the same policy, but P0.6 should make
+  the board read the ledger instead of recomputing.
 
 Open items requiring founder or reviewer action:
 
