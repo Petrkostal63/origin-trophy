@@ -79,15 +79,15 @@ operator overrides in P0.7. Do not widen this exception.
 
 ## P0.2 — Authentication and account security
 
-> **Status: P0.2A in independent review on `claude/p02-auth-security`, not
-> accepted.** The slice covers the auth data model, password hashing, the
-> session service and sign-up/sign-in/sign-out as server-side services. HTTP
-> routes and CSRF tokens are deliberately held back so the credential and session
-> core can be reviewed on its own. Boxes stay unchecked until review accepts it,
-> and P0.2B (verification and reset tokens, rotation, security events) must not
-> start on top of an unaccepted credential core.
+> **Status: P0.2A accepted and merged to `main` at `275a6ab`. P0.2B in
+> independent review on `claude/p02b-verification-reset`, not accepted.** P0.2B
+> adds generic account email-verification state, single-use expiring
+> verification and reset tokens, password reset and change, session revocation
+> on credential change, and the security audit events. HTTP routes, CSRF and
+> rate limiting remain P0.2C. Boxes stay unchecked until review accepts the
+> block, and P0.2C must not start on top of an unaccepted token core.
 >
-> **Constraint carried into P0.2B (reviewer decision):** do not reuse
+> **Constraint honoured in P0.2B (reviewer decision):** do not reuse
 > `accounts.work_email_verified_at` as the generic account email-verification
 > flag. It means "this mailbox was proven to belong to the company domain", which
 > `requireVerifiedIdentity` already relies on for Business authorization. Account

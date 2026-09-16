@@ -1,11 +1,34 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+// `email_verified_at` and `work_email_verified_at` are deliberately distinct
+// facts and must never be conflated. The work one asserts that the mailbox was
+// proven to belong to the company domain, and `requireVerifiedIdentity` gates
+// Business authorization on it; the generic one only asserts that the person
+// controls the address they signed up with. Setting the latter must never
+// confer the former, or confirming a personal address would silently grant
+// company-domain standing.
 export const accounts = sqliteTable("accounts", {
   id: text("id").primaryKey(), provider: text("provider").notNull(), subject: text("subject").notNull(),
-  email: text("email").notNull(), workEmailVerifiedAt: integer("work_email_verified_at"),
+  email: text("email").notNull(),
+  emailVerifiedAt: integer("email_verified_at"),
+  workEmailVerifiedAt: integer("work_email_verified_at"),
   disabledAt: integer("disabled_at"), createdAt: integer("created_at").notNull(),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email)]);
+
+// One table for both purposes, with the purpose stored and matched on every
+// consumption, so a verification token can never be replayed as a reset token.
+// Only the SHA-256 of the secret is stored, exactly as for sessions.
+export const authTokens = sqliteTable("auth_tokens", {
+  id: text("id").primaryKey(), tokenHash: text("token_hash").notNull(),
+  accountId: text("account_id").notNull().references(()=>accounts.id),
+  purpose: text("purpose").notNull(),
+  createdAt: integer("created_at").notNull(), expiresAt: integer("expires_at").notNull(),
+  consumedAt: integer("consumed_at"),
+}, t => [uniqueIndex("auth_tokens_token").on(t.tokenHash),
+  index("auth_tokens_account_purpose").on(t.accountId,t.purpose,t.consumedAt),
+  check("auth_tokens_purpose",sql`${t.purpose} IN ('email_verification','password_reset')`),
+  check("auth_tokens_window",sql`${t.expiresAt} > ${t.createdAt}`)]);
 
 // Password material lives beside the account rather than on it, so that a query
 // selecting an account cannot accidentally carry the hash into a log or a

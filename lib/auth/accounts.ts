@@ -4,8 +4,18 @@ import {
   DEFAULT_ITERATIONS, emailSchema, equalizeVerificationCost, hashPassword, passwordSchema,
   verifyPassword, type StoredCredential,
 } from "./password.ts";
+import {
+  AuthTokenService, CONSUMABLE_GUARD, EMAIL_VERIFICATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS,
+} from "./tokens.ts";
 
 export const PASSWORD_PROVIDER="password";
+
+/**
+ * Hands the freshly minted secret to the caller's delivery path. P0.4 owns the
+ * production mail provider; this slice only produces the message intent, and
+ * nothing here enables sending or touches provider configuration.
+ */
+export type DeliverToken=(intent:{accountId:string;email:string;token:string;expiresAt:number})=>void|Promise<void>;
 
 /**
  * Sign-up never reports whether the address was already registered. Returning
@@ -25,9 +35,10 @@ type CredentialRow=StoredCredential&{accountId:string;disabledAt:number|null};
 export class AccountService {
   private readonly db:Database;
   private readonly sessions:SessionService;
+  private readonly tokens:AuthTokenService;
   private readonly iterations:number;
   constructor(db:Database,iterations=DEFAULT_ITERATIONS) {
-    this.db=db;this.sessions=new SessionService(db);this.iterations=iterations;
+    this.db=db;this.sessions=new SessionService(db);this.tokens=new AuthTokenService(db);this.iterations=iterations;
   }
 
   async signUp(input:{email:string;password:string},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
@@ -122,6 +133,133 @@ export class AccountService {
   async signOutEverywhere(accountId:string,reason:"signed_out_all"|"password_changed"|"account_disabled",now:number):Promise<void> {
     await this.sessions.revokeAllForAccount(accountId,reason,now);
     await this.audit(`signout-all:${accountId}:${now}`,accountId,"account.signout_all",{reason},now);
+  }
+
+  /**
+   * The caller receives the token only through `deliver`, never through the
+   * return value, so a route cannot accidentally serialise it into a response.
+   * `deliver` is invoked only when a token was actually issued.
+   */
+  async requestEmailVerification(accountId:string,now:number,deliver?:DeliverToken):Promise<{status:"verification_sent"}> {
+    const account=await this.db.prepare("SELECT id,email,email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt FROM accounts WHERE id=?")
+      .bind(accountId).first<{id:string;email:string;emailVerifiedAt:number|null;disabledAt:number|null}>();
+    if(account&&account.disabledAt===null&&account.emailVerifiedAt===null) {
+      const issued=await this.tokens.issue(account.id,"email_verification",now,EMAIL_VERIFICATION_LIFETIME_MS);
+      await this.audit(`email-verify-request:${issued.tokenId}`,account.id,"account.email_verification_requested",
+        {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
+      await deliver?.({accountId:account.id,email:account.email,token:issued.token,expiresAt:issued.expiresAt});
+    }
+    return {status:"verification_sent"};
+  }
+
+  /**
+   * Sets the generic account-email fact only. work_email_verified_at is
+   * untouched: that one means the mailbox was proven to belong to the company
+   * domain and gates Business authorization, and confirming a personal address
+   * must never confer it.
+   *
+   * COALESCE keeps the first verification timestamp, so a repeat is harmless
+   * rather than a rewrite - though the token itself is still single-use.
+   */
+  async verifyEmail(token:unknown,now:number):Promise<{status:"verified"}|{status:"rejected"}> {
+    const inspected=await this.tokens.inspect(token,"email_verification",now);
+    if(!inspected||!await this.isEnabled(inspected.accountId))return {status:"rejected"};
+    const {tokenId,accountId}=inspected;
+    const guard=this.tokens.guardBindings(tokenId,accountId,"email_verification",now);
+    const applied=await this.tokens.consumeWith(tokenId,accountId,"email_verification",now,[
+      this.db.prepare(`UPDATE accounts SET email_verified_at=COALESCE(email_verified_at,?)
+        WHERE id=? AND disabled_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.email_verified',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        .bind(`email-verified:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
+    ]);
+    return applied?{status:"verified"}:{status:"rejected"};
+  }
+
+  /**
+   * Always neutral. A token is issued only for an enabled account that actually
+   * has a password credential, but the response cannot distinguish that from an
+   * unknown address, a disabled account, a different provider or any
+   * verification state.
+   */
+  async requestPasswordReset(email:string,now:number,deliver?:DeliverToken):Promise<{status:"reset_requested"}> {
+    const parsed=emailSchema.safeParse(email);
+    if(parsed.success) {
+      const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
+        JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
+        .bind(parsed.data).first<{id:string;email:string}>();
+      if(account) {
+        const issued=await this.tokens.issue(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS);
+        await this.audit(`reset-request:${issued.tokenId}`,account.id,"account.password_reset_requested",
+          {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
+        await deliver?.({accountId:account.id,email:account.email,token:issued.token,expiresAt:issued.expiresAt});
+      }
+    }
+    return {status:"reset_requested"};
+  }
+
+  /**
+   * Credential update, session revocation, audit and token consumption all ride
+   * one transaction under the same single-use guard, so the outcome is either a
+   * complete reset or nothing at all. There is no ordering in which a credential
+   * changes while its token stays open, or a token burns while the password
+   * stays put.
+   */
+  async completePasswordReset(token:unknown,newPassword:string,now:number):Promise<{status:"reset"}|{status:"rejected"}> {
+    const inspected=await this.tokens.inspect(token,"password_reset",now);
+    // An account disabled after the token was issued must not be able to reset,
+    // otherwise disabling is only as durable as the newest outstanding token.
+    if(!inspected||!await this.isEnabled(inspected.accountId))return {status:"rejected"};
+    if(!passwordSchema.safeParse(newPassword).success)return {status:"rejected"};
+    const {tokenId,accountId}=inspected;
+    const credential=await hashPassword(newPassword,this.iterations);
+    const guard=this.tokens.guardBindings(tokenId,accountId,"password_reset",now);
+    const applied=await this.tokens.consumeWith(tokenId,accountId,"password_reset",now,[
+      this.db.prepare(`UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=?
+        WHERE account_id=? AND ${CONSUMABLE_GUARD}`)
+        .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,accountId,...guard),
+      this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
+        WHERE account_id=? AND revoked_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+      this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
+        AND id<>? AND consumed_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,tokenId,...guard),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.password_reset_completed',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        .bind(`reset-completed:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.sessions_revoked',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        .bind(`reset-sessions:${tokenId}`,accountId,accountId,JSON.stringify({reason:"password_changed"}),now,...guard),
+    ]);
+    return applied?{status:"reset"}:{status:"rejected"};
+  }
+
+  /** Authenticated change: proves the current password, then revokes everything. */
+  async changePassword(identity:SessionIdentity,currentPassword:string,newPassword:string,now:number):Promise<{status:"changed"}|{status:"rejected"}> {
+    const row=await this.db.prepare(`SELECT c.algorithm,c.iterations,c.salt,c.hash,a.disabled_at AS disabledAt
+      FROM accounts a JOIN account_credentials c ON c.account_id=a.id WHERE a.id=?`)
+      .bind(identity.accountId).first<StoredCredential&{disabledAt:number|null}>();
+    if(!row) { await equalizeVerificationCost(this.iterations); return {status:"rejected"}; }
+    const valid=await verifyPassword(currentPassword,row);
+    if(!valid||row.disabledAt!==null||!passwordSchema.safeParse(newPassword).success)return {status:"rejected"};
+    const credential=await hashPassword(newPassword,this.iterations);
+    await this.db.batch([
+      this.db.prepare("UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=? WHERE account_id=?")
+        .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,identity.accountId),
+      this.db.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed' WHERE account_id=? AND revoked_at IS NULL")
+        .bind(now,identity.accountId),
+      this.db.prepare("UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset' AND consumed_at IS NULL")
+        .bind(now,identity.accountId),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.password_changed',?,?,?)`)
+        .bind(`password-changed:${identity.accountId}:${now}`,identity.accountId,identity.accountId,JSON.stringify({sessionId:identity.sessionId}),now),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.sessions_revoked',?,?,?)`)
+        .bind(`password-changed-sessions:${identity.accountId}:${now}`,identity.accountId,identity.accountId,JSON.stringify({reason:"password_changed"}),now),
+    ]);
+    return {status:"changed"};
+  }
+
+  private async isEnabled(accountId:string):Promise<boolean> {
+    const row=await this.db.prepare("SELECT disabled_at AS disabledAt FROM accounts WHERE id=?")
+      .bind(accountId).first<{disabledAt:number|null}>();
+    return Boolean(row)&&row!.disabledAt===null;
   }
 
   private async audit(id:string,actorId:string,action:string,details:Record<string,unknown>,now:number):Promise<void> {

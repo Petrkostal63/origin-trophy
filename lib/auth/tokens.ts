@@ -1,0 +1,100 @@
+import { z } from "zod";
+import type { Database, Statement } from "../preseason/repository.ts";
+import { timingSafeEqual } from "./password.ts";
+
+export const EMAIL_VERIFICATION_LIFETIME_MS=24*60*60*1000;
+export const PASSWORD_RESET_LIFETIME_MS=60*60*1000;
+const SECRET_BYTES=32;
+const identifier=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+
+export type TokenPurpose="email_verification"|"password_reset";
+export type IssuedToken={token:string;tokenId:string;expiresAt:number};
+
+const base64url=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function sha256(value:string):Promise<string> {
+  return base64url(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))));
+}
+
+/** Never throws on anything a browser can send; a malformed token is simply not a token. */
+export function parseToken(value:unknown):{id:string;secret:string}|null {
+  if(typeof value!=="string")return null;
+  const separator=value.indexOf(".");
+  if(separator<=0||separator===value.length-1)return null;
+  const id=value.slice(0,separator),secret=value.slice(separator+1);
+  if(!identifier.safeParse(id).success||!identifier.safeParse(secret).success)return null;
+  return {id,secret};
+}
+
+/**
+ * The single-use guard that every consumption shares. It is evaluated inside the
+ * caller's transaction on every dependent statement, so either all of the
+ * statements apply or none do, and a concurrent second consumption sees
+ * consumed_at already set and turns the whole batch into a no-op.
+ */
+export const CONSUMABLE_GUARD=`EXISTS (SELECT 1 FROM auth_tokens
+  WHERE id=? AND account_id=? AND purpose=? AND consumed_at IS NULL AND expires_at>?)`;
+
+export class AuthTokenService {
+  private readonly db:Database;
+  constructor(db:Database){this.db=db;}
+
+  /** Returns the secret exactly once; only its digest is persisted. */
+  async issue(accountId:string,purpose:TokenPurpose,now:number,lifetimeMs:number):Promise<IssuedToken> {
+    identifier.parse(accountId);
+    if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(lifetimeMs)||lifetimeMs<=0)throw new Error("Invalid token window");
+    const tokenId=base64url(crypto.getRandomValues(new Uint8Array(16)));
+    const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+    const expiresAt=now+lifetimeMs;
+    await this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,created_at,expires_at)
+      VALUES (?,?,?,?,?,?)`).bind(tokenId,await sha256(secret),accountId,purpose,now,expiresAt).all();
+    return {token:`${tokenId}.${secret}`,tokenId,expiresAt};
+  }
+
+  /**
+   * Checks the presented secret without changing anything, so a wrong secret
+   * cannot burn a valid token. Returns null for malformed, unknown, expired,
+   * already-consumed and wrong-purpose alike, with no detail about which.
+   */
+  async inspect(token:unknown,purpose:TokenPurpose,now:number):Promise<{tokenId:string;accountId:string}|null> {
+    const parsed=parseToken(token);
+    if(!parsed)return null;
+    const row=await this.db.prepare(`SELECT token_hash AS tokenHash,account_id AS accountId,purpose,expires_at AS expiresAt,
+      consumed_at AS consumedAt FROM auth_tokens WHERE id=?`).bind(parsed.id)
+      .first<{tokenHash:string;accountId:string;purpose:string;expiresAt:number;consumedAt:number|null}>();
+    const presented=await sha256(parsed.secret);
+    const encoder=new TextEncoder();
+    const matches=Boolean(row)&&timingSafeEqual(encoder.encode(presented),encoder.encode(row!.tokenHash));
+    if(!row||!matches||row.purpose!==purpose||row.consumedAt!==null||row.expiresAt<=now)return null;
+    return {tokenId:parsed.id,accountId:row.accountId};
+  }
+
+  /**
+   * Runs `dependents` and the consumption as one transaction. Every dependent
+   * statement must carry CONSUMABLE_GUARD with the same bindings, so if the
+   * token was consumed concurrently the whole batch degrades to a no-op and this
+   * returns false. Consumption is last: once consumed_at is set the guard is
+   * false, so nothing after it in the batch may assume the token is still open.
+   */
+  async consumeWith(tokenId:string,accountId:string,purpose:TokenPurpose,now:number,dependents:Statement[]):Promise<boolean> {
+    identifier.parse(tokenId);identifier.parse(accountId);
+    const results=await this.db.batch<{id:string}>([
+      ...dependents,
+      this.db.prepare(`UPDATE auth_tokens SET consumed_at=?
+        WHERE id=? AND account_id=? AND purpose=? AND consumed_at IS NULL AND expires_at>? RETURNING id`)
+        .bind(now,tokenId,accountId,purpose,now),
+    ]);
+    return (results.at(-1)?.results.length??0)===1;
+  }
+
+  /** Guard bindings, in the order CONSUMABLE_GUARD expects them. */
+  guardBindings(tokenId:string,accountId:string,purpose:TokenPurpose,now:number):unknown[] {
+    return [tokenId,accountId,purpose,now];
+  }
+
+  /** Invalidates outstanding tokens of one purpose, e.g. after a successful reset. */
+  async revokeOutstanding(accountId:string,purpose:TokenPurpose,now:number):Promise<void> {
+    identifier.parse(accountId);
+    await this.db.prepare("UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose=? AND consumed_at IS NULL")
+      .bind(now,accountId,purpose).all();
+  }
+}
