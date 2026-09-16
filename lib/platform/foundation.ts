@@ -96,32 +96,56 @@ export class PlatformFoundationRepository {
     return {id:value.id,state:"pending" as const};
   }
 
-  // Rank credit must never exceed the confirmed eligible support behind it, and
-  // that bound has to hold across independent idempotency keys and concurrent
-  // writers. The guard is therefore evaluated inside the INSERT itself rather
-  // than read first and written after, so two racing credits cannot both observe
-  // a stale sum and both commit.
+  // gross_minor is immutable historical gross support and is never reduced by a
+  // refund, so it is not the ceiling. The ceiling is the currently eligible,
+  // non-reversed payment evidence, using the same allocation policy the public
+  // board already applies in preseason/rules.ts eligibleSupport(): a reversal
+  // reduces eligible support first. Reading the highest-sequence event means a
+  // stale redelivery cannot resurrect credit, and a later provider-confirmed
+  // reinstatement raises the ceiling again on its own.
+  //
+  // Support with no order carries no payment evidence to derive from, so its own
+  // gross stands as the ceiling; that path exists for operator_migration records.
+  private static readonly ceilingSql=`CASE WHEN s.order_id IS NULL THEN s.gross_minor ELSE COALESCE((
+    SELECT MAX(0,MIN(o.support_minor,e.confirmed_minor)-e.reversed_minor)
+    FROM payment_orders o JOIN payment_events e ON e.order_id=o.id
+    WHERE o.id=s.order_id AND e.sequence=(SELECT MAX(e2.sequence) FROM payment_events e2 WHERE e2.order_id=o.id)
+  ),0) END`;
+
+  private static readonly netSql=`COALESCE((SELECT SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)
+    FROM commercial_ledger_entries l
+    WHERE l.support_id=s.id AND l.category='eligible_rank_credit' AND l.idempotency_key<>?),0)`;
+
+  // The bound is evaluated inside the INSERT rather than read first and written
+  // after, so two racing credits cannot both observe a stale sum and both commit.
+  //
+  // A credit must land within the ceiling. A debit only has to stay at or above
+  // zero: when a refund drops the ceiling below the credit already granted, the
+  // correcting debits must remain possible, and refusing them would strand the
+  // stale credit the refund is supposed to remove.
   private rankCreditGuard() {
-    return `EXISTS (SELECT 1 FROM support_records s JOIN participants p ON p.id=s.recipient_participant_id
-      WHERE s.id=? AND s.recipient_participant_id=? AND s.currency=?
-        AND ((?='credit' AND s.state='confirmed' AND p.ranking_eligible=1)
-          OR (?='debit' AND s.state IN ('confirmed','partially_reversed','reversed','disputed')))
-        AND (COALESCE((SELECT SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)
-              FROM commercial_ledger_entries l
-              WHERE l.support_id=s.id AND l.category='eligible_rank_credit' AND l.idempotency_key<>?),0)
-          + (CASE ? WHEN 'credit' THEN ? ELSE -? END)) BETWEEN 0 AND s.gross_minor)`;
+    return `EXISTS (SELECT 1 FROM (
+      SELECT s.state AS state,p.ranking_eligible AS eligible,
+        ${PlatformFoundationRepository.netSql} AS net,
+        ${PlatformFoundationRepository.ceilingSql} AS ceiling
+      FROM support_records s JOIN participants p ON p.id=s.recipient_participant_id
+      WHERE s.id=? AND s.recipient_participant_id=? AND s.currency=?) v
+      WHERE ((?='credit' AND v.state='confirmed' AND v.eligible=1)
+          OR (?='debit' AND v.state IN ('confirmed','partially_reversed','reversed','disputed')))
+        AND (v.net + (CASE ? WHEN 'credit' THEN ? ELSE -? END)) >= 0
+        AND (?='debit' OR (v.net + ?) <= v.ceiling))`;
   }
 
   // Reconstructs why a guarded insert was refused. Only runs on the failure
   // path, so it cannot widen the race the guard closes.
   private async rankCreditRefusal(value:z.infer<typeof ledgerInput>) {
-    const support=await this.db.prepare(`SELECT s.state,s.currency,s.gross_minor AS grossMinor,s.recipient_participant_id AS participantId,
+    const support=await this.db.prepare(`SELECT s.state,s.currency,s.recipient_participant_id AS participantId,
       COALESCE(p.ranking_eligible,0) AS rankingEligible,
-      COALESCE((SELECT SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)
-        FROM commercial_ledger_entries l WHERE l.support_id=s.id AND l.category='eligible_rank_credit' AND l.idempotency_key<>?),0) AS netMinor
+      ${PlatformFoundationRepository.netSql} AS netMinor,
+      ${PlatformFoundationRepository.ceilingSql} AS ceilingMinor
       FROM support_records s LEFT JOIN participants p ON p.id=s.recipient_participant_id WHERE s.id=?`)
       .bind(value.idempotencyKey,value.supportId??"")
-      .first<{state:string;currency:string;grossMinor:number;participantId:string;rankingEligible:number;netMinor:number}>();
+      .first<{state:string;currency:string;participantId:string;rankingEligible:number;netMinor:number;ceilingMinor:number}>();
     if(!support||support.participantId!==value.participantId||support.currency!==value.currency)
       return new Error("Rank credit requires matching confirmed support");
     if(value.direction==="credit") {
@@ -129,8 +153,9 @@ export class PlatformFoundationRepository {
       if(!support.rankingEligible)return new Error("Rank credit requires a ranking-eligible participant");
     }
     const net=support.netMinor+(value.direction==="credit"?value.amountMinor:-value.amountMinor);
-    if(net>support.grossMinor)return new Error("Rank credit would exceed confirmed eligible support");
     if(net<0)return new Error("Rank credit removal would drive net credit below zero");
+    if(value.direction==="credit"&&net>support.ceilingMinor)
+      return new Error("Rank credit would exceed confirmed eligible support");
     return new Error("Rank credit refused by eligibility invariant");
   }
 
@@ -143,8 +168,9 @@ export class PlatformFoundationRepository {
     if(value.category==="eligible_rank_credit") {
       if(!value.supportId||!value.participantId)throw new Error("Rank credit requires support and recipient participant");
       await this.db.prepare(`INSERT OR IGNORE INTO commercial_ledger_entries(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${this.rankCreditGuard()}`)
-        .bind(...row,value.supportId,value.participantId,value.currency,value.direction,value.direction,
-          value.idempotencyKey,value.direction,value.amountMinor,value.amountMinor).all();
+        .bind(...row,value.idempotencyKey,value.supportId,value.participantId,value.currency,
+          value.direction,value.direction,value.direction,value.amountMinor,value.amountMinor,
+          value.direction,value.amountMinor).all();
     } else if(value.category==="reward_liability") {
       await this.db.prepare(`INSERT OR IGNORE INTO commercial_ledger_entries(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?
         WHERE EXISTS (SELECT 1 FROM reward_policy_versions rp JOIN support_records s ON s.universe_id=rp.universe_id WHERE s.id=? AND rp.active=1)`)

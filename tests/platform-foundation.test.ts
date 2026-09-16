@@ -193,6 +193,76 @@ test("support linked to an order must match that order's payment evidence",async
   } finally {sql.close();}
 });
 
+function seedPaymentEvent(sql:DatabaseSync,orderId:string,sequence:number,
+  kind:"confirmed"|"refunded"|"disputed"|"reinstated",confirmedMinor:number,reversedMinor:number) {
+  sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,
+    occurred_at,recorded_at,payload_hash) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(`${orderId}:${sequence}`,`provider:${orderId}:${sequence}`,orderId,sequence,kind,confirmedMinor,reversedMinor,
+      10*sequence,10*sequence,`hash:${orderId}:${sequence}`);
+}
+
+// Review round 2: gross_minor is immutable historical gross and must NOT be the
+// post-refund ceiling. The ceiling follows current confirmed, non-reversed
+// payment evidence, so credit removed after a partial refund cannot simply be
+// credited back to the original gross without a real reinstatement.
+test("a partial refund lowers the rank-credit ceiling without touching gross",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:1});
+    sql.prepare("INSERT INTO pricing_versions VALUES ('pricing','preseason','{}',1,1)").run();
+    seedOrder(sql,"order");
+    seedPaymentEvent(sql,"order",1,"confirmed",2500,0);
+    await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",
+      source:"third_party",orderId:"order",grossMinor:2500,currency:"EUR",createdAt:2});
+    // Support stays 'confirmed' throughout so that the only thing that can move
+    // the ceiling is the payment evidence, not the support state machine.
+    sql.prepare("UPDATE support_records SET state='confirmed' WHERE id='support'").run();
+    await repo.appendLedger(rankCredit(2500,"credit-1"));
+    assert.equal(netRankCredit(sql),2500);
+
+    seedPaymentEvent(sql,"order",2,"refunded",2500,1000);
+    assert.equal(sql.prepare("SELECT gross_minor AS gross FROM support_records WHERE id='support'").get()?.gross,2500,
+      "historical gross support must survive the refund unchanged");
+    // The operator removes the now-ineligible credit. A debit must stay possible
+    // even though net is temporarily above the lowered ceiling.
+    await repo.appendLedger(rankCredit(1000,"debit-1","debit"));
+    assert.equal(netRankCredit(sql),1500);
+    // The reviewer's core regression: the removed credit cannot come back.
+    await assert.rejects(repo.appendLedger(rankCredit(1000,"credit-2")),/exceed confirmed eligible support/);
+    await assert.rejects(repo.appendLedger(rankCredit(1,"credit-3")),/exceed confirmed eligible support/);
+    assert.equal(netRankCredit(sql),1500);
+
+    // A provider-confirmed reinstatement raises the ceiling again.
+    seedPaymentEvent(sql,"order",3,"reinstated",2500,0);
+    await repo.appendLedger(rankCredit(1000,"credit-4"));
+    assert.equal(netRankCredit(sql),2500);
+    await assert.rejects(repo.appendLedger(rankCredit(1,"credit-5")),/exceed confirmed eligible support/);
+  } finally {sql.close();}
+});
+
+// A stale provider redelivery carries a lower sequence and must not be able to
+// raise the ceiling back after a refund.
+test("a stale lower-sequence payment event cannot restore the rank-credit ceiling",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:1});
+    sql.prepare("INSERT INTO pricing_versions VALUES ('pricing','preseason','{}',1,1)").run();
+    seedOrder(sql,"order");
+    seedPaymentEvent(sql,"order",1,"confirmed",2500,0);
+    await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",
+      source:"third_party",orderId:"order",grossMinor:2500,currency:"EUR",createdAt:2});
+    sql.prepare("UPDATE support_records SET state='confirmed' WHERE id='support'").run();
+    seedPaymentEvent(sql,"order",2,"refunded",2500,2000);
+    // Ceiling is now 500. An out-of-order event carrying a lower sequence lands
+    // in the table last, so the ceiling must follow the highest sequence rather
+    // than the most recently written row.
+    seedPaymentEvent(sql,"order",0,"confirmed",2500,0);
+    await repo.appendLedger(rankCredit(500,"credit-1"));
+    await assert.rejects(repo.appendLedger(rankCredit(1,"credit-2")),/exceed confirmed eligible support/);
+    assert.equal(netRankCredit(sql),500);
+  } finally {sql.close();}
+});
+
 // Review finding 5: orders settle against the canonical participant, so a
 // future Person order needs no parallel payment model and no company row.
 test("a person participant can hold a payment order and support with no company",async()=>{

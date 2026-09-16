@@ -607,7 +607,6 @@ Repository state:
 
 - `main` = `789166c`, documentation only. All implementation was developed
   off-main and never merged, so `main` still carries the empty `db/schema.ts`.
-  Whether to merge the implementation line into `main` is still open.
 - `origin/codex/preseason-p0` = `304e5a2`, twelve unmerged implementation commits
   (persistence, sponsored support core, Stripe sandbox, PWA, 20-language site).
 - `codex/p01-foundation` = `d8f5a08`, the P0.1 participant/ledger foundation,
@@ -626,6 +625,18 @@ All branches above are pushed to origin. `git push` works from the repository
 directory; the earlier block was a sandbox policy that applied while the session
 was rooted outside the repository, not a credential problem.
 
+Agreed merge path (reviewer decision, 2026-09-16):
+
+1. Finish and independently accept PR #7. Nothing merges into `main` before that.
+2. `origin/codex/preseason-p0` is **not** merged into `main` directly.
+3. After P0.1 acceptance, open a separate integration PR
+   `integration/p01-on-current-docs` -> `main`, which brings the older preseason
+   implementation foundation plus the accepted P0.1 work onto current `main`.
+4. Before merging that integration PR: review the full implementation diff;
+   preserve the current MASTER_PLAN/TASKS/AGENTS; run test/check/lint/build;
+   audit the older preseason implementation that has not yet passed the current
+   independent-review protocol; fix any findings.
+
 Open items requiring founder or reviewer action:
 
 - `gh` CLI is not authenticated in this environment, so PR bodies and issue `#6`
@@ -633,9 +644,6 @@ Open items requiring founder or reviewer action:
   The repository is private, so the agent also cannot read PR review threads
   directly; review feedback has to be relayed into the session.
 - The authoritative primary Google Workspace mailbox is **`petr@origintrophy.com`**.
-  This is settled and is no longer an open decision. `docs/MASTER_PLAN.md` and this
-  queue already state it correctly, but `lib/email/config.ts` still resolves the
-  company primary address to `office@origintrophy.com` and `tests/email-config.test.ts`
-  asserts that stale value. Correcting them is P0.4 email-configuration work, not
-  part of the P0.1 block, and it changes real sender routing, so it is recorded
-  here rather than changed inside the P0.1 review branch.
+  This is settled. `lib/email/config.ts` still resolves the company primary
+  address to `office@origintrophy.com`; correcting it is a separate P0.4 pull
+  request and is deliberately kept out of P0.1.
