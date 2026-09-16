@@ -4,8 +4,8 @@ import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Origin Trophy — The Global Brand Championship",
-  description: "The global sponsored company leaderboard. Follow the Founding Season across world, country and sector rankings.",
+  title: "Origin Trophy — The Global Company Championship",
+  description: "Register your company, build a team, challenge verified rivals and climb the world, country and sector rankings.",
   icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
 };
 

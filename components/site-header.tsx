@@ -1,18 +1,19 @@
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { OriginMark } from "@/components/origin-mark";
 
 export function SiteHeader() {
   return (
     <header className="site-header">
       <Link href="/" className="brand" aria-label="Origin Trophy home">
-        <span className="brand-mark"><Trophy aria-hidden="true" /></span>
-        <span>ORIGIN TROPHY</span>
+        <span className="brand-mark"><OriginMark /></span>
+        <span className="brand-lockup"><strong>ORIGIN</strong><span>TROPHY</span></span>
       </Link>
       <nav aria-label="Primary navigation">
         <Link href="/rankings">Rankings</Link>
-        <Link href="/countries">Countries</Link>
-        <Link href="/sectors">Sectors</Link>
-        <Link href="/join" className="nav-cta">Join the season</Link>
+        <Link href="/countries" className="nav-secondary">Countries</Link>
+        <Link href="/sectors" className="nav-secondary">Sectors</Link>
+        <Link href="/games">Games</Link>
+        <Link href="/join" className="nav-cta">Register company</Link>
       </nav>
     </header>
   );
