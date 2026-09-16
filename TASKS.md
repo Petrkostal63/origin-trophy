@@ -18,11 +18,28 @@ A checked task means the behavior is implemented end-to-end, persisted where req
 - [x] Remove superseded/conflicting product docs after consolidation.
 - [x] Update README and AGENTS so contributors read only `docs/MASTER_PLAN.md` and this queue as active product guidance.
 - [x] Close/supersede old GitHub implementation issues and keep one current master issue.
-- [ ] Search repo for stale references to retired docs, normalized/quality-score ranking assumptions or company-only architecture blocking participant abstraction.
-- [ ] Search for stale fixture/demo copy that could be mistaken for real participation.
-- [ ] Run check/lint/build and commit cleanup.
+- [x] Search repo for stale references to retired docs, normalized/quality-score ranking assumptions or company-only architecture blocking participant abstraction.
+- [x] Search for stale fixture/demo copy that could be mistaken for real participation.
+- [x] Run check/lint/build and commit cleanup.
+
+P0.0 audit result (2026-09-16): no source file or active Markdown references a
+retired doc path; the only `quality score` / `normalized` matches are the master
+plan's own negative rules plus unrelated email-address normalization; the
+orphaned fixture roster (`lib/origin-data.ts` and `components/ranking-table.tsx`,
+which carried invented companies, invented support amounts and a fabricated
+`originScore` quality metric) is deleted, and two regression tests keep it and
+its fabricated field names out of `app/` and `components/`. The company-keyed
+tables that remain are deliberate, not a blocker: Business-specific legal,
+membership, application and brand records stay keyed to `companies`, while
+ranking and support are keyed to the canonical `participants` identity.
 
 ## P0.1 — Persistence, participant abstraction and configuration
+
+> **Status: implemented on `integration/p01-on-current-docs`, not yet accepted.**
+> Every item below is built and covered by tests, but participant architecture,
+> migrations and the support/ledger model sit behind the critical-review gate in
+> `docs/AI_REVIEW_PROTOCOL.md`. These boxes stay unchecked until an independent
+> review accepts the block.
 
 - [ ] Replace empty `db/schema.ts` with real Drizzle schema.
 - [ ] Add canonical participant abstraction with `participant_type = business | person` or equivalent.
@@ -580,4 +597,33 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point: **P0.0 final stale-reference/company-only architecture audit, then P0.1 persistence + participant abstraction.**
+Current resume point (2026-09-16): **P0.0 complete. P0.1 implemented on
+`integration/p01-on-current-docs` and awaiting independent review. Next
+unchecked work is P0.2 authentication and account security.**
+
+Repository state at handover:
+
+- `main` = `789166c`, documentation only. All implementation had been developed
+  off-main and never merged, so `main` still carries the empty `db/schema.ts`.
+- `origin/codex/preseason-p0` = `304e5a2`, twelve unmerged implementation commits
+  (persistence, sponsored support core, Stripe sandbox, PWA, 20-language site).
+- `codex/p01-foundation` = `d8f5a08`, the P0.1 participant/ledger foundation,
+  built on that unmerged line and still tracking the pre-rewrite TASKS.md.
+- `integration/p01-on-current-docs` = merge of `codex/p01-foundation` with
+  `origin/main`; doc conflicts resolved in favour of the current master plan.
+  Gates on this branch: tests 30/30, `check` clean, `lint` clean, `build` clean.
+- `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
+  P0.1, kept on its own branch so P0.1 stays reviewable alone.
+- `wip/preserved-main-worktree-2026-09-16` = snapshot of uncommitted homepage/
+  branding edits found loose in the `main` worktree at handover; preserved
+  verbatim, not merged, still needs a founder decision on whether to keep it.
+
+Blockers requiring founder action:
+
+- `gh` CLI is not authenticated in this environment, so no pull request or issue
+  `#6` comment could be created.
+- `git push` is blocked by this session's permission policy, so none of the
+  branches above have reached GitHub yet. They exist only in the local clone.
+- Founder decision: the master plan still names `petr@origintrophy.com` as the
+  primary Workspace mailbox, while the implementation line was realigned to
+  `office@origintrophy.com`. One of the two is stale and the docs must say which.
