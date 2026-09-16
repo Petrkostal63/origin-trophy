@@ -13,8 +13,22 @@ export const PASSWORD_PROVIDER="password";
 
 export type DeliveryIntent={accountId:string;email:string;token:string;expiresAt:number;purpose:TokenPurpose};
 
-/** What the request path schedules. It says nothing about whether an account exists. */
-export type PasswordResetRequestIntent={kind:"password_reset_request";email:string;requestedAt:number};
+/**
+ * What the request path schedules. It says nothing about whether an account
+ * exists. `requestId` is fresh random data generated once per request and never
+ * derived from the address, so it is the de-duplication key for an at-least-once
+ * queue without being a hash anyone could precompute from an email.
+ */
+export type PasswordResetRequestIntent={kind:"password_reset_request";requestId:string;email:string;requestedAt:number};
+
+/**
+ * How long a queued reset request stays fulfillable. A durable queue can hold or
+ * retry a message long after the person gave up, and minting a fresh one-hour
+ * token hours later would hand out a live credential-recovery secret nobody is
+ * waiting for. Fifteen minutes is far above normal queue latency and retry
+ * backoff, and far below the token's own lifetime.
+ */
+export const MAX_RESET_REQUEST_AGE_MS=15*60*1000;
 
 /**
  * The one boundary the request path crosses, for every syntactically valid
@@ -227,7 +241,8 @@ export class AccountService {
   async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):Promise<{status:"reset_requested"}> {
     const parsed=emailSchema.safeParse(email);
     if(parsed.success&&scheduler) {
-      try { await scheduler.schedule({kind:"password_reset_request",email:parsed.data,requestedAt:now}); }
+      const requestId=this.tokens.newRequestId();
+      try { await scheduler.schedule({kind:"password_reset_request",requestId,email:parsed.data,requestedAt:now}); }
       catch { /* account-independent by construction; the scheduler owns durability */ }
     }
     return {status:"reset_requested"};
@@ -243,15 +258,38 @@ export class AccountService {
    * the outcome travels back to whoever made the request.
    */
   async fulfilPasswordResetRequest(intent:PasswordResetRequestIntent,now:number,mail?:MailIntentSink):
-    Promise<{status:"issued"}|{status:"discarded"}> {
+    Promise<{status:"issued"}|{status:"discarded"}|{status:"already_processed"}> {
     const parsed=emailSchema.safeParse(intent.email);
-    if(!parsed.success)return {status:"discarded"};
+    // A corrupt or hostile queue message is discarded rather than thrown on,
+    // otherwise one malformed entry would crash the worker and be retried
+    // forever by the queue's own redelivery.
+    if(!parsed.success||typeof intent.requestId!=="string"||!/^[A-Za-z0-9_-]{16,128}$/.test(intent.requestId))
+      return {status:"discarded"};
+    // A queue that held or retried this message for too long must not mint a
+    // fresh credential-recovery secret nobody is waiting for. A requestedAt in
+    // the future is equally untrustworthy and is treated the same way.
+    const age=now-intent.requestedAt;
+    if(!Number.isSafeInteger(age)||age<0||age>MAX_RESET_REQUEST_AGE_MS)return {status:"discarded"};
+    // At-least-once delivery: the token row carries the request id under a
+    // unique index, so a replay finds the first fulfilment and stops here
+    // before any token, audit event or mail intent is produced again.
+    if(await this.tokens.wasRequestFulfilled(intent.requestId))return {status:"already_processed"};
     const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
       JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
       .bind(parsed.data).first<{id:string;email:string}>();
     if(!account)return {status:"discarded"};
-    const issued=await this.tokens.issue(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS);
-    await this.audit(`reset-request:${issued.tokenId}`,account.id,"account.password_reset_requested",
+    let issued;
+    try {
+      issued=await this.tokens.issue(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS,intent.requestId);
+    } catch(error) {
+      // Two concurrent deliveries of the same message: the unique index is the
+      // arbiter. Decided by re-reading rather than by matching a driver error
+      // string, which differs between node:sqlite and D1. Anything else is a
+      // real failure and is rethrown.
+      if(await this.tokens.wasRequestFulfilled(intent.requestId))return {status:"already_processed"};
+      throw error;
+    }
+    await this.audit(`reset-request:${intent.requestId}`,account.id,"account.password_reset_requested",
       {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
     await mail?.deliver({accountId:account.id,email:account.email,token:issued.token,
       expiresAt:issued.expiresAt,purpose:"password_reset"});

@@ -43,16 +43,26 @@ export class AuthTokenService {
   constructor(db:Database){this.db=db;}
 
   /** Returns the secret exactly once; only its digest is persisted. */
-  async issue(accountId:string,purpose:TokenPurpose,now:number,lifetimeMs:number):Promise<IssuedToken> {
+  async issue(accountId:string,purpose:TokenPurpose,now:number,lifetimeMs:number,requestId?:string):Promise<IssuedToken> {
     identifier.parse(accountId);
+    if(requestId!==undefined)identifier.parse(requestId);
     if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(lifetimeMs)||lifetimeMs<=0)throw new Error("Invalid token window");
     const tokenId=base64url(crypto.getRandomValues(new Uint8Array(16)));
     const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
     const expiresAt=now+lifetimeMs;
-    await this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,created_at,expires_at)
-      VALUES (?,?,?,?,?,?)`).bind(tokenId,await sha256(secret),accountId,purpose,now,expiresAt).all();
+    await this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,request_id,created_at,expires_at)
+      VALUES (?,?,?,?,?,?,?)`).bind(tokenId,await sha256(secret),accountId,purpose,requestId??null,now,expiresAt).all();
     return {token:`${tokenId}.${secret}`,tokenId,expiresAt};
   }
+
+  /** True once a queued request has already produced a token. */
+  async wasRequestFulfilled(requestId:string):Promise<boolean> {
+    identifier.parse(requestId);
+    return Boolean(await this.db.prepare("SELECT 1 AS found FROM auth_tokens WHERE request_id=?").bind(requestId).first());
+  }
+
+  /** Fresh, unguessable id for one queued request. Never derived from the address. */
+  newRequestId():string { return base64url(crypto.getRandomValues(new Uint8Array(16))); }
 
   /**
    * Checks the presented secret without changing anything, so a wrong secret

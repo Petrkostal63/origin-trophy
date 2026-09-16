@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  AccountService, type DeliveryIntent, type MailIntentSink, type PasswordResetRequestIntent,
-  type ResetRequestScheduler,
+  AccountService, MAX_RESET_REQUEST_AGE_MS, type DeliveryIntent, type MailIntentSink,
+  type PasswordResetRequestIntent, type ResetRequestScheduler,
 } from "../lib/auth/accounts.ts";
 import { SessionService } from "../lib/auth/session.ts";
 import { AuthTokenService, parseToken } from "../lib/auth/tokens.ts";
@@ -408,8 +408,12 @@ test("known and unknown addresses traverse an identical request-side contract",a
       const after=sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens").get()?.n;
       assert.deepEqual(response,{status:"reset_requested"});
       assert.equal(scheduled.length,1,`${address} must schedule exactly one intent`);
-      assert.deepEqual(Object.keys(scheduled[0]).sort(),["email","kind","requestedAt"]);
+      assert.deepEqual(Object.keys(scheduled[0]).sort(),["email","kind","requestId","requestedAt"]);
       assert.equal(scheduled[0].kind,"password_reset_request");
+      // Random per request, and never derived from the address, so it cannot be
+      // precomputed or correlated back to a mailbox.
+      assert.match(scheduled[0].requestId,/^[A-Za-z0-9_-]{16,}$/);
+      assert.ok(!scheduled[0].requestId.includes(address));
       // The request path writes nothing at all, so there is no account-dependent
       // database work left whose cost could differ on an edge store.
       assert.equal(after,before,`${address} must create no token on the request path`);
@@ -439,7 +443,7 @@ test("only a real enabled password account produces a token during fulfilment",a
     const outcomes:Record<string,string>={};
     for(const address of [EMAIL,"nobody@example.test",OTHER,"sso@example.test"]) {
       const result=await accounts.fulfilPasswordResetRequest(
-        {kind:"password_reset_request",email:address,requestedAt:2_000},2_000,mail.deliver);
+        {kind:"password_reset_request",requestId:`req-${address.replace(/[^A-Za-z0-9]/g,"-")}-padding`,email:address,requestedAt:2_000},2_000,mail.deliver);
       outcomes[address]=result.status;
     }
     assert.equal(outcomes[EMAIL],"issued");
@@ -459,6 +463,78 @@ test("only a real enabled password account produces a token during fulfilment",a
     assert.deepEqual(audits,["account-1"]);
     assert.equal(mail.delivered.length,1);
     assert.equal(mail.delivered[0].accountId,"account-1");
+  } finally {sql.close();}
+});
+
+// Review round 3: a durable queue is at-least-once, so the same intent can
+// arrive more than once and must not mint a second live recovery secret.
+test("replaying the same queued request produces at most one token, audit and mail",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const mail=capture();
+    const intent:PasswordResetRequestIntent={kind:"password_reset_request",requestId:"queue-req-1-padding0",
+      email:EMAIL,requestedAt:2_000};
+
+    assert.deepEqual(await accounts.fulfilPasswordResetRequest(intent,2_000,mail.deliver),{status:"issued"});
+    // Redelivered twice more, including after the first fulfilment fully settled.
+    assert.deepEqual(await accounts.fulfilPasswordResetRequest(intent,2_050,mail.deliver),{status:"already_processed"});
+    assert.deepEqual(await accounts.fulfilPasswordResetRequest(intent,2_900,mail.deliver),{status:"already_processed"});
+
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,1,
+      "a replay must not mint a second token");
+    assert.equal(mail.delivered.length,1,"a replay must not emit a second mail intent");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_reset_requested'").get()?.n,1,
+      "a replay must not write a second account-specific audit event");
+    // The one token that exists still works, so de-duplication did not break the flow.
+    assert.deepEqual(await accounts.completePasswordReset(mail.delivered[0].token,NEW_PASSWORD,2_950),{status:"reset"});
+  } finally {sql.close();}
+});
+
+// Two genuine requests are two different requestIds and must stay independent.
+test("two distinct reset requests for the same address are fulfilled independently",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const mail=capture();
+    for(const requestId of ["queue-req-1-padding0","queue-req-2-padding0"])
+      assert.deepEqual(await accounts.fulfilPasswordResetRequest(
+        {kind:"password_reset_request",requestId,email:EMAIL,requestedAt:2_000},2_000,mail.deliver),{status:"issued"});
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,2);
+    assert.equal(mail.delivered.length,2);
+    assert.notEqual(mail.delivered[0].token,mail.delivered[1].token);
+    // The newer one works and, per the existing rule, closes the older one.
+    assert.deepEqual(await accounts.completePasswordReset(mail.delivered[1].token,NEW_PASSWORD,2_100),{status:"reset"});
+    assert.deepEqual(await accounts.completePasswordReset(mail.delivered[0].token,"a third passphrase entirely",2_200),{status:"rejected"});
+  } finally {sql.close();}
+});
+
+// A message held or retried for too long must not hand out a fresh secret.
+test("a stale queued reset request is discarded before any token is created",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const mail=capture();
+    const requestedAt=2_000;
+    const stale:PasswordResetRequestIntent={kind:"password_reset_request",requestId:"queue-stale-padding0",
+      email:EMAIL,requestedAt};
+
+    assert.deepEqual(await accounts.fulfilPasswordResetRequest(stale,requestedAt+MAX_RESET_REQUEST_AGE_MS+1,mail.deliver),
+      {status:"discarded"});
+    // A requestedAt in the future is equally untrustworthy.
+    assert.deepEqual(await accounts.fulfilPasswordResetRequest(stale,requestedAt-1,mail.deliver),{status:"discarded"});
+
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,0,
+      "a stale request must create no token");
+    assert.equal(mail.delivered.length,0,"a stale request must emit no mail intent");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_reset_requested'").get()?.n,0,
+      "a stale request must write no account-specific audit event");
+
+    // Exactly at the deadline it is still honoured, so the boundary is the only
+    // difference and a slightly slow queue does not silently drop real requests.
+    assert.deepEqual(await accounts.fulfilPasswordResetRequest(stale,requestedAt+MAX_RESET_REQUEST_AGE_MS,mail.deliver),
+      {status:"issued"});
+    assert.equal(mail.delivered.length,1);
   } finally {sql.close();}
 });
 

@@ -19,13 +19,22 @@ export const accounts = sqliteTable("accounts", {
 // One table for both purposes, with the purpose stored and matched on every
 // consumption, so a verification token can never be replayed as a reset token.
 // Only the SHA-256 of the secret is stored, exactly as for sessions.
+// `request_id` is the idempotency key for at-least-once queue delivery. The
+// token row is itself the bookkeeping, which is deliberate: a separate
+// "processed requests" table would record an entry for every request including
+// those for addresses with no account, and that table would then be able to
+// answer questions about which requests produced work. Here a row exists only
+// where a real token was issued, so the bookkeeping cannot leak existence.
+// Nullable because email-verification tokens are not queue-driven, and SQLite
+// permits many NULLs under a unique index.
 export const authTokens = sqliteTable("auth_tokens", {
   id: text("id").primaryKey(), tokenHash: text("token_hash").notNull(),
   accountId: text("account_id").notNull().references(()=>accounts.id),
-  purpose: text("purpose").notNull(),
+  purpose: text("purpose").notNull(), requestId: text("request_id"),
   createdAt: integer("created_at").notNull(), expiresAt: integer("expires_at").notNull(),
   consumedAt: integer("consumed_at"),
 }, t => [uniqueIndex("auth_tokens_token").on(t.tokenHash),
+  uniqueIndex("auth_tokens_request").on(t.requestId),
   index("auth_tokens_account_purpose").on(t.accountId,t.purpose,t.consumedAt),
   check("auth_tokens_purpose",sql`${t.purpose} IN ('email_verification','password_reset')`),
   check("auth_tokens_window",sql`${t.expiresAt} > ${t.createdAt}`)]);
