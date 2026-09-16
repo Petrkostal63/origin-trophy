@@ -212,9 +212,30 @@ export const auditEvents=sqliteTable("audit_events",{
 
 export const outbox=sqliteTable("outbox",{
   id:text("id").primaryKey(),deduplicationKey:text("deduplication_key").notNull(),
-  kind:text("kind").notNull(),payloadJson:text("payload_json").notNull(),
-  state:text("state").notNull().default("pending"),createdAt:integer("created_at").notNull(),
-},t=>[uniqueIndex("outbox_deduplication").on(t.deduplicationKey)]);
+  kind:text("kind").notNull(),templateKey:text("template_key").notNull().default("legacy"),
+  templateVersion:integer("template_version").notNull().default(1),recipientAccountId:text("recipient_account_id").references(()=>accounts.id),
+  recipientEmail:text("recipient_email").notNull().default(""),relatedType:text("related_type"),relatedId:text("related_id"),
+  payloadJson:text("payload_json").notNull(),provider:text("provider"),providerMessageId:text("provider_message_id"),
+  state:text("state").notNull().default("pending"),retryCount:integer("retry_count").notNull().default(0),
+  nextAttemptAt:integer("next_attempt_at").notNull().default(0),leaseToken:text("lease_token"),leasedUntil:integer("leased_until"),
+  lastErrorCategory:text("last_error_category"),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull().default(0),
+},t=>[uniqueIndex("outbox_deduplication").on(t.deduplicationKey),uniqueIndex("outbox_provider_message").on(t.provider,t.providerMessageId),
+  index("outbox_dispatch").on(t.state,t.nextAttemptAt),
+  check("outbox_template_version",sql`${t.templateVersion} > 0`),
+  check("outbox_state",sql`${t.state} IN ('pending','leased','accepted','captured','delivered','retry','failed','bounced','complained','suppressed')`),
+  check("outbox_retry_count",sql`${t.retryCount} >= 0`)]);
+
+export const emailDeliveryEvents=sqliteTable("email_delivery_events",{
+  id:text("id").primaryKey(),provider:text("provider").notNull(),providerEventId:text("provider_event_id").notNull(),
+  providerMessageId:text("provider_message_id").notNull(),kind:text("kind").notNull(),
+  occurredAt:integer("occurred_at").notNull(),receivedAt:integer("received_at").notNull(),payloadHash:text("payload_hash").notNull(),
+},t=>[uniqueIndex("email_delivery_provider_event").on(t.provider,t.providerEventId),index("email_delivery_message").on(t.provider,t.providerMessageId,t.occurredAt),
+  check("email_delivery_kind",sql`${t.kind} IN ('delivered','bounced','complained')`)]);
+
+export const emailSuppressions=sqliteTable("email_suppressions",{
+  email:text("email").primaryKey(),reason:text("reason").notNull(),provider:text("provider").notNull(),
+  providerEventId:text("provider_event_id").notNull(),createdAt:integer("created_at").notNull(),
+},t=>[check("email_suppressions_reason",sql`${t.reason} IN ('bounced','complained','manual')`)]);
 
 export const emailConsents=sqliteTable("email_consents",{
   id:text("id").primaryKey(),accountId:text("account_id").references(()=>accounts.id),
