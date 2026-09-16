@@ -71,6 +71,11 @@ export class PlatformFoundationRepository {
     if(scope.currency!==value.currency)throw new Error("Support currency does not match ranking universe");
     if(value.source==="self"&&value.supporterParticipantId&&value.supporterParticipantId!==value.recipientParticipantId)
       throw new Error("Self support cannot name a different participant");
+    // Ordinary support must be backed by canonical payment evidence. Only the
+    // controlled operator_migration source may exist without an order, and that
+    // source is the sole case the ledger ceiling will honour without evidence.
+    if(!value.orderId&&value.source!=="operator_migration")
+      throw new Error("Support requires payment order evidence");
     // Support that claims a payment order must agree with that order's immutable
     // evidence. Otherwise a caller could mint ranking support of any size, in any
     // universe, against an unrelated or advertising-only payment.
@@ -104,13 +109,20 @@ export class PlatformFoundationRepository {
   // stale redelivery cannot resurrect credit, and a later provider-confirmed
   // reinstatement raises the ceiling again on its own.
   //
-  // Support with no order carries no payment evidence to derive from, so its own
-  // gross stands as the ceiling; that path exists for operator_migration records.
-  private static readonly ceilingSql=`CASE WHEN s.order_id IS NULL THEN s.gross_minor ELSE COALESCE((
-    SELECT MAX(0,MIN(o.support_minor,e.confirmed_minor)-e.reversed_minor)
-    FROM payment_orders o JOIN payment_events e ON e.order_id=o.id
-    WHERE o.id=s.order_id AND e.sequence=(SELECT MAX(e2.sequence) FROM payment_events e2 WHERE e2.order_id=o.id)
-  ),0) END`;
+  // Support with no order carries no payment evidence, so its own gross may
+  // stand as the ceiling ONLY for the controlled operator_migration source.
+  // An ordinary self or third_party record with no order gets a zero ceiling:
+  // caller-supplied gross is not payment evidence and must never mint rank
+  // credit. createSupport already refuses to write such a record, but the guard
+  // does not assume it was the write path, so the rule is enforced here too.
+  private static readonly ceilingSql=`CASE
+    WHEN s.order_id IS NOT NULL THEN COALESCE((
+      SELECT MAX(0,MIN(o.support_minor,e.confirmed_minor)-e.reversed_minor)
+      FROM payment_orders o JOIN payment_events e ON e.order_id=o.id
+      WHERE o.id=s.order_id AND e.sequence=(SELECT MAX(e2.sequence) FROM payment_events e2 WHERE e2.order_id=o.id)
+    ),0)
+    WHEN s.source='operator_migration' THEN s.gross_minor
+    ELSE 0 END`;
 
   private static readonly netSql=`COALESCE((SELECT SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)
     FROM commercial_ledger_entries l

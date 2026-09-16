@@ -33,14 +33,37 @@ function insertParticipant(sql:DatabaseSync,options:{id:string;type?:"business"|
     .run(options.id,options.type??"business",options.id,options.id,"CZ","Technology",options.rankingEligible??0);
 }
 
-// Every rank-credit test needs confirmed support behind a ranking-eligible
-// participant; only the deviation under test should differ from this baseline.
-function confirmedSupport(sql:DatabaseSync,repo:PlatformFoundationRepository,gross=2500) {
-  return (async()=>{
-    await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",
-      source:"third_party",grossMinor:gross,currency:"EUR",createdAt:2});
-    sql.prepare("UPDATE support_records SET state='confirmed' WHERE id='support'").run();
-  })();
+function seedPricing(sql:DatabaseSync,campaignId="preseason") {
+  sql.prepare("INSERT OR IGNORE INTO pricing_versions VALUES ('pricing',?,'{}',1,1)").run(campaignId);
+}
+
+function seedOrder(sql:DatabaseSync,id:string,fields:{participantId?:string;companyId?:string|null;campaignId?:string;
+  mode?:string;kind?:string;amountMinor?:number;supportMinor?:number;currency?:string}={}) {
+  sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,
+    currency,pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,'pricing','founding-ten',1,1000)`)
+    .run(id,fields.participantId??"business",fields.companyId??null,fields.campaignId??"preseason",fields.mode??"test",
+      fields.kind??"entry",fields.amountMinor??2500,fields.supportMinor??2500,fields.currency??"EUR");
+}
+
+function seedPaymentEvent(sql:DatabaseSync,orderId:string,sequence:number,
+  kind:"confirmed"|"refunded"|"disputed"|"reinstated",confirmedMinor:number,reversedMinor:number) {
+  sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,
+    occurred_at,recorded_at,payload_hash) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(`${orderId}:${sequence}`,`provider:${orderId}:${sequence}`,orderId,sequence,kind,confirmedMinor,reversedMinor,
+      10*sequence,10*sequence,`hash:${orderId}:${sequence}`);
+}
+
+// Baseline for rank-credit tests: an order-backed, fully confirmed support
+// record behind a ranking-eligible participant. Ordinary support must be backed
+// by canonical payment evidence, so the baseline supplies that evidence and only
+// the deviation under test differs from it.
+async function confirmedSupport(sql:DatabaseSync,repo:PlatformFoundationRepository,gross=2500) {
+  seedPricing(sql);
+  seedOrder(sql,"order",{amountMinor:gross,supportMinor:gross});
+  seedPaymentEvent(sql,"order",1,"confirmed",gross,0);
+  await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",
+    source:"third_party",orderId:"order",grossMinor:gross,currency:"EUR",createdAt:2});
+  sql.prepare("UPDATE support_records SET state='confirmed' WHERE id='support'").run();
 }
 
 function rankCredit(amountMinor:number,idempotencyKey:string,direction:"credit"|"debit"="credit") {
@@ -62,8 +85,9 @@ test("participant universes isolate Business and People support",async()=>{
       .run("person","person","person","Person","CZ","Creator","active","published","verified","clear",1,1,1);
     sql.prepare("INSERT INTO ranking_universes(id,key,participant_type,campaign_id,mode,currency,state,tie_break_rule,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
       .run("people-test","people-test-eur","person","future-people","test","EUR","hidden","earliest_attainment",1);
-    await repo.createSupport({id:"business-support",universeId:"business-preseason-test",recipientParticipantId:"business",source:"third_party",grossMinor:2500,currency:"EUR",createdAt:2});
-    await assert.rejects(repo.createSupport({id:"leak",universeId:"people-test",recipientParticipantId:"business",source:"third_party",grossMinor:2500,currency:"EUR",createdAt:2}),/does not belong/);
+    seedPricing(sql);seedOrder(sql,"order");seedPaymentEvent(sql,"order",1,"confirmed",2500,0);
+    await repo.createSupport({id:"business-support",universeId:"business-preseason-test",recipientParticipantId:"business",source:"third_party",orderId:"order",grossMinor:2500,currency:"EUR",createdAt:2});
+    await assert.rejects(repo.createSupport({id:"leak",universeId:"people-test",recipientParticipantId:"business",source:"third_party",orderId:"order",grossMinor:2500,currency:"EUR",createdAt:2}),/does not belong/);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM support_records").get()?.n,1);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM participant_events WHERE kind='support_created'").get()?.n,1);
   } finally {sql.close();}
@@ -73,7 +97,8 @@ test("ledger is integer-only, replay-safe and rank credit requires confirmed mat
   const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
   try {
     insertParticipant(sql,{id:"business",rankingEligible:1});
-    await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",source:"third_party",grossMinor:2500,currency:"EUR",createdAt:2});
+    seedPricing(sql);seedOrder(sql,"order");seedPaymentEvent(sql,"order",1,"confirmed",2500,0);
+    await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",source:"third_party",orderId:"order",grossMinor:2500,currency:"EUR",createdAt:2});
     const entry={id:"ledger",idempotencyKey:"provider:event:gross",supportId:"support",participantId:"business",category:"gross_support" as const,direction:"credit" as const,amountMinor:2500,currency:"EUR",effectiveAt:3,createdAt:3};
     await repo.appendLedger(entry);await repo.appendLedger({...entry,id:"replay"});
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM commercial_ledger_entries").get()?.n,1);
@@ -154,14 +179,6 @@ test("an ineligible participant cannot receive effective rank credit",async()=>{
   } finally {sql.close();}
 });
 
-function seedOrder(sql:DatabaseSync,id:string,fields:{participantId?:string;companyId?:string|null;campaignId?:string;
-  mode?:string;kind?:string;supportMinor?:number;currency?:string}={}) {
-  sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,
-    currency,pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES (?,?,?,?,?,?,2500,?,?,'pricing','founding-ten',1,1000)`)
-    .run(id,fields.participantId??"business",fields.companyId??null,fields.campaignId??"preseason",fields.mode??"test",
-      fields.kind??"entry",fields.supportMinor??2500,fields.currency??"EUR");
-}
-
 // Review finding 4: an order is the immutable payment evidence behind support,
 // so support may not claim an amount, currency, scope or recipient the order
 // does not actually show.
@@ -193,13 +210,53 @@ test("support linked to an order must match that order's payment evidence",async
   } finally {sql.close();}
 });
 
-function seedPaymentEvent(sql:DatabaseSync,orderId:string,sequence:number,
-  kind:"confirmed"|"refunded"|"disputed"|"reinstated",confirmedMinor:number,reversedMinor:number) {
-  sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,
-    occurred_at,recorded_at,payload_hash) VALUES (?,?,?,?,?,?,?,?,?,?)`)
-    .run(`${orderId}:${sequence}`,`provider:${orderId}:${sequence}`,orderId,sequence,kind,confirmedMinor,reversedMinor,
-      10*sequence,10*sequence,`hash:${orderId}:${sequence}`);
-}
+// Review round 3: the no-order ceiling fallback existed for operator_migration
+// but createSupport still accepted order-less self/third_party records, so an
+// ordinary support row could have minted rank credit from caller-supplied gross
+// alone. Both layers are now closed: createSupport refuses to write such a row,
+// and the ledger guard refuses to honour one even if it reaches the table by
+// another path.
+test("ordinary support cannot exist or mint rank credit without payment evidence",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:1});
+    for(const source of ["third_party","self"] as const) {
+      await assert.rejects(repo.createSupport({id:`no-order-${source}`,universeId:"business-preseason-test",
+        recipientParticipantId:"business",source,grossMinor:2500,currency:"EUR",createdAt:2}),
+        /requires payment order evidence/);
+    }
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM support_records").get()?.n,0);
+
+    // Second layer: plant the rows directly, bypassing createSupport entirely,
+    // and prove the ledger still refuses to credit them.
+    for(const source of ["third_party","self"] as const) {
+      sql.prepare(`INSERT INTO support_records(id,universe_id,recipient_participant_id,source,gross_minor,currency,
+        state,created_at,updated_at) VALUES (?,'business-preseason-test','business',?,2500,'EUR','confirmed',2,2)`)
+        .run(`planted-${source}`,source);
+      await assert.rejects(repo.appendLedger({id:`l-${source}`,idempotencyKey:`k-${source}`,supportId:`planted-${source}`,
+        participantId:"business",category:"eligible_rank_credit",direction:"credit",amountMinor:2500,currency:"EUR",
+        effectiveAt:3,createdAt:3}),/exceed confirmed eligible support/);
+    }
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM commercial_ledger_entries").get()?.n,0);
+  } finally {sql.close();}
+});
+
+// The controlled exception, stated explicitly so a later change cannot widen it
+// silently: operator_migration may carry no order and its own gross is then the
+// ceiling, but it is still bounded by that gross.
+test("operator_migration support without an order is bounded by its own gross",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:1});
+    await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",
+      source:"operator_migration",grossMinor:2500,currency:"EUR",createdAt:2});
+    sql.prepare("UPDATE support_records SET state='confirmed' WHERE id='support'").run();
+    await repo.appendLedger(rankCredit(2500,"credit-1"));
+    assert.equal(netRankCredit(sql),2500);
+    await assert.rejects(repo.appendLedger(rankCredit(1,"credit-2")),/exceed confirmed eligible support/);
+    assert.equal(netRankCredit(sql),2500);
+  } finally {sql.close();}
+});
 
 // Review round 2: gross_minor is immutable historical gross and must NOT be the
 // post-refund ceiling. The ceiling follows current confirmed, non-reversed
