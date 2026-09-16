@@ -243,7 +243,7 @@ External founder/provider tasks may block only this final phase, not safe implem
 - [ ] Choose final hosting: current managed deployment or later VPS/friend server.
 - [ ] Configure production secret store.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
-- [ ] Founder: create/reuse Google Workspace, accept billing/terms, verify domain and create primary user `petr@origintrophy.com`; add `hello@`, `support@`, `billing@`, `legal@` as aliases to Petr (not four extra users).
+- [x] Create Google Workspace Business Starter tenant and primary user `office@origintrophy.com`; add `hello@`, `support@`, `billing@`, `legal@` as aliases to the same licensed user.
 - [ ] Founder: enter Google-issued DNS at authoritative host, enable DKIM and validate SPF/DMARC; smoke-test inbound/reply for primary and every alias before COMPANY_EMAIL_READY=true.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
@@ -335,3 +335,5 @@ Foundations retained: 17 tables/migrations 0000–0002, internal company workflo
 Exact next work: finish P0.0 issue reconciliation if required, then P0.1 gap audit against existing schema/repositories (do not recreate them). For P0.4 continue persisted outbox with immutable intent, leases/idempotency/retry/suppression, versioned templates and verified delivery webhook. Config/sender transport is not end-to-end transactional email; no public caller exists. Connect contactDestination to future contact/support surfaces only after human mailbox validation.
 
 External gate: founder completes MASTER_PLAN Phase 4 Workspace/Resend account + issued-DNS setup and authorized smoke tests; application identity provider integration remains distinct. Never request passwords in chat. No provider secret is available here.
+
+Workspace progress 2026-09-16: Business Starter is active for `office@origintrophy.com`; Admin Console shows one active licensed super-admin. The four approved aliases were saved successfully. Google issued a root TXT ownership code, but it is not recorded in the repository and remains pending in Namecheap because the browser session is logged out. Root Gmail MX/SPF/DKIM/DMARC and inbound/reply smoke tests remain incomplete; therefore `COMPANY_EMAIL_READY` must remain false.

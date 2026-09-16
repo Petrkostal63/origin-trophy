@@ -9,7 +9,7 @@ test("checked-in configuration is safe and company destinations match Workspace 
   assert.equal(config.MAIL_ENABLED,"false");
   assert.equal(config.MARKETING_ENABLED,"false");
   assert.equal(config.MAIL_FROM,"notifications@mail.origintrophy.com");
-  assert.equal(companyEmail.primary,"petr@origintrophy.com");
+  assert.equal(companyEmail.primary,"office@origintrophy.com");
   for(const purpose of ["hello","support","billing","legal"] as const){
     assert.equal(contactDestination({},purpose),null);
     assert.equal(contactDestination({COMPANY_EMAIL_READY:"true"},purpose),`mailto:${purpose}@origintrophy.com`);
@@ -17,7 +17,7 @@ test("checked-in configuration is safe and company destinations match Workspace 
 });
 test("invalid flags, cross-purpose senders, unsafe origins and unconfirmed mail fail closed",()=>{
   for(const bad of [
-    {MAIL_ENABLED:"yes"}, {MAIL_ENABLED:"true"}, {MAIL_FROM:"petr@origintrophy.com"},
+    {MAIL_ENABLED:"yes"}, {MAIL_ENABLED:"true"}, {MAIL_FROM:"office@origintrophy.com"},
     {MAIL_FROM:"newsletter@news.origintrophy.com"}, {MAIL_FROM_NAME:"Origin\r\nBcc: secret"},
     {MAIL_REPLY_TO:"attacker@example.com"}, {MARKETING_ENABLED:"true"},
     {MARKETING_FROM:"notifications@mail.origintrophy.com"},

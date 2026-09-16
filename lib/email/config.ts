@@ -3,7 +3,7 @@ import { z } from "zod";
 // Founder-approved targets, not proof of activation.
 export const companyEmail = Object.freeze({
   provider: "google-workspace",
-  primary: "petr@origintrophy.com",
+  primary: "office@origintrophy.com",
   hello: "hello@origintrophy.com",
   support: "support@origintrophy.com",
   billing: "billing@origintrophy.com",

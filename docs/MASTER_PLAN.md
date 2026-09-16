@@ -418,7 +418,7 @@ Acceptance:
 ### Human inboxes
 
 Founder decision from master issue #6 (2026-09-15): Google Workspace at production cutover.
-One primary user/mailbox: `petr@origintrophy.com`. Initially route these aliases to that mailbox:
+One primary user/mailbox: `office@origintrophy.com`. Initially route these aliases to that mailbox:
 
 - `hello@origintrophy.com`;
 - `support@origintrophy.com`;
@@ -460,14 +460,14 @@ Use only synthetic tokens/addresses in capture. The caller must dispose of captu
 Repository work creates no tenant, subscription, user, alias or DNS record. Founder completes the following in authenticated Google/DNS accounts; do not accept billing/terms or change mail routing silently.
 
 1. Inventory/export current DNS and existing mail routing; verify the authoritative nameservers. Namecheap registration does not prove Namecheap hosts authoritative DNS. Preserve all web A/AAAA/CNAME and certificate-verification records.
-2. Sign up for/reuse Google Workspace for origintrophy.com. Founder chooses subscription and accepts billing/terms. Create the primary user petr@origintrophy.com, set a unique password privately, configure recovery and two-step verification. Keep recovery access outside this domain to avoid lockout.
+2. Sign up for/reuse Google Workspace for origintrophy.com. Founder chooses subscription and accepts billing/terms. Create the primary user office@origintrophy.com, set a unique password privately, configure recovery and two-step verification. Keep recovery access outside this domain to avoid lockout.
 3. In Admin console, follow domain verification for origintrophy.com. Copy the issued TXT host/value into authoritative DNS, then complete verification. Never substitute an example ownership token.
 4. Under Directory → Users → Petr → Add Alternate Emails, add hello, support, billing and legal on origintrophy.com; save. Aliases route to Petr, are not separate login accounts, and do not require four extra mailboxes. [Google alias instructions](https://knowledge.workspace.google.com/admin/users/add-or-delete-an-alternate-email-address-email-alias).
 5. Plan inbound cutover after the mailbox exists. Use the exact MX host/value/priority shown by Google's current setup wizard. Replace only the superseded root inbound MX at the agreed cutover; preserve a rollback copy. Activate Gmail under Account → Domains → Manage domains. Wait for provider verification/propagation, not merely a saved DNS form. [Google MX setup](https://knowledge.workspace.google.com/admin/domains/set-up-mx-records-for-google-workspace).
 6. Inventory all root-domain senders and publish one SPF TXT policy at that host. Use Google's documented Workspace-only policy only if Google is the sole root-domain sender; merge existing authorized senders when necessary, never add a second SPF policy. Do not add Resend blindly to root SPF. [Google SPF setup](https://knowledge.workspace.google.com/admin/security/set-up-spf).
 7. In Apps → Google Workspace → Gmail → Authenticate email, choose origintrophy.com, generate a 2048-bit DKIM key when available, and publish Google's exact selector/TXT value. Return and start authentication. If key generation is not available yet, wait as instructed by Google. Verify a received message's DKIM result; DNS presence alone is not activation. [Google DKIM setup](https://knowledge.workspace.google.com/admin/security/set-up-dkim).
 8. After SPF/DKIM validation, review existing DMARC. Start a new policy in monitoring mode only when no stronger working policy exists; do not downgrade an existing policy. Select/confirm a report receiver before setting rua, review alignment reports, then deliberately tighten policy. Root policy may affect subdomains, so check mail/news policies before enforcement. [Google DMARC setup](https://knowledge.workspace.google.com/admin/security/set-up-dmarc).
-9. Sign in to Gmail as petr@. Set up each alias as a From address using Gmail's Send mail as settings if required; choose the intended reply-from identity and test it. Do not assume adding an alias automatically configures every outbound identity.
+9. Sign in to Gmail as office@. Set up each alias as a From address using Gmail's Send mail as settings if required; choose the intended reply-from identity and test it. Do not assume adding an alias automatically configures every outbound identity.
 10. From an authorized external test mailbox send to petr and each of the four aliases; confirm receipt in Petr's inbox and reply as each intended address. Inspect external received headers for SPF/DKIM/DMARC results. Keep non-secret pass/fail/time evidence in TASKS; no message bodies, passwords or recovery codes.
 11. Only after all tests pass set COMPANY_EMAIL_READY=true in deployment configuration. This enables contact destinations, not customer signup or Resend sending.
 
