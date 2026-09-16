@@ -27,6 +27,32 @@ function migratedDatabase() {
   return sql;
 }
 
+function insertParticipant(sql:DatabaseSync,options:{id:string;type?:"business"|"person";rankingEligible?:0|1}) {
+  sql.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,
+    verification_state,moderation_state,ranking_eligible,created_at,updated_at) VALUES (?,?,?,?,?,?,'active','published','verified','clear',?,1,1)`)
+    .run(options.id,options.type??"business",options.id,options.id,"CZ","Technology",options.rankingEligible??0);
+}
+
+// Every rank-credit test needs confirmed support behind a ranking-eligible
+// participant; only the deviation under test should differ from this baseline.
+function confirmedSupport(sql:DatabaseSync,repo:PlatformFoundationRepository,gross=2500) {
+  return (async()=>{
+    await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",
+      source:"third_party",grossMinor:gross,currency:"EUR",createdAt:2});
+    sql.prepare("UPDATE support_records SET state='confirmed' WHERE id='support'").run();
+  })();
+}
+
+function rankCredit(amountMinor:number,idempotencyKey:string,direction:"credit"|"debit"="credit") {
+  return {id:`ledger:${idempotencyKey}`,idempotencyKey,supportId:"support",participantId:"business",
+    category:"eligible_rank_credit" as const,direction,amountMinor,currency:"EUR",effectiveAt:3,createdAt:3};
+}
+
+function netRankCredit(sql:DatabaseSync) {
+  return sql.prepare(`SELECT COALESCE(SUM(CASE direction WHEN 'credit' THEN amount_minor ELSE -amount_minor END),0) AS net
+    FROM commercial_ledger_entries WHERE support_id='support' AND category='eligible_rank_credit'`).get()?.net;
+}
+
 test("participant universes isolate Business and People support",async()=>{
   const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
   try {
@@ -46,7 +72,7 @@ test("participant universes isolate Business and People support",async()=>{
 test("ledger is integer-only, replay-safe and rank credit requires confirmed matching support",async()=>{
   const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
   try {
-    sql.prepare("INSERT INTO participants(id,type,slug,display_name,country,category,created_at,updated_at) VALUES ('business','business','business','Business','CZ','Technology',1,1)").run();
+    insertParticipant(sql,{id:"business",rankingEligible:1});
     await repo.createSupport({id:"support",universeId:"business-preseason-test",recipientParticipantId:"business",source:"third_party",grossMinor:2500,currency:"EUR",createdAt:2});
     const entry={id:"ledger",idempotencyKey:"provider:event:gross",supportId:"support",participantId:"business",category:"gross_support" as const,direction:"credit" as const,amountMinor:2500,currency:"EUR",effectiveAt:3,createdAt:3};
     await repo.appendLedger(entry);await repo.appendLedger({...entry,id:"replay"});
@@ -67,6 +93,125 @@ test("audit writer is reusable, idempotent and rejects conflicting reuse",async(
     await repo.audit(event);await repo.audit(event);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE id='audit'").get()?.n,1);
     await assert.rejects(repo.audit({...event,details:{type:"person"}}),/Conflicting audit replay/);
+  } finally {sql.close();}
+});
+
+// Review finding 1: dedupe by idempotency key is not an accounting bound. Two
+// differently keyed credits are both legitimate inserts, so the ceiling has to
+// come from the support behind them.
+test("rank credit cannot exceed confirmed support across different idempotency keys",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:1});
+    await confirmedSupport(sql,repo,2500);
+    await repo.appendLedger(rankCredit(2500,"credit-1"));
+    assert.equal(netRankCredit(sql),2500);
+    await assert.rejects(repo.appendLedger(rankCredit(2500,"credit-2")),/exceed confirmed eligible support/);
+    await assert.rejects(repo.appendLedger(rankCredit(1,"credit-3")),/exceed confirmed eligible support/);
+    assert.equal(netRankCredit(sql),2500);
+    // A true replay of an applied credit stays idempotent rather than erroring.
+    await repo.appendLedger(rankCredit(2500,"credit-1"));
+    assert.equal(netRankCredit(sql),2500);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM commercial_ledger_entries WHERE category='eligible_rank_credit'").get()?.n,1);
+  } finally {sql.close();}
+});
+
+// Review finding 2: reversals debit the same category, so the bound is on the
+// net, and removal must stay possible once support is no longer confirmed.
+test("rank credit nets correctly under reversal and never falls below zero",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:1});
+    await confirmedSupport(sql,repo,2500);
+    await repo.appendLedger(rankCredit(2500,"credit-1"));
+    sql.prepare("UPDATE support_records SET state='partially_reversed' WHERE id='support'").run();
+    await repo.appendLedger(rankCredit(1000,"debit-1","debit"));
+    assert.equal(netRankCredit(sql),1500);
+    await assert.rejects(repo.appendLedger(rankCredit(2000,"debit-2","debit")),/below zero/);
+    assert.equal(netRankCredit(sql),1500);
+    // Support is no longer confirmed, so no further credit may be added.
+    await assert.rejects(repo.appendLedger(rankCredit(100,"credit-2")),/confirmed support/);
+    await repo.appendLedger(rankCredit(1500,"debit-3","debit"));
+    assert.equal(netRankCredit(sql),0);
+  } finally {sql.close();}
+});
+
+// Review finding 3: an ineligible participant must not gain effective rank
+// credit, but credit already granted must still be removable afterwards.
+test("an ineligible participant cannot receive effective rank credit",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:0});
+    await confirmedSupport(sql,repo,2500);
+    await assert.rejects(repo.appendLedger(rankCredit(2500,"credit-1")),/ranking-eligible/);
+    assert.equal(netRankCredit(sql),0);
+    sql.prepare("UPDATE participants SET ranking_eligible=1 WHERE id='business'").run();
+    await repo.appendLedger(rankCredit(2500,"credit-1"));
+    assert.equal(netRankCredit(sql),2500);
+    sql.prepare("UPDATE participants SET ranking_eligible=0 WHERE id='business'").run();
+    await repo.appendLedger(rankCredit(2500,"debit-1","debit"));
+    assert.equal(netRankCredit(sql),0);
+  } finally {sql.close();}
+});
+
+function seedOrder(sql:DatabaseSync,id:string,fields:{participantId?:string;companyId?:string|null;campaignId?:string;
+  mode?:string;kind?:string;supportMinor?:number;currency?:string}={}) {
+  sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,
+    currency,pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES (?,?,?,?,?,?,2500,?,?,'pricing','founding-ten',1,1000)`)
+    .run(id,fields.participantId??"business",fields.companyId??null,fields.campaignId??"preseason",fields.mode??"test",
+      fields.kind??"entry",fields.supportMinor??2500,fields.currency??"EUR");
+}
+
+// Review finding 4: an order is the immutable payment evidence behind support,
+// so support may not claim an amount, currency, scope or recipient the order
+// does not actually show.
+test("support linked to an order must match that order's payment evidence",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"business",rankingEligible:1});
+    insertParticipant(sql,{id:"other",rankingEligible:1});
+    sql.prepare("INSERT INTO pricing_versions VALUES ('pricing','preseason','{}',1,1)").run();
+    const support=(id:string,orderId:string,grossMinor=2500)=>repo.createSupport({id,universeId:"business-preseason-test",
+      recipientParticipantId:"business",source:"third_party",orderId,grossMinor,currency:"EUR",createdAt:2});
+
+    await assert.rejects(support("missing","absent"),/order evidence not found/);
+    seedOrder(sql,"wrong-participant",{participantId:"other"});
+    await assert.rejects(support("s1","wrong-participant"),/credits a different participant/);
+    seedOrder(sql,"wrong-amount",{supportMinor:2000});
+    await assert.rejects(support("s2","wrong-amount"),/does not match order support evidence/);
+    seedOrder(sql,"wrong-mode",{mode:"live"});
+    await assert.rejects(support("s3","wrong-mode"),/scope does not match/);
+    seedOrder(sql,"wrong-campaign",{campaignId:"other-campaign"});
+    await assert.rejects(support("s4","wrong-campaign"),/scope does not match/);
+    seedOrder(sql,"advertising",{kind:"advertising"});
+    await assert.rejects(support("s5","advertising"),/entry or topup/);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM support_records").get()?.n,0);
+
+    seedOrder(sql,"valid");
+    await support("s6","valid");
+    assert.equal(sql.prepare("SELECT order_id AS orderId FROM support_records WHERE id='s6'").get()?.orderId,"valid");
+  } finally {sql.close();}
+});
+
+// Review finding 5: orders settle against the canonical participant, so a
+// future Person order needs no parallel payment model and no company row.
+test("a person participant can hold a payment order and support with no company",async()=>{
+  const sql=migratedDatabase(),repo=new PlatformFoundationRepository(adapter(sql));
+  try {
+    insertParticipant(sql,{id:"person",type:"person",rankingEligible:1});
+    sql.prepare("INSERT INTO pricing_versions VALUES ('pricing','future-people','{}',1,1)").run();
+    sql.prepare(`INSERT INTO ranking_universes(id,key,participant_type,campaign_id,mode,currency,state,tie_break_rule,created_at)
+      VALUES ('people-test','people-test-eur','person','future-people','test','EUR','hidden','earliest_attainment',1)`).run();
+    seedOrder(sql,"person-order",{participantId:"person",companyId:null,campaignId:"future-people"});
+    assert.equal(sql.prepare("SELECT company_id AS companyId FROM payment_orders WHERE id='person-order'").get()?.companyId,null);
+    await repo.createSupport({id:"person-support",universeId:"people-test",recipientParticipantId:"person",
+      source:"third_party",orderId:"person-order",grossMinor:2500,currency:"EUR",createdAt:2});
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM support_records WHERE id='person-support'").get()?.n,1);
+    // The Business universe still refuses that person, so the shared payment
+    // model does not let the two ranking universes leak into each other.
+    seedOrder(sql,"leak-order",{participantId:"person"});
+    await assert.rejects(repo.createSupport({id:"leak",universeId:"business-preseason-test",recipientParticipantId:"person",
+      source:"third_party",orderId:"leak-order",grossMinor:2500,currency:"EUR",createdAt:2}),/does not belong/);
   } finally {sql.close();}
 });
 

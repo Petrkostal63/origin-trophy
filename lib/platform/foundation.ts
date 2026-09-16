@@ -63,12 +63,29 @@ export class PlatformFoundationRepository {
 
   async createSupport(input:z.input<typeof supportInput>) {
     const value=supportInput.parse(input);
-    const scope=await this.db.prepare("SELECT p.type AS participantType,u.participant_type AS universeType,u.currency FROM participants p CROSS JOIN ranking_universes u WHERE p.id=? AND u.id=?")
-      .bind(value.recipientParticipantId,value.universeId).first<{participantType:string;universeType:string;currency:string}>();
+    const scope=await this.db.prepare(`SELECT p.type AS participantType,u.participant_type AS universeType,u.currency,
+      u.campaign_id AS campaignId,u.mode FROM participants p CROSS JOIN ranking_universes u WHERE p.id=? AND u.id=?`)
+      .bind(value.recipientParticipantId,value.universeId)
+      .first<{participantType:string;universeType:string;currency:string;campaignId:string;mode:string}>();
     if(!scope||scope.participantType!==scope.universeType)throw new Error("Participant does not belong to ranking universe");
     if(scope.currency!==value.currency)throw new Error("Support currency does not match ranking universe");
     if(value.source==="self"&&value.supporterParticipantId&&value.supporterParticipantId!==value.recipientParticipantId)
       throw new Error("Self support cannot name a different participant");
+    // Support that claims a payment order must agree with that order's immutable
+    // evidence. Otherwise a caller could mint ranking support of any size, in any
+    // universe, against an unrelated or advertising-only payment.
+    if(value.orderId) {
+      const order=await this.db.prepare(`SELECT participant_id AS participantId,campaign_id AS campaignId,mode,kind,
+        support_minor AS supportMinor,currency FROM payment_orders WHERE id=?`).bind(value.orderId)
+        .first<{participantId:string;campaignId:string;mode:string;kind:string;supportMinor:number;currency:string}>();
+      if(!order)throw new Error("Support order evidence not found");
+      if(order.kind!=="entry"&&order.kind!=="topup")throw new Error("Only entry or topup orders can create ranking support");
+      if(order.participantId!==value.recipientParticipantId)throw new Error("Support order credits a different participant");
+      if(order.currency!==value.currency)throw new Error("Support order currency does not match support");
+      if(order.supportMinor!==value.grossMinor)throw new Error("Support amount does not match order support evidence");
+      if(order.campaignId!==scope.campaignId||order.mode!==scope.mode)
+        throw new Error("Support order scope does not match ranking universe");
+    }
     await this.db.batch([
       this.db.prepare("INSERT INTO support_records(id,universe_id,recipient_participant_id,supporter_account_id,supporter_participant_id,source,order_id,gross_minor,currency,state,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?,?)")
         .bind(value.id,value.universeId,value.recipientParticipantId,value.supporterAccountId??null,value.supporterParticipantId??null,
@@ -79,24 +96,67 @@ export class PlatformFoundationRepository {
     return {id:value.id,state:"pending" as const};
   }
 
+  // Rank credit must never exceed the confirmed eligible support behind it, and
+  // that bound has to hold across independent idempotency keys and concurrent
+  // writers. The guard is therefore evaluated inside the INSERT itself rather
+  // than read first and written after, so two racing credits cannot both observe
+  // a stale sum and both commit.
+  private rankCreditGuard() {
+    return `EXISTS (SELECT 1 FROM support_records s JOIN participants p ON p.id=s.recipient_participant_id
+      WHERE s.id=? AND s.recipient_participant_id=? AND s.currency=?
+        AND ((?='credit' AND s.state='confirmed' AND p.ranking_eligible=1)
+          OR (?='debit' AND s.state IN ('confirmed','partially_reversed','reversed','disputed')))
+        AND (COALESCE((SELECT SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)
+              FROM commercial_ledger_entries l
+              WHERE l.support_id=s.id AND l.category='eligible_rank_credit' AND l.idempotency_key<>?),0)
+          + (CASE ? WHEN 'credit' THEN ? ELSE -? END)) BETWEEN 0 AND s.gross_minor)`;
+  }
+
+  // Reconstructs why a guarded insert was refused. Only runs on the failure
+  // path, so it cannot widen the race the guard closes.
+  private async rankCreditRefusal(value:z.infer<typeof ledgerInput>) {
+    const support=await this.db.prepare(`SELECT s.state,s.currency,s.gross_minor AS grossMinor,s.recipient_participant_id AS participantId,
+      COALESCE(p.ranking_eligible,0) AS rankingEligible,
+      COALESCE((SELECT SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)
+        FROM commercial_ledger_entries l WHERE l.support_id=s.id AND l.category='eligible_rank_credit' AND l.idempotency_key<>?),0) AS netMinor
+      FROM support_records s LEFT JOIN participants p ON p.id=s.recipient_participant_id WHERE s.id=?`)
+      .bind(value.idempotencyKey,value.supportId??"")
+      .first<{state:string;currency:string;grossMinor:number;participantId:string;rankingEligible:number;netMinor:number}>();
+    if(!support||support.participantId!==value.participantId||support.currency!==value.currency)
+      return new Error("Rank credit requires matching confirmed support");
+    if(value.direction==="credit") {
+      if(support.state!=="confirmed")return new Error("Rank credit requires matching confirmed support");
+      if(!support.rankingEligible)return new Error("Rank credit requires a ranking-eligible participant");
+    }
+    const net=support.netMinor+(value.direction==="credit"?value.amountMinor:-value.amountMinor);
+    if(net>support.grossMinor)return new Error("Rank credit would exceed confirmed eligible support");
+    if(net<0)return new Error("Rank credit removal would drive net credit below zero");
+    return new Error("Rank credit refused by eligibility invariant");
+  }
+
   async appendLedger(input:LedgerEntryInput) {
     const value=ledgerInput.parse(input);
+    const columns="id,idempotency_key,support_id,order_id,payment_event_id,participant_id,category,direction,amount_minor,currency,effective_at,created_at,metadata_json";
+    const row=[value.id,value.idempotencyKey,value.supportId??null,value.orderId??null,value.paymentEventId??null,
+      value.participantId??null,value.category,value.direction,value.amountMinor,value.currency,value.effectiveAt,
+      value.createdAt,JSON.stringify(value.metadata)];
     if(value.category==="eligible_rank_credit") {
       if(!value.supportId||!value.participantId)throw new Error("Rank credit requires support and recipient participant");
-      const support=await this.db.prepare("SELECT state,currency,recipient_participant_id AS participantId FROM support_records WHERE id=?")
-        .bind(value.supportId).first<{state:string;currency:string;participantId:string}>();
-      if(!support||support.state!=="confirmed"||support.currency!==value.currency||support.participantId!==value.participantId)
-        throw new Error("Rank credit requires matching confirmed support");
+      await this.db.prepare(`INSERT OR IGNORE INTO commercial_ledger_entries(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${this.rankCreditGuard()}`)
+        .bind(...row,value.supportId,value.participantId,value.currency,value.direction,value.direction,
+          value.idempotencyKey,value.direction,value.amountMinor,value.amountMinor).all();
+    } else if(value.category==="reward_liability") {
+      await this.db.prepare(`INSERT OR IGNORE INTO commercial_ledger_entries(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?
+        WHERE EXISTS (SELECT 1 FROM reward_policy_versions rp JOIN support_records s ON s.universe_id=rp.universe_id WHERE s.id=? AND rp.active=1)`)
+        .bind(...row,value.supportId??"").all();
+    } else {
+      await this.db.prepare(`INSERT OR IGNORE INTO commercial_ledger_entries(${columns}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...row).all();
     }
-    if(value.category==="reward_liability") {
-      const active=await this.db.prepare("SELECT 1 FROM reward_policy_versions rp JOIN support_records s ON s.universe_id=rp.universe_id WHERE s.id=? AND rp.active=1")
-        .bind(value.supportId??"").first();
-      if(!active)throw new Error("No active reward policy");
-    }
-    await this.db.prepare("INSERT OR IGNORE INTO commercial_ledger_entries(id,idempotency_key,support_id,order_id,payment_event_id,participant_id,category,direction,amount_minor,currency,effective_at,created_at,metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(value.id,value.idempotencyKey,value.supportId??null,value.orderId??null,value.paymentEventId??null,
-        value.participantId??null,value.category,value.direction,value.amountMinor,value.currency,value.effectiveAt,value.createdAt,JSON.stringify(value.metadata)).all();
     const stored=await this.db.prepare(ledgerSelect+" WHERE idempotency_key=?").bind(value.idempotencyKey).first<StoredLedger>();
+    if(!stored) {
+      if(value.category==="eligible_rank_credit")throw await this.rankCreditRefusal(value);
+      if(value.category==="reward_liability")throw new Error("No active reward policy");
+    }
     const fingerprint=JSON.stringify([value.supportId??null,value.orderId??null,value.paymentEventId??null,value.participantId??null,
       value.category,value.direction,value.amountMinor,value.currency,value.effectiveAt,JSON.stringify(value.metadata)]);
     const storedFingerprint=stored&&JSON.stringify([stored.supportId,stored.orderId,stored.paymentEventId,stored.participantId,

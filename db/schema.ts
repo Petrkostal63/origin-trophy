@@ -99,8 +99,13 @@ export const pricingVersions=sqliteTable("pricing_versions",{
   active:integer("active",{mode:"boolean"}).notNull().default(false), createdAt:integer("created_at").notNull(),
 },t=>[uniqueIndex("pricing_active_campaign").on(t.campaignId).where(sql`${t.active} = 1`)]);
 
+// An order settles against the canonical participant it credits, so a future
+// Person order needs no parallel payment model. `company_id` remains only as
+// Business-specific reporting detail and is nullable for that reason.
 export const paymentOrders=sqliteTable("payment_orders",{
-  id:text("id").primaryKey(), companyId:text("company_id").notNull().references(()=>companies.id),
+  id:text("id").primaryKey(),
+  participantId:text("participant_id").notNull().references(()=>participants.id),
+  companyId:text("company_id").references(()=>companies.id),
   campaignId:text("campaign_id").notNull(), mode:text("mode").notNull(),
   kind:text("kind").notNull(), amountMinor:integer("amount_minor").notNull(),
   supportMinor:integer("support_minor").notNull(), currency:text("currency").notNull(),
@@ -108,6 +113,7 @@ export const paymentOrders=sqliteTable("payment_orders",{
   pricingTierId:text("pricing_tier_id").notNull(), providerCheckoutId:text("provider_checkout_id"),
   createdAt:integer("created_at").notNull(), expiresAt:integer("expires_at").notNull(),
 },t=>[uniqueIndex("orders_checkout").on(t.providerCheckoutId),index("orders_company").on(t.companyId),
+  index("orders_participant").on(t.participantId),
   check("orders_mode",sql`${t.mode} IN ('test','live')`),
   check("orders_kind",sql`${t.kind} IN ('entry','topup','advertising','games')`),
   check("orders_money",sql`${t.amountMinor} > 0 AND ${t.supportMinor} >= 0 AND ${t.supportMinor} <= ${t.amountMinor}`)]);

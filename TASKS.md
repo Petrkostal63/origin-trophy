@@ -35,11 +35,12 @@ ranking and support are keyed to the canonical `participants` identity.
 
 ## P0.1 — Persistence, participant abstraction and configuration
 
-> **Status: implemented on `integration/p01-on-current-docs`, not yet accepted.**
-> Every item below is built and covered by tests, but participant architecture,
-> migrations and the support/ledger model sit behind the critical-review gate in
-> `docs/AI_REVIEW_PROTOCOL.md`. These boxes stay unchecked until an independent
-> review accepts the block.
+> **Status: implemented on `integration/p01-on-current-docs`, under review as
+> PR #7, not yet accepted.** Every item below is built and covered by tests, and
+> the first round of independent review findings has been corrected, but
+> participant architecture, migrations and the support/ledger model sit behind
+> the critical-review gate in `docs/AI_REVIEW_PROTOCOL.md`. These boxes stay
+> unchecked until the re-review explicitly accepts the block.
 
 - [ ] Replace empty `db/schema.ts` with real Drizzle schema.
 - [ ] Add canonical participant abstraction with `participant_type = business | person` or equivalent.
@@ -597,33 +598,44 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-16): **P0.0 complete. P0.1 implemented on
-`integration/p01-on-current-docs` and awaiting independent review. Next
-unchecked work is P0.2 authentication and account security.**
+Current resume point (2026-09-16): **P0.0 complete. P0.1 is implemented, pushed
+and under independent review as PR #7, with the first round of review findings
+corrected. Next unchecked work is P0.2 authentication and account security, which
+must not start until PR #7 is accepted.**
 
-Repository state at handover:
+Repository state:
 
-- `main` = `789166c`, documentation only. All implementation had been developed
+- `main` = `789166c`, documentation only. All implementation was developed
   off-main and never merged, so `main` still carries the empty `db/schema.ts`.
+  Whether to merge the implementation line into `main` is still open.
 - `origin/codex/preseason-p0` = `304e5a2`, twelve unmerged implementation commits
   (persistence, sponsored support core, Stripe sandbox, PWA, 20-language site).
 - `codex/p01-foundation` = `d8f5a08`, the P0.1 participant/ledger foundation,
   built on that unmerged line and still tracking the pre-rewrite TASKS.md.
-- `integration/p01-on-current-docs` = merge of `codex/p01-foundation` with
-  `origin/main`; doc conflicts resolved in favour of the current master plan.
-  Gates on this branch: tests 30/30, `check` clean, `lint` clean, `build` clean.
+- `integration/p01-on-current-docs` = the review branch, pushed to origin and
+  open as **PR #7**. It merges `codex/p01-foundation` with `origin/main`, with
+  doc conflicts resolved in favour of the current master plan, and now carries
+  the corrections for the first independent review round.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone.
 - `wip/preserved-main-worktree-2026-09-16` = snapshot of uncommitted homepage/
   branding edits found loose in the `main` worktree at handover; preserved
   verbatim, not merged, still needs a founder decision on whether to keep it.
 
-Blockers requiring founder action:
+All branches above are pushed to origin. `git push` works from the repository
+directory; the earlier block was a sandbox policy that applied while the session
+was rooted outside the repository, not a credential problem.
 
-- `gh` CLI is not authenticated in this environment, so no pull request or issue
-  `#6` comment could be created.
-- `git push` is blocked by this session's permission policy, so none of the
-  branches above have reached GitHub yet. They exist only in the local clone.
-- Founder decision: the master plan still names `petr@origintrophy.com` as the
-  primary Workspace mailbox, while the implementation line was realigned to
-  `office@origintrophy.com`. One of the two is stale and the docs must say which.
+Open items requiring founder or reviewer action:
+
+- `gh` CLI is not authenticated in this environment, so PR bodies and issue `#6`
+  comments must be posted by the founder rather than by the implementation agent.
+  The repository is private, so the agent also cannot read PR review threads
+  directly; review feedback has to be relayed into the session.
+- The authoritative primary Google Workspace mailbox is **`petr@origintrophy.com`**.
+  This is settled and is no longer an open decision. `docs/MASTER_PLAN.md` and this
+  queue already state it correctly, but `lib/email/config.ts` still resolves the
+  company primary address to `office@origintrophy.com` and `tests/email-config.test.ts`
+  asserts that stale value. Correcting them is P0.4 email-configuration work, not
+  part of the P0.1 block, and it changes real sender routing, so it is recorded
+  here rather than changed inside the P0.1 review branch.

@@ -28,8 +28,13 @@ function setup() {
   sql.prepare("INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,verification,ranking_eligible,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
     .run("a","a","Test Company","Test Company","TEST","example.test","CZ","Technology","verified",1,1);
   sql.prepare("INSERT INTO pricing_versions VALUES (?,?,?,?,?)").run(launchPricing.id,"preseason",JSON.stringify(launchPricing),1,1);
-  sql.prepare("INSERT INTO payment_orders(id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-    .run("order","a","preseason","test","entry",2500,2500,"EUR",launchPricing.id,"founding-ten",1,1000);
+  // This company is created after the backfill migration ran, so its canonical
+  // participant is created explicitly, exactly as the application layer must.
+  sql.prepare("INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run("a","business","a","Test Company","CZ","Technology","active","published","verified","clear",1,1,1);
+  sql.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES ('a','a')").run();
+  sql.prepare("INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run("order","a","a","preseason","test","entry",2500,2500,"EUR",launchPricing.id,"founding-ten",1,1000);
   return {sql,db,repo:new PreseasonRepository(db)};
 }
 const payment:PaymentEvent={id:"event",providerEventId:"provider-event",orderId:"order",sequence:1,kind:"confirmed",confirmedMinor:2500,reversedMinor:0,occurredAt:10,recordedAt:10,payloadHash:"hash"};
