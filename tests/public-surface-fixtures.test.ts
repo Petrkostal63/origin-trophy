@@ -27,6 +27,34 @@ function collectSourceFiles(dir:string,files:string[]=[]):string[] {
   return files;
 }
 
+// Integration audit: app/chatgpt-auth.ts was template scaffolding that treated
+// the request headers oai-authenticated-user-id / -email as proof of identity.
+// Nothing imported it, it redirected to routes that do not exist, and this
+// deployment sits behind no header-stripping proxy, so any client could have set
+// those headers and become any user. It exported requireChatGPTUser(), which
+// reads exactly like the server-side auth guard P0.2 is about to need. Deleted,
+// and kept out: authentication must verify a credential, never trust a header.
+test("no request-header-trusted authentication helper exists",()=>{
+  assert.equal(existsSync("app/chatgpt-auth.ts"),false,"header-trusted auth scaffolding must not return");
+  const files=[...collectSourceFiles("app"),...collectSourceFiles("lib"),...collectSourceFiles("components")];
+  for(const file of files) {
+    const contents=readFileSync(file,"utf8");
+    assert.equal(/oai-authenticated-user/i.test(contents),false,
+      `${file} must not treat a request header as proof of identity`);
+    assert.equal(/requireChatGPTUser|getChatGPTUser/.test(contents),false,
+      `${file} must not use header-trusted identity helpers`);
+  }
+});
+
+// Integration audit: lib/preseason/policies.ts held a second, more detailed copy
+// of the public legal/ranking copy that no route rendered. The policy route
+// builds its text from the localized catalogs instead, so the unused copy could
+// drift from what the site actually publishes and be mistaken for live terms.
+test("public policy copy has a single source",()=>{
+  assert.equal(existsSync("lib/preseason/policies.ts"),false,
+    "unrendered duplicate of public policy copy must not return");
+});
+
 test("public app/components surface never re-imports the fixture roster or its fabricated fields",()=>{
   const files=[...collectSourceFiles("app"),...collectSourceFiles("components")];
   const bannedPatterns=[

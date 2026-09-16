@@ -342,6 +342,43 @@ test("a person participant can hold a payment order and support with no company"
   } finally {sql.close();}
 });
 
+// Integration audit: migration 0005 rebuilds payment_orders and derives
+// participant_id through business_participants. Until now every migration test
+// ran against an empty database, so the backfill itself - the only part that can
+// lose or misattribute a real order - was never exercised with data in the table.
+test("migration 0005 backfills participant_id for orders that predate it",()=>{
+  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  try {
+    const migrations=readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort();
+    for(const file of migrations.slice(0,3))sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
+    sql.prepare("INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,verification,ranking_eligible,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .run("legacy","legacy","Legacy","Legacy Ltd","L-1","legacy.test","CZ","Technology","verified",1,7);
+    // 0003 creates the canonical participant for that company, 0004 is unrelated.
+    sql.exec(readFileSync(`drizzle/${migrations[3]}`,"utf8"));
+    sql.exec(readFileSync(`drizzle/${migrations[4]}`,"utf8"));
+    // An order written against the pre-0005 shape: company-keyed, no participant.
+    sql.prepare("INSERT INTO pricing_versions VALUES ('pricing','preseason','{}',1,1)").run();
+    sql.prepare(`INSERT INTO payment_orders(id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
+      pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
+      VALUES ('legacy-order','legacy','preseason','test','entry',2500,2500,'EUR','pricing','founding-ten','cs_test_legacy',1,1000)`).run();
+
+    sql.exec(readFileSync(`drizzle/${migrations[5]}`,"utf8"));
+
+    const order=sql.prepare(`SELECT participant_id AS participantId,company_id AS companyId,amount_minor AS amountMinor,
+      support_minor AS supportMinor,currency,provider_checkout_id AS checkoutId FROM payment_orders WHERE id='legacy-order'`).get();
+    assert.equal(order?.participantId,"legacy","order must be reattached to its canonical participant");
+    assert.equal(order?.companyId,"legacy","Business reporting detail must survive the rebuild");
+    assert.equal(order?.amountMinor,2500);
+    assert.equal(order?.supportMinor,2500);
+    assert.equal(order?.currency,"EUR");
+    assert.equal(order?.checkoutId,"cs_test_legacy","provider identity must survive the rebuild");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get()?.n,1,"no order may be dropped by the rebuild");
+    // The rebuilt table must still enforce its money and scope constraints.
+    assert.throws(()=>sql.prepare("UPDATE payment_orders SET support_minor=9999 WHERE id='legacy-order'").run());
+    assert.throws(()=>sql.prepare("UPDATE payment_orders SET mode='sideways' WHERE id='legacy-order'").run());
+  } finally {sql.close();}
+});
+
 test("migration backfills pre-existing companies into canonical Business participants",()=>{
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
   try {
