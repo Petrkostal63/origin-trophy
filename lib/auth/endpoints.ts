@@ -1,0 +1,168 @@
+import { AccountService, MAX_RESET_REQUEST_AGE_MS } from "./accounts.ts";
+import { AuthorizationService } from "./guards.ts";
+import { SESSION_LIFETIME_MS } from "./session.ts";
+import { clearedSessionCookie, sessionCookie } from "./cookies.ts";
+import { CsrfProtection, csrfCookie, ANONYMOUS_BINDING } from "./csrf.ts";
+import {
+  authError, authResponse, authorizationResponse, clientIdentity, guardMutation, guardRate,
+  readField, readJsonBody, type AuthContext,
+} from "./http.ts";
+
+/**
+ * The HTTP boundary. Every handler does the same four things and nothing more:
+ * parse the request, enforce method/CSRF/rate limits, call the reviewed service,
+ * translate the result. No password hashing, token minting, session issuing or
+ * reset bookkeeping is reimplemented here - all of that stays in the P0.2A and
+ * P0.2B services that already passed review.
+ */
+const services=(context:AuthContext)=>({
+  accounts:new AccountService(context.db,context.iterations),
+  authorization:new AuthorizationService(context.db),
+});
+
+/** Safe, non-mutating: hands out the CSRF token the client echoes back. */
+export async function handleCsrfToken(request:Request,context:AuthContext):Promise<Response> {
+  if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET"});
+  const { authorization }=services(context);
+  const identity=await authorization.optionalSession(request,context.now());
+  const token=await context.csrf.issue(identity?.sessionId??ANONYMOUS_BINDING);
+  return authResponse({token},200,{"Set-Cookie":csrfCookie(token,context.secureCookies)});
+}
+
+export async function handleSignUp(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const limited=await guardRate(context,"signUp",clientIdentity(request));
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const { accounts }=services(context);
+  try {
+    // Neutral by construction: the service returns the same result whether or
+    // not the address was taken, so there is nothing here to branch on.
+    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password")},context.now());
+  } catch { return authError("invalid_request",400); }
+  return authResponse({status:"verification_pending"},202);
+}
+
+export async function handleSignIn(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const limited=await guardRate(context,"signIn",clientIdentity(request));
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const { accounts }=services(context);
+  const result=await accounts.signIn({email:readField(body,"email"),password:readField(body,"password")},context.now());
+  if(result.status!=="authenticated")return authError("invalid_credentials",401);
+  // The session identity changed, so the CSRF token is re-bound to it; a token
+  // minted while anonymous must not keep working against the new session.
+  const rotated=await context.csrf.issue(result.sessionId);
+  return new Response(JSON.stringify({status:"authenticated"}),{status:200,headers:[
+    ["Content-Type","application/json; charset=utf-8"],
+    ["Cache-Control","no-store, private"],
+    ["X-Content-Type-Options","nosniff"],
+    ["Set-Cookie",sessionCookie(
+      {APP_ENV:context.secureCookies?"production":"development",APP_BASE_URL:context.appOrigin},
+      result.token,Math.floor(SESSION_LIFETIME_MS/1000))],
+    ["Set-Cookie",csrfCookie(rotated,context.secureCookies)],
+  ]});
+}
+
+/** Revokes the server-side session; clearing the cookie alone would prove nothing. */
+export async function handleSignOut(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { accounts,authorization }=services(context);
+  const identity=await authorization.optionalSession(request,context.now());
+  if(identity)await accounts.signOut(identity,context.now());
+  const cookieEnv={APP_ENV:context.secureCookies?"production":"development",APP_BASE_URL:context.appOrigin};
+  return new Response(JSON.stringify({status:"signed_out"}),{status:200,headers:[
+    ["Content-Type","application/json; charset=utf-8"],
+    ["Cache-Control","no-store, private"],
+    ["Set-Cookie",clearedSessionCookie(cookieEnv)],
+    ["Set-Cookie",csrfCookie(await context.csrf.issue(ANONYMOUS_BINDING),context.secureCookies)],
+  ]});
+}
+
+export async function handleRequestEmailVerification(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { accounts,authorization }=services(context);
+  let account;
+  try { account=await authorization.requireActiveAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"verificationRequest",account.accountId);
+  if(limited)return limited;
+  await accounts.requestEmailVerification(account.accountId,context.now());
+  return authResponse({status:"verification_sent"},202);
+}
+
+export async function handleVerifyEmail(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const { accounts }=services(context);
+  const result=await accounts.verifyEmail(readField(body,"token"),context.now());
+  return result.status==="verified"
+    ?authResponse({status:"verified"},200)
+    :authError("verification_failed",400);
+}
+
+export async function handlePasswordResetRequest(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const body=await readJsonBody(request);
+  // The limit is keyed on the client address only. Keying it on the mailbox as
+  // well would make a known address run out of attempts on a different schedule
+  // from an unknown one, which is the enumeration signal the neutral response
+  // exists to remove.
+  const limited=await guardRate(context,"passwordResetRequest",clientIdentity(request));
+  if(limited)return limited;
+  if(!body)return authResponse({status:"reset_requested"},202);
+  const { accounts }=services(context);
+  await accounts.requestPasswordReset(readField(body,"email"),context.now(),context.scheduler);
+  return authResponse({status:"reset_requested"},202);
+}
+
+export async function handlePasswordResetComplete(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const limited=await guardRate(context,"passwordResetComplete",clientIdentity(request));
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const { accounts }=services(context);
+  const result=await accounts.completePasswordReset(readField(body,"token"),readField(body,"password"),context.now());
+  return result.status==="reset"
+    ?authResponse({status:"reset"},200)
+    :authError("reset_failed",400);
+}
+
+export async function handlePasswordChange(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { accounts,authorization }=services(context);
+  let account;
+  try { account=await authorization.requireActiveAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"passwordChange",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await accounts.changePassword(account,readField(body,"currentPassword"),
+    readField(body,"newPassword"),context.now());
+  if(result.status!=="changed")return authError("password_change_failed",400);
+  // Every session was revoked, including this one, so the browser is left with
+  // no stale credential and a fresh anonymous CSRF token.
+  const cookieEnv={APP_ENV:context.secureCookies?"production":"development",APP_BASE_URL:context.appOrigin};
+  return new Response(JSON.stringify({status:"changed"}),{status:200,headers:[
+    ["Content-Type","application/json; charset=utf-8"],
+    ["Cache-Control","no-store, private"],
+    ["Set-Cookie",clearedSessionCookie(cookieEnv)],
+    ["Set-Cookie",csrfCookie(await context.csrf.issue(ANONYMOUS_BINDING),context.secureCookies)],
+  ]});
+}
+
+export { CsrfProtection, MAX_RESET_REQUEST_AGE_MS };

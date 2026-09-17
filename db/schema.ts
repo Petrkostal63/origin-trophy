@@ -92,6 +92,21 @@ export const passwordResetOutbox = sqliteTable("password_reset_outbox", {
   check("password_reset_outbox_attempts",sql`${t.attempts} >= 0`),
   check("password_reset_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
+// Persistent rate-limit counters. A purely in-memory limiter would reset on
+// every isolate recycle and would not be shared between them, so it cannot
+// protect anything on a serverless edge runtime.
+//
+// The key is always a hash, never a raw address or mailbox, so the table cannot
+// be read back as a list of who tried what.
+export const rateLimits = sqliteTable("rate_limits", {
+  keyHash: text("key_hash").primaryKey(),
+  windowStart: integer("window_start").notNull(),
+  count: integer("count").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, t => [index("rate_limits_expiry").on(t.expiresAt),
+  check("rate_limits_count",sql`${t.count} >= 0`),
+  check("rate_limits_window",sql`${t.expiresAt} > ${t.windowStart}`)]);
+
 export const companies = sqliteTable("companies", {
   id: text("id").primaryKey(), slug: text("slug").notNull(), name: text("name").notNull(),
   legalName: text("legal_name").notNull(), registrationNumber: text("registration_number").notNull(),

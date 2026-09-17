@@ -79,13 +79,25 @@ operator overrides in P0.7. Do not widen this exception.
 
 ## P0.2 — Authentication and account security
 
-> **Status: P0.2A accepted and merged to `main` at `275a6ab`. P0.2B in
-> independent review on `claude/p02b-verification-reset`, not accepted.** P0.2B
-> adds generic account email-verification state, single-use expiring
-> verification and reset tokens, password reset and change, session revocation
-> on credential change, and the security audit events. HTTP routes, CSRF and
-> rate limiting remain P0.2C. Boxes stay unchecked until review accepts the
-> block, and P0.2C must not start on top of an unaccepted token core.
+> **Status: P0.2A accepted and merged to `main` at `275a6ab`. P0.2B
+> independently accepted and merged to `main` at
+> `3559d78bd03ab16e31fec055a472283bd7757471`. P0.2C slice 1 is active on
+> `claude/p02c-auth-http-security`, in review, not accepted.**
+>
+> P0.2B delivered generic account email-verification state, single-use expiring
+> verification and reset tokens, password reset and change, session revocation on
+> credential change, the transactional encrypted reset outbox and the security
+> audit events.
+>
+> P0.2C slice 1 adds the production HTTP boundary around that reviewed core:
+> sign-up, sign-in, sign-out, verification request and consumption, reset request
+> and completion, authenticated password change, secure session cookies, CSRF
+> protection, persistent rate limiting and server-side authorization helpers.
+> Notification preferences and account lifecycle/deletion are deliberately held
+> back for P0.2C slice 2.
+>
+> The P0.2 block stays unchecked until slice 2 lands and the whole block is
+> accepted.
 >
 > **Deferred to P0.4 by P0.2B:** the reset outbox is written and drained here,
 > but the actual mail provider adapter is not. P0.4 must supply the
