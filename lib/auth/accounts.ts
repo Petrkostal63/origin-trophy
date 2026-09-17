@@ -86,8 +86,18 @@ export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; 
  * P0.4 must therefore pass `deliveryKey` to the provider's own idempotency
  * mechanism where one exists, or the strongest equivalent it offers.
  */
+/**
+ * Which message the provider is being asked to send. Explicit and typed, so the
+ * P0.4 adapter selects its template and link semantics from this and never by
+ * parsing deliveryKey - that value exists to be a stable idempotency key, and
+ * making behaviour depend on its shape would quietly couple provider logic to a
+ * string format nobody intended as an API.
+ */
+export type AuthMailPurpose="password_reset"|"email_verification";
+
 export interface AuthMailSender {
-  send(message:{deliveryKey:string;email:string;token:string;expiresAt:number}):Promise<{providerMessageId:string}>;
+  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number}):
+    Promise<{providerMessageId:string}>;
 }
 
 /** What the sealed outbox envelope holds. Never persisted unencrypted. */
@@ -244,7 +254,10 @@ export class AccountService {
    */
   async requestEmailVerification(accountId:string,now:number,scheduler?:VerificationRequestScheduler):
     Promise<{status:"verification_sent"}|{status:"delivery_unavailable"}> {
-    if(!scheduler)return {status:"verification_sent"};
+    // No scheduler is not a quiet success. The HTTP route already refuses
+    // earlier, but the service owns this contract: a direct caller must not be
+    // able to reintroduce a fake 202 by simply forgetting the queue.
+    if(!scheduler)return {status:"delivery_unavailable"};
     const requestId=this.tokens.newRequestId();
     try {
       await scheduler.schedule({kind:"email_verification_request",requestId,accountId,requestedAt:now});
@@ -371,7 +384,12 @@ export class AccountService {
   async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):
     Promise<{status:"reset_requested"}|{status:"delivery_unavailable"}> {
     const parsed=emailSchema.safeParse(email);
-    if(!parsed.success||!scheduler)return {status:"reset_requested"};
+    // A malformed address is a neutral no-op: there is nothing to deliver and
+    // the shape of the address is not account information.
+    if(!parsed.success)return {status:"reset_requested"};
+    // A missing scheduler is not. Same contract as verification: the service
+    // must not report a request as accepted when it had nowhere to accept it.
+    if(!scheduler)return {status:"delivery_unavailable"};
     const requestId=this.tokens.newRequestId();
     try {
       await scheduler.schedule({kind:"password_reset_request",requestId,email:parsed.data,requestedAt:now});
@@ -520,7 +538,8 @@ export class AccountService {
       // account verified by some other route in the meantime no longer needs
       // this mail, so the row is superseded rather than sent.
       const alreadyVerified=row.outboxPurpose==="email_verification"&&row.emailVerifiedAt!==null;
-      if(!row.tokenPresent||row.purpose!==row.outboxPurpose||row.consumedAt!==null
+      const known=row.outboxPurpose==="password_reset"||row.outboxPurpose==="email_verification";
+      if(!known||!row.tokenPresent||row.purpose!==row.outboxPurpose||row.consumedAt!==null
         ||row.disabledAt!==null||alreadyVerified) {
         cancelled++;
         await this.db.prepare("UPDATE auth_mail_outbox SET state='cancelled',updated_at=? WHERE id=? AND state='pending'")
@@ -539,7 +558,8 @@ export class AccountService {
         continue;
       }
       try {
-        const accepted=await sender.send({deliveryKey:row.deliveryKey,email:payload.email,
+        const accepted=await sender.send({purpose:row.outboxPurpose as AuthMailPurpose,
+          deliveryKey:row.deliveryKey,email:payload.email,
           token:payload.token,expiresAt:payload.expiresAt});
         await this.db.prepare(`UPDATE auth_mail_outbox SET state='delivered',delivered_at=?,
           provider_message_id=?,updated_at=? WHERE id=? AND state='pending'`)
