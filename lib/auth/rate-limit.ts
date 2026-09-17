@@ -111,4 +111,12 @@ export const AUTH_RATE_RULES={
   // Unauthenticated and password-checking, so it is keyed on the client address
   // and carries the same budget as sign-in: it is the same kind of target.
   accountReactivate:{limit:10,windowMs:15*60*1000},
+  // Business onboarding. Saving a draft is a form autosave, so it gets room;
+  // asking for claim mail is a send, so it gets the same budget as the other
+  // mail requests; consuming a claim token is keyed on the client address
+  // because the caller is not authenticated yet.
+  businessDraftSave:{limit:120,windowMs:60*60*1000},
+  workEmailVerificationRequest:{limit:5,windowMs:60*60*1000},
+  workEmailVerify:{limit:10,windowMs:60*60*1000},
+  businessManualReview:{limit:3,windowMs:24*60*60*1000},
 } as const satisfies Record<string,RateLimitRule>;

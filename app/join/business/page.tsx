@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { flows as t } from "@/lib/i18n/flows-en";
+import { readViewer } from "@/lib/auth/viewer";
+import { readDraftFor } from "@/lib/business/server";
+import { BusinessApplicationForm } from "@/components/business-application-form";
+export const dynamic="force-dynamic";
+
+/**
+ * The persisted, resumable Business application.
+ *
+ * Both gates are applied here AND independently on every API route the form
+ * calls, so this page is a convenience for the person rather than the thing that
+ * protects the data. Redirecting an unverified account keeps the journey honest
+ * instead of showing a form whose every save would be refused.
+ */
+export default async function BusinessApplicationPage() {
+  const viewer=await readViewer();
+  if(!viewer)redirect("/sign-in");
+  if(!viewer.emailVerified)redirect("/account");
+  const draft=await readDraftFor(viewer.accountId);
+
+  return <main className="flow-page flow-wide">
+    <div className="page-kicker">{t.joinBusiness}</div>
+    <h1>{t.applicationTitle}</h1>
+    <p className="flow-intro">{t.applicationIntro}</p>
+    {draft&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
+
+    <BusinessApplicationForm initialDraft={draft}/>
+
+    {/* The payment step exists in the journey but not in this slice. It is
+        shown as a future step rather than as a control that would do nothing. */}
+    <section className="flow-panel flow-future">
+      <h2>{t.paymentLater}</h2>
+      <p className="flow-note">{t.paymentLaterDesc}</p>
+    </section>
+
+    <p className="flow-note"><Link href="/join">{t.joinTitleNew}</Link></p>
+  </main>;
+}

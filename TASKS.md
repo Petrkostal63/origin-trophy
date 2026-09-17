@@ -87,8 +87,8 @@ operator overrides in P0.7. Do not widen this exception.
 > independently accepted at exact HEAD
 > `77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
 > `claude/p02c-account-lifecycle-notifications` (PR #12) with no remaining code
-> blockers; the reviewer merges that reviewed HEAD plus this docs-only commit.
-> The next task is P0.3, which must not start before that merge.**
+> blockers, and merged to `main` as
+> `d947b026add0e025d6044e0188c075c688ab0f80`. The next task is P0.3.**
 >
 > The final local gate was rerun at `77d1f7b`: 46/46 targeted account tests,
 > 199/199 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,
@@ -236,6 +236,62 @@ operator overrides in P0.7. Do not widen this exception.
 - [x] Run check/lint/build and commit.
 
 ## P0.3 — Business onboarding, claim and verification
+
+> **Status: slice 1 is implemented on `claude/p03-business-onboarding`, in
+> review, not accepted. The block stays unchecked until the whole of P0.3 is
+> accepted.**
+>
+> **Founder decision (issue #6):** the login account email is the account
+> identity and may be personal. Business standing comes from a SEPARATE work
+> email on the claimed company domain, proved by its own single-use token.
+> Generic account-email verification and work-email verification are different
+> facts; `accounts.work_email_verified_at` is the Business one and is never
+> written by generic verification. DNS-only proof is not used. A manual-review
+> fallback must exist for companies that cannot satisfy the automatic path.
+>
+> Slice 1 makes the journey usable from the site rather than only adding backend
+> state: public sign-in/sign-up/sign-out, account state in the header, `/join`
+> as the real entry point with Business open and People explicitly future, the
+> persisted resumable Business application, and the work-email claim boundary
+> with its manual-review fallback.
+>
+> **Reused, not duplicated:** the claim rides the reviewed P0.2 machinery -
+> `AuthTokenService` with a third purpose, the transactional encrypted
+> `auth_mail_outbox`, the CSRF/Origin/rate-limit envelope and
+> `AuthorizationService`. `CompanyWorkflow` from P0.1 is untouched; the draft is
+> a separate table and materialises into `companies`/`participants`/
+> `applications` in a later slice, so an unfinished form never appears where the
+> public board looks.
+>
+> **Deferred by slice 1:** submission and the company/participant materialisation
+> itself, reviewer change-requests and resubmission, logo/brand-asset submission,
+> the terms/disclosure version record, Owner/Admin/Viewer role management beyond
+> the existing helpers, ownership transfer, and the payment step. Registration
+> number is not collected yet; `CompanyWorkflow.createDraft` still requires it,
+> and wiring the two together belongs with submission.
+>
+> **BLOCKER, founder/provider action — the deployed site cannot use any of this
+> until it is configured.** Every auth route needs `AUTH_CSRF_SECRET`; without it
+> `authContext()` refuses to build and the whole auth API answers 503. It is not
+> set anywhere in the repository, which is why the reviewed P0.2 endpoints have
+> never been reachable from the site. The deployment also needs the D1 `DB`
+> binding to have the migration chain applied - the local dev database had no
+> `rate_limits` table at all, so sign-up failed with `rate_limit_unavailable`
+> until the chain was applied by hand. Both are now documented in `.env.example`.
+> There is no migration-apply step in any script; that belongs with production
+> configuration in P0.14.
+>
+> **Deferred to P0.4, unchanged:** mail delivery. Claim mail and account
+> verification mail are queued into the reviewed outbox and can be drained, but
+> no provider adapter exists, so both routes honestly answer 503 and the UI says
+> so. Until then the manual-review fallback is the only path that completes.
+>
+> **Deferred localisation:** the new account and onboarding screens are English
+> only. The twenty-language catalogue is enforced key-for-key by a test, and the
+> ~50 new strings would have meant inventing ~950 translations including the
+> representative attestation, with no native reviewer. They live in
+> `lib/i18n/flows-en.ts`, outside that enforced contract, so the public marketing
+> surface keeps its full localisation.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -759,24 +815,22 @@ When a Codex run stops because of usage/context limits, update this section with
 - blockers requiring founder/provider action.
 
 Current resume point (2026-09-17): **P0.0, P0.1 and the whole of P0.2 are
-complete and independently accepted. P0.2C slice 2 - account notification
-preferences and account lifecycle state - was accepted at exact HEAD
-`77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
-`claude/p02c-account-lifecycle-notifications` with no remaining code blockers,
-after three review rounds that closed an account-existence oracle, a
-losing-request side-effect race, a stale-session re-disable race and an ABA
-lifecycle race. PR #12 carries that reviewed HEAD plus this docs-only
-finalization commit, and the reviewer merges it. The next task is P0.3 Business
-onboarding, claim and verification, which must not start before that merge.**
+complete, independently accepted and merged to `main`; PR #12 landed as
+`d947b026add0e025d6044e0188c075c688ab0f80`, whose tree is byte-identical to the
+reviewed HEAD `7eb81a7`. P0.3 slice 1 - the usable account and Business claim
+journey - is implemented on `claude/p03-business-onboarding` and awaits
+independent review; it must not be merged before that review, and no further
+P0.3 slice starts until it is accepted.**
 
 Repository state:
 
-- `main` = `659e75c8c35a20f552177489a184ff0ccaf4c96d`, the merge of PR #11
-  (P0.2C slice 1). Its tree is byte-identical to the accepted slice-1 tip
-  `ac3d2a7`, so the merge introduced nothing that was not reviewed.
-- `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, branched from
-  that merge. **PR #12**, code independently accepted at `77d1f7b`; awaiting the
-  reviewer's merge. Not to be merged by the implementation agent.
+- `main` = `d947b026add0e025d6044e0188c075c688ab0f80`, the merge of PR #12
+  (P0.2C slice 2). Its tree is byte-identical to the accepted tip `7eb81a7`, so
+  the merge introduced nothing that was not reviewed.
+- `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, accepted at
+  `7eb81a7` and merged as PR #12.
+- `claude/p03-business-onboarding` = P0.3 slice 1, branched from that merge.
+  Draft PR, in review, not accepted, not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

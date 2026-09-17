@@ -4,10 +4,23 @@ import { timingSafeEqual } from "./password.ts";
 
 export const EMAIL_VERIFICATION_LIFETIME_MS=24*60*60*1000;
 export const PASSWORD_RESET_LIFETIME_MS=60*60*1000;
+/**
+ * A work-email claim token. The same 24 hours as generic verification: it is the
+ * same kind of "go and read your inbox" round trip, and it is not a
+ * credential-recovery secret, so it does not need the reset token's short fuse.
+ */
+export const WORK_EMAIL_VERIFICATION_LIFETIME_MS=24*60*60*1000;
 const SECRET_BYTES=32;
 const identifier=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
-export type TokenPurpose="email_verification"|"password_reset";
+/**
+ * 'work_email_verification' proves control of a mailbox on a claimed company
+ * domain, which is what confers Business standing. It is a separate purpose from
+ * 'email_verification', which only proves the person controls the address they
+ * signed up with and may well be a personal mailbox. The purpose is matched on
+ * every consumption, so neither can be replayed as the other.
+ */
+export type TokenPurpose="email_verification"|"password_reset"|"work_email_verification";
 export type IssuedToken={token:string;tokenId:string;expiresAt:number};
 export type PreparedToken={
   tokenId:string;secret:string;token:string;tokenHash:string;

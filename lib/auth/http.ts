@@ -1,5 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
 import type { ResetRequestScheduler, VerificationRequestScheduler } from "./accounts.ts";
+import type { WorkEmailVerificationScheduler } from "../business/onboarding.ts";
 import { CsrfProtection, CSRF_HEADER_NAME, CSRF_COOKIE_NAME, ANONYMOUS_BINDING, originAllowed } from "./csrf.ts";
 import { AUTH_RATE_RULES, trustedClientIdentity, type RateLimitRule, type RateLimiter } from "./rate-limit.ts";
 import { AuthorizationError, AuthorizationService } from "./guards.ts";
@@ -29,6 +30,8 @@ export type AuthContext={
   resetScheduler?:ResetRequestScheduler;
   /** Durable hand-off for verification requests. Absent means unconfigured. */
   verificationScheduler?:VerificationRequestScheduler;
+  /** Durable hand-off for Business work-email claim requests. Absent means unconfigured. */
+  workEmailScheduler?:WorkEmailVerificationScheduler;
 };
 
 /** Uniform, account-independent refusal when a transport is not configured. */

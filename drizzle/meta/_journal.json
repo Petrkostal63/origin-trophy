@@ -92,6 +92,13 @@
       "when": 1789655745047,
       "tag": "0012_account_lifecycle_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1789660514182,
+      "tag": "0013_business_application_drafts",
+      "breakpoints": true
     }
   ]
 }
