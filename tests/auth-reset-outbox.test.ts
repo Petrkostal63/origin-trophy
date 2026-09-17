@@ -140,7 +140,7 @@ test("a crash after commit leaves a pending outbox whose retry sends the same li
     assert.equal(outboxRow(sql,REQUEST_ID)!.state,"pending");
 
     const provider=fakeProvider();
-    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),{delivered:1,failed:0,expired:0});
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),{delivered:1,failed:0,expired:0,cancelled:0});
     const row=outboxRow(sql,REQUEST_ID)!;
     assert.equal(row.state,"delivered");
     assert.equal(row.deliveredAt,2_100);
@@ -158,13 +158,13 @@ test("a provider failure leaves the outbox retryable and never mints a second to
     await accounts.preparePasswordResetFulfilment(intentFor(),2_000,PROTECTOR);
     const provider=fakeProvider();
     provider.failNext(2);
-    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),{delivered:0,failed:1,expired:0});
-    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_200,PROTECTOR,provider.sender),{delivered:0,failed:1,expired:0});
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),{delivered:0,failed:1,expired:0,cancelled:0});
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_200,PROTECTOR,provider.sender),{delivered:0,failed:1,expired:0,cancelled:0});
     assert.equal(outboxRow(sql,REQUEST_ID)!.state,"pending","a provider failure must leave the row retryable");
     assert.equal(outboxRow(sql,REQUEST_ID)!.attempts,2);
     assert.equal(resetTokens(sql),1,"retrying delivery must not mint another token");
 
-    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_300,PROTECTOR,provider.sender),{delivered:1,failed:0,expired:0});
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_300,PROTECTOR,provider.sender),{delivered:1,failed:0,expired:0,cancelled:0});
     assert.equal(outboxRow(sql,REQUEST_ID)!.state,"delivered");
     assert.equal(provider.attempts.length,3);
     assert.deepEqual([...new Set(provider.attempts)],[`password_reset:${REQUEST_ID}`],
@@ -186,7 +186,7 @@ test("a provider accept followed by a local crash is deduplicated on retry",asyn
     sql.prepare(`UPDATE password_reset_outbox SET state='pending',delivered_at=NULL,provider_message_id=NULL
       WHERE request_id=?`).run(REQUEST_ID);
 
-    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_200,PROTECTOR,provider.sender),{delivered:1,failed:0,expired:0});
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_200,PROTECTOR,provider.sender),{delivered:1,failed:0,expired:0,cancelled:0});
     assert.equal(provider.attempts.length,2,"the retry must actually reach the provider");
     assert.equal(provider.delivered.length,1,"the provider must collapse the duplicate by delivery key");
     assert.equal(provider.accepted.size,1);
@@ -273,7 +273,7 @@ test("an envelope cannot be opened under the wrong key, context or ciphertext",a
     // An unreadable row is parked rather than retried forever, and no token is reissued.
     sql.prepare("UPDATE password_reset_outbox SET envelope_key_id='rotated-away' WHERE request_id=?").run(REQUEST_ID);
     const provider=fakeProvider();
-    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),{delivered:0,failed:1,expired:0});
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),{delivered:0,failed:1,expired:0,cancelled:0});
     assert.equal(outboxRow(sql,REQUEST_ID)!.state,"failed");
     assert.equal(provider.delivered.length,0);
     assert.equal(resetTokens(sql),1,"a parked row must not cause a replacement token");
@@ -347,7 +347,7 @@ test("an account disabled between lookup and the batch gets no token, audit, out
 
     const provider=fakeProvider();
     assert.deepEqual(await new AccountService(adapter(sql),ITERATIONS)
-      .deliverPendingPasswordResets(2_600,PROTECTOR,provider.sender),{delivered:0,failed:0,expired:0});
+      .deliverPendingPasswordResets(2_600,PROTECTOR,provider.sender),{delivered:0,failed:0,expired:0,cancelled:0});
     assert.equal(provider.attempts.length,0,"the delivery worker must have nothing to send");
 
     // Re-enabling and retrying the same request id works normally, so the
@@ -369,13 +369,13 @@ test("an expired pending row is never sent and becomes terminal",async()=>{
 
     // Exactly at expiry the credential is already dead, so it must not be mailed.
     assert.deepEqual(await accounts.deliverPendingPasswordResets(expiry,PROTECTOR,provider.sender),
-      {delivered:0,failed:0,expired:1});
+      {delivered:0,failed:0,expired:1,cancelled:0});
     assert.equal(provider.attempts.length,0,"an expired reset must never reach the provider");
     assert.equal(outboxRow(sql,REQUEST_ID)!.state,"expired");
 
     // Terminal: a later pass does not pick it up again.
     assert.deepEqual(await accounts.deliverPendingPasswordResets(expiry+1_000,PROTECTOR,provider.sender),
-      {delivered:0,failed:0,expired:0});
+      {delivered:0,failed:0,expired:0,cancelled:0});
     assert.equal(provider.attempts.length,0);
     assert.equal(outboxRow(sql,REQUEST_ID)!.state,"expired");
     assert.equal(outboxRow(sql,REQUEST_ID)!.attempts,0,"expiry is not a delivery failure");
@@ -390,7 +390,7 @@ test("a still-valid row one millisecond before expiry is delivered normally",asy
     const expiry=Number((sql.prepare("SELECT expires_at AS e FROM auth_tokens WHERE purpose='password_reset'").get() as {e:number}).e);
     const provider=fakeProvider();
     assert.deepEqual(await accounts.deliverPendingPasswordResets(expiry-1,PROTECTOR,provider.sender),
-      {delivered:1,failed:0,expired:0});
+      {delivered:1,failed:0,expired:0,cancelled:0});
     assert.equal(provider.delivered.length,1);
     assert.equal(outboxRow(sql,REQUEST_ID)!.state,"delivered");
   } finally {sql.close();}
@@ -428,7 +428,7 @@ test("a malformed decrypted payload parks the row without crashing or calling th
 
     // Terminal: a second pass does not retry them.
     assert.deepEqual(await accounts.deliverPendingPasswordResets(2_200,PROTECTOR,provider.sender),
-      {delivered:0,failed:0,expired:0});
+      {delivered:0,failed:0,expired:0,cancelled:0});
     assert.equal(provider.attempts.length,0);
   } finally {sql.close();}
 });
@@ -445,9 +445,124 @@ test("one malformed row does not stop the healthy rows in the same pass",async()
 
     const provider=fakeProvider();
     assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),
-      {delivered:1,failed:1,expired:0});
+      {delivered:1,failed:1,expired:0,cancelled:0});
     assert.equal(provider.delivered.length,1);
     assert.equal(outboxRow(sql,"queue-broken-row0001")!.state,"failed");
     assert.equal(outboxRow(sql,"queue-healthy-row001")!.state,"delivered");
+  } finally {sql.close();}
+});
+
+// ---------------------------------------------------------------------------
+// Review round 6: an outbox row must never deliver a dead credential.
+// ---------------------------------------------------------------------------
+
+// Reset A is still queued when reset B completes. A's token is superseded, so
+// A can never be mailed afterwards - and it is cancelled at the source, in the
+// same transaction that consumed it, rather than left pending.
+test("a reset superseded by a completed reset can never be emailed",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const provider=fakeProvider();
+    await accounts.preparePasswordResetFulfilment(intentFor(2_000,"queue-superseded-a01"),2_000,PROTECTOR);
+    await accounts.preparePasswordResetFulfilment(intentFor(2_010,"queue-superseded-b01"),2_010,PROTECTOR);
+
+    // Only B is delivered; A is still queued when B is used.
+    const onlyB=await accounts.deliverPendingPasswordResets(2_020,PROTECTOR,provider.sender,1);
+    assert.equal(onlyB.delivered,1);
+    const bLink=provider.delivered[0].token;
+    assert.equal(outboxRow(sql,"queue-superseded-b01")!.state,"pending",
+      "the second row is the one still queued in this ordering");
+
+    // Completing the delivered reset consumes the other outstanding token.
+    assert.deepEqual(await accounts.completePasswordReset(bLink,NEW_PASSWORD,2_030),{status:"reset"});
+    assert.equal(outboxRow(sql,"queue-superseded-b01")!.state,"cancelled",
+      "the superseded row must be cancelled in the completing transaction, not left pending");
+
+    const after=await accounts.deliverPendingPasswordResets(2_040,PROTECTOR,provider.sender);
+    assert.equal(after.delivered,0,"a superseded reset must never be emailed");
+    assert.equal(provider.attempts.length,1,"the provider must not be called for the superseded row");
+  } finally {sql.close();}
+});
+
+// An authenticated password change revokes outstanding reset tokens; their
+// queued mail must be cancelled in the same transaction.
+test("an authenticated password change cancels queued reset mail",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const signedIn=await accounts.signIn({email:EMAIL,password:PASSWORD},1_500);
+    assert.equal(signedIn.status,"authenticated");
+    const session=signedIn as Extract<typeof signedIn,{status:"authenticated"}>;
+
+    await accounts.preparePasswordResetFulfilment(intentFor(2_000,"queue-changepw-row01"),2_000,PROTECTOR);
+    assert.equal(outboxRow(sql,"queue-changepw-row01")!.state,"pending");
+
+    assert.deepEqual(await accounts.changePassword(
+      {sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt},
+      PASSWORD,NEW_PASSWORD,2_100),{status:"changed"});
+    assert.equal(outboxRow(sql,"queue-changepw-row01")!.state,"cancelled",
+      "a password change must cancel queued reset mail in the same transaction");
+
+    const provider=fakeProvider();
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_200,PROTECTOR,provider.sender),
+      {delivered:0,failed:0,expired:0,cancelled:0});
+    assert.equal(provider.attempts.length,0);
+  } finally {sql.close();}
+});
+
+// Belt and braces: even if a row somehow survives as pending with a dead token,
+// the worker refuses to send it rather than trusting the row's own state.
+test("the worker refuses to send a pending row whose token is consumed or whose account is disabled",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const provider=fakeProvider();
+
+    // Token consumed underneath a row that is still marked pending.
+    await accounts.preparePasswordResetFulfilment(intentFor(2_000,"queue-consumed-row01"),2_000,PROTECTOR);
+    sql.prepare(`UPDATE auth_tokens SET consumed_at=2050 WHERE id=(
+      SELECT token_id FROM password_reset_outbox WHERE request_id='queue-consumed-row01')`).run();
+    // Account disabled underneath another still-pending row.
+    await accounts.preparePasswordResetFulfilment(intentFor(2_000,"queue-disabled-row01",OTHER),2_000,PROTECTOR);
+    sql.prepare("UPDATE accounts SET disabled_at=2060 WHERE id='account-2'").run();
+    // Token deleted outright.
+    await accounts.preparePasswordResetFulfilment(intentFor(2_000,"queue-missing-row001"),2_000,PROTECTOR);
+    sql.prepare(`DELETE FROM auth_tokens WHERE id=(
+      SELECT token_id FROM password_reset_outbox WHERE request_id='queue-missing-row001')`).run();
+
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),
+      {delivered:0,failed:0,expired:0,cancelled:3});
+    assert.equal(provider.attempts.length,0,"no dead credential may reach the provider");
+    for(const requestId of ["queue-consumed-row01","queue-disabled-row01","queue-missing-row001"])
+      assert.equal(outboxRow(sql,requestId)!.state,"cancelled",requestId);
+
+    // Terminal: a later pass ignores them entirely.
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_200,PROTECTOR,provider.sender),
+      {delivered:0,failed:0,expired:0,cancelled:0});
+    assert.equal(provider.attempts.length,0);
+  } finally {sql.close();}
+});
+
+test("cancellation is distinct from expiry and a live reset still delivers",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const provider=fakeProvider();
+    // One row cancelled by consumption, one left alive.
+    await accounts.preparePasswordResetFulfilment(intentFor(2_000,"queue-mixed-dead0001"),2_000,PROTECTOR);
+    sql.prepare(`UPDATE auth_tokens SET consumed_at=2050 WHERE id=(
+      SELECT token_id FROM password_reset_outbox WHERE request_id='queue-mixed-dead0001')`).run();
+    await accounts.preparePasswordResetFulfilment(intentFor(2_000,"queue-mixed-live0001",OTHER),2_000,PROTECTOR);
+
+    assert.deepEqual(await accounts.deliverPendingPasswordResets(2_100,PROTECTOR,provider.sender),
+      {delivered:1,failed:0,expired:0,cancelled:1},
+      "a dead row must not stop a live one, and the two reasons stay distinct");
+    assert.equal(outboxRow(sql,"queue-mixed-dead0001")!.state,"cancelled");
+    assert.equal(outboxRow(sql,"queue-mixed-live0001")!.state,"delivered");
+    assert.equal(provider.delivered.length,1);
+    assert.equal(provider.delivered[0].email,OTHER);
+    // The delivered link still works.
+    assert.deepEqual(await accounts.completePasswordReset(provider.delivered[0].token,NEW_PASSWORD,2_200),{status:"reset"});
   } finally {sql.close();}
 });

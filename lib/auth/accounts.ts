@@ -373,12 +373,24 @@ export class AccountService {
    * so a provider that accepted just before a crash can deduplicate the resend.
    */
   async deliverPendingPasswordResets(now:number,protector:SecretProtector,sender:ResetMailSender,limit=25):
-    Promise<{delivered:number;failed:number;expired:number}> {
-    const rows=await this.db.prepare(`SELECT id,request_id AS requestId,delivery_key AS deliveryKey,
-      envelope_version AS version,envelope_key_id AS keyId,envelope_nonce AS nonce,envelope_ciphertext AS ciphertext
-      FROM password_reset_outbox WHERE state='pending' ORDER BY created_at LIMIT ?`).bind(limit)
-      .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string}>();
-    let delivered=0,failed=0,expired=0;
+    Promise<{delivered:number;failed:number;expired:number;cancelled:number}> {
+    // The lifecycle facts are read with the row, because a pending outbox entry
+    // is only worth sending while its backing token is still live. A token
+    // consumed by a newer reset, revoked by a password change, or belonging to a
+    // now-disabled account, would otherwise still be emailed as a working link.
+    const rows=await this.db.prepare(`SELECT o.id,o.request_id AS requestId,o.delivery_key AS deliveryKey,
+      o.envelope_version AS version,o.envelope_key_id AS keyId,o.envelope_nonce AS nonce,
+      o.envelope_ciphertext AS ciphertext,
+      t.id AS tokenPresent,t.purpose,t.consumed_at AS consumedAt,t.expires_at AS tokenExpiresAt,
+      a.disabled_at AS disabledAt
+      FROM password_reset_outbox o
+      LEFT JOIN auth_tokens t ON t.id=o.token_id
+      LEFT JOIN accounts a ON a.id=o.account_id
+      WHERE o.state='pending' ORDER BY o.created_at LIMIT ?`).bind(limit)
+      .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string;
+        tokenPresent:string|null;purpose:string|null;consumedAt:number|null;tokenExpiresAt:number|null;
+        disabledAt:number|null}>();
+    let delivered=0,failed=0,expired=0,cancelled=0;
     for(const row of rows.results) {
       const opened=await protector.open(
         {version:row.version,keyId:row.keyId,nonce:row.nonce,ciphertext:row.ciphertext},row.requestId);
@@ -394,7 +406,18 @@ export class AccountService {
           .bind(now,now,row.id).all();
         continue;
       }
-      if(payload.expiresAt<=now) {
+      // Superseded or revoked, rather than merely old: the credential this row
+      // would deliver is already dead for a lifecycle reason, so it is cancelled
+      // and kept distinct from a simple expiry.
+      if(!row.tokenPresent||row.purpose!=="password_reset"||row.consumedAt!==null||row.disabledAt!==null) {
+        cancelled++;
+        await this.db.prepare("UPDATE password_reset_outbox SET state='cancelled',updated_at=? WHERE id=? AND state='pending'")
+          .bind(now,row.id).all();
+        continue;
+      }
+      // The stored token is authoritative for expiry; the sealed copy is only
+      // what the envelope claimed when it was written.
+      if(row.tokenExpiresAt===null||row.tokenExpiresAt<=now||payload.expiresAt<=now) {
         // The credential in this envelope is already dead. Sending it would mail
         // a link that cannot work, so the row goes terminal as 'expired' rather
         // than looking like a provider failure that deserves another attempt.
@@ -416,7 +439,7 @@ export class AccountService {
           WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
       }
     }
-    return {delivered,failed,expired};
+    return {delivered,failed,expired,cancelled};
   }
 
   /**
@@ -444,6 +467,12 @@ export class AccountService {
         WHERE account_id=? AND revoked_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
         AND id<>? AND consumed_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,tokenId,...guard),
+      // Those superseded tokens may still have pending mail queued. Cancelling
+      // their outbox rows in this same transaction keeps the two in step, so a
+      // dead message never survives as pending waiting for the worker to notice.
+      this.db.prepare(`UPDATE password_reset_outbox SET state='cancelled',updated_at=?
+        WHERE account_id=? AND state='pending' AND token_id<>? AND ${CONSUMABLE_GUARD}`)
+        .bind(now,accountId,tokenId,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'account.password_reset_completed',?,?,? WHERE ${CONSUMABLE_GUARD}`)
         .bind(`reset-completed:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
@@ -469,6 +498,10 @@ export class AccountService {
       this.db.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed' WHERE account_id=? AND revoked_at IS NULL")
         .bind(now,identity.accountId),
       this.db.prepare("UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset' AND consumed_at IS NULL")
+        .bind(now,identity.accountId),
+      // Same transaction as the revocation above, so no reset mail stays queued
+      // for a token this password change has just invalidated.
+      this.db.prepare("UPDATE password_reset_outbox SET state='cancelled',updated_at=? WHERE account_id=? AND state='pending'")
         .bind(now,identity.accountId),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.password_changed',?,?,?)`)
         .bind(`password-changed:${identity.accountId}:${now}`,identity.accountId,identity.accountId,JSON.stringify({sessionId:identity.sessionId}),now),

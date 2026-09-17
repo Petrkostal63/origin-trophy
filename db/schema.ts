@@ -88,7 +88,7 @@ export const passwordResetOutbox = sqliteTable("password_reset_outbox", {
 }, t => [uniqueIndex("password_reset_outbox_request").on(t.requestId),
   uniqueIndex("password_reset_outbox_delivery_key").on(t.deliveryKey),
   index("password_reset_outbox_pending").on(t.state,t.createdAt),
-  check("password_reset_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired')`),
+  check("password_reset_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
   check("password_reset_outbox_attempts",sql`${t.attempts} >= 0`),
   check("password_reset_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
