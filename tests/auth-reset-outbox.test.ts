@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  AccountService, MAX_RESET_REQUEST_AGE_MS, type PasswordResetRequestIntent, type ResetMailSender,
+  AccountService, MAX_RESET_REQUEST_AGE_MS, type PasswordResetRequestIntent, type AuthMailSender,
 } from "../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { parseToken } from "../lib/auth/tokens.ts";
@@ -65,7 +65,7 @@ function fakeProvider() {
   const attempts:string[]=[];
   const accepted=new Map<string,string>();
   let failures=0;
-  const sender:ResetMailSender={async send(message) {
+  const sender:AuthMailSender={async send(message) {
     attempts.push(message.deliveryKey);
     if(failures>0) {failures--;throw new Error("provider unavailable");}
     const already=accepted.get(message.deliveryKey);

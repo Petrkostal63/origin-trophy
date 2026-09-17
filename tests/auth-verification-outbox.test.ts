@@ -334,3 +334,46 @@ test("reset and verification rows drain together without interfering",async()=>{
     assert.equal(outboxRow(sql,"queue-reset-alongside")!.state,"delivered");
   } finally {sql.close();}
 });
+
+// Review round 6: both streams share one table, so a password change must not
+// reach across and kill a verification message it has nothing to do with.
+test("a password change cancels reset mail but leaves verification mail deliverable",async()=>{
+  const {sql,accounts}=await setup();
+  try {
+    const signedIn=await accounts.signIn({email:EMAIL,password:PASSWORD},1_500);
+    assert.equal(signedIn.status,"authenticated");
+    const session=signedIn as Extract<typeof signedIn,{status:"authenticated"}>;
+
+    await accounts.prepareEmailVerificationFulfilment(intentFor(2_000),2_000,PROTECTOR);
+    await accounts.preparePasswordResetFulfilment(
+      {kind:"password_reset_request",requestId:"queue-reset-before-pw",email:EMAIL,requestedAt:2_000},
+      2_000,PROTECTOR);
+    assert.equal(outboxRow(sql)!.state,"pending");
+    assert.equal(outboxRow(sql,"queue-reset-before-pw")!.state,"pending");
+
+    assert.deepEqual(await accounts.changePassword(
+      {sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt},
+      PASSWORD,"an entirely different passphrase",2_100),{status:"changed"});
+
+    // The reset stream is invalidated, as it should be.
+    assert.equal(outboxRow(sql,"queue-reset-before-pw")!.state,"cancelled");
+    assert.notEqual(sql.prepare(
+      "SELECT consumed_at AS c FROM auth_tokens WHERE purpose='password_reset'").get()?.c,null);
+
+    // The verification stream is untouched: token still live, row still pending.
+    assert.equal(sql.prepare(
+      "SELECT consumed_at AS c FROM auth_tokens WHERE purpose='email_verification'").get()?.c,null,
+      "a password change must not consume a verification token");
+    assert.equal(outboxRow(sql)!.state,"pending",
+      "a password change must not cancel pending verification mail");
+
+    // And it still delivers a link that actually verifies the account.
+    const provider=fakeProvider();
+    assert.deepEqual(await accounts.deliverPendingAuthMail(2_200,PROTECTOR,provider.sender),
+      {delivered:1,failed:0,expired:0,cancelled:0});
+    assert.equal(provider.delivered.length,1);
+    assert.deepEqual(await accounts.verifyEmail(provider.delivered[0].token,2_300),{status:"verified"});
+    assert.equal(sql.prepare("SELECT email_verified_at AS v FROM accounts WHERE id='account-1'").get()?.v,2_300);
+    assert.equal(sql.prepare("SELECT work_email_verified_at AS w FROM accounts WHERE id='account-1'").get()?.w,null);
+  } finally {sql.close();}
+});

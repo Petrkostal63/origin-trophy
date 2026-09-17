@@ -1,1 +1,0 @@
-ALTER TABLE `password_reset_outbox` RENAME TO `password_reset_outbox_legacy`;

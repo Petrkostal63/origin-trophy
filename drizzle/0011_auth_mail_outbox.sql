@@ -1,3 +1,4 @@
+ALTER TABLE `password_reset_outbox` RENAME TO `password_reset_outbox_legacy`;--> statement-breakpoint
 CREATE TABLE `auth_mail_outbox` (
 	`id` text PRIMARY KEY NOT NULL,
 	`request_id` text NOT NULL,

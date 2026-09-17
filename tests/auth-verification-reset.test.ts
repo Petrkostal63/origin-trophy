@@ -4,7 +4,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
   AccountService, MAX_RESET_REQUEST_AGE_MS, type EmailVerificationRequestIntent, type DeliveryIntent, type MailIntentSink,
-  type PasswordResetRequestIntent, type ResetMailSender, type ResetRequestScheduler,
+  type PasswordResetRequestIntent, type AuthMailSender, type ResetRequestScheduler,
 } from "../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { SessionService } from "../lib/auth/session.ts";
@@ -69,7 +69,7 @@ function capture() {
   const deliver:MailIntentSink={deliver:async (intent:DeliveryIntent)=>{
     delivered.push({deliveryKey:"verification",email:intent.email,token:intent.token,expiresAt:intent.expiresAt});
   }};
-  const sender:ResetMailSender={async send(message) {
+  const sender:AuthMailSender={async send(message) {
     attempts.push(message.deliveryKey);
     if(failures>0) {failures--;throw new Error("provider unavailable");}
     const already=accepted.get(message.deliveryKey);

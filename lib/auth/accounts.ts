@@ -76,7 +76,7 @@ export interface ResetRequestScheduler { schedule(intent:PasswordResetRequestInt
 export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; }
 
 /**
- * The mail boundary for reset delivery. `deliveryKey` is stable across every
+ * The mail boundary for auth delivery, reset and verification alike. `deliveryKey` is stable across every
  * retry of the same logical message and is passed to the provider explicitly.
  *
  * Exactly-once external delivery cannot be guaranteed across the gap between
@@ -86,7 +86,7 @@ export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; 
  * P0.4 must therefore pass `deliveryKey` to the provider's own idempotency
  * mechanism where one exists, or the strongest equivalent it offers.
  */
-export interface ResetMailSender {
+export interface AuthMailSender {
   send(message:{deliveryKey:string;email:string;token:string;expiresAt:number}):Promise<{providerMessageId:string}>;
 }
 
@@ -478,7 +478,7 @@ export class AccountService {
    * the same sealed link is resent. The delivery key is stable across retries,
    * so a provider that accepted just before a crash can deduplicate the resend.
    */
-  async deliverPendingAuthMail(now:number,protector:SecretProtector,sender:ResetMailSender,limit=25):
+  async deliverPendingAuthMail(now:number,protector:SecretProtector,sender:AuthMailSender,limit=25):
     Promise<{delivered:number;failed:number;expired:number;cancelled:number}> {
     // The lifecycle facts are read with the row, because a pending outbox entry
     // is only worth sending while its backing token is still live. A token
@@ -628,8 +628,15 @@ export class AccountService {
         AND consumed_at IS NULL AND ${won}`).bind(now,identity.accountId,...wonBindings),
       // Same transaction as the revocation above, so no reset mail stays queued
       // for a token this password change has just invalidated.
+      //
+      // Scoped to the reset stream deliberately. Both streams now share one
+      // table, so an unscoped cancel would also kill a pending
+      // email-verification message whose token this change does not touch and
+      // which is still perfectly valid: the person would simply never receive
+      // the mail they asked for, for no reason connected to their password.
       this.db.prepare(`UPDATE auth_mail_outbox SET state='cancelled',updated_at=?
-        WHERE account_id=? AND state='pending' AND ${won}`).bind(now,identity.accountId,...wonBindings),
+        WHERE account_id=? AND purpose='password_reset' AND state='pending' AND ${won}`)
+        .bind(now,identity.accountId,...wonBindings),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'account.password_changed',?,?,? WHERE ${won}`)
         .bind(`password-changed:${identity.accountId}:${now}`,identity.accountId,identity.accountId,
