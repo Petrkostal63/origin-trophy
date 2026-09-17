@@ -64,18 +64,24 @@ export const authSessions = sqliteTable("auth_sessions", {
   check("auth_sessions_window",sql`${t.expiresAt} > ${t.createdAt}`),
   check("auth_sessions_revocation",sql`(${t.revokedAt} IS NULL) = (${t.revokedReason} IS NULL)`)]);
 
-// Durable delivery record for a password reset, written in the SAME transaction
-// as the token and the audit event. That atomicity is the point: before it, a
-// crash between "token row exists" and "mail actually sent" left the request
-// looking processed while nothing was ever delivered, and the queue's own retry
-// was suppressed by the token row itself.
+// Durable delivery record for auth mail, written in the SAME transaction as the
+// token and the audit event it belongs to. That atomicity is the point: without
+// it a crash between "token row exists" and "mail actually sent" leaves the
+// request looking processed while nothing was ever delivered, and the queue's
+// own retry is suppressed by the token row itself.
 //
-// sealed envelope columns hold encrypted material, never a plaintext reset
-// link. They exist so a retry can resend the SAME link instead of minting a
-// second token. delivery_key is stable across retries so the mail provider can
+// One table serves both password reset and email verification. They had
+// identical durability requirements, so a second parallel table would have been
+// a divergent copy of machinery that already passed review - and two copies drift.
+// `purpose` keeps the two logical streams apart.
+//
+// The sealed envelope columns hold encrypted material, never a plaintext link.
+// They exist so a retry can resend the SAME link instead of minting a second
+// token. delivery_key is stable across retries so the mail provider can
 // deduplicate an accept-then-crash.
-export const passwordResetOutbox = sqliteTable("password_reset_outbox", {
+export const authMailOutbox = sqliteTable("auth_mail_outbox", {
   id: text("id").primaryKey(), requestId: text("request_id").notNull(),
+  purpose: text("purpose").notNull(),
   accountId: text("account_id").notNull().references(()=>accounts.id),
   tokenId: text("token_id").notNull(), recipientEmail: text("recipient_email").notNull(),
   deliveryKey: text("delivery_key").notNull(),
@@ -85,12 +91,28 @@ export const passwordResetOutbox = sqliteTable("password_reset_outbox", {
   lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
   providerMessageId: text("provider_message_id"),
   createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
-}, t => [uniqueIndex("password_reset_outbox_request").on(t.requestId),
-  uniqueIndex("password_reset_outbox_delivery_key").on(t.deliveryKey),
-  index("password_reset_outbox_pending").on(t.state,t.createdAt),
-  check("password_reset_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
-  check("password_reset_outbox_attempts",sql`${t.attempts} >= 0`),
-  check("password_reset_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+}, t => [uniqueIndex("auth_mail_outbox_request").on(t.requestId),
+  uniqueIndex("auth_mail_outbox_delivery_key").on(t.deliveryKey),
+  index("auth_mail_outbox_pending").on(t.state,t.createdAt),
+  check("auth_mail_outbox_purpose",sql`${t.purpose} IN ('password_reset','email_verification')`),
+  check("auth_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
+  check("auth_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("auth_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// Persistent rate-limit counters. A purely in-memory limiter would reset on
+// every isolate recycle and would not be shared between them, so it cannot
+// protect anything on a serverless edge runtime.
+//
+// The key is always a hash, never a raw address or mailbox, so the table cannot
+// be read back as a list of who tried what.
+export const rateLimits = sqliteTable("rate_limits", {
+  keyHash: text("key_hash").primaryKey(),
+  windowStart: integer("window_start").notNull(),
+  count: integer("count").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, t => [index("rate_limits_expiry").on(t.expiresAt),
+  check("rate_limits_count",sql`${t.count} >= 0`),
+  check("rate_limits_window",sql`${t.expiresAt} > ${t.windowStart}`)]);
 
 export const companies = sqliteTable("companies", {
   id: text("id").primaryKey(), slug: text("slug").notNull(), name: text("name").notNull(),

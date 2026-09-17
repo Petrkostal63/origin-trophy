@@ -91,9 +91,13 @@ export class AuthTokenService {
    * RETURNING lets the caller see whether the row actually landed, and every
    * dependent write in the batch keys off that same fact.
    */
-  insertStatement(prepared:PreparedToken):Statement {
+  insertStatement(prepared:PreparedToken,options:{requireUnverifiedAccount?:boolean}={}):Statement {
+    // Verification additionally requires the account to be still unverified, so
+    // an account verified between the queue accepting the request and the worker
+    // running it produces no second credential.
+    const extra=options.requireUnverifiedAccount?" AND email_verified_at IS NULL":"";
     return this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,request_id,created_at,expires_at)
-      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
+      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL${extra})
       RETURNING id`).bind(prepared.tokenId,prepared.tokenHash,prepared.accountId,prepared.purpose,
       prepared.requestId,prepared.createdAt,prepared.expiresAt,prepared.accountId);
   }

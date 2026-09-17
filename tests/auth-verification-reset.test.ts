@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  AccountService, MAX_RESET_REQUEST_AGE_MS, type DeliveryIntent, type MailIntentSink,
-  type PasswordResetRequestIntent, type ResetMailSender, type ResetRequestScheduler,
+  AccountService, MAX_RESET_REQUEST_AGE_MS, type EmailVerificationRequestIntent, type DeliveryIntent, type MailIntentSink,
+  type PasswordResetRequestIntent, type AuthMailSender, type ResetRequestScheduler,
 } from "../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { SessionService } from "../lib/auth/session.ts";
@@ -69,7 +69,7 @@ function capture() {
   const deliver:MailIntentSink={deliver:async (intent:DeliveryIntent)=>{
     delivered.push({deliveryKey:"verification",email:intent.email,token:intent.token,expiresAt:intent.expiresAt});
   }};
-  const sender:ResetMailSender={async send(message) {
+  const sender:AuthMailSender={async send(message) {
     attempts.push(message.deliveryKey);
     if(failures>0) {failures--;throw new Error("provider unavailable");}
     const already=accepted.get(message.deliveryKey);
@@ -90,6 +90,20 @@ function scheduling() {
 }
 
 /**
+ * Drives a verification the way production will: the request schedules a generic
+ * intent, then a worker fulfils it and hands the mail to the sink.
+ */
+async function requestVerification(accounts:AccountService,accountId:string,now:number,
+  mail:ReturnType<typeof capture>) {
+  const scheduled:EmailVerificationRequestIntent[]=[];
+  const result=await accounts.requestEmailVerification(accountId,now,
+    {schedule:async intent=>{scheduled.push(intent);}});
+  for(const intent of scheduled)await accounts.prepareEmailVerificationFulfilment(intent,now,PROTECTOR);
+  await accounts.deliverPendingAuthMail(now,PROTECTOR,mail.sender);
+  return result;
+}
+
+/**
  * Drives a reset the way production will: the request schedules a generic
  * intent, then a worker fulfils it. Returns the request-side response, so tests
  * still assert on exactly what a caller would see.
@@ -98,7 +112,7 @@ async function requestReset(accounts:AccountService,email:string,now:number,mail
   const {scheduled,scheduler}=scheduling();
   const result=await accounts.requestPasswordReset(email,now,scheduler);
   for(const intent of scheduled)await accounts.preparePasswordResetFulfilment(intent,now,PROTECTOR);
-  await accounts.deliverPendingPasswordResets(now,PROTECTOR,mail.sender);
+  await accounts.deliverPendingAuthMail(now,PROTECTOR,mail.sender);
   return result;
 }
 
@@ -120,7 +134,7 @@ test("an email-verification token verifies once, cannot be replayed, and never g
   try {
     await seed(sql,accounts);
     const mail=capture(),delivered=mail.delivered;
-    assert.deepEqual(await accounts.requestEmailVerification("account-1",2_000,mail.deliver),{status:"verification_sent"});
+    assert.deepEqual(await requestVerification(accounts,"account-1",2_000,mail),{status:"verification_sent"});
     assert.equal(delivered.length,1);
 
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,3_000),{status:"verified"});
@@ -144,7 +158,7 @@ test("an expired verification token fails closed and stays unconsumed",async()=>
   try {
     await seed(sql,accounts);
     const mail=capture(),delivered=mail.delivered;
-    await accounts.requestEmailVerification("account-1",2_000,mail.deliver);
+    await requestVerification(accounts,"account-1",2_000,mail);
     const expiry=delivered[0].expiresAt;
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,expiry),{status:"rejected"});
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,expiry+1),{status:"rejected"});
@@ -163,7 +177,7 @@ test("a concurrent second verification cannot consume the same token twice",asyn
     const plain=new AccountService(adapter(sql),ITERATIONS);
     await seed(sql,plain);
     const mail=capture(),delivered=mail.delivered;
-    await plain.requestEmailVerification("account-1",2_000,mail.deliver);
+    await requestVerification(plain,"account-1",2_000,mail);
     const token=delivered[0].token;
 
     // A competing consumption commits between inspect() and the transaction.
@@ -271,7 +285,7 @@ test("a token cannot cross purpose or account boundaries",async()=>{
   try {
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
-    await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
+    await requestVerification(accounts,"account-1",2_000,verification);
     await requestReset(accounts,EMAIL,2_000,reset);
 
     // Purpose is matched on consumption, so neither token works as the other.
@@ -302,7 +316,7 @@ test("tokens issued before an account was disabled stop working",async()=>{
   try {
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
-    await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
+    await requestVerification(accounts,"account-1",2_000,verification);
     await requestReset(accounts,EMAIL,2_000,reset);
     sql.prepare("UPDATE accounts SET disabled_at=2500 WHERE id='account-1'").run();
 
@@ -358,7 +372,7 @@ test("an account disabled between inspection and the transaction cannot be verif
     const plain=new AccountService(adapter(sql),ITERATIONS);
     await seed(sql,plain);
     const mail=capture(),delivered=mail.delivered;
-    await plain.requestEmailVerification("account-1",2_000,mail.deliver);
+    await requestVerification(plain,"account-1",2_000,mail);
 
     // Disabled after the token is inspected, immediately before the batch opens.
     const racing=new AccountService(racingAdapter(sql,()=>{
@@ -476,7 +490,7 @@ test("only a real enabled password account produces a token during fulfilment",a
     assert.equal(outcomes[OTHER],"discarded","a disabled account must be discarded silently");
     assert.equal(outcomes["sso@example.test"],"discarded","an account without a password credential must be discarded");
 
-    await accounts.deliverPendingPasswordResets(2_000,PROTECTOR,mail.sender);
+    await accounts.deliverPendingAuthMail(2_000,PROTECTOR,mail.sender);
     // Exactly one real token, for the one eligible account, and no fake rows.
     const tokens=(sql.prepare("SELECT account_id AS accountId FROM auth_tokens WHERE purpose='password_reset'").all() as {accountId:string}[])
       .map(row=>row.accountId);
@@ -507,7 +521,7 @@ test("replaying the same queued request produces at most one token, audit and ma
     assert.deepEqual(await accounts.preparePasswordResetFulfilment(intent,2_050,PROTECTOR),{status:"already_processed"});
     assert.deepEqual(await accounts.preparePasswordResetFulfilment(intent,2_900,PROTECTOR),{status:"already_processed"});
 
-    await accounts.deliverPendingPasswordResets(2_950,PROTECTOR,mail.sender);
+    await accounts.deliverPendingAuthMail(2_950,PROTECTOR,mail.sender);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,1,
       "a replay must not mint a second token");
     assert.equal(mail.delivered.length,1,"a replay must not emit a second mail intent");
@@ -527,7 +541,7 @@ test("two distinct reset requests for the same address are fulfilled independent
     for(const requestId of ["queue-req-1-padding0","queue-req-2-padding0"])
       assert.deepEqual(await accounts.preparePasswordResetFulfilment(
         {kind:"password_reset_request",requestId,email:EMAIL,requestedAt:2_000},2_000,PROTECTOR),{status:"prepared"});
-    await accounts.deliverPendingPasswordResets(2_000,PROTECTOR,mail.sender);
+    await accounts.deliverPendingAuthMail(2_000,PROTECTOR,mail.sender);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,2);
     assert.equal(mail.delivered.length,2);
     assert.notEqual(mail.delivered[0].token,mail.delivered[1].token);
@@ -552,7 +566,7 @@ test("a stale queued reset request is discarded before any token is created",asy
     // A requestedAt in the future is equally untrustworthy.
     assert.deepEqual(await accounts.preparePasswordResetFulfilment(stale,requestedAt-1,PROTECTOR),{status:"discarded"});
 
-    await accounts.deliverPendingPasswordResets(3_000,PROTECTOR,mail.sender);
+    await accounts.deliverPendingAuthMail(3_000,PROTECTOR,mail.sender);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,0,
       "a stale request must create no token");
     assert.equal(mail.delivered.length,0,"a stale request must emit no mail intent");
@@ -563,12 +577,18 @@ test("a stale queued reset request is discarded before any token is created",asy
     // difference and a slightly slow queue does not silently drop real requests.
     assert.deepEqual(await accounts.preparePasswordResetFulfilment(stale,requestedAt+MAX_RESET_REQUEST_AGE_MS,PROTECTOR),
       {status:"prepared"});
-    await accounts.deliverPendingPasswordResets(requestedAt+MAX_RESET_REQUEST_AGE_MS,PROTECTOR,mail.sender);
+    await accounts.deliverPendingAuthMail(requestedAt+MAX_RESET_REQUEST_AGE_MS,PROTECTOR,mail.sender);
     assert.equal(mail.delivered.length,1);
   } finally {sql.close();}
 });
 
-test("a failing scheduler cannot become an oracle or an unhandled rejection",async()=>{
+// This test previously asserted that a scheduler rejection still produced the
+// neutral success result. Review caught that as wrong: keeping the response
+// account-independent is necessary but does not make a false success acceptable,
+// because the person is told their reset is on the way when nothing was queued.
+// Both original guarantees are kept - no oracle, no unhandled rejection - and
+// the contract is now stricter, because the failure is actually reported.
+test("a failing scheduler is reported without becoming an oracle or an unhandled rejection",async()=>{
   const {sql,accounts}=setup();
   try {
     await seed(sql,accounts);
@@ -579,15 +599,21 @@ test("a failing scheduler cannot become an oracle or an unhandled rejection",asy
       // Rejects asynchronously, which a synchronous try/catch around a void
       // callback would have missed entirely.
       const failing:ResetRequestScheduler={schedule:async()=>{throw new Error("scheduler unavailable");}};
-      assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_000,failing),{status:"reset_requested"});
-      assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_000,failing),{status:"reset_requested"});
-      // A scheduler that never settles would hang the request for everyone
-      // equally, so it is not an oracle; what matters is that a rejection is
-      // awaited and handled rather than escaping the isolate.
+      const known=await accounts.requestPasswordReset(EMAIL,2_000,failing);
+      const unknown=await accounts.requestPasswordReset("nobody@example.test",2_000,failing);
+      // Reported rather than swallowed...
+      assert.deepEqual(known,{status:"delivery_unavailable"});
+      // ...and identical for an address that exists and one that does not, so
+      // the honesty costs nothing in privacy.
+      assert.deepEqual(known,unknown);
       await new Promise(resolve=>setImmediate(resolve));
       assert.deepEqual(rejections,[],"the scheduler rejection must be handled, not unhandled");
     } finally { process.off("unhandledRejection",onRejection); }
+    // Still no account-dependent work behind the decision.
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,0);
+    assert.equal(sql.prepare(
+      "SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_reset_requested'").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_mail_outbox").get()?.n,0);
   } finally {sql.close();}
 });
 
@@ -615,7 +641,7 @@ test("no plaintext token or password reaches any stored row or audit record",asy
   try {
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
-    await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
+    await requestVerification(accounts,"account-1",2_000,verification);
     await requestReset(accounts,EMAIL,2_000,reset);
     await accounts.verifyEmail(verification.delivered[0].token,2_100);
     await accounts.completePasswordReset(reset.delivered[0].token,NEW_PASSWORD,2_200);
@@ -775,7 +801,7 @@ test("a winning password change applies every dependent write atomically",async(
     assert.equal(await sessions.resolve(second.token,2_200),null);
     assert.equal(sql.prepare(`SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'
       AND consumed_at IS NULL`).get()?.n,0,"outstanding reset tokens must be revoked");
-    assert.equal(sql.prepare("SELECT state FROM password_reset_outbox WHERE request_id='queue-changepw-atomic'").get()?.state,
+    assert.equal(sql.prepare("SELECT state FROM auth_mail_outbox WHERE request_id='queue-changepw-atomic'").get()?.state,
       "cancelled","queued reset mail must be cancelled in the same transaction");
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_changed'").get()?.n,1);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.sessions_revoked'").get()?.n,1);

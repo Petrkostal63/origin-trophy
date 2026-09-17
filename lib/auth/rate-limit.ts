@@ -1,0 +1,107 @@
+import type { Database } from "../preseason/repository.ts";
+
+export type RateLimitDecision={allowed:boolean;remaining:number;retryAfterSeconds:number};
+export type RateLimitRule={limit:number;windowMs:number};
+
+export interface RateLimiter {
+  /** Counts one attempt against `scope:identity` and says whether it may proceed. */
+  consume(scope:string,identity:string,rule:RateLimitRule,now:number):Promise<RateLimitDecision>;
+  /** Removes counters whose window has passed, so the table does not grow forever. */
+  purgeExpired(now:number):Promise<number>;
+}
+
+const encoder=new TextEncoder();
+const toHex=(bytes:Uint8Array)=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+
+/**
+ * Keys are hashed before they are stored. The inputs are mailboxes and client
+ * addresses, and a plain-text counter table would otherwise be a readable log of
+ * who attempted what. Nothing secret - a password, a token - is ever part of a
+ * key in the first place.
+ *
+ * The two parts are joined through JSON rather than concatenated, so no choice
+ * of scope and identity can collide with a different pair.
+ */
+export async function rateLimitKey(scope:string,identity:string):Promise<string> {
+  const digest=await crypto.subtle.digest("SHA-256",encoder.encode(JSON.stringify([scope,identity])));
+  return toHex(new Uint8Array(digest));
+}
+
+/**
+ * Persistent fixed-window limiter.
+ *
+ * An in-memory limiter is not a limiter on this runtime: isolates are recycled
+ * constantly and never share memory, so a counter in a module variable resets
+ * under exactly the load it is meant to stop. The counter therefore lives in the
+ * database, which is the only state shared across isolates here.
+ *
+ * The whole read-modify-write is one statement. A SELECT followed by an UPDATE
+ * would let two concurrent requests both read the same count and both decide
+ * they were under the limit, which is precisely the bypass a limiter exists to
+ * prevent; the upsert below settles it inside the engine instead.
+ */
+export class PersistentRateLimiter implements RateLimiter {
+  private readonly db:Database;
+  constructor(db:Database) {this.db=db;}
+
+  async consume(scope:string,identity:string,rule:RateLimitRule,now:number):Promise<RateLimitDecision> {
+    if(!Number.isSafeInteger(rule.limit)||rule.limit<=0)throw new Error("Invalid rate-limit rule");
+    if(!Number.isSafeInteger(rule.windowMs)||rule.windowMs<=0)throw new Error("Invalid rate-limit rule");
+    const key=await rateLimitKey(scope,identity);
+    const cutoff=now-rule.windowMs;
+    const row=await this.db.prepare(`INSERT INTO rate_limits(key_hash,window_start,count,expires_at)
+      VALUES (?,?,1,?)
+      ON CONFLICT(key_hash) DO UPDATE SET
+        count=CASE WHEN rate_limits.window_start<=? THEN 1 ELSE rate_limits.count+1 END,
+        window_start=CASE WHEN rate_limits.window_start<=? THEN ? ELSE rate_limits.window_start END,
+        expires_at=CASE WHEN rate_limits.window_start<=? THEN ? ELSE rate_limits.expires_at END
+      RETURNING count,window_start AS windowStart`)
+      .bind(key,now,now+rule.windowMs,cutoff,cutoff,now,cutoff,now+rule.windowMs)
+      .first<{count:number;windowStart:number}>();
+    if(!row)throw new Error("Rate limiter did not return a counter");
+    const resetAt=row.windowStart+rule.windowMs;
+    return {
+      allowed:row.count<=rule.limit,
+      remaining:Math.max(0,rule.limit-row.count),
+      retryAfterSeconds:Math.max(1,Math.ceil((resetAt-now)/1000)),
+    };
+  }
+
+  async purgeExpired(now:number):Promise<number> {
+    const rows=await this.db.prepare("DELETE FROM rate_limits WHERE expires_at<=? RETURNING key_hash")
+      .bind(now).all<{key_hash:string}>();
+    return rows.results.length;
+  }
+}
+
+/**
+ * The identity a limiter counts against.
+ *
+ * Only the platform's own client-address header is trusted. On this runtime
+ * Cloudflare sets CF-Connecting-IP at its edge and a client cannot forge it,
+ * whereas X-Forwarded-For is attacker-controlled: honouring it would let one
+ * caller spread its attempts across unlimited synthetic identities and never hit
+ * a limit. It is deliberately not consulted.
+ *
+ * When no trusted address is available the request still gets limited, in a
+ * single shared bucket, rather than being waved through.
+ */
+export const UNTRUSTED_CLIENT_IDENTITY="no-trusted-client-address";
+
+export function trustedClientIdentity(request:Request):string {
+  const address=request.headers.get("cf-connecting-ip");
+  if(typeof address!=="string")return UNTRUSTED_CLIENT_IDENTITY;
+  const trimmed=address.trim();
+  if(!trimmed||trimmed.length>64||!/^[0-9a-fA-F:.]+$/.test(trimmed))return UNTRUSTED_CLIENT_IDENTITY;
+  return trimmed;
+}
+
+/** Rules for the auth-sensitive operations, per client identity unless noted. */
+export const AUTH_RATE_RULES={
+  signUp:{limit:5,windowMs:60*60*1000},
+  signIn:{limit:10,windowMs:15*60*1000},
+  verificationRequest:{limit:5,windowMs:60*60*1000},
+  passwordResetRequest:{limit:5,windowMs:60*60*1000},
+  passwordResetComplete:{limit:10,windowMs:60*60*1000},
+  passwordChange:{limit:10,windowMs:60*60*1000},
+} as const satisfies Record<string,RateLimitRule>;

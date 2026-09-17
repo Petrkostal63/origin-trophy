@@ -23,6 +23,23 @@ export type DeliveryIntent={accountId:string;email:string;token:string;expiresAt
 export type PasswordResetRequestIntent={kind:"password_reset_request";requestId:string;email:string;requestedAt:number};
 
 /**
+ * The verification equivalent. It carries an account id rather than an address
+ * because the requester is already authenticated, so nothing here is a lookup
+ * key anyone could probe.
+ */
+export type EmailVerificationRequestIntent={
+  kind:"email_verification_request";requestId:string;accountId:string;requestedAt:number};
+
+/**
+ * Durable hand-off for verification requests, mirroring ResetRequestScheduler.
+ * `schedule` returns a Promise and is awaited, so a queue that cannot accept the
+ * request is reported instead of being lost when the isolate is torn down.
+ */
+export interface VerificationRequestScheduler {
+  schedule(intent:EmailVerificationRequestIntent):Promise<void>;
+}
+
+/**
  * How long a queued reset request stays fulfillable. A durable queue can hold or
  * retry a message long after the person gave up, and minting a fresh one-hour
  * token hours later would hand out a live credential-recovery secret nobody is
@@ -30,6 +47,9 @@ export type PasswordResetRequestIntent={kind:"password_reset_request";requestId:
  * backoff, and far below the token's own lifetime.
  */
 export const MAX_RESET_REQUEST_AGE_MS=15*60*1000;
+
+/** The same bound for queued verification requests, for the same reasons. */
+export const MAX_VERIFICATION_REQUEST_AGE_MS=15*60*1000;
 
 /**
  * The one boundary the request path crosses, for every syntactically valid
@@ -56,7 +76,7 @@ export interface ResetRequestScheduler { schedule(intent:PasswordResetRequestInt
 export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; }
 
 /**
- * The mail boundary for reset delivery. `deliveryKey` is stable across every
+ * The mail boundary for auth delivery, reset and verification alike. `deliveryKey` is stable across every
  * retry of the same logical message and is passed to the provider explicitly.
  *
  * Exactly-once external delivery cannot be guaranteed across the gap between
@@ -66,8 +86,18 @@ export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; 
  * P0.4 must therefore pass `deliveryKey` to the provider's own idempotency
  * mechanism where one exists, or the strongest equivalent it offers.
  */
-export interface ResetMailSender {
-  send(message:{deliveryKey:string;email:string;token:string;expiresAt:number}):Promise<{providerMessageId:string}>;
+/**
+ * Which message the provider is being asked to send. Explicit and typed, so the
+ * P0.4 adapter selects its template and link semantics from this and never by
+ * parsing deliveryKey - that value exists to be a stable idempotency key, and
+ * making behaviour depend on its shape would quietly couple provider logic to a
+ * string format nobody intended as an API.
+ */
+export type AuthMailPurpose="password_reset"|"email_verification";
+
+export interface AuthMailSender {
+  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number}):
+    Promise<{providerMessageId:string}>;
 }
 
 /** What the sealed outbox envelope holds. Never persisted unencrypted. */
@@ -213,19 +243,96 @@ export class AccountService {
    * return value, so a route cannot accidentally serialise it into a response.
    * `deliver` is invoked only when a token was actually issued.
    */
-  async requestEmailVerification(accountId:string,now:number,mail?:MailIntentSink):Promise<{status:"verification_sent"}> {
-    const account=await this.db.prepare("SELECT id,email,email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt FROM accounts WHERE id=?")
-      .bind(accountId).first<{id:string;email:string;emailVerifiedAt:number|null;disabledAt:number|null}>();
-    if(account&&account.disabledAt===null&&account.emailVerifiedAt===null) {
-      const issued=await this.tokens.issue(account.id,"email_verification",now,EMAIL_VERIFICATION_LIFETIME_MS);
-      await this.audit(`email-verify-request:${issued.tokenId}`,account.id,"account.email_verification_requested",
-        {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
-      // Keyed by account id, so this path never reveals anything a requester
-      // did not already have to know to reach it.
-      await mail?.deliver({accountId:account.id,email:account.email,token:issued.token,
-        expiresAt:issued.expiresAt,purpose:"email_verification"});
+  /**
+   * Request side only. No token is minted and no audit row is written here.
+   *
+   * The previous shape persisted a token, wrote the audit, and only then awaited
+   * delivery, so a hand-off failure left a live verification credential and an
+   * audit line claiming a mail that was never accepted - and the caller still
+   * saw 202. Nothing is durable until the queue has taken the request, which is
+   * the only thing 202 is now allowed to mean.
+   */
+  async requestEmailVerification(accountId:string,now:number,scheduler?:VerificationRequestScheduler):
+    Promise<{status:"verification_sent"}|{status:"delivery_unavailable"}> {
+    // No scheduler is not a quiet success. The HTTP route already refuses
+    // earlier, but the service owns this contract: a direct caller must not be
+    // able to reintroduce a fake 202 by simply forgetting the queue.
+    if(!scheduler)return {status:"delivery_unavailable"};
+    const requestId=this.tokens.newRequestId();
+    try {
+      await scheduler.schedule({kind:"email_verification_request",requestId,accountId,requestedAt:now});
+    } catch {
+      // Reported, not swallowed, for the same reason as the reset path: a 202
+      // for a request nobody queued is a promise of mail that will never come.
+      return {status:"delivery_unavailable"};
     }
     return {status:"verification_sent"};
+  }
+
+  /**
+   * Worker side, never reachable by the requester.
+   *
+   * Idempotent by requestId through the unique auth_tokens.request_id index, so
+   * an at-least-once redelivery cannot mint a second live verification
+   * credential. The token insert is guarded on the account still being enabled
+   * AND still unverified, evaluated inside the transaction, so an account
+   * disabled or verified between the queue accepting the request and the worker
+   * running it produces nothing at all - no token, no audit.
+   */
+  /**
+   * Worker side, mirroring preparePasswordResetFulfilment exactly.
+   *
+   * Token, audit event and encrypted outbox row become durable in ONE
+   * transaction, so the previous failure mode is gone: there is no ordering in
+   * which a live verification credential exists while the mail that carries it
+   * was never durably accepted.
+   *
+   * Idempotent by requestId through the unique auth_tokens.request_id index, so
+   * an at-least-once redelivery reuses the same logical message rather than
+   * minting a second one.
+   */
+  async prepareEmailVerificationFulfilment(intent:EmailVerificationRequestIntent,now:number,
+    protector:SecretProtector):Promise<{status:"prepared"}|{status:"discarded"}|{status:"already_processed"}> {
+    if(typeof intent?.requestId!=="string"||!/^[A-Za-z0-9_-]{16,128}$/.test(intent.requestId))
+      return {status:"discarded"};
+    if(typeof intent.accountId!=="string"||intent.accountId.length===0)return {status:"discarded"};
+    // A queue that held or retried this for too long must not mint a fresh
+    // credential nobody is waiting for; a future-dated request is equally
+    // untrustworthy. Same rule, same reasoning as the reset stream.
+    const age=now-intent.requestedAt;
+    if(!Number.isSafeInteger(age)||age<0||age>MAX_VERIFICATION_REQUEST_AGE_MS)return {status:"discarded"};
+    if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
+    const account=await this.db.prepare(`SELECT id,email FROM accounts
+      WHERE id=? AND disabled_at IS NULL AND email_verified_at IS NULL`)
+      .bind(intent.accountId).first<{id:string;email:string}>();
+    if(!account)return {status:"discarded"};
+
+    const prepared=await this.tokens.prepare(account.id,"email_verification",now,
+      EMAIL_VERIFICATION_LIFETIME_MS,intent.requestId);
+    const sealed=await protector.seal(JSON.stringify(
+      {token:prepared.token,email:account.email,expiresAt:prepared.expiresAt}),intent.requestId);
+    const deliveryKey=`email_verification:${intent.requestId}`;
+    const persisted=[prepared.tokenId,intent.requestId];
+    try {
+      const results=await this.db.batch<{id:string}>([
+        this.tokens.insertStatement(prepared,{requireUnverifiedAccount:true}),
+        this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+          SELECT ?,?,'account.email_verification_requested',?,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          .bind(`email-verify-request:${intent.requestId}`,account.id,account.id,
+            JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),
+            now,...persisted),
+        this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
+          SELECT ?,?,'email_verification',?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+      ]);
+      if((results[0]?.results.length??0)!==1)return {status:"discarded"};
+    } catch(error) {
+      if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
+      throw error;
+    }
+    return {status:"prepared"};
   }
 
   /**
@@ -274,12 +381,29 @@ export class AccountService {
    * an oracle; awaiting it means it can never surface as an unhandled rejection
    * either. Durability, retry and alerting belong to the scheduler.
    */
-  async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):Promise<{status:"reset_requested"}> {
+  async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):
+    Promise<{status:"reset_requested"}|{status:"delivery_unavailable"}> {
     const parsed=emailSchema.safeParse(email);
-    if(parsed.success&&scheduler) {
-      const requestId=this.tokens.newRequestId();
-      try { await scheduler.schedule({kind:"password_reset_request",requestId,email:parsed.data,requestedAt:now}); }
-      catch { /* account-independent by construction; the scheduler owns durability */ }
+    // A malformed address is a neutral no-op: there is nothing to deliver and
+    // the shape of the address is not account information.
+    if(!parsed.success)return {status:"reset_requested"};
+    // A missing scheduler is not. Same contract as verification: the service
+    // must not report a request as accepted when it had nowhere to accept it.
+    if(!scheduler)return {status:"delivery_unavailable"};
+    const requestId=this.tokens.newRequestId();
+    try {
+      await scheduler.schedule({kind:"password_reset_request",requestId,email:parsed.data,requestedAt:now});
+    } catch {
+      // A scheduling failure is reported, not swallowed. Suppressing it kept the
+      // response account-independent, which is necessary but not sufficient: a
+      // neutral 202 for a request that was never queued still tells someone
+      // their reset is on the way when nothing will ever arrive.
+      //
+      // The outcome is a status rather than a rethrown error so the caller never
+      // has to inspect an exception to decide what happened, and the failure is
+      // as account-independent as the success: both are decided before any
+      // lookup, token, audit row or outbox row exists.
+      return {status:"delivery_unavailable"};
     }
     return {status:"reset_requested"};
   }
@@ -309,7 +433,7 @@ export class AccountService {
     // At-least-once delivery: the outbox row carries the request id under a
     // unique index and commits with the token, so a replay finds the first
     // fulfilment and stops before a second token, audit event or mail exists.
-    if(await this.wasRequestPrepared(intent.requestId))return {status:"already_processed"};
+    if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
     const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
       JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
       .bind(parsed.data).first<{id:string;email:string}>();
@@ -338,9 +462,9 @@ export class AccountService {
           .bind(`reset-request:${intent.requestId}`,account.id,account.id,
             JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),now,
             ...persisted),
-        this.db.prepare(`INSERT INTO password_reset_outbox(id,request_id,account_id,token_id,recipient_email,
+        this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
           delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          SELECT ?,?,?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          SELECT ?,?,'password_reset',?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
             deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
       ]);
@@ -352,14 +476,14 @@ export class AccountService {
       // the arbiter. Decided by re-reading rather than by matching a driver
       // error string, which differs between node:sqlite and D1. Anything else
       // is a real failure and is rethrown, with the whole batch rolled back.
-      if(await this.wasRequestPrepared(intent.requestId))return {status:"already_processed"};
+      if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
       throw error;
     }
     return {status:"prepared"};
   }
 
-  private async wasRequestPrepared(requestId:string):Promise<boolean> {
-    return Boolean(await this.db.prepare("SELECT 1 AS found FROM password_reset_outbox WHERE request_id=?")
+  private async wasMailRequestPrepared(requestId:string):Promise<boolean> {
+    return Boolean(await this.db.prepare("SELECT 1 AS found FROM auth_mail_outbox WHERE request_id=?")
       .bind(requestId).first());
   }
 
@@ -372,7 +496,7 @@ export class AccountService {
    * the same sealed link is resent. The delivery key is stable across retries,
    * so a provider that accepted just before a crash can deduplicate the resend.
    */
-  async deliverPendingPasswordResets(now:number,protector:SecretProtector,sender:ResetMailSender,limit=25):
+  async deliverPendingAuthMail(now:number,protector:SecretProtector,sender:AuthMailSender,limit=25):
     Promise<{delivered:number;failed:number;expired:number;cancelled:number}> {
     // The lifecycle facts are read with the row, because a pending outbox entry
     // is only worth sending while its backing token is still live. A token
@@ -381,15 +505,16 @@ export class AccountService {
     const rows=await this.db.prepare(`SELECT o.id,o.request_id AS requestId,o.delivery_key AS deliveryKey,
       o.envelope_version AS version,o.envelope_key_id AS keyId,o.envelope_nonce AS nonce,
       o.envelope_ciphertext AS ciphertext,
+      o.purpose AS outboxPurpose,
       t.id AS tokenPresent,t.purpose,t.consumed_at AS consumedAt,t.expires_at AS tokenExpiresAt,
-      a.disabled_at AS disabledAt
-      FROM password_reset_outbox o
+      a.disabled_at AS disabledAt,a.email_verified_at AS emailVerifiedAt
+      FROM auth_mail_outbox o
       LEFT JOIN auth_tokens t ON t.id=o.token_id
       LEFT JOIN accounts a ON a.id=o.account_id
       WHERE o.state='pending' ORDER BY o.created_at LIMIT ?`).bind(limit)
       .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string;
-        tokenPresent:string|null;purpose:string|null;consumedAt:number|null;tokenExpiresAt:number|null;
-        disabledAt:number|null}>();
+        outboxPurpose:string;tokenPresent:string|null;purpose:string|null;consumedAt:number|null;
+        tokenExpiresAt:number|null;disabledAt:number|null;emailVerifiedAt:number|null}>();
     let delivered=0,failed=0,expired=0,cancelled=0;
     for(const row of rows.results) {
       const opened=await protector.open(
@@ -402,16 +527,22 @@ export class AccountService {
         // and never fall back to minting a replacement token. Parsing is guarded
         // because a single malformed row must not crash the whole drain.
         failed++;
-        await this.db.prepare("UPDATE password_reset_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=? AND state='pending'")
+        await this.db.prepare("UPDATE auth_mail_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=? AND state='pending'")
           .bind(now,now,row.id).all();
         continue;
       }
       // Superseded or revoked, rather than merely old: the credential this row
       // would deliver is already dead for a lifecycle reason, so it is cancelled
       // and kept distinct from a simple expiry.
-      if(!row.tokenPresent||row.purpose!=="password_reset"||row.consumedAt!==null||row.disabledAt!==null) {
+      // Verification adds one condition the reset stream does not have: an
+      // account verified by some other route in the meantime no longer needs
+      // this mail, so the row is superseded rather than sent.
+      const alreadyVerified=row.outboxPurpose==="email_verification"&&row.emailVerifiedAt!==null;
+      const known=row.outboxPurpose==="password_reset"||row.outboxPurpose==="email_verification";
+      if(!known||!row.tokenPresent||row.purpose!==row.outboxPurpose||row.consumedAt!==null
+        ||row.disabledAt!==null||alreadyVerified) {
         cancelled++;
-        await this.db.prepare("UPDATE password_reset_outbox SET state='cancelled',updated_at=? WHERE id=? AND state='pending'")
+        await this.db.prepare("UPDATE auth_mail_outbox SET state='cancelled',updated_at=? WHERE id=? AND state='pending'")
           .bind(now,row.id).all();
         continue;
       }
@@ -422,20 +553,21 @@ export class AccountService {
         // a link that cannot work, so the row goes terminal as 'expired' rather
         // than looking like a provider failure that deserves another attempt.
         expired++;
-        await this.db.prepare("UPDATE password_reset_outbox SET state='expired',updated_at=? WHERE id=? AND state='pending'")
+        await this.db.prepare("UPDATE auth_mail_outbox SET state='expired',updated_at=? WHERE id=? AND state='pending'")
           .bind(now,row.id).all();
         continue;
       }
       try {
-        const accepted=await sender.send({deliveryKey:row.deliveryKey,email:payload.email,
+        const accepted=await sender.send({purpose:row.outboxPurpose as AuthMailPurpose,
+          deliveryKey:row.deliveryKey,email:payload.email,
           token:payload.token,expiresAt:payload.expiresAt});
-        await this.db.prepare(`UPDATE password_reset_outbox SET state='delivered',delivered_at=?,
+        await this.db.prepare(`UPDATE auth_mail_outbox SET state='delivered',delivered_at=?,
           provider_message_id=?,updated_at=? WHERE id=? AND state='pending'`)
           .bind(now,accepted.providerMessageId,now,row.id).all();
         delivered++;
       } catch {
         failed++;
-        await this.db.prepare(`UPDATE password_reset_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?
+        await this.db.prepare(`UPDATE auth_mail_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?
           WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
       }
     }
@@ -470,8 +602,8 @@ export class AccountService {
       // Those superseded tokens may still have pending mail queued. Cancelling
       // their outbox rows in this same transaction keeps the two in step, so a
       // dead message never survives as pending waiting for the worker to notice.
-      this.db.prepare(`UPDATE password_reset_outbox SET state='cancelled',updated_at=?
-        WHERE account_id=? AND state='pending' AND token_id<>? AND ${CONSUMABLE_GUARD}`)
+      this.db.prepare(`UPDATE auth_mail_outbox SET state='cancelled',updated_at=?
+        WHERE account_id=? AND purpose='password_reset' AND state='pending' AND token_id<>? AND ${CONSUMABLE_GUARD}`)
         .bind(now,accountId,tokenId,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'account.password_reset_completed',?,?,? WHERE ${CONSUMABLE_GUARD}`)
@@ -516,8 +648,15 @@ export class AccountService {
         AND consumed_at IS NULL AND ${won}`).bind(now,identity.accountId,...wonBindings),
       // Same transaction as the revocation above, so no reset mail stays queued
       // for a token this password change has just invalidated.
-      this.db.prepare(`UPDATE password_reset_outbox SET state='cancelled',updated_at=?
-        WHERE account_id=? AND state='pending' AND ${won}`).bind(now,identity.accountId,...wonBindings),
+      //
+      // Scoped to the reset stream deliberately. Both streams now share one
+      // table, so an unscoped cancel would also kill a pending
+      // email-verification message whose token this change does not touch and
+      // which is still perfectly valid: the person would simply never receive
+      // the mail they asked for, for no reason connected to their password.
+      this.db.prepare(`UPDATE auth_mail_outbox SET state='cancelled',updated_at=?
+        WHERE account_id=? AND purpose='password_reset' AND state='pending' AND ${won}`)
+        .bind(now,identity.accountId,...wonBindings),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'account.password_changed',?,?,? WHERE ${won}`)
         .bind(`password-changed:${identity.accountId}:${now}`,identity.accountId,identity.accountId,
