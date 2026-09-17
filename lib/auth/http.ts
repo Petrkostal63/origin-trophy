@@ -1,24 +1,38 @@
 import type { Database } from "../preseason/repository.ts";
-import type { SecretProtector } from "./secret-protector.ts";
-import type { ResetRequestScheduler } from "./accounts.ts";
+import type { MailIntentSink, ResetRequestScheduler } from "./accounts.ts";
 import { CsrfProtection, CSRF_HEADER_NAME, CSRF_COOKIE_NAME, ANONYMOUS_BINDING, originAllowed } from "./csrf.ts";
-import { readSessionCookie } from "./cookies.ts";
 import { AUTH_RATE_RULES, trustedClientIdentity, type RateLimitRule, type RateLimiter } from "./rate-limit.ts";
-import { AuthorizationError } from "./guards.ts";
+import { AuthorizationError, AuthorizationService } from "./guards.ts";
 
 export const MAX_AUTH_BODY_BYTES=8192;
 
+/**
+ * What every auth route needs, and nothing more.
+ *
+ * The optional members are transport capabilities, not conveniences. A route
+ * that cannot actually hand its message to something durable must say so rather
+ * than answer 202 and drop it: sign-up and sign-in do not need a mail path, so
+ * they do not depend on one, and the two routes that do need one refuse to
+ * pretend when it is absent. The reset envelope key is not here at all, because
+ * no route uses it - only the fulfilment worker does - so ordinary sign-in must
+ * never fail for want of it.
+ */
 export type AuthContext={
   db:Database;
   csrf:CsrfProtection;
   limiter:RateLimiter;
-  protector:SecretProtector;
-  scheduler?:ResetRequestScheduler;
   appOrigin:string;
   secureCookies:boolean;
   iterations?:number;
   now:()=>number;
+  /** Durable hand-off for password-reset requests. Absent means unconfigured. */
+  resetScheduler?:ResetRequestScheduler;
+  /** Durable hand-off for verification mail. Absent means unconfigured. */
+  verificationDelivery?:MailIntentSink;
 };
+
+/** Uniform, account-independent refusal when a transport is not configured. */
+export const capabilityUnavailable=()=>authError("delivery_unavailable",503,{"Retry-After":"300"});
 
 /**
  * Every auth response is private and uncacheable. These bodies describe account
@@ -90,10 +104,17 @@ export const readField=(body:Record<string,unknown>|null,name:string):string=>
 export async function guardMutation(request:Request,context:AuthContext):Promise<Response|null> {
   if(request.method!=="POST")return authError("method_not_allowed",405,{Allow:"POST"});
   if(!originAllowed(request,context.appOrigin))return authError("csrf_origin_rejected",403);
-  const sessionCookie=readSessionCookie(request.headers.get("cookie"));
-  const binding=sessionCookie?sessionCookie.split(".")[0]:ANONYMOUS_BINDING;
+  // The binding comes from the SAME validated resolution the rest of the system
+  // authenticates with, never from the raw cookie id. Reading the id straight
+  // out of the cookie made a stale cookie unrecoverable: /api/auth/csrf resolves
+  // the session properly and hands back an anonymous-bound token, while the
+  // mutation bound verification to the dead session id, so the two never agreed
+  // and the person could not sign in again until they cleared the cookie by hand.
+  let identity;
+  try { identity=await new AuthorizationService(context.db).optionalSession(request,context.now()); }
+  catch { return authError("session_unavailable",503,{"Retry-After":"30"}); }
   const valid=await context.csrf.verify(readCookie(request,CSRF_COOKIE_NAME),
-    request.headers.get(CSRF_HEADER_NAME),binding);
+    request.headers.get(CSRF_HEADER_NAME),identity?.sessionId??ANONYMOUS_BINDING);
   return valid?null:authError("csrf_failed",403);
 }
 

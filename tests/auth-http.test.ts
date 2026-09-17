@@ -59,11 +59,14 @@ function setup(clock={value:10_000}) {
   const sql=migratedDatabase();
   const db=adapter(sql);
   const {scheduled,scheduler}=scheduling();
+  const verificationDelivered:{email:string;token:string}[]=[];
   const context:AuthContext={
-    db,csrf:CSRF,limiter:new PersistentRateLimiter(db),protector:PROTECTOR,scheduler,
+    db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
+    resetScheduler:scheduler,
+    verificationDelivery:{deliver:async intent=>{verificationDelivered.push({email:intent.email,token:intent.token});}},
     appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
   };
-  return {sql,db,context,clock,scheduled,accounts:new AccountService(db,ITERATIONS)};
+  return {sql,db,context,clock,scheduled,verificationDelivered,accounts:new AccountService(db,ITERATIONS)};
 }
 
 /** Builds a request the way a browser would, with cookies and CSRF header. */

@@ -4,8 +4,8 @@ import { SESSION_LIFETIME_MS } from "./session.ts";
 import { clearedSessionCookie, sessionCookie } from "./cookies.ts";
 import { CsrfProtection, csrfCookie, ANONYMOUS_BINDING } from "./csrf.ts";
 import {
-  authError, authResponse, authorizationResponse, clientIdentity, guardMutation, guardRate,
-  readField, readJsonBody, type AuthContext,
+  authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity,
+  guardMutation, guardRate, readField, readJsonBody, type AuthContext,
 } from "./http.ts";
 
 /**
@@ -94,7 +94,13 @@ export async function handleRequestEmailVerification(request:Request,context:Aut
   catch(error) { return authorizationResponse(error); }
   const limited=await guardRate(context,"verificationRequest",account.accountId);
   if(limited)return limited;
-  await accounts.requestEmailVerification(account.accountId,context.now());
+  // Checked before the service runs, so an unconfigured deployment mints no
+  // token and writes no audit row. Answering "verification_sent" while nothing
+  // can carry it would be a lie told to the one person who needs it to be true,
+  // and it would leave an orphan token behind as evidence of a mail that never
+  // existed.
+  if(!context.verificationDelivery)return capabilityUnavailable();
+  await accounts.requestEmailVerification(account.accountId,context.now(),context.verificationDelivery);
   return authResponse({status:"verification_sent"},202);
 }
 
@@ -120,9 +126,14 @@ export async function handlePasswordResetRequest(request:Request,context:AuthCon
   // exists to remove.
   const limited=await guardRate(context,"passwordResetRequest",clientIdentity(request));
   if(limited)return limited;
+  // Refused before any account-dependent work, on a purely static server fact,
+  // so the answer is identical for every address and reveals nothing. Returning
+  // 202 with no durable queue behind it would tell someone their reset was on
+  // its way when nothing had been scheduled at all.
+  if(!context.resetScheduler)return capabilityUnavailable();
   if(!body)return authResponse({status:"reset_requested"},202);
   const { accounts }=services(context);
-  await accounts.requestPasswordReset(readField(body,"email"),context.now(),context.scheduler);
+  await accounts.requestPasswordReset(readField(body,"email"),context.now(),context.resetScheduler);
   return authResponse({status:"reset_requested"},202);
 }
 

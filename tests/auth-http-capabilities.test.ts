@@ -1,0 +1,235 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { AccountService, type PasswordResetRequestIntent, type ResetRequestScheduler } from "../lib/auth/accounts.ts";
+import { CsrfProtection, CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../lib/auth/csrf.ts";
+import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
+import { AuthorizationService } from "../lib/auth/guards.ts";
+import { SESSION_COOKIE_NAME } from "../lib/auth/cookies.ts";
+import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
+import {
+  handleCsrfToken, handlePasswordResetRequest, handleRequestEmailVerification,
+  handleSignIn, handleSignOut, handleSignUp,
+} from "../lib/auth/endpoints.ts";
+import type { AuthContext } from "../lib/auth/http.ts";
+import type { Database, Statement } from "../lib/preseason/repository.ts";
+
+function migratedDatabase() {
+  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
+    sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
+  return sql;
+}
+
+function adapter(sql:DatabaseSync):Database {
+  function prepare(query:string,values:SQLInputValue[]=[]):Statement {
+    return {
+      bind(...args:unknown[]) { return prepare(query,args as SQLInputValue[]); },
+      async first<T>() { return (sql.prepare(query).get(...values)??null) as T|null; },
+      async all<T>() { return {results:sql.prepare(query).all(...values) as T[]}; },
+    };
+  }
+  return {prepare,async batch<T>(statements:Statement[]) {
+    sql.exec("BEGIN");
+    try {const results=[];for(const s of statements)results.push(await s.all<T>());sql.exec("COMMIT");return results;}
+    catch(error){sql.exec("ROLLBACK");throw error;}
+  }};
+}
+
+const ITERATIONS=MINIMUM_ITERATIONS;
+const EMAIL="founder@example.test";
+const PASSWORD="correct horse battery staple";
+const ORIGIN="https://origintrophy.com";
+const CSRF=await CsrfProtection.fromRawSecret(new Uint8Array(32).fill(3));
+
+function setup(clock={value:10_000}) {
+  const sql=migratedDatabase();
+  const db=adapter(sql);
+  const scheduled:PasswordResetRequestIntent[]=[];
+  const scheduler:ResetRequestScheduler={schedule:async intent=>{scheduled.push(intent);}};
+  const verificationDelivered:{email:string;token:string}[]=[];
+  const context:AuthContext={
+    db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
+    resetScheduler:scheduler,
+    verificationDelivery:{deliver:async intent=>{
+      verificationDelivered.push({email:intent.email,token:intent.token});}},
+    appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
+  };
+  return {sql,db,context,clock,scheduled,verificationDelivered,accounts:new AccountService(db,ITERATIONS)};
+}
+
+async function post(path:string,options:{body?:unknown;cookies?:Record<string,string>;
+  headers?:Record<string,string>}={}) {
+  const cookies=options.cookies??{};
+  const headers=new Headers({"Content-Type":"application/json","origin":ORIGIN,...options.headers});
+  const cookieHeader=Object.entries(cookies).map(([k,v])=>`${k}=${v}`).join("; ");
+  if(cookieHeader)headers.set("cookie",cookieHeader);
+  headers.set(CSRF_HEADER_NAME,cookies[CSRF_COOKIE_NAME]??"");
+  return new Request(`${ORIGIN}${path}`,{method:"POST",headers,
+    body:options.body===undefined?"{}":JSON.stringify(options.body)});
+}
+
+function setCookies(response:Response):Record<string,string> {
+  const jar:Record<string,string>={};
+  for(const value of response.headers.getSetCookie())
+    { const [pair]=value.split(";"); const index=pair.indexOf("=");
+      jar[pair.slice(0,index)]=pair.slice(index+1); }
+  return jar;
+}
+
+async function authenticate(context:AuthContext,accounts:AccountService,clock:{value:number}) {
+  await accounts.signUp({email:EMAIL,password:PASSWORD},clock.value,"account-1");
+  const anonymous=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+  const response=await handleSignIn(await post("/api/auth/sign-in",
+    {body:{email:EMAIL,password:PASSWORD},cookies:anonymous}),context);
+  assert.equal(response.status,200);
+  return {...anonymous,...setCookies(response)};
+}
+
+// ---------------------------------------------------------------------------
+// Finding 1: the CSRF binding must come from the validated session.
+// ---------------------------------------------------------------------------
+
+/** Leaves the browser holding a session cookie that no longer resolves. */
+async function staleSession(kind:"expired"|"revoked"|"malformed") {
+  const clock={value:10_000};
+  const harness=setup(clock);
+  const cookies=await authenticate(harness.context,harness.accounts,clock);
+  const sessionValue=cookies[SESSION_COOKIE_NAME];
+  const id=sessionValue.split(".")[0];
+  if(kind==="revoked")harness.sql.prepare(
+    "UPDATE auth_sessions SET revoked_at=?,revoked_reason='signed_out' WHERE id=?").run(clock.value,id);
+  if(kind==="expired")clock.value=Number((harness.sql.prepare(
+    "SELECT expires_at AS e FROM auth_sessions WHERE id=?").get(id) as {e:number}).e)+1;
+  return {...harness,stale:kind==="malformed"?"not-a-real-session":sessionValue};
+}
+
+// The deadlock this closes: /csrf resolved the session properly and returned an
+// anonymous-bound token, while the mutation bound verification to the raw cookie
+// id. The two never agreed, so a stale cookie locked someone out of signing in
+// again until they cleared it by hand.
+for(const kind of ["expired","revoked","malformed"] as const) {
+  test(`a ${kind} session cookie still allows anonymous sign-in and reset`,async()=>{
+    const {sql,context,clock,stale}=await staleSession(kind);
+    try {
+      const issued=await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`,
+        {headers:{cookie:`${SESSION_COOKIE_NAME}=${stale}`}}),context);
+      const token=setCookies(issued)[CSRF_COOKIE_NAME];
+      assert.ok(token,"a usable token must still be issued");
+
+      const cookies={[SESSION_COOKIE_NAME]:stale,[CSRF_COOKIE_NAME]:token};
+      assert.equal((await handleSignIn(await post("/api/auth/sign-in",
+        {body:{email:EMAIL,password:PASSWORD},cookies}),context)).status,200,
+        `sign-in must succeed despite the ${kind} cookie`);
+      assert.equal((await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
+        {body:{email:EMAIL},cookies,headers:{"cf-connecting-ip":"203.0.113.40"}}),context)).status,202,
+        `password reset must proceed despite the ${kind} cookie`);
+
+      // The dead cookie still authenticates nobody.
+      assert.equal(await new AuthorizationService(context.db).optionalSession(
+        new Request(ORIGIN,{headers:{cookie:`${SESSION_COOKIE_NAME}=${stale}`}}),clock.value),null);
+      assert.equal((await handleRequestEmailVerification(
+        await post("/api/auth/request-verification",{cookies}),context)).status,401,
+        "a stale cookie must not authenticate a protected action");
+    } finally {sql.close();}
+  });
+}
+
+test("a session store failure fails closed rather than downgrading the binding",async()=>{
+  const {sql,context,clock,accounts}=setup();
+  try {
+    const cookies=await authenticate(context,accounts,clock);
+    const broken={...context,db:{prepare:()=>{throw new Error("session store unavailable");},
+      batch:async()=>{throw new Error("session store unavailable");}}} as unknown as AuthContext;
+    const response=await handleSignOut(await post("/api/auth/sign-out",{cookies}),broken);
+    assert.equal(response.status,503,"a resolution failure must not silently become anonymous");
+    assert.equal(response.headers.get("retry-after"),"30");
+  } finally {sql.close();}
+});
+
+// ---------------------------------------------------------------------------
+// Finding 2: a route must not claim success it cannot deliver.
+// ---------------------------------------------------------------------------
+
+test("password reset refuses when no durable scheduler is configured",async()=>{
+  const {sql,context,clock,accounts,scheduled}=setup();
+  try {
+    await accounts.signUp({email:EMAIL,password:PASSWORD},clock.value,"account-1");
+    const jar=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+    const unconfigured={...context,resetScheduler:undefined};
+
+    const known=await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
+      {body:{email:EMAIL},cookies:jar,headers:{"cf-connecting-ip":"203.0.113.50"}}),unconfigured);
+    const unknown=await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
+      {body:{email:"nobody@example.test"},cookies:jar,headers:{"cf-connecting-ip":"203.0.113.51"}}),unconfigured);
+
+    assert.equal(known.status,503,"an unconfigured reset route must not claim success");
+    assert.equal(unknown.status,503);
+    // The refusal is a static server fact, so it still reveals nothing.
+    assert.deepEqual(await known.json(),await unknown.json());
+    assert.equal(known.headers.get("retry-after"),unknown.headers.get("retry-after"));
+    assert.equal(scheduled.length,0,"nothing may be scheduled");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM password_reset_outbox").get()?.n,0);
+  } finally {sql.close();}
+});
+
+test("verification resend refuses, and mints nothing, when delivery is unconfigured",async()=>{
+  const {sql,context,clock,accounts}=setup();
+  try {
+    const cookies=await authenticate(context,accounts,clock);
+    const unconfigured={...context,verificationDelivery:undefined};
+    const response=await handleRequestEmailVerification(
+      await post("/api/auth/request-verification",{cookies}),unconfigured);
+
+    assert.equal(response.status,503,"an unconfigured verification route must not claim success");
+    assert.equal(sql.prepare(
+      "SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='email_verification'").get()?.n,0,
+      "no orphan verification token may be left behind");
+    assert.equal(sql.prepare(
+      "SELECT COUNT(*) AS n FROM audit_events WHERE action='account.email_verification_requested'").get()?.n,0,
+      "no verification-request audit row may be written");
+  } finally {sql.close();}
+});
+
+test("the configured transports still work and hand off exactly once",async()=>{
+  const {sql,context,clock,accounts,scheduled,verificationDelivered}=setup();
+  try {
+    const cookies=await authenticate(context,accounts,clock);
+    assert.equal((await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
+      {body:{email:EMAIL},cookies,headers:{"cf-connecting-ip":"203.0.113.60"}}),context)).status,202);
+    assert.equal(scheduled.length,1,"exactly one intent must be scheduled");
+    assert.equal(scheduled[0].kind,"password_reset_request");
+
+    assert.equal((await handleRequestEmailVerification(
+      await post("/api/auth/request-verification",{cookies}),context)).status,202);
+    assert.equal(verificationDelivered.length,1,"exactly one verification intent must be handed off");
+    assert.equal(verificationDelivered[0].email,EMAIL);
+    // The handed-off link is the real one.
+    assert.deepEqual(await accounts.verifyEmail(verificationDelivered[0].token,clock.value),{status:"verified"});
+    assert.equal(sql.prepare("SELECT email_verified_at AS v FROM accounts WHERE id='account-1'").get()?.v,clock.value);
+    assert.equal(sql.prepare("SELECT work_email_verified_at AS w FROM accounts WHERE id='account-1'").get()?.w,null,
+      "generic verification must still not grant company-domain standing");
+  } finally {sql.close();}
+});
+
+test("sign-up, sign-in and sign-out need no mail or envelope capability at all",async()=>{
+  const {sql,context,clock}=setup();
+  try {
+    // Exactly the dependencies ordinary auth uses: no scheduler, no mail sink,
+    // and no reset envelope key anywhere in the type.
+    const minimal:AuthContext={db:context.db,csrf:context.csrf,limiter:context.limiter,
+      appOrigin:context.appOrigin,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value};
+    const jar=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),minimal));
+    assert.equal((await handleSignUp(await post("/api/auth/sign-up",
+      {body:{email:EMAIL,password:PASSWORD},cookies:jar}),minimal)).status,202);
+    const signIn=await handleSignIn(await post("/api/auth/sign-in",
+      {body:{email:EMAIL,password:PASSWORD},cookies:jar}),minimal);
+    assert.equal(signIn.status,200,"sign-in must not depend on a mail path");
+    const cookies={...jar,...setCookies(signIn)};
+    assert.equal((await handleSignOut(await post("/api/auth/sign-out",{cookies}),minimal)).status,200);
+    assert.notEqual(sql.prepare("SELECT revoked_at AS r FROM auth_sessions").get()?.r,null,
+      "sign-out must still revoke server-side state");
+  } finally {sql.close();}
+});
