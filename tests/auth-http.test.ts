@@ -428,7 +428,7 @@ test("the verification and reset boundaries delegate to the reviewed services",a
     assert.equal(verificationScheduled.length,1,"the route must schedule exactly one verification intent");
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='email_verification'").get()?.n,0,
       "no verification token may exist before the worker runs");
-    await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value);
+    await accounts.prepareEmailVerificationFulfilment(verificationScheduled[0],clock.value,PROTECTOR);
     const token=sql.prepare("SELECT id FROM auth_tokens WHERE purpose='email_verification'").get() as {id:string};
     assert.ok(token,"the worker must issue the token through the reviewed service");
 
@@ -439,7 +439,7 @@ test("the verification and reset boundaries delegate to the reviewed services",a
     const intent=scheduled.at(-1)!;
     await accounts.preparePasswordResetFulfilment(intent,clock.value,PROTECTOR);
     let link="";
-    await accounts.deliverPendingPasswordResets(clock.value,PROTECTOR,
+    await accounts.deliverPendingAuthMail(clock.value,PROTECTOR,
       {send:async message=>{link=message.token;return {providerMessageId:"msg-1"};}});
     assert.ok(link);
     const completed=await handlePasswordResetComplete(await post("/api/auth/password-reset/complete",

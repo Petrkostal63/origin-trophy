@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { AccountService, type EmailVerificationRequestIntent, type PasswordResetRequestIntent, type ResetRequestScheduler } from "../lib/auth/accounts.ts";
+import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { CsrfProtection, CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../lib/auth/csrf.ts";
 import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
 import { AuthorizationService } from "../lib/auth/guards.ts";
@@ -42,6 +43,29 @@ const EMAIL="founder@example.test";
 const PASSWORD="correct horse battery staple";
 const ORIGIN="https://origintrophy.com";
 const CSRF=await CsrfProtection.fromRawSecret(new Uint8Array(32).fill(3));
+const PROTECTOR=await AesGcmSecretProtector.fromRawKey("test-key-1",new Uint8Array(32).fill(7));
+
+/** Idempotent fake provider, keyed by deliveryKey. */
+function fakeProvider() {
+  const delivered:{deliveryKey:string;email:string;token:string}[]=[];
+  const accepted=new Map<string,string>();
+  return {delivered,sender:{async send(message:{deliveryKey:string;email:string;token:string}) {
+    const already=accepted.get(message.deliveryKey);
+    if(already)return {providerMessageId:already};
+    const providerMessageId=`msg-${accepted.size+1}`;
+    accepted.set(message.deliveryKey,providerMessageId);
+    delivered.push({...message});
+    return {providerMessageId};
+  }}};
+}
+
+/** Prepares a queued verification and drains the resulting outbox row. */
+async function fulfilVerification(accounts:AccountService,intent:EmailVerificationRequestIntent,now:number) {
+  const provider=fakeProvider();
+  const prepared=await accounts.prepareEmailVerificationFulfilment(intent,now,PROTECTOR);
+  await accounts.deliverPendingAuthMail(now,PROTECTOR,provider.sender);
+  return {prepared,delivered:provider.delivered};
+}
 
 function setup(clock={value:10_000}) {
   const sql=migratedDatabase();
@@ -172,7 +196,7 @@ test("password reset refuses when no durable scheduler is configured",async()=>{
     assert.equal(known.headers.get("retry-after"),unknown.headers.get("retry-after"));
     assert.equal(scheduled.length,0,"nothing may be scheduled");
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens").get()?.n,0);
-    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM password_reset_outbox").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_mail_outbox").get()?.n,0);
   } finally {sql.close();}
 });
 
@@ -210,9 +234,8 @@ test("the configured transports still work and hand off exactly once",async()=>{
     assert.equal(verificationScheduled[0].accountId,"account-1");
     // Nothing durable until the worker runs, and then the link is the real one.
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='email_verification'").get()?.n,0);
-    const delivered:{email:string;token:string}[]=[];
-    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value,
-      {deliver:async intent=>{delivered.push({email:intent.email,token:intent.token});}}),{status:"issued"});
+    const {prepared,delivered}=await fulfilVerification(accounts,verificationScheduled[0],clock.value);
+    assert.deepEqual(prepared,{status:"prepared"});
     assert.equal(delivered.length,1);
     assert.equal(delivered[0].email,EMAIL);
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,clock.value),{status:"verified"});
@@ -293,7 +316,7 @@ test("a configured scheduler that rejects produces a uniform 503, not a false 20
 
     // Nothing durable was written, and the request path did no account work.
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,0);
-    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM password_reset_outbox").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_mail_outbox").get()?.n,0);
     assert.equal(sql.prepare(
       "SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_reset_requested'").get()?.n,0);
     // The attempt happened; it simply did not succeed.
@@ -352,6 +375,8 @@ test("GET /csrf turns a session-store failure into a controlled 503",async()=>{
 
 const verificationTokens=(sql:DatabaseSync)=>Number((sql.prepare(
   "SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='email_verification'").get() as {n:number}).n);
+const outboxRows=(sql:DatabaseSync)=>Number((sql.prepare(
+  "SELECT COUNT(*) AS n FROM auth_mail_outbox").get() as {n:number}).n);
 const verificationAudits=(sql:DatabaseSync)=>Number((sql.prepare(
   "SELECT COUNT(*) AS n FROM audit_events WHERE action='account.email_verification_requested'").get() as {n:number}).n);
 
@@ -407,23 +432,25 @@ test("verification fulfilment mints only for an enabled, still-unverified accoun
 
     // Disabled between the queue accepting the request and the worker running it.
     sql.prepare("UPDATE accounts SET disabled_at=? WHERE id='account-1'").run(clock.value);
-    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(intent,clock.value),{status:"discarded"});
+    assert.deepEqual((await fulfilVerification(accounts,intent,clock.value)).prepared,{status:"discarded"});
     assert.equal(verificationTokens(sql),0,"a disabled account must produce nothing");
     assert.equal(verificationAudits(sql),0);
+    assert.equal(outboxRows(sql),0,"and no outbox row");
 
     // Already verified by some other route before the worker ran.
     sql.prepare("UPDATE accounts SET disabled_at=NULL,email_verified_at=? WHERE id='account-1'").run(clock.value);
-    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(intent,clock.value),{status:"discarded"});
+    assert.deepEqual((await fulfilVerification(accounts,intent,clock.value)).prepared,{status:"discarded"});
     assert.equal(verificationTokens(sql),0,"an already-verified account must produce nothing");
     assert.equal(verificationAudits(sql),0);
+    assert.equal(outboxRows(sql),0,"and no outbox row");
 
     // Enabled and unverified: now it mints, once.
     sql.prepare("UPDATE accounts SET email_verified_at=NULL WHERE id='account-1'").run();
-    const delivered:{token:string}[]=[];
-    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(intent,clock.value,
-      {deliver:async i=>{delivered.push({token:i.token});}}),{status:"issued"});
+    const {prepared,delivered}=await fulfilVerification(accounts,intent,clock.value);
+    assert.deepEqual(prepared,{status:"prepared"});
     assert.equal(verificationTokens(sql),1);
     assert.equal(verificationAudits(sql),1);
+    assert.equal(outboxRows(sql),1);
     assert.equal(delivered.length,1);
 
     // Generic verification still never touches the Business work-email flag.
@@ -442,23 +469,27 @@ test("replaying a verification request id is idempotent, and distinct ids are in
     assert.equal(verificationScheduled.length,2,"each request schedules its own intent");
     assert.notEqual(verificationScheduled[0].requestId,verificationScheduled[1].requestId);
 
-    const delivered:{token:string}[]=[];
-    const sink={deliver:async (i:{token:string})=>{delivered.push({token:i.token});}};
-    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value,sink),
-      {status:"issued"});
+    const provider=fakeProvider();
+    assert.deepEqual(await accounts.prepareEmailVerificationFulfilment(
+      verificationScheduled[0],clock.value,PROTECTOR),{status:"prepared"});
     // At-least-once redelivery of the SAME id must not mint a second credential.
     for(const _ of [0,1])
-      assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value,sink),
-        {status:"already_processed"});
+      assert.deepEqual(await accounts.prepareEmailVerificationFulfilment(
+        verificationScheduled[0],clock.value,PROTECTOR),{status:"already_processed"});
+    await accounts.deliverPendingAuthMail(clock.value,PROTECTOR,provider.sender);
+    // Draining twice must not resend a delivered row either.
+    await accounts.deliverPendingAuthMail(clock.value,PROTECTOR,provider.sender);
     assert.equal(verificationTokens(sql),1,"a replay must not mint a second token");
     assert.equal(verificationAudits(sql),1,"a replay must not write a second audit row");
-    assert.equal(delivered.length,1,"a replay must not hand off a second mail");
+    assert.equal(outboxRows(sql),1,"a replay must not create a second logical message");
+    assert.equal(provider.delivered.length,1,"a replay must not hand off a second mail");
 
     // A genuinely distinct request is still its own verification.
-    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[1],clock.value,sink),
-      {status:"issued"});
+    assert.deepEqual(await accounts.prepareEmailVerificationFulfilment(
+      verificationScheduled[1],clock.value,PROTECTOR),{status:"prepared"});
+    await accounts.deliverPendingAuthMail(clock.value,PROTECTOR,provider.sender);
     assert.equal(verificationTokens(sql),2);
-    assert.equal(delivered.length,2);
-    assert.notEqual(delivered[0].token,delivered[1].token);
+    assert.equal(provider.delivered.length,2);
+    assert.notEqual(provider.delivered[0].token,provider.delivered[1].token);
   } finally {sql.close();}
 });
