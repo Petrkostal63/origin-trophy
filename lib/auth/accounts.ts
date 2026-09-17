@@ -274,12 +274,24 @@ export class AccountService {
    * an oracle; awaiting it means it can never surface as an unhandled rejection
    * either. Durability, retry and alerting belong to the scheduler.
    */
-  async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):Promise<{status:"reset_requested"}> {
+  async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):
+    Promise<{status:"reset_requested"}|{status:"delivery_unavailable"}> {
     const parsed=emailSchema.safeParse(email);
-    if(parsed.success&&scheduler) {
-      const requestId=this.tokens.newRequestId();
-      try { await scheduler.schedule({kind:"password_reset_request",requestId,email:parsed.data,requestedAt:now}); }
-      catch { /* account-independent by construction; the scheduler owns durability */ }
+    if(!parsed.success||!scheduler)return {status:"reset_requested"};
+    const requestId=this.tokens.newRequestId();
+    try {
+      await scheduler.schedule({kind:"password_reset_request",requestId,email:parsed.data,requestedAt:now});
+    } catch {
+      // A scheduling failure is reported, not swallowed. Suppressing it kept the
+      // response account-independent, which is necessary but not sufficient: a
+      // neutral 202 for a request that was never queued still tells someone
+      // their reset is on the way when nothing will ever arrive.
+      //
+      // The outcome is a status rather than a rethrown error so the caller never
+      // has to inspect an exception to decide what happened, and the failure is
+      // as account-independent as the success: both are decided before any
+      // lookup, token, audit row or outbox row exists.
+      return {status:"delivery_unavailable"};
     }
     return {status:"reset_requested"};
   }

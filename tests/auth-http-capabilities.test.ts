@@ -233,3 +233,107 @@ test("sign-up, sign-in and sign-out need no mail or envelope capability at all",
       "sign-out must still revoke server-side state");
   } finally {sql.close();}
 });
+
+// ---------------------------------------------------------------------------
+// Review round 3: a configured queue that fails must not produce a false 202.
+// ---------------------------------------------------------------------------
+
+/** A scheduler that is configured and present, but rejects when used. */
+function failingScheduler() {
+  const attempts:PasswordResetRequestIntent[]=[];
+  const scheduler:ResetRequestScheduler={schedule:async intent=>{
+    attempts.push(intent);
+    throw new Error("queue unavailable");
+  }};
+  return {attempts,scheduler};
+}
+
+test("a configured scheduler that rejects produces a uniform 503, not a false 202",async()=>{
+  const {sql,context,clock,accounts}=setup();
+  try {
+    await accounts.signUp({email:EMAIL,password:PASSWORD},clock.value,"account-1");
+    const jar=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+    const failing=failingScheduler();
+    const broken={...context,resetScheduler:failing.scheduler};
+
+    const rejections:unknown[]=[];
+    const onRejection=(reason:unknown)=>rejections.push(reason);
+    process.on("unhandledRejection",onRejection);
+    let known:Response,unknown:Response;
+    try {
+      known=await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
+        {body:{email:EMAIL},cookies:jar,headers:{"cf-connecting-ip":"203.0.113.70"}}),broken);
+      unknown=await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
+        {body:{email:"nobody@example.test"},cookies:jar,headers:{"cf-connecting-ip":"203.0.113.71"}}),broken);
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.deepEqual(rejections,[],"a scheduler rejection must not escape as an unhandled rejection");
+    } finally { process.off("unhandledRejection",onRejection); }
+
+    assert.equal(known.status,503,"a failed enqueue must not be reported as accepted");
+    assert.equal(unknown.status,503);
+    // Identical for a known and an unknown address.
+    const knownBody=await known.text(),unknownBody=await unknown.text();
+    assert.equal(knownBody,unknownBody);
+    assert.equal(known.headers.get("retry-after"),unknown.headers.get("retry-after"));
+    assert.equal(known.headers.get("cache-control"),"no-store, private");
+    // The refusal is a bare generic code: nothing about the queue, the provider,
+    // the address or the account.
+    assert.deepEqual(JSON.parse(knownBody),{error:"delivery_unavailable"});
+    for(const leak of ["queue",EMAIL,"account-1","unavailable_reason"])
+      assert.ok(!knownBody.toLowerCase().includes(leak.toLowerCase()),
+        `the refusal must not mention ${leak}`);
+
+    // Nothing durable was written, and the request path did no account work.
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM password_reset_outbox").get()?.n,0);
+    assert.equal(sql.prepare(
+      "SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_reset_requested'").get()?.n,0);
+    // The attempt happened; it simply did not succeed.
+    assert.equal(failing.attempts.length,2,"both requests must have attempted to enqueue");
+  } finally {sql.close();}
+});
+
+test("a working scheduler still returns 202 and enqueues exactly once per request",async()=>{
+  const {sql,context,clock,accounts,scheduled}=setup();
+  try {
+    await accounts.signUp({email:EMAIL,password:PASSWORD},clock.value,"account-1");
+    const jar=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+    for(const [index,address] of [EMAIL,"nobody@example.test"].entries()) {
+      const response=await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
+        {body:{email:address},cookies:jar,headers:{"cf-connecting-ip":`203.0.113.8${index}`}}),context);
+      assert.equal(response.status,202);
+      assert.deepEqual(await response.json(),{status:"reset_requested"});
+    }
+    assert.equal(scheduled.length,2,"exactly one intent per request, no more and no fewer");
+    assert.equal(new Set(scheduled.map(intent=>intent.requestId)).size,2,"each request gets its own id");
+  } finally {sql.close();}
+});
+
+test("the service reports a scheduling failure as a status rather than an exception",async()=>{
+  const {sql,accounts,clock}=setup();
+  try {
+    const failing=failingScheduler();
+    // No exception to inspect, and no account work behind the decision.
+    assert.deepEqual(await accounts.requestPasswordReset(EMAIL,clock.value,failing.scheduler),
+      {status:"delivery_unavailable"});
+    assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",clock.value,failing.scheduler),
+      {status:"delivery_unavailable"});
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events").get()?.n,0);
+  } finally {sql.close();}
+});
+
+test("GET /csrf turns a session-store failure into a controlled 503",async()=>{
+  const {sql,context}=setup();
+  try {
+    const broken={...context,db:{prepare:()=>{throw new Error("session store unavailable");},
+      batch:async()=>{throw new Error("session store unavailable");}}} as unknown as AuthContext;
+    const response=await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`,
+      {headers:{cookie:`${SESSION_COOKIE_NAME}=some.session`}}),broken);
+    assert.equal(response.status,503,"the exception must not escape the handler");
+    assert.deepEqual(await response.json(),{error:"session_unavailable"});
+    assert.equal(response.headers.get("cache-control"),"no-store, private");
+    assert.equal(response.headers.get("retry-after"),"30");
+    assert.equal(response.headers.getSetCookie().length,0,"no token may be issued when the binding is unknown");
+  } finally {sql.close();}
+});

@@ -568,7 +568,13 @@ test("a stale queued reset request is discarded before any token is created",asy
   } finally {sql.close();}
 });
 
-test("a failing scheduler cannot become an oracle or an unhandled rejection",async()=>{
+// This test previously asserted that a scheduler rejection still produced the
+// neutral success result. Review caught that as wrong: keeping the response
+// account-independent is necessary but does not make a false success acceptable,
+// because the person is told their reset is on the way when nothing was queued.
+// Both original guarantees are kept - no oracle, no unhandled rejection - and
+// the contract is now stricter, because the failure is actually reported.
+test("a failing scheduler is reported without becoming an oracle or an unhandled rejection",async()=>{
   const {sql,accounts}=setup();
   try {
     await seed(sql,accounts);
@@ -579,15 +585,21 @@ test("a failing scheduler cannot become an oracle or an unhandled rejection",asy
       // Rejects asynchronously, which a synchronous try/catch around a void
       // callback would have missed entirely.
       const failing:ResetRequestScheduler={schedule:async()=>{throw new Error("scheduler unavailable");}};
-      assert.deepEqual(await accounts.requestPasswordReset(EMAIL,2_000,failing),{status:"reset_requested"});
-      assert.deepEqual(await accounts.requestPasswordReset("nobody@example.test",2_000,failing),{status:"reset_requested"});
-      // A scheduler that never settles would hang the request for everyone
-      // equally, so it is not an oracle; what matters is that a rejection is
-      // awaited and handled rather than escaping the isolate.
+      const known=await accounts.requestPasswordReset(EMAIL,2_000,failing);
+      const unknown=await accounts.requestPasswordReset("nobody@example.test",2_000,failing);
+      // Reported rather than swallowed...
+      assert.deepEqual(known,{status:"delivery_unavailable"});
+      // ...and identical for an address that exists and one that does not, so
+      // the honesty costs nothing in privacy.
+      assert.deepEqual(known,unknown);
       await new Promise(resolve=>setImmediate(resolve));
       assert.deepEqual(rejections,[],"the scheduler rejection must be handled, not unhandled");
     } finally { process.off("unhandledRejection",onRejection); }
+    // Still no account-dependent work behind the decision.
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'").get()?.n,0);
+    assert.equal(sql.prepare(
+      "SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_reset_requested'").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM password_reset_outbox").get()?.n,0);
   } finally {sql.close();}
 });
 

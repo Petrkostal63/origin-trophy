@@ -24,7 +24,13 @@ const services=(context:AuthContext)=>({
 export async function handleCsrfToken(request:Request,context:AuthContext):Promise<Response> {
   if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET"});
   const { authorization }=services(context);
-  const identity=await authorization.optionalSession(request,context.now());
+  let identity;
+  // Same treatment as guardMutation: a session store that cannot answer is a
+  // controlled 503, not an exception escaping into whatever the framework does
+  // with it, and not a quiet downgrade to an anonymous binding that would then
+  // disagree with the mutation side.
+  try { identity=await authorization.optionalSession(request,context.now()); }
+  catch { return authError("session_unavailable",503,{"Retry-After":"30"}); }
   const token=await context.csrf.issue(identity?.sessionId??ANONYMOUS_BINDING);
   return authResponse({token},200,{"Set-Cookie":csrfCookie(token,context.secureCookies)});
 }
@@ -133,7 +139,11 @@ export async function handlePasswordResetRequest(request:Request,context:AuthCon
   if(!context.resetScheduler)return capabilityUnavailable();
   if(!body)return authResponse({status:"reset_requested"},202);
   const { accounts }=services(context);
-  await accounts.requestPasswordReset(readField(body,"email"),context.now(),context.resetScheduler);
+  const result=await accounts.requestPasswordReset(readField(body,"email"),context.now(),context.resetScheduler);
+  // A queue that exists but failed is the same answer to the caller as a queue
+  // that was never configured: the same generic 503, carrying nothing about the
+  // provider, the address or the account.
+  if(result.status==="delivery_unavailable")return capabilityUnavailable();
   return authResponse({status:"reset_requested"},202);
 }
 
