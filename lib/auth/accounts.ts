@@ -492,22 +492,44 @@ export class AccountService {
     const valid=await verifyPassword(currentPassword,row);
     if(!valid||row.disabledAt!==null||!passwordSchema.safeParse(newPassword).success)return {status:"rejected"};
     const credential=await hashPassword(newPassword,this.iterations);
-    await this.db.batch([
-      this.db.prepare("UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=? WHERE account_id=?")
-        .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,identity.accountId),
-      this.db.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed' WHERE account_id=? AND revoked_at IS NULL")
-        .bind(now,identity.accountId),
-      this.db.prepare("UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset' AND consumed_at IS NULL")
-        .bind(now,identity.accountId),
+    // The credential UPDATE is the gate for the whole operation. It requires the
+    // account to still be enabled AND the stored credential to still be byte-for
+    // -byte the one that was just verified, so neither a concurrent disable nor
+    // a concurrent password change can slip between the read and the write.
+    //
+    // Every dependent write keys off the new hash landing. A fresh random salt
+    // makes that hash unique to this attempt, so it means precisely "this
+    // operation won", not merely "some password change happened": two racing
+    // callers compute different hashes and only the winner's dependents apply.
+    const won=`EXISTS (SELECT 1 FROM account_credentials WHERE account_id=? AND hash=?)`;
+    const wonBindings=[identity.accountId,credential.hash];
+    const results=await this.db.batch<{accountId:string}>([
+      this.db.prepare(`UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=?
+        WHERE account_id=? AND algorithm=? AND iterations=? AND salt=? AND hash=?
+          AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
+        RETURNING account_id AS accountId`)
+        .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,
+          identity.accountId,row.algorithm,row.iterations,row.salt,row.hash,identity.accountId),
+      this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
+        WHERE account_id=? AND revoked_at IS NULL AND ${won}`).bind(now,identity.accountId,...wonBindings),
+      this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
+        AND consumed_at IS NULL AND ${won}`).bind(now,identity.accountId,...wonBindings),
       // Same transaction as the revocation above, so no reset mail stays queued
       // for a token this password change has just invalidated.
-      this.db.prepare("UPDATE password_reset_outbox SET state='cancelled',updated_at=? WHERE account_id=? AND state='pending'")
-        .bind(now,identity.accountId),
-      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.password_changed',?,?,?)`)
-        .bind(`password-changed:${identity.accountId}:${now}`,identity.accountId,identity.accountId,JSON.stringify({sessionId:identity.sessionId}),now),
-      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.sessions_revoked',?,?,?)`)
-        .bind(`password-changed-sessions:${identity.accountId}:${now}`,identity.accountId,identity.accountId,JSON.stringify({reason:"password_changed"}),now),
+      this.db.prepare(`UPDATE password_reset_outbox SET state='cancelled',updated_at=?
+        WHERE account_id=? AND state='pending' AND ${won}`).bind(now,identity.accountId,...wonBindings),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.password_changed',?,?,? WHERE ${won}`)
+        .bind(`password-changed:${identity.accountId}:${now}`,identity.accountId,identity.accountId,
+          JSON.stringify({sessionId:identity.sessionId}),now,...wonBindings),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.sessions_revoked',?,?,? WHERE ${won}`)
+        .bind(`password-changed-sessions:${identity.accountId}:${now}`,identity.accountId,identity.accountId,
+          JSON.stringify({reason:"password_changed"}),now,...wonBindings),
     ]);
+    // An empty RETURNING means the account was disabled or the credential moved
+    // under us; nothing else in the batch applied either.
+    if((results[0]?.results.length??0)!==1)return {status:"rejected"};
     return {status:"changed"};
   }
 

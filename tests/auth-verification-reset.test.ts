@@ -677,3 +677,108 @@ test("token issuance validates its window and revocation closes outstanding toke
     assert.ok(!stored.tokenHash.includes(parseToken(issued.token)!.secret));
   } finally {sql.close();}
 });
+
+// ---------------------------------------------------------------------------
+// Review round 7: changePassword concurrency.
+// ---------------------------------------------------------------------------
+
+async function signedInIdentity(accounts:AccountService,now:number) {
+  const result=await accounts.signIn({email:EMAIL,password:PASSWORD},now);
+  assert.equal(result.status,"authenticated");
+  const session=result as Extract<typeof result,{status:"authenticated"}>;
+  return {identity:{sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt},
+    token:session.token};
+}
+
+// Race A: disabled between the credential read and the guarded batch.
+test("an account disabled mid-change cannot have its password changed",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const plain=new AccountService(adapter(sql),ITERATIONS);
+    await seed(sql,plain);
+    const {identity}=await signedInIdentity(plain,1_500);
+    const before=(sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get() as {hash:string}).hash;
+
+    const racing=new AccountService(racingAdapter(sql,()=>{
+      sql.prepare("UPDATE accounts SET disabled_at=2050 WHERE id='account-1'").run();
+    }),ITERATIONS);
+    assert.deepEqual(await racing.changePassword(identity,PASSWORD,NEW_PASSWORD,2_100),{status:"rejected"});
+
+    assert.equal(sql.prepare("SELECT hash FROM account_credentials WHERE account_id='account-1'").get()?.hash,before,
+      "the credential must be untouched by a losing change");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_changed'").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.sessions_revoked'").get()?.n,0);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NOT NULL").get()?.n,0,
+      "a losing change must not revoke sessions");
+  } finally {sql.close();}
+});
+
+// Race B: two callers verify the same old credential; exactly one may win.
+// The competing change runs to completion inside the window between the first
+// caller's credential read and its own batch, which is the real interleaving.
+function asyncRacingAdapter(sql:DatabaseSync,intercept:()=>Promise<void>):Database {
+  const inner=adapter(sql);
+  let fired=false;
+  return {
+    prepare:(query:string)=>inner.prepare(query),
+    async batch<T>(statements:Statement[]) {
+      if(!fired) {fired=true;await intercept();}
+      return inner.batch<T>(statements);
+    },
+  };
+}
+
+test("two concurrent password changes cannot both succeed",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const plain=new AccountService(adapter(sql),ITERATIONS);
+    await seed(sql,plain);
+    const {identity}=await signedInIdentity(plain,1_500);
+    const FIRST="the first replacement passphrase";
+    const SECOND="the second replacement passphrase";
+
+    const contender=new AccountService(adapter(sql),ITERATIONS);
+    let winner:{status:string}|null=null;
+    const racing=new AccountService(asyncRacingAdapter(sql,async()=>{
+      // Both callers verified the same old credential; this one commits first.
+      winner=await contender.changePassword(identity,PASSWORD,SECOND,2_050);
+    }),ITERATIONS);
+
+    const loser=await racing.changePassword(identity,PASSWORD,FIRST,2_100);
+    assert.deepEqual(winner,{status:"changed"},"the change that committed first must succeed");
+    assert.deepEqual(loser,{status:"rejected"},"the change that lost the credential race must be rejected");
+
+    // Only the winner's password authenticates; the loser's never took effect.
+    assert.equal((await plain.signIn({email:EMAIL,password:SECOND},2_200)).status,"authenticated");
+    assert.deepEqual(await plain.signIn({email:EMAIL,password:FIRST},2_200),{status:"rejected"});
+    assert.deepEqual(await plain.signIn({email:EMAIL,password:PASSWORD},2_200),{status:"rejected"});
+    // Exactly one operation's worth of audit, not two.
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_changed'").get()?.n,1,
+      "the losing change must write no audit event");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.sessions_revoked'").get()?.n,1);
+  } finally {sql.close();}
+});
+
+test("a winning password change applies every dependent write atomically",async()=>{
+  const {sql,accounts}=setup();
+  try {
+    await seed(sql,accounts);
+    const first=await signedInIdentity(accounts,1_500);
+    const second=await signedInIdentity(accounts,1_501);
+    await accounts.preparePasswordResetFulfilment(
+      {kind:"password_reset_request",requestId:"queue-changepw-atomic",email:EMAIL,requestedAt:2_000},2_000,PROTECTOR);
+
+    assert.deepEqual(await accounts.changePassword(first.identity,PASSWORD,NEW_PASSWORD,2_100),{status:"changed"});
+
+    const sessions=new SessionService(adapter(sql));
+    assert.equal(await sessions.resolve(first.token,2_200),null,"every session must be revoked");
+    assert.equal(await sessions.resolve(second.token,2_200),null);
+    assert.equal(sql.prepare(`SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='password_reset'
+      AND consumed_at IS NULL`).get()?.n,0,"outstanding reset tokens must be revoked");
+    assert.equal(sql.prepare("SELECT state FROM password_reset_outbox WHERE request_id='queue-changepw-atomic'").get()?.state,
+      "cancelled","queued reset mail must be cancelled in the same transaction");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.password_changed'").get()?.n,1);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.sessions_revoked'").get()?.n,1);
+    assert.equal((await accounts.signIn({email:EMAIL,password:NEW_PASSWORD},2_300)).status,"authenticated");
+  } finally {sql.close();}
+});
