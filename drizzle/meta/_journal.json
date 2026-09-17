@@ -64,6 +64,13 @@
       "when": 1789591282605,
       "tag": "0008_wandering_paper_doll",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1789620431296,
+      "tag": "0009_long_shocker",
+      "breakpoints": true
     }
   ]
 }

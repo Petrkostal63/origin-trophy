@@ -9,6 +9,10 @@ const identifier=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
 export type TokenPurpose="email_verification"|"password_reset";
 export type IssuedToken={token:string;tokenId:string;expiresAt:number};
+export type PreparedToken={
+  tokenId:string;secret:string;token:string;tokenHash:string;
+  accountId:string;purpose:TokenPurpose;requestId:string|null;createdAt:number;expiresAt:number;
+};
 
 const base64url=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 async function sha256(value:string):Promise<string> {
@@ -59,6 +63,29 @@ export class AuthTokenService {
   async wasRequestFulfilled(requestId:string):Promise<boolean> {
     identifier.parse(requestId);
     return Boolean(await this.db.prepare("SELECT 1 AS found FROM auth_tokens WHERE request_id=?").bind(requestId).first());
+  }
+
+  /**
+   * Builds a token in memory without persisting it, so the caller can seal the
+   * raw secret and write the token, its audit event and its outbox row in one
+   * transaction. The raw secret exists only here and in the sealed envelope; it
+   * is never handed to the INSERT.
+   */
+  async prepare(accountId:string,purpose:TokenPurpose,now:number,lifetimeMs:number,requestId?:string):Promise<PreparedToken> {
+    identifier.parse(accountId);
+    if(requestId!==undefined)identifier.parse(requestId);
+    if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(lifetimeMs)||lifetimeMs<=0)throw new Error("Invalid token window");
+    const tokenId=base64url(crypto.getRandomValues(new Uint8Array(16)));
+    const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+    return {tokenId,secret,token:`${tokenId}.${secret}`,tokenHash:await sha256(secret),
+      accountId,purpose,requestId:requestId??null,createdAt:now,expiresAt:now+lifetimeMs};
+  }
+
+  /** The INSERT for a prepared token, to be placed inside the caller's transaction. */
+  insertStatement(prepared:PreparedToken):Statement {
+    return this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,request_id,created_at,expires_at)
+      VALUES (?,?,?,?,?,?,?)`).bind(prepared.tokenId,prepared.tokenHash,prepared.accountId,prepared.purpose,
+      prepared.requestId,prepared.createdAt,prepared.expiresAt);
   }
 
   /** Fresh, unguessable id for one queued request. Never derived from the address. */

@@ -8,6 +8,7 @@ import {
   AuthTokenService, CONSUMABLE_GUARD, EMAIL_VERIFICATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS,
   type TokenPurpose,
 } from "./tokens.ts";
+import type { SecretProtector } from "./secret-protector.ts";
 
 export const PASSWORD_PROVIDER="password";
 
@@ -53,6 +54,24 @@ export interface ResetRequestScheduler { schedule(intent:PasswordResetRequestInt
  * timing no longer reveals anything to a requester.
  */
 export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; }
+
+/**
+ * The mail boundary for reset delivery. `deliveryKey` is stable across every
+ * retry of the same logical message and is passed to the provider explicitly.
+ *
+ * Exactly-once external delivery cannot be guaranteed across the gap between
+ * "provider accepted" and "we recorded that it accepted": a crash in that window
+ * is indistinguishable from a crash just before acceptance, so the retry must
+ * happen and the provider is the only party able to suppress the duplicate.
+ * P0.4 must therefore pass `deliveryKey` to the provider's own idempotency
+ * mechanism where one exists, or the strongest equivalent it offers.
+ */
+export interface ResetMailSender {
+  send(message:{deliveryKey:string;email:string;token:string;expiresAt:number}):Promise<{providerMessageId:string}>;
+}
+
+/** What the sealed outbox envelope holds. Never persisted unencrypted. */
+type SealedResetPayload={token:string;email:string;expiresAt:number};
 
 /**
  * Sign-up never reports whether the address was already registered. Returning
@@ -257,8 +276,8 @@ export class AccountService {
    * is written, no account-specific audit event is recorded, and nothing about
    * the outcome travels back to whoever made the request.
    */
-  async fulfilPasswordResetRequest(intent:PasswordResetRequestIntent,now:number,mail?:MailIntentSink):
-    Promise<{status:"issued"}|{status:"discarded"}|{status:"already_processed"}> {
+  async preparePasswordResetFulfilment(intent:PasswordResetRequestIntent,now:number,protector:SecretProtector):
+    Promise<{status:"prepared"}|{status:"discarded"}|{status:"already_processed"}> {
     const parsed=emailSchema.safeParse(intent.email);
     // A corrupt or hostile queue message is discarded rather than thrown on,
     // otherwise one malformed entry would crash the worker and be retried
@@ -270,30 +289,96 @@ export class AccountService {
     // the future is equally untrustworthy and is treated the same way.
     const age=now-intent.requestedAt;
     if(!Number.isSafeInteger(age)||age<0||age>MAX_RESET_REQUEST_AGE_MS)return {status:"discarded"};
-    // At-least-once delivery: the token row carries the request id under a
-    // unique index, so a replay finds the first fulfilment and stops here
-    // before any token, audit event or mail intent is produced again.
-    if(await this.tokens.wasRequestFulfilled(intent.requestId))return {status:"already_processed"};
+    // At-least-once delivery: the outbox row carries the request id under a
+    // unique index and commits with the token, so a replay finds the first
+    // fulfilment and stops before a second token, audit event or mail exists.
+    if(await this.wasRequestPrepared(intent.requestId))return {status:"already_processed"};
     const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
       JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
       .bind(parsed.data).first<{id:string;email:string}>();
     if(!account)return {status:"discarded"};
-    let issued;
+
+    const prepared=await this.tokens.prepare(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS,intent.requestId);
+    // The raw link is sealed before it touches the database, bound to this
+    // request id so an envelope cannot be replayed under a different one.
+    const payload:SealedResetPayload={token:prepared.token,email:account.email,expiresAt:prepared.expiresAt};
+    const sealed=await protector.seal(JSON.stringify(payload),intent.requestId);
+    const deliveryKey=`password_reset:${intent.requestId}`;
+
     try {
-      issued=await this.tokens.issue(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS,intent.requestId);
+      // The transaction boundary. Token, audit event and outbox row become
+      // durable together or not at all, which is what closes the window where a
+      // token existed but no mail was ever going to be sent.
+      await this.db.batch([
+        this.tokens.insertStatement(prepared),
+        this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+          VALUES (?,?,'account.password_reset_requested',?,?,?)`)
+          .bind(`reset-request:${intent.requestId}`,account.id,account.id,
+            JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),now),
+        this.db.prepare(`INSERT INTO password_reset_outbox(id,request_id,account_id,token_id,recipient_email,
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,'pending',0,?,?)`)
+          .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now),
+      ]);
     } catch(error) {
-      // Two concurrent deliveries of the same message: the unique index is the
-      // arbiter. Decided by re-reading rather than by matching a driver error
-      // string, which differs between node:sqlite and D1. Anything else is a
-      // real failure and is rethrown.
-      if(await this.tokens.wasRequestFulfilled(intent.requestId))return {status:"already_processed"};
+      // Two concurrent deliveries of the same message: the unique indexes are
+      // the arbiter. Decided by re-reading rather than by matching a driver
+      // error string, which differs between node:sqlite and D1. Anything else
+      // is a real failure and is rethrown, with the whole batch rolled back.
+      if(await this.wasRequestPrepared(intent.requestId))return {status:"already_processed"};
       throw error;
     }
-    await this.audit(`reset-request:${intent.requestId}`,account.id,"account.password_reset_requested",
-      {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
-    await mail?.deliver({accountId:account.id,email:account.email,token:issued.token,
-      expiresAt:issued.expiresAt,purpose:"password_reset"});
-    return {status:"issued"};
+    return {status:"prepared"};
+  }
+
+  private async wasRequestPrepared(requestId:string):Promise<boolean> {
+    return Boolean(await this.db.prepare("SELECT 1 AS found FROM password_reset_outbox WHERE request_id=?")
+      .bind(requestId).first());
+  }
+
+  /**
+   * Drains pending reset mail. Runs after the transaction committed, so every
+   * row here is a reset somebody is genuinely waiting for.
+   *
+   * A send failure leaves the row pending and retryable with its attempt count
+   * raised; it never mints a second token, because the token already exists and
+   * the same sealed link is resent. The delivery key is stable across retries,
+   * so a provider that accepted just before a crash can deduplicate the resend.
+   */
+  async deliverPendingPasswordResets(now:number,protector:SecretProtector,sender:ResetMailSender,limit=25):
+    Promise<{delivered:number;failed:number}> {
+    const rows=await this.db.prepare(`SELECT id,request_id AS requestId,delivery_key AS deliveryKey,
+      envelope_version AS version,envelope_key_id AS keyId,envelope_nonce AS nonce,envelope_ciphertext AS ciphertext
+      FROM password_reset_outbox WHERE state='pending' ORDER BY created_at LIMIT ?`).bind(limit)
+      .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string}>();
+    let delivered=0,failed=0;
+    for(const row of rows.results) {
+      const opened=await protector.open(
+        {version:row.version,keyId:row.keyId,nonce:row.nonce,ciphertext:row.ciphertext},row.requestId);
+      if(!opened) {
+        // Unreadable envelope: wrong or rotated key, or a tampered row. Park it
+        // rather than retrying forever, and never fall back to a new token.
+        failed++;
+        await this.db.prepare("UPDATE password_reset_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=?")
+          .bind(now,now,row.id).all();
+        continue;
+      }
+      const payload=JSON.parse(opened) as SealedResetPayload;
+      try {
+        const accepted=await sender.send({deliveryKey:row.deliveryKey,email:payload.email,
+          token:payload.token,expiresAt:payload.expiresAt});
+        await this.db.prepare(`UPDATE password_reset_outbox SET state='delivered',delivered_at=?,
+          provider_message_id=?,updated_at=? WHERE id=? AND state='pending'`)
+          .bind(now,accepted.providerMessageId,now,row.id).all();
+        delivered++;
+      } catch {
+        failed++;
+        await this.db.prepare(`UPDATE password_reset_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?
+          WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
+      }
+    }
+    return {delivered,failed};
   }
 
   /**

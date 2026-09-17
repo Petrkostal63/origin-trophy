@@ -87,6 +87,16 @@ operator overrides in P0.7. Do not widen this exception.
 > rate limiting remain P0.2C. Boxes stay unchecked until review accepts the
 > block, and P0.2C must not start on top of an unaccepted token core.
 >
+> **Deferred to P0.4 by P0.2B:** the reset outbox is written and drained here,
+> but the actual mail provider adapter is not. P0.4 must supply the
+> `ResetMailSender` implementation and pass the outbox `deliveryKey` to the
+> provider's own idempotency mechanism, or the strongest equivalent it offers:
+> exactly-once external delivery cannot be guaranteed across the gap between
+> "provider accepted" and "we recorded the acceptance", so the provider is the
+> only party able to suppress that duplicate. P0.4 also owns production key
+> material for the `SecretProtector`; no key is committed and tests inject their
+> own.
+>
 > **Constraint honoured in P0.2B (reviewer decision):** do not reuse
 > `accounts.work_email_verified_at` as the generic account email-verification
 > flag. It means "this mailbox was proven to belong to the company domain", which

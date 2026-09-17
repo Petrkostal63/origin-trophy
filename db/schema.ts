@@ -19,12 +19,11 @@ export const accounts = sqliteTable("accounts", {
 // One table for both purposes, with the purpose stored and matched on every
 // consumption, so a verification token can never be replayed as a reset token.
 // Only the SHA-256 of the secret is stored, exactly as for sessions.
-// `request_id` is the idempotency key for at-least-once queue delivery. The
-// token row is itself the bookkeeping, which is deliberate: a separate
-// "processed requests" table would record an entry for every request including
-// those for addresses with no account, and that table would then be able to
-// answer questions about which requests produced work. Here a row exists only
-// where a real token was issued, so the bookkeeping cannot leak existence.
+// `request_id` ties a reset token to the queued request that produced it. The
+// authoritative idempotency marker is the password_reset_outbox row, which
+// commits in the same transaction; this unique index is the second guard. Both
+// exist only where a real token was issued, never for an address with no
+// account, so de-duplication bookkeeping cannot answer existence questions.
 // Nullable because email-verification tokens are not queue-driven, and SQLite
 // permits many NULLs under a unique index.
 export const authTokens = sqliteTable("auth_tokens", {
@@ -64,6 +63,34 @@ export const authSessions = sqliteTable("auth_sessions", {
   index("auth_sessions_account").on(t.accountId,t.expiresAt),
   check("auth_sessions_window",sql`${t.expiresAt} > ${t.createdAt}`),
   check("auth_sessions_revocation",sql`(${t.revokedAt} IS NULL) = (${t.revokedReason} IS NULL)`)]);
+
+// Durable delivery record for a password reset, written in the SAME transaction
+// as the token and the audit event. That atomicity is the point: before it, a
+// crash between "token row exists" and "mail actually sent" left the request
+// looking processed while nothing was ever delivered, and the queue's own retry
+// was suppressed by the token row itself.
+//
+// sealed envelope columns hold encrypted material, never a plaintext reset
+// link. They exist so a retry can resend the SAME link instead of minting a
+// second token. delivery_key is stable across retries so the mail provider can
+// deduplicate an accept-then-crash.
+export const passwordResetOutbox = sqliteTable("password_reset_outbox", {
+  id: text("id").primaryKey(), requestId: text("request_id").notNull(),
+  accountId: text("account_id").notNull().references(()=>accounts.id),
+  tokenId: text("token_id").notNull(), recipientEmail: text("recipient_email").notNull(),
+  deliveryKey: text("delivery_key").notNull(),
+  envelopeVersion: text("envelope_version").notNull(), envelopeKeyId: text("envelope_key_id").notNull(),
+  envelopeNonce: text("envelope_nonce").notNull(), envelopeCiphertext: text("envelope_ciphertext").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
+  providerMessageId: text("provider_message_id"),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("password_reset_outbox_request").on(t.requestId),
+  uniqueIndex("password_reset_outbox_delivery_key").on(t.deliveryKey),
+  index("password_reset_outbox_pending").on(t.state,t.createdAt),
+  check("password_reset_outbox_state",sql`${t.state} IN ('pending','delivered','failed')`),
+  check("password_reset_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("password_reset_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
 export const companies = sqliteTable("companies", {
   id: text("id").primaryKey(), slug: text("slug").notNull(), name: text("name").notNull(),
