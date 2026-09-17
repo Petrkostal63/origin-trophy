@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0be034e8-f85b-457b-a75c-dadcba0f708d",
+  "id": "b2a5871f-f1ac-4a67-82d2-9a7bc164d6b2",
   "prevId": "fcf6f6f3-da8d-4e95-821e-bd9a217dac28",
   "tables": {
     "account_credentials": {
@@ -2149,7 +2149,7 @@
       "checkConstraints": {
         "password_reset_outbox_state": {
           "name": "password_reset_outbox_state",
-          "value": "\"password_reset_outbox\".\"state\" IN ('pending','delivered','failed')"
+          "value": "\"password_reset_outbox\".\"state\" IN ('pending','delivered','failed','expired')"
         },
         "password_reset_outbox_attempts": {
           "name": "password_reset_outbox_attempts",

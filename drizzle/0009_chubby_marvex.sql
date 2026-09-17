@@ -17,7 +17,7 @@ CREATE TABLE `password_reset_outbox` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	FOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE no action,
-	CONSTRAINT "password_reset_outbox_state" CHECK("password_reset_outbox"."state" IN ('pending','delivered','failed')),
+	CONSTRAINT "password_reset_outbox_state" CHECK("password_reset_outbox"."state" IN ('pending','delivered','failed','expired')),
 	CONSTRAINT "password_reset_outbox_attempts" CHECK("password_reset_outbox"."attempts" >= 0),
 	CONSTRAINT "password_reset_outbox_delivered" CHECK("password_reset_outbox"."state" != 'delivered' OR "password_reset_outbox"."delivered_at" IS NOT NULL)
 );

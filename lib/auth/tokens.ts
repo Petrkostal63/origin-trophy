@@ -81,12 +81,25 @@ export class AuthTokenService {
       accountId,purpose,requestId:requestId??null,createdAt:now,expiresAt:now+lifetimeMs};
   }
 
-  /** The INSERT for a prepared token, to be placed inside the caller's transaction. */
+  /**
+   * The INSERT for a prepared token, conditional on the owning account still
+   * being enabled, evaluated inside the caller's transaction. The account SELECT
+   * that chose this account happened earlier and cannot be trusted by the time
+   * the batch runs: an account disabled in that window would otherwise still get
+   * a token issued and a reset mail sent.
+   *
+   * RETURNING lets the caller see whether the row actually landed, and every
+   * dependent write in the batch keys off that same fact.
+   */
   insertStatement(prepared:PreparedToken):Statement {
     return this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,request_id,created_at,expires_at)
-      VALUES (?,?,?,?,?,?,?)`).bind(prepared.tokenId,prepared.tokenHash,prepared.accountId,prepared.purpose,
-      prepared.requestId,prepared.createdAt,prepared.expiresAt);
+      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
+      RETURNING id`).bind(prepared.tokenId,prepared.tokenHash,prepared.accountId,prepared.purpose,
+      prepared.requestId,prepared.createdAt,prepared.expiresAt,prepared.accountId);
   }
+
+  /** Guard for dependent writes: true only once the guarded token row exists. */
+  static readonly TOKEN_PERSISTED_GUARD=`EXISTS (SELECT 1 FROM auth_tokens WHERE id=? AND request_id=?)`;
 
   /** Fresh, unguessable id for one queued request. Never derived from the address. */
   newRequestId():string { return base64url(crypto.getRandomValues(new Uint8Array(16))); }

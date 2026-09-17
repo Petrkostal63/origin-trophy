@@ -74,6 +74,23 @@ export interface ResetMailSender {
 type SealedResetPayload={token:string;email:string;expiresAt:number};
 
 /**
+ * Parses a decrypted envelope defensively. Authenticated decryption proves the
+ * bytes are ours, not that they are shaped the way this build expects: an older
+ * or newer writer, or a partially written row, would still arrive here. Returns
+ * null instead of throwing so one bad row cannot take down a delivery pass.
+ */
+function readSealedPayload(plaintext:string):SealedResetPayload|null {
+  try {
+    const value=JSON.parse(plaintext) as Partial<SealedResetPayload>;
+    if(typeof value?.token!=="string"||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value.token))return null;
+    if(typeof value.email!=="string"||!value.email.includes("@")||value.email.length>254)return null;
+    const expiresAt=value.expiresAt;
+    if(typeof expiresAt!=="number"||!Number.isSafeInteger(expiresAt)||expiresAt<=0)return null;
+    return {token:value.token,email:value.email,expiresAt};
+  } catch { return null; }
+}
+
+/**
  * Sign-up never reports whether the address was already registered. Returning
  * "already registered" here would turn the form into an account-existence
  * oracle, which is the same leak the master plan forbids for password reset;
@@ -305,22 +322,31 @@ export class AccountService {
     const sealed=await protector.seal(JSON.stringify(payload),intent.requestId);
     const deliveryKey=`password_reset:${intent.requestId}`;
 
+    // Bindings for the "the guarded token actually landed" condition that every
+    // dependent write in the batch carries.
+    const persisted=[prepared.tokenId,intent.requestId];
     try {
-      // The transaction boundary. Token, audit event and outbox row become
-      // durable together or not at all, which is what closes the window where a
-      // token existed but no mail was ever going to be sent.
-      await this.db.batch([
+      // The transaction boundary. The token insert is itself conditional on the
+      // account still being enabled, and the audit and outbox inserts are
+      // conditional on that token having landed. So all three appear together,
+      // or - if the account was disabled after the lookup and before the batch -
+      // none of them do.
+      const results=await this.db.batch<{id:string}>([
         this.tokens.insertStatement(prepared),
         this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-          VALUES (?,?,'account.password_reset_requested',?,?,?)`)
+          SELECT ?,?,'account.password_reset_requested',?,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`reset-request:${intent.requestId}`,account.id,account.id,
-            JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),now),
+            JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),now,
+            ...persisted),
         this.db.prepare(`INSERT INTO password_reset_outbox(id,request_id,account_id,token_id,recipient_email,
           delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          VALUES (?,?,?,?,?,?,?,?,?,?,'pending',0,?,?)`)
+          SELECT ?,?,?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
-            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now),
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
       ]);
+      // The token insert reports whether the account was still enabled. Nothing
+      // else was written if it was not.
+      if((results[0]?.results.length??0)!==1)return {status:"discarded"};
     } catch(error) {
       // Two concurrent deliveries of the same message: the unique indexes are
       // the arbiter. Decided by re-reading rather than by matching a driver
@@ -347,24 +373,36 @@ export class AccountService {
    * so a provider that accepted just before a crash can deduplicate the resend.
    */
   async deliverPendingPasswordResets(now:number,protector:SecretProtector,sender:ResetMailSender,limit=25):
-    Promise<{delivered:number;failed:number}> {
+    Promise<{delivered:number;failed:number;expired:number}> {
     const rows=await this.db.prepare(`SELECT id,request_id AS requestId,delivery_key AS deliveryKey,
       envelope_version AS version,envelope_key_id AS keyId,envelope_nonce AS nonce,envelope_ciphertext AS ciphertext
       FROM password_reset_outbox WHERE state='pending' ORDER BY created_at LIMIT ?`).bind(limit)
       .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string}>();
-    let delivered=0,failed=0;
+    let delivered=0,failed=0,expired=0;
     for(const row of rows.results) {
       const opened=await protector.open(
         {version:row.version,keyId:row.keyId,nonce:row.nonce,ciphertext:row.ciphertext},row.requestId);
-      if(!opened) {
-        // Unreadable envelope: wrong or rotated key, or a tampered row. Park it
-        // rather than retrying forever, and never fall back to a new token.
+      const payload=opened===null?null:readSealedPayload(opened);
+      if(!payload) {
+        // Unreadable or structurally invalid envelope: a wrong or rotated key, a
+        // tampered row, or a payload this build cannot parse. Park it in a
+        // terminal state rather than retrying forever, never call the provider,
+        // and never fall back to minting a replacement token. Parsing is guarded
+        // because a single malformed row must not crash the whole drain.
         failed++;
-        await this.db.prepare("UPDATE password_reset_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=?")
+        await this.db.prepare("UPDATE password_reset_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=? AND state='pending'")
           .bind(now,now,row.id).all();
         continue;
       }
-      const payload=JSON.parse(opened) as SealedResetPayload;
+      if(payload.expiresAt<=now) {
+        // The credential in this envelope is already dead. Sending it would mail
+        // a link that cannot work, so the row goes terminal as 'expired' rather
+        // than looking like a provider failure that deserves another attempt.
+        expired++;
+        await this.db.prepare("UPDATE password_reset_outbox SET state='expired',updated_at=? WHERE id=? AND state='pending'")
+          .bind(now,row.id).all();
+        continue;
+      }
       try {
         const accepted=await sender.send({deliveryKey:row.deliveryKey,email:payload.email,
           token:payload.token,expiresAt:payload.expiresAt});
@@ -378,7 +416,7 @@ export class AccountService {
           WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
       }
     }
-    return {delivered,failed};
+    return {delivered,failed,expired};
   }
 
   /**
