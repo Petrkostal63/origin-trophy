@@ -8,13 +8,85 @@ import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } fro
 // controls the address they signed up with. Setting the latter must never
 // confer the former, or confirming a personal address would silently grant
 // company-domain standing.
+//
+// `lifecycle_state` records WHY an account is not usable; `disabled_at` remains
+// the single enforcement flag every existing guard already reads. The two are
+// tied together by a CHECK rather than by convention, so a lifecycle change can
+// never leave an account that is "deactivated" but still able to authenticate,
+// and no new bypass path is created around the session, token and outbox guards
+// that were already reviewed. 'suspended' is reserved for operator moderation
+// and has no writer in this slice; the one behaviour attached to it here is that
+// it can never be lifted by self-service reactivation.
+//
+// `deletion_requested_at` is deliberately orthogonal to the state. Recording a
+// request is not erasure and does not lock the person out, so they can still
+// cancel it. The erasure/anonymisation workflow itself is NOT implemented: the
+// master plan requires that deletion never erase financial or audit records that
+// law, accounting, fraud prevention or dispute handling requires to be retained,
+// and several tables (support_records.supporter_account_id,
+// person_participants.owner_account_id, audit_events.actor_id) reference an
+// account precisely because those records must survive it.
 export const accounts = sqliteTable("accounts", {
   id: text("id").primaryKey(), provider: text("provider").notNull(), subject: text("subject").notNull(),
   email: text("email").notNull(),
   emailVerifiedAt: integer("email_verified_at"),
   workEmailVerifiedAt: integer("work_email_verified_at"),
   disabledAt: integer("disabled_at"), createdAt: integer("created_at").notNull(),
-}, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email)]);
+  // Declared last because the migration adds them with ALTER TABLE ADD COLUMN,
+  // which appends; keeping the declaration order identical keeps the schema file
+  // and the physical table in step.
+  lifecycleState: text("lifecycle_state").notNull().default("active"),
+  deletionRequestedAt: integer("deletion_requested_at"),
+}, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email),
+  check("accounts_lifecycle_state",sql`${t.lifecycleState} IN ('active','deactivated','suspended')`),
+  // The invariant that matters: a non-active lifecycle state implies the account
+  // cannot authenticate. Every guard already written - session resolution, the
+  // token CONSUMABLE_GUARD, the outbox drain, requireActiveAccount - reads
+  // disabled_at, so tying the state to it means the lifecycle feature adds no
+  // path around any of them.
+  //
+  // The converse (disabled implies a recorded reason) is NOT a CHECK, and
+  // deliberately so: SQLite validates a CHECK added with ALTER TABLE ADD COLUMN
+  // against existing rows, so the two-way form could only be installed by
+  // rebuilding `accounts` - the most heavily referenced table here - and a
+  // rebuild has to drop and recreate it inside a migration transaction, where
+  // PRAGMA foreign_keys is a no-op. AccountLifecycleService always writes both
+  // columns in one statement, so the reason is recorded in practice.
+  check("accounts_lifecycle_enforcement",
+    sql`${t.lifecycleState} = 'active' OR ${t.disabledAt} IS NOT NULL`)]);
+
+// Per-account notification preferences.
+//
+// Scope is service/product notifications only. Marketing consent is a different
+// fact with different legal weight, lives in `email_consents`, is keyed by
+// address rather than account and is opt-in; the master plan requires it to stay
+// separate and requires that unsubscribing from it never disables
+// security/payment/service mail. Keeping it out of this table is what makes that
+// separation structural rather than a rule someone has to remember.
+//
+// `account_notification_mandatory` is the headline constraint: a row that would
+// switch off security, account or payment notification cannot exist at all. The
+// service refuses to write one, and the database refuses to hold one.
+//
+// Absence of a row means the default, so a new account needs no backfill:
+// mandatory categories are always enabled, and the optional ones default to
+// enabled because the master plan describes them as unsubscribe-style opt-outs.
+//
+// Categories are a pinned CHECK for the same reason as the credential algorithm:
+// widening the taxonomy is a deliberate migration, not a value some caller can
+// invent. There is no channel dimension yet - every notification here is mail -
+// and adding one later is that same deliberate migration.
+export const accountNotificationPreferences = sqliteTable("account_notification_preferences", {
+  accountId: text("account_id").notNull().references(()=>accounts.id),
+  category: text("category").notNull(),
+  state: text("state").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, t => [primaryKey({columns:[t.accountId,t.category]}),
+  check("account_notification_category",
+    sql`${t.category} IN ('security','account','payment','ranking','support')`),
+  check("account_notification_state",sql`${t.state} IN ('enabled','disabled')`),
+  check("account_notification_mandatory",
+    sql`${t.state} = 'enabled' OR ${t.category} IN ('ranking','support')`)]);
 
 // One table for both purposes, with the purpose stored and matched on every
 // consumption, so a verification token can never be replayed as a reset token.

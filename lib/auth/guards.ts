@@ -1,6 +1,7 @@
 import type { Database } from "../preseason/repository.ts";
 import { SessionService, type SessionIdentity } from "./session.ts";
 import { readSessionCookie } from "./cookies.ts";
+import type { AccountLifecycleState } from "./lifecycle.ts";
 
 /**
  * Server-side authorization. Identity comes only from the reviewed session
@@ -16,7 +17,12 @@ export class AuthorizationError extends Error {
   constructor(reason:AuthorizationFailure) {super(`Authorization failed: ${reason}`);this.reason=reason;}
 }
 
-export type ActiveAccount=SessionIdentity&{emailVerifiedAt:number|null};
+export type ActiveAccount=SessionIdentity&{
+  emailVerifiedAt:number|null;
+  lifecycleState:AccountLifecycleState;
+  /** Set when the person has asked for deletion. Nothing has been erased. */
+  deletionRequestedAt:number|null;
+};
 
 export class AuthorizationService {
   private readonly db:Database;
@@ -38,13 +44,25 @@ export class AuthorizationService {
     return identity;
   }
 
-  /** A session that still resolves belongs to an enabled account by construction. */
+  /**
+   * A session that still resolves belongs to an enabled account by construction.
+   *
+   * The lifecycle state is checked as well as disabled_at, even though a schema
+   * CHECK already ties the two together. That CHECK is the reason the lifecycle
+   * feature adds no bypass; this is the second lock, for a database that somehow
+   * holds a row it should not, and it costs one string comparison on a row that
+   * is being read anyway.
+   */
   async requireActiveAccount(request:Request,now:number):Promise<ActiveAccount> {
     const identity=await this.requireSession(request,now);
-    const row=await this.db.prepare("SELECT email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt FROM accounts WHERE id=?")
-      .bind(identity.accountId).first<{emailVerifiedAt:number|null;disabledAt:number|null}>();
-    if(!row||row.disabledAt!==null)throw new AuthorizationError("account_disabled");
-    return {...identity,emailVerifiedAt:row.emailVerifiedAt};
+    const row=await this.db.prepare(`SELECT email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt,
+      lifecycle_state AS lifecycleState,deletion_requested_at AS deletionRequestedAt FROM accounts WHERE id=?`)
+      .bind(identity.accountId).first<{emailVerifiedAt:number|null;disabledAt:number|null;
+        lifecycleState:string;deletionRequestedAt:number|null}>();
+    if(!row||row.disabledAt!==null||row.lifecycleState!=="active")
+      throw new AuthorizationError("account_disabled");
+    return {...identity,emailVerifiedAt:row.emailVerifiedAt,
+      lifecycleState:row.lifecycleState,deletionRequestedAt:row.deletionRequestedAt};
   }
 
   /**
