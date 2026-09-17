@@ -316,6 +316,63 @@ test("changing what the attestation covered withdraws it and it must be given ag
   } finally {sql.close();}
 });
 
+// RE-REVIEW BLOCKER — the payload the browser actually sends
+//
+// The form posts every field plus the checkbox as it currently stands. A person
+// who is already attested and edits a covered detail therefore posts the changed
+// value together with attested:true, because the box was ticked before they
+// started typing. Honouring that flag would record a brand-new attestation for
+// details nobody ever saw attested, in the very request that changed them.
+test("a real form save that changes a covered detail cannot re-attest itself",async()=>{
+  const {sql,onboarding}=await setup();
+  try {
+    // Exactly what the form sends: every field, then the box.
+    const formPayload=(overrides:Record<string,unknown>={})=>({
+      legalName:"Company A s.r.o.",displayName:"Company A",domain:DOMAIN_A,workEmail:WORK_A,
+      country:"CZ",sector:"Manufacturing",website:"",summary:"",attested:true,...overrides});
+
+    await onboarding.save("account-1",formPayload(),null,2_000);
+    const attestedAt=draftRow(sql).attestedAt;
+    assert.equal(attestedAt,2_000,"the first save attests to what was on screen");
+
+    // The person edits the legal name. The checkbox is still ticked, so the
+    // browser posts attested:true alongside the changed value.
+    const changed=await onboarding.save("account-1",
+      formPayload({legalName:"Company A a.s."}),draftRow(sql).revision,2_100);
+    assert.equal(changed.status,"saved");
+    const afterChange=draftRow(sql);
+    assert.equal((await onboarding.read("account-1"))?.legalName,"Company A a.s.",
+      "the edit itself must still persist");
+    assert.equal(afterChange.attestedAt,null,
+      "a stale ticked box is not consent to details it was never given for");
+
+    // Only a later request, with the changed details already persisted and
+    // unchanged, records a fresh attestation.
+    const reattested=await onboarding.save("account-1",
+      formPayload({legalName:"Company A a.s."}),afterChange.revision,2_200);
+    assert.equal(reattested.status,"saved");
+    assert.equal(draftRow(sql).attestedAt,2_200,"a fresh act of consent is recorded");
+
+    // ...and saving again with nothing changed does not re-date it.
+    await onboarding.save("account-1",
+      formPayload({legalName:"Company A a.s."}),draftRow(sql).revision,2_300);
+    assert.equal(draftRow(sql).attestedAt,2_200);
+
+    // The same rule holds for every covered field, not just the legal name.
+    for(const [field,value] of [["displayName","Company A Group"],["country","SK"],
+      ["sector","Logistics"],["domain",DOMAIN_B]] as const) {
+      const patch=field==="domain"?{domain:DOMAIN_B,workEmail:WORK_B}:{[field]:value};
+      await onboarding.save("account-1",
+        formPayload({legalName:"Company A a.s.",...patch}),draftRow(sql).revision,2_400);
+      assert.equal(draftRow(sql).attestedAt,null,
+        `changing ${field} with the box still ticked must withdraw the attestation`);
+      await onboarding.save("account-1",
+        formPayload({legalName:"Company A a.s.",...patch}),draftRow(sql).revision,2_450);
+      assert.notEqual(draftRow(sql).attestedAt,null);
+    }
+  } finally {sql.close();}
+});
+
 // BLOCKER 3 (b), the other direction
 test("an attestation cannot be given before the details it covers exist",async()=>{
   const {sql,onboarding}=await setup();

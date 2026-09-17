@@ -281,6 +281,17 @@ operator overrides in P0.7. Do not widen this exception.
 >    legacy closed-state copy is gone; what is still closed is payment, and that
 >    is what the block now says.
 >
+> **Review round 2 raised one more, also fixed:** the attestation withdrawal was
+> written as the `else` of "the request says attested", so it never ran for the
+> payload a browser actually sends. The form posts the checkbox as it stands, so
+> a person already attested who edits a covered detail posts the changed value
+> together with `attested:true` - the box was ticked before they started typing -
+> and that request re-attested details nobody had seen attested. Withdrawal now
+> takes precedence over the flag: a save that changes a covered detail finishes
+> unattested whatever it carries, and only a later save, with the changed details
+> already persisted, records fresh consent. The form also unticks the box as soon
+> as a covered field is edited, but the server rule is the authority.
+>
 > **Reused, not duplicated:** the claim rides the reviewed P0.2 machinery -
 > `AuthTokenService` with a third purpose, the transactional encrypted
 > `auth_mail_outbox`, the CSRF/Origin/rate-limit envelope and

@@ -23,6 +23,9 @@ const FIELDS=[
 
 type FieldName=(typeof FIELDS)[number]["name"];
 
+/** Kept in step with ATTESTED_BUSINESS_DRAFT_FIELDS on the server. */
+const ATTESTED_FIELDS=new Set<FieldName>(["legalName","displayName","domain","workEmail","country","sector"]);
+
 const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
   legalName:draft?.legalName??"", displayName:draft?.displayName??"",
   domain:draft?.domain??"", workEmail:draft?.workEmail??"",
@@ -58,6 +61,12 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   function set(name:FieldName,value:string) {
     setValues(current=>({...current,[name]:value}));
     if(save.kind==="field"&&save.field===name)setSave({kind:"idle"});
+    // Untick as soon as a covered detail is edited, so the person sees the
+    // attestation go rather than discovering it after saving. The server
+    // withdraws it either way and is the authority; this only stops the
+    // checkbox from claiming consent to details it was never given for.
+    if(draft?.attestedAt!=null&&ATTESTED_FIELDS.has(name)&&value!==(draft[name]??""))
+      setAttested(false);
   }
 
   async function reload() {

@@ -275,12 +275,24 @@ export class BusinessOnboardingService {
       assignments.push(`${column}=?`);
       bindings.push(value);
     }
-    if(attest===true) { assignments.push("attested_at=?","attestation_version=?"); bindings.push(now,ATTESTATION_VERSION); }
-    // Withdrawn explicitly, or withdrawn because what it covered moved. Only
-    // when there is something to withdraw, so a form that sends attested:false
-    // on every save of an unattested draft does not write on each one.
-    else if(existing.attestedAt!==null&&(attest===false||attestedDetailsChanged))
-      assignments.push("attested_at=NULL","attestation_version=NULL");
+    // Withdrawal beats the flag, and that ordering is the whole rule.
+    //
+    // The form sends the checkbox as it currently stands, so a person who is
+    // already attested and edits a covered field posts the changed value
+    // together with attested:true - the box was ticked before they started
+    // typing. Honouring the flag first would record a brand-new attestation for
+    // details the person never saw attested, in the very request that changed
+    // them. The old ticked state is not consent to the new details, so the
+    // change withdraws the attestation server-side regardless of what the
+    // request carries, and the next save may give it again.
+    const withdrawAttestation=existing.attestedAt!==null&&(attest===false||attestedDetailsChanged);
+    if(withdrawAttestation)assignments.push("attested_at=NULL","attestation_version=NULL");
+    // Only recorded when there is no attestation standing, which keeps a
+    // repeated save with the box still ticked from quietly re-dating one.
+    else if(attest===true&&existing.attestedAt===null) {
+      assignments.push("attested_at=?","attestation_version=?");
+      bindings.push(now,ATTESTATION_VERSION);
+    }
     if(claimChanged) {
       // A new claim identity, a new generation, and no proof of the old one:
       // resetting also clears the manual-review request, because the reviewer
