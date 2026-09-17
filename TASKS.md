@@ -123,6 +123,18 @@ operator overrides in P0.7. Do not widen this exception.
 > disabling transitions require their authorizing session to still be live and to
 > belong to the account at commit time.
 >
+> **Re-review round 2 confirmed those three fixed and raised one more, also
+> fixed:** the reactivation UPDATE tested the lifecycle *state* but not the
+> lifecycle *generation*, which is an ABA test - a stale request that read a
+> reversible state could wake up after a reactivate-then-disable cycle, find a
+> reversible state true again, and undo the newer decision. The transition is now
+> a compare-and-swap: the observed `lifecycle_transition_id` is read with the
+> credential row and required to be unchanged (`IS`, null-safe) by the UPDATE, so
+> any intervening lifecycle change invalidates every older in-flight
+> reactivation. `disable()` needs no equivalent, because every step of the ABA
+> cycle it would face revokes all sessions and its commit already requires the
+> authorizing session to still be live.
+>
 > **Account lifecycle** adds `accounts.lifecycle_state` with five states -
 > `active`, `self_deactivated`, `deletion_requested`, `suspended` and the
 > reserved `deletion_completed` - tied to the existing `disabled_at` enforcement
@@ -737,8 +749,8 @@ are complete, independently accepted and on `main`. P0.2C slice 2 - account
 notification preferences and account lifecycle state - is implemented on
 `claude/p02c-account-lifecycle-notifications`, built to the reviewer decisions
 recorded in issue #6, and open as draft PR #12. The three blockers from review
-round 1 are fixed and pushed; it is awaiting re-review and must not be merged
-before that review. Next unchecked work after acceptance is
+round 1 and the ABA lifecycle-race blocker from round 2 are fixed and pushed; it
+is awaiting re-review and must not be merged before that review. Next unchecked work after acceptance is
 P0.3 Business onboarding, claim and verification, which must not start until the
 whole P0.2 block is accepted.**
 

@@ -129,6 +129,10 @@ const actions=(sql:DatabaseSync,like:string)=>(sql.prepare(
 
 const count=(sql:DatabaseSync,query:string)=>(sql.prepare(query).get() as {n:number}).n;
 
+/** The lifecycle generation currently recorded on the account. */
+const transitionId=(sql:DatabaseSync)=>(sql.prepare(
+  "SELECT lifecycle_transition_id AS id FROM accounts WHERE id='account-1'").get() as {id:string|null}).id;
+
 /** One rejected reactivation, measured. */
 async function probe(seed:(sql:DatabaseSync)=>void,email:string,password:string,now=5_000) {
   const sql=migratedDatabase();
@@ -241,6 +245,89 @@ test("a losing reactivation cannot revoke the session created after the winner",
     const row=accountRow(sql);
     assert.equal(row.lifecycleState,"active");
     assert.equal(row.disabledAt,null);
+  } finally {sql.close();}
+});
+
+// ABA BLOCKER (re-review round 2)
+//
+// The state predicates on the reactivation UPDATE are an ABA test on their own:
+// a request that read a reversible state, stalled, and woke up after the account
+// had been reactivated by someone else and then deliberately disabled again
+// would find a reversible state true a second time - a different lifecycle
+// generation than the one it verified - and undo that newer decision.
+for(const newer of ["deactivate","requestDeletion"] as const)
+  test(`a stale reactivation cannot undo a newer ${newer} after an ABA cycle`,async()=>{
+    const {sql,db,accounts,sessions,lifecycle}=await setup();
+    try {
+      const first=await signedIn(accounts,2_000);
+      assert.deepEqual(await lifecycle.deactivate(first.identity,PASSWORD,2_100),{status:"deactivated"});
+      const generationA=transitionId(sql);
+      assert.ok(generationA,"the first disable must record a lifecycle generation");
+
+      // R1 reads generation A and stalls on the way to its transaction.
+      const held=heldAtTransaction(db);
+      const stale=new AccountLifecycleService(held.db,ITERATIONS);
+      const staleReactivation=stale.reactivate({email:EMAIL,password:PASSWORD},2_200);
+      await held.reached;
+
+      // R2 reactivates (generation B), the person signs in on the strength of
+      // it, and then deliberately acts again (generation C).
+      assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},2_200),{status:"reactivated"});
+      const generationB=transitionId(sql);
+      assert.notEqual(generationB,generationA);
+      const second=await signedIn(accounts,2_300);
+      if(newer==="deactivate")
+        assert.deepEqual(await lifecycle.deactivate(second.identity,PASSWORD,2_400),{status:"deactivated"});
+      else
+        assert.deepEqual(await lifecycle.requestDeletion(second.identity,PASSWORD,2_400),
+          {status:"deletion_requested",deletionRequestedAt:2_400,
+            gracePeriodEndsAt:2_400+DELETION_GRACE_PERIOD_MS});
+      const generationC=transitionId(sql);
+      assert.notEqual(generationC,generationB);
+      const expectedState=newer==="deactivate"?"self_deactivated":"deletion_requested";
+      assert.equal(accountRow(sql).lifecycleState,expectedState);
+
+      // R1 now resumes. The account is in a reversible state again, so the state
+      // predicates alone would let it win; the observed generation is what stops it.
+      held.release();
+      assert.deepEqual(await staleReactivation,{status:"rejected"},
+        "a reactivation that observed an older lifecycle generation must not win");
+
+      // The newer decision stands, untouched.
+      const row=accountRow(sql);
+      assert.equal(row.lifecycleState,expectedState);
+      assert.equal(row.disabledAt,2_400);
+      assert.equal(row.deletionRequestedAt,newer==="deactivate"?null:2_400);
+      assert.equal(transitionId(sql),generationC,"the stale request must not have swapped the generation");
+      assert.equal(await sessions.resolve(second.token,2_500),null,
+        "the newer disable revoked this session and the stale request must not undo that");
+      assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NULL"),0);
+
+      // Exactly one reactivation happened - R2's - and the newer action is
+      // recorded exactly once, with no extra side effects from the stale request.
+      assert.deepEqual(actions(sql,"account.reactivated"),["account.reactivated"]);
+      const newerAction=newer==="deactivate"?"account.deactivated":"account.deletion_requested";
+      assert.deepEqual(actions(sql,newerAction),
+        newer==="deactivate"?["account.deactivated","account.deactivated"]:["account.deletion_requested"]);
+    } finally {sql.close();}
+  });
+
+// ABA BLOCKER, the null-safe half of the comparison
+test("an account whose lifecycle generation is null can still be reactivated",async()=>{
+  const {sql,lifecycle}=await setup();
+  try {
+    // A reversible state carrying no generation marker: what a row written
+    // before this column existed, or by an operator tool, looks like. A plain
+    // `=` comparison is never true against NULL, which would leave such an
+    // account permanently unreactivatable instead of merely guarded.
+    sql.prepare(`UPDATE accounts SET lifecycle_state='self_deactivated',disabled_at=2000,
+      lifecycle_transition_id=NULL WHERE id='account-1'`).run();
+    assert.equal(transitionId(sql),null);
+
+    assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},2_200),{status:"reactivated"});
+    assert.equal(accountRow(sql).lifecycleState,"active");
+    // ...and it now carries a generation, so the next stale request is guarded.
+    assert.notEqual(transitionId(sql),null);
   } finally {sql.close();}
 });
 

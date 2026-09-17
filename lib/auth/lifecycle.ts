@@ -68,7 +68,9 @@ export type DeletionRequestResult=
   |{status:"rejected"};
 
 type LifecycleCredentialRow=StoredCredential&{
-  accountId:string;disabledAt:number|null;lifecycleState:string;deletionRequestedAt:number|null};
+  accountId:string;disabledAt:number|null;lifecycleState:string;deletionRequestedAt:number|null;
+  /** The lifecycle generation this request observed, NULL before the first one. */
+  observedTransitionId:string|null};
 
 export class AccountLifecycleService {
   private readonly db:Database;
@@ -145,9 +147,13 @@ export class AccountLifecycleService {
       await equalizeVerificationCost(this.iterations);
       return {status:"rejected"};
     }
+    // The observed lifecycle generation is read WITH the credential row, because
+    // it is what the transition below compares against. See the compare-and-swap
+    // note there.
     const row=await this.db.prepare(`SELECT c.account_id AS accountId,c.algorithm,c.iterations,c.salt,c.hash,
       a.disabled_at AS disabledAt,a.lifecycle_state AS lifecycleState,
-      a.deletion_requested_at AS deletionRequestedAt
+      a.deletion_requested_at AS deletionRequestedAt,
+      a.lifecycle_transition_id AS observedTransitionId
       FROM accounts a LEFT JOIN account_credentials c ON c.account_id=a.id WHERE a.email=?`)
       .bind(parsedEmail.data).first<LifecycleCredentialRow|null>();
     // Exactly one key derivation happens on every path from here: a real
@@ -182,12 +188,31 @@ export class AccountLifecycleService {
     const gate=`EXISTS (SELECT 1 FROM accounts WHERE id=? AND lifecycle_transition_id=?)`;
     const gateBindings=[row.accountId,transitionId];
     const results=await this.db.batch<{id:string}>([
+      // Compare-and-swap on the lifecycle generation, not just on the state.
+      //
+      // The state predicates alone are an ABA test. A request that read
+      // 'self_deactivated', stalled, and woke up after the account had been
+      // reactivated by somebody else, signed into, and then deliberately
+      // deactivated again would find 'self_deactivated' true a second time and
+      // undo that newer decision. The state it verified is not the state it is
+      // now looking at; only the generation marker can tell the two apart.
+      //
+      // `IS` rather than `=` because the observed marker is legitimately NULL for
+      // an account that has never been through a transition here - one suspended
+      // by an operator tool, or carried in by the migration backfill - and `=`
+      // is never true against NULL, which would make those accounts permanently
+      // unreactivatable rather than merely guarded.
+      //
+      // Every successful transition, here and in disable(), writes a fresh
+      // marker, so any intervening lifecycle change invalidates every older
+      // in-flight reactivation.
       this.db.prepare(`UPDATE accounts SET lifecycle_state='active',disabled_at=NULL,deletion_requested_at=NULL,
         lifecycle_transition_id=?
-        WHERE id=? AND (lifecycle_state='self_deactivated'
-          OR (lifecycle_state='deletion_requested' AND deletion_requested_at IS NOT NULL
-              AND deletion_requested_at > ?))
-        RETURNING id`).bind(transitionId,row.accountId,graceCutoff),
+        WHERE id=? AND lifecycle_transition_id IS ?
+          AND (lifecycle_state='self_deactivated'
+            OR (lifecycle_state='deletion_requested' AND deletion_requested_at IS NOT NULL
+                AND deletion_requested_at > ?))
+        RETURNING id`).bind(transitionId,row.accountId,row.observedTransitionId,graceCutoff),
       this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='rotated'
         WHERE account_id=? AND revoked_at IS NULL AND ${gate}`).bind(now,row.accountId,...gateBindings),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
@@ -239,6 +264,13 @@ export class AccountLifecycleService {
    * Every dependent write keys off the per-attempt transition marker, not off
    * the resulting state, so a losing or replayed attempt cannot revoke sessions
    * or write a success audit for a transition it did not perform.
+   *
+   * This transition needs no compare-and-swap on the lifecycle generation the
+   * way reactivate() does. The ABA cycle that would defeat the state predicate -
+   * disable, reactivate, disable again - necessarily revokes every session on
+   * both of its steps, so a stale request's authorizing session is already gone
+   * by the time it could see 'active' a second time. The session-freshness
+   * condition above is the freshness invariant here.
    *
    * Pending auth mail is cancelled for BOTH purposes here, unlike a password
    * change which only cancels the reset stream. A password change invalidates
