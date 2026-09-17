@@ -722,8 +722,9 @@ When a Codex run stops because of usage/context limits, update this section with
 Current resume point (2026-09-17): **P0.0, P0.1, P0.2A, P0.2B and P0.2C slice 1
 are complete, independently accepted and on `main`. P0.2C slice 2 - account
 notification preferences and account lifecycle state - is implemented on
-`claude/p02c-account-lifecycle-notifications` and is awaiting independent review;
-it must not be merged before that review. Next unchecked work after acceptance is
+`claude/p02c-account-lifecycle-notifications`, built to the reviewer decisions
+recorded in issue #6, and open as draft PR #12 awaiting independent review; it
+must not be merged before that review. Next unchecked work after acceptance is
 P0.3 Business onboarding, claim and verification, which must not start until the
 whole P0.2 block is accepted.**
 
@@ -733,7 +734,8 @@ Repository state:
   (P0.2C slice 1). Its tree is byte-identical to the accepted slice-1 tip
   `ac3d2a7`, so the merge introduced nothing that was not reviewed.
 - `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, branched from
-  that merge. Draft PR, in review, not accepted.
+  that merge. **Draft PR #12**, in review, not accepted, not to be merged by the
+  implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
