@@ -12,4 +12,5 @@ CREATE TABLE `account_notification_preferences` (
 --> statement-breakpoint
 ALTER TABLE `accounts` ADD `lifecycle_state` text CONSTRAINT "accounts_lifecycle_state" CHECK(`lifecycle_state` IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')) CONSTRAINT "accounts_lifecycle_enforcement" CHECK(`lifecycle_state` = 'active' OR `disabled_at` IS NOT NULL) DEFAULT 'active' NOT NULL;--> statement-breakpoint
 ALTER TABLE `accounts` ADD `deletion_requested_at` integer CONSTRAINT "accounts_deletion_request" CHECK(`lifecycle_state` <> 'deletion_requested' OR `deletion_requested_at` IS NOT NULL) CONSTRAINT "accounts_deletion_scope" CHECK(`deletion_requested_at` IS NULL OR `lifecycle_state` IN ('deletion_requested','deletion_completed'));--> statement-breakpoint
+ALTER TABLE `accounts` ADD `lifecycle_transition_id` text;--> statement-breakpoint
 UPDATE `accounts` SET `lifecycle_state` = 'suspended' WHERE `disabled_at` IS NOT NULL;

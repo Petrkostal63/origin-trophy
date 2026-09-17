@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d4c8d6fa-b6cc-467c-9cfb-f130d7ff39bb",
+  "id": "61f805d7-b6c2-4bae-b1cc-140719eedda5",
   "prevId": "62a7ac19-64f4-4856-bd0d-38c07ed6327b",
   "tables": {
     "account_credentials": {
@@ -222,6 +222,13 @@
         "deletion_requested_at": {
           "name": "deletion_requested_at",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lifecycle_transition_id": {
+          "name": "lifecycle_transition_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

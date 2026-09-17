@@ -110,6 +110,19 @@ operator overrides in P0.7. Do not widen this exception.
 > security/payment/service mail. Dedupe and rate limiting are not implemented,
 > and the model is shaped so they attach around `isEnabled` without changing it.
 >
+> **Independent review round 1 (PR #12) raised three blockers, all fixed on the
+> branch:** rejected reactivations were an account-existence oracle (they wrote
+> an audit row only for a known address), a losing or replayed reactivation could
+> run the dependent writes of a transition it did not win - including revoking a
+> session created after the winner - and a stale in-flight
+> deactivation/deletion could re-disable an account after reactivation because
+> its commit did not require the authorizing session to still be live. A rejected
+> reactivation is now completely silent and costs exactly one key derivation on
+> every path; every dependent write is gated on a per-attempt
+> `accounts.lifecycle_transition_id` instead of on the resulting state; and both
+> disabling transitions require their authorizing session to still be live and to
+> belong to the account at commit time.
+>
 > **Account lifecycle** adds `accounts.lifecycle_state` with five states -
 > `active`, `self_deactivated`, `deletion_requested`, `suspended` and the
 > reserved `deletion_completed` - tied to the existing `disabled_at` enforcement
@@ -723,8 +736,9 @@ Current resume point (2026-09-17): **P0.0, P0.1, P0.2A, P0.2B and P0.2C slice 1
 are complete, independently accepted and on `main`. P0.2C slice 2 - account
 notification preferences and account lifecycle state - is implemented on
 `claude/p02c-account-lifecycle-notifications`, built to the reviewer decisions
-recorded in issue #6, and open as draft PR #12 awaiting independent review; it
-must not be merged before that review. Next unchecked work after acceptance is
+recorded in issue #6, and open as draft PR #12. The three blockers from review
+round 1 are fixed and pushed; it is awaiting re-review and must not be merged
+before that review. Next unchecked work after acceptance is
 P0.3 Business onboarding, claim and verification, which must not start until the
 whole P0.2 block is accepted.**
 

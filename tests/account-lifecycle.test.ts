@@ -196,7 +196,10 @@ test("reactivation never lifts an operator suspension or a completed deletion",a
     assert.equal(row.lifecycleState,"suspended");
     assert.equal(row.disabledAt,2_000);
     assert.deepEqual(actions(sql,"account.reactivated"),[]);
-    assert.deepEqual(auditDetails(sql,"account.reactivate_rejected"),[{reason:"suspended"}]);
+    // A rejected reactivation writes nothing at all. An audit row here would
+    // exist only when the address belongs to an account, which is the
+    // account-existence signal the single generic rejection exists to remove.
+    assert.deepEqual(actions(sql,"account.reactivate%"),[]);
 
     // The reserved terminal state a future erasure job will set is equally
     // out of reach of a password.
@@ -205,8 +208,7 @@ test("reactivation never lifts an operator suspension or a completed deletion",a
     assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},2_300),{status:"rejected"});
     row=accountRow(sql);
     assert.equal(row.lifecycleState,"deletion_completed");
-    assert.deepEqual(auditDetails(sql,"account.reactivate_rejected"),
-      [{reason:"suspended"},{reason:"deletion_completed"}]);
+    assert.deepEqual(actions(sql,"account.reactivate%"),[]);
   } finally {sql.close();}
 });
 
@@ -223,9 +225,9 @@ test("reactivation refuses a wrong password, an unknown address and an active ac
       {status:"rejected"});
     assert.deepEqual(await lifecycle.reactivate({email:"not-an-email",password:PASSWORD},2_200),{status:"rejected"});
     assert.equal(accountRow(sql).lifecycleState,"self_deactivated");
-    // A failed attempt against an address with no account writes no audit row at
-    // all, so the audit table cannot be read back as an existence oracle.
-    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM audit_events WHERE action='account.reactivate_rejected'"),2);
+    // No rejected attempt writes anything, for a known address or an unknown
+    // one, so the audit table cannot be read back as an existence oracle.
+    assert.deepEqual(actions(sql,"account.reactivate%"),[]);
   } finally {sql.close();}
 });
 
@@ -311,8 +313,7 @@ test("once the grace period has run out the request can no longer be withdrawn",
     assert.equal(row.lifecycleState,"deletion_requested");
     assert.equal(row.deletionRequestedAt,2_100);
     assert.equal(row.disabledAt,2_100);
-    assert.deepEqual(actions(sql,"account.reactivated"),[]);
-    assert.deepEqual(auditDetails(sql,"account.reactivate_rejected"),[{reason:"deletion_grace_expired"}]);
+    assert.deepEqual(actions(sql,"account.reactivate%"),[]);
     // Still nothing erased. The account is now eligible for a future retention
     // job, which is the only thing allowed to move it to 'deletion_completed'.
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM accounts"),1);

@@ -4,6 +4,13 @@ import {
   DEFAULT_ITERATIONS, emailSchema, equalizeVerificationCost, verifyPassword, type StoredCredential,
 } from "./password.ts";
 
+/** The bound verifyPassword refuses above; kept in step with passwordSchema. */
+const MAX_PASSWORD_LENGTH=200;
+
+/** Fresh, unguessable per-attempt marker. Never derived from anything. */
+const newTransitionId=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
+  .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+
 /**
  * Account lifecycle.
  *
@@ -126,7 +133,15 @@ export class AccountLifecycleService {
    */
   async reactivate(input:{email:string;password:string},now:number):Promise<ReactivateResult> {
     const parsedEmail=emailSchema.safeParse(input.email);
-    if(!parsedEmail.success||typeof input.password!=="string") {
+    // The password shape is validated BEFORE the lookup, because verifyPassword
+    // short-circuits on an empty or oversized one without deriving anything. If
+    // that short-circuit were reachable after the lookup, a known address with
+    // an empty password would cost no key derivation while an unknown address
+    // still paid for the equalisation - an account-existence oracle made out of
+    // the very code that exists to prevent one. Refusing here costs the same for
+    // every address, because nothing has been looked up yet.
+    if(!parsedEmail.success||typeof input.password!=="string"
+      ||input.password.length===0||input.password.length>MAX_PASSWORD_LENGTH) {
       await equalizeVerificationCost(this.iterations);
       return {status:"rejected"};
     }
@@ -135,40 +150,50 @@ export class AccountLifecycleService {
       a.deletion_requested_at AS deletionRequestedAt
       FROM accounts a LEFT JOIN account_credentials c ON c.account_id=a.id WHERE a.email=?`)
       .bind(parsedEmail.data).first<LifecycleCredentialRow|null>();
-    if(!row||!row.accountId) {
-      await equalizeVerificationCost(this.iterations);
-      return {status:"rejected"};
-    }
-    // The password is checked even when the state already rules the request out,
-    // so a suspended or active account is not a faster, distinguishable path.
-    const valid=await verifyPassword(input.password,row);
-    const state=row.lifecycleState as AccountLifecycleState;
+    // Exactly one key derivation happens on every path from here: a real
+    // verification when there is a credential to verify, an equalisation when
+    // there is not.
+    const valid=row&&row.accountId
+      ? await verifyPassword(input.password,row)
+      : (await equalizeVerificationCost(this.iterations),false);
+    const state=row?row.lifecycleState as AccountLifecycleState:null;
     const withinGrace=state!=="deletion_requested"
-      ||(row.deletionRequestedAt!==null&&now-row.deletionRequestedAt<DELETION_GRACE_PERIOD_MS);
-    if(!valid||!SELF_REVERSIBLE.has(state)||!withinGrace) {
-      await this.audit(`account-reactivate-rejected:${row.accountId}:${now}`,row.accountId,
-        "account.reactivate_rejected",
-        {reason:!valid?"invalid_credentials":withinGrace?state:"deletion_grace_expired"},now);
+      ||(row!==null&&row.deletionRequestedAt!==null
+        &&now-row.deletionRequestedAt<DELETION_GRACE_PERIOD_MS);
+    if(!row||!valid||state===null||!SELF_REVERSIBLE.has(state)||!withinGrace) {
+      // Nothing durable is written on ANY rejected path, and that is the point.
+      // The previous version audited a rejected attempt whenever the account
+      // existed, which made an unknown address and a known one differ by one
+      // awaited write - cheap to measure against a remote database, and a
+      // difference the single generic rejection is supposed to remove. A
+      // rejected reactivation is therefore silent, exactly like an unknown
+      // address. Successful reactivation still audits: by then the caller has
+      // proved they own the account.
       return {status:"rejected"};
     }
 
     // The window is re-evaluated inside the transaction as well, so a request
     // that expires between the read and the write cannot still be withdrawn.
     const graceCutoff=now-DELETION_GRACE_PERIOD_MS;
-    const gate=`EXISTS (SELECT 1 FROM accounts
-      WHERE id=? AND lifecycle_state='active' AND disabled_at IS NULL AND deletion_requested_at IS NULL)`;
+    // Per-attempt marker. See the note on accounts.lifecycle_transition_id: the
+    // dependent writes below must fire for the attempt that actually performed
+    // the transition, not for any attempt that finds the account active.
+    const transitionId=newTransitionId();
+    const gate=`EXISTS (SELECT 1 FROM accounts WHERE id=? AND lifecycle_transition_id=?)`;
+    const gateBindings=[row.accountId,transitionId];
     const results=await this.db.batch<{id:string}>([
-      this.db.prepare(`UPDATE accounts SET lifecycle_state='active',disabled_at=NULL,deletion_requested_at=NULL
+      this.db.prepare(`UPDATE accounts SET lifecycle_state='active',disabled_at=NULL,deletion_requested_at=NULL,
+        lifecycle_transition_id=?
         WHERE id=? AND (lifecycle_state='self_deactivated'
           OR (lifecycle_state='deletion_requested' AND deletion_requested_at IS NOT NULL
               AND deletion_requested_at > ?))
-        RETURNING id`).bind(row.accountId,graceCutoff),
+        RETURNING id`).bind(transitionId,row.accountId,graceCutoff),
       this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='rotated'
-        WHERE account_id=? AND revoked_at IS NULL AND ${gate}`).bind(now,row.accountId,row.accountId),
+        WHERE account_id=? AND revoked_at IS NULL AND ${gate}`).bind(now,row.accountId,...gateBindings),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'account.reactivated',?,?,? WHERE ${gate}`)
         .bind(`account-reactivated:${row.accountId}:${now}`,row.accountId,row.accountId,
-          JSON.stringify({previousState:state}),now,row.accountId),
+          JSON.stringify({previousState:state}),now,...gateBindings),
     ]);
     if((results[0]?.results.length??0)!==1)return {status:"rejected"};
     return {status:"reactivated"};
@@ -196,10 +221,24 @@ export class AccountLifecycleService {
    * same thing to sessions, tokens and queued mail; only the recorded state, the
    * timestamp and the audit action differ.
    *
-   * The first UPDATE is the gate. It requires the account to still be active and
-   * still enabled, evaluated inside the transaction, and every dependent write
-   * keys off that same row having moved, so a concurrent disable cannot slip
-   * between the password check and the write.
+   * The first UPDATE is the gate, and it carries two conditions that are both
+   * evaluated inside the transaction rather than when the request was
+   * authorized.
+   *
+   * The account must still be active and enabled - so a concurrent disable
+   * cannot slip between the password check and the write.
+   *
+   * The authorizing session must ALSO still be live. Without that, two requests
+   * authorized by the same session could both pass the password proof, the first
+   * could disable the account and revoke every session, the person could
+   * reactivate, and the second - authorized by a session that no longer exists -
+   * would find the account active again and disable it a second time. Binding
+   * the commit to the session that authorized it means a request whose session
+   * has since been revoked can no longer change lifecycle state at all.
+   *
+   * Every dependent write keys off the per-attempt transition marker, not off
+   * the resulting state, so a losing or replayed attempt cannot revoke sessions
+   * or write a success audit for a transition it did not perform.
    *
    * Pending auth mail is cancelled for BOTH purposes here, unlike a password
    * change which only cancels the reset stream. A password change invalidates
@@ -210,18 +249,20 @@ export class AccountLifecycleService {
   private async disable(identity:SessionIdentity,state:AccountLifecycleState,
     deletionRequestedAt:number|null,now:number,action:string,
     details:Record<string,unknown>):Promise<boolean> {
-    // "This account is now in this state, disabled at this instant." Two callers
-    // racing with the same clock value would both see it and both do the same
-    // idempotent work; only one of them gets the RETURNING row and reports
-    // success, and neither can produce a different outcome.
-    const gate=`EXISTS (SELECT 1 FROM accounts WHERE id=? AND lifecycle_state=? AND disabled_at=?)`;
-    const gateBindings=[identity.accountId,state,now];
+    const transitionId=newTransitionId();
+    const gate=`EXISTS (SELECT 1 FROM accounts WHERE id=? AND lifecycle_transition_id=?)`;
+    const gateBindings=[identity.accountId,transitionId];
     const dependent=(query:string,...values:unknown[]):Statement=>
       this.db.prepare(query).bind(...values,...gateBindings);
     const results=await this.db.batch<{id:string}>([
-      this.db.prepare(`UPDATE accounts SET lifecycle_state=?,disabled_at=?,deletion_requested_at=?
-        WHERE id=? AND lifecycle_state='active' AND disabled_at IS NULL RETURNING id`)
-        .bind(state,now,deletionRequestedAt,identity.accountId),
+      this.db.prepare(`UPDATE accounts SET lifecycle_state=?,disabled_at=?,deletion_requested_at=?,
+        lifecycle_transition_id=?
+        WHERE id=? AND lifecycle_state='active' AND disabled_at IS NULL
+          AND EXISTS (SELECT 1 FROM auth_sessions
+            WHERE id=? AND account_id=? AND revoked_at IS NULL AND expires_at>?)
+        RETURNING id`)
+        .bind(state,now,deletionRequestedAt,transitionId,identity.accountId,
+          identity.sessionId,identity.accountId,now),
       dependent(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='account_disabled'
         WHERE account_id=? AND revoked_at IS NULL AND ${gate}`,now,identity.accountId),
       // Outstanding verification and reset tokens are dead the moment the
@@ -242,10 +283,5 @@ export class AccountLifecycleService {
         JSON.stringify({reason:"account_disabled"}),now),
     ]);
     return (results[0]?.results.length??0)===1;
-  }
-
-  private async audit(id:string,actorId:string,action:string,details:Record<string,unknown>,now:number):Promise<void> {
-    await this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-      VALUES (?,?,?,?,?,?)`).bind(id,actorId,action,actorId,JSON.stringify(details),now).all();
   }
 }

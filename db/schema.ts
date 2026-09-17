@@ -57,6 +57,19 @@ export const accounts = sqliteTable("accounts", {
   // and the physical table in step.
   lifecycleState: text("lifecycle_state").notNull().default("active"),
   deletionRequestedAt: integer("deletion_requested_at"),
+  // A fresh random value written by whichever lifecycle transition actually
+  // commits. It is not an identifier anyone reads or exposes: it exists so the
+  // dependent writes in a transition - revoking sessions, closing tokens,
+  // cancelling queued mail, the audit event - can be gated on "THIS attempt
+  // won" rather than on "the account is now in the target state".
+  //
+  // Those are different claims. A losing or replayed request finds the target
+  // state already true, because the winner put it there, and would otherwise go
+  // on to revoke sessions and write a success audit for a transition it did not
+  // perform - including a session created after the winner finished. Gating on
+  // a per-attempt marker makes that impossible: the loser's UPDATE never lands,
+  // so its marker never lands, so none of its dependents apply.
+  lifecycleTransitionId: text("lifecycle_transition_id"),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email),
   check("accounts_lifecycle_state",
     sql`${t.lifecycleState} IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')`),
