@@ -353,6 +353,23 @@ export const businessApplicationDrafts = sqliteTable("business_application_draft
   workEmailState:text("work_email_state").notNull().default("unverified"),
   workEmailVerifiedAt:integer("work_email_verified_at"),
   manualReviewReason:text("manual_review_reason"),
+  // The identity of the CLAIM, as opposed to the identity of the draft. A fresh
+  // random value is rolled whenever what is being claimed changes - the domain,
+  // the work address, or a fall back to manual review.
+  //
+  // Without it, a token is only bound to an account, and the account is not what
+  // is being proved. A worker that read company A, then had the applicant switch
+  // the draft to company B before its transaction ran, would mint a token for
+  // A's mailbox and mark B pending; whoever controls A's mailbox could then
+  // verify B. Every step of the claim - queueing, minting, and consuming - is
+  // conditional on this exact value, so a claim can only ever be proved by a
+  // token minted for that same claim.
+  claimGenerationId:text("claim_generation_id").notNull(),
+  // The one token currently outstanding for the generation above, written by the
+  // worker and cleared whenever the generation is rolled. Consumption matches on
+  // it, which is what stops a token minted for an older claim from resolving the
+  // current one.
+  claimTokenId:text("claim_token_id"),
   revision:integer("revision").notNull().default(1),
   createdAt:integer("created_at").notNull(), updatedAt:integer("updated_at").notNull(),
 },t=>[uniqueIndex("business_drafts_account").on(t.accountId),
@@ -372,6 +389,10 @@ export const businessApplicationDrafts = sqliteTable("business_application_draft
     sql`${t.workEmailState} <> 'manual_review' OR ${t.manualReviewReason} IS NOT NULL`),
   check("business_drafts_attestation",
     sql`(${t.attestedAt} IS NULL) = (${t.attestationVersion} IS NULL)`),
+  // A token can only be outstanding for a claim that is actually in flight or
+  // already proved; it must never survive a reset back to unverified.
+  check("business_drafts_claim_token",
+    sql`${t.claimTokenId} IS NULL OR ${t.workEmailState} IN ('pending','verified')`),
   check("business_drafts_revision",sql`${t.revision} >= 1`)]);
 
 export const applications = sqliteTable("applications",{

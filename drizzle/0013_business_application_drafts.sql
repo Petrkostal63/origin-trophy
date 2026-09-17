@@ -14,6 +14,8 @@ CREATE TABLE `business_application_drafts` (
 	`work_email_state` text DEFAULT 'unverified' NOT NULL,
 	`work_email_verified_at` integer,
 	`manual_review_reason` text,
+	`claim_generation_id` text NOT NULL,
+	`claim_token_id` text,
 	`revision` integer DEFAULT 1 NOT NULL,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
@@ -24,6 +26,7 @@ CREATE TABLE `business_application_drafts` (
 	CONSTRAINT "business_drafts_verified_needs_email" CHECK("business_application_drafts"."work_email_state" = 'unverified' OR "business_application_drafts"."work_email" IS NOT NULL),
 	CONSTRAINT "business_drafts_manual_reason" CHECK("business_application_drafts"."work_email_state" <> 'manual_review' OR "business_application_drafts"."manual_review_reason" IS NOT NULL),
 	CONSTRAINT "business_drafts_attestation" CHECK(("business_application_drafts"."attested_at" IS NULL) = ("business_application_drafts"."attestation_version" IS NULL)),
+	CONSTRAINT "business_drafts_claim_token" CHECK("business_application_drafts"."claim_token_id" IS NULL OR "business_application_drafts"."work_email_state" IN ('pending','verified')),
 	CONSTRAINT "business_drafts_revision" CHECK("business_application_drafts"."revision" >= 1)
 );
 --> statement-breakpoint

@@ -69,6 +69,8 @@ export const flows={
   summary:"Short public description", summaryHint:"Optional. Shown on the public profile once approved.",
   attestation:"I am authorised to represent this company and the details above are accurate.",
   attestationRecorded:"Representative attestation recorded",
+  attestationNeedsDetails:"Fill in the required company details before confirming this.",
+  attestationWithdrawn:"You changed details the attestation covered, so it was withdrawn. Confirm it again.",
   saveDraft:"Save draft", saved:"Draft saved", savedAt:"Last saved",
   resumed:"Resumed your saved application.",
   conflict:"This application was changed somewhere else. Reload to get the latest version before saving again.",

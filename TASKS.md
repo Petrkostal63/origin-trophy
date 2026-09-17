@@ -255,6 +255,32 @@ operator overrides in P0.7. Do not widen this exception.
 > persisted resumable Business application, and the work-email claim boundary
 > with its manual-review fallback.
 >
+> **Review round 1 (PR #13) raised four blockers, all fixed on the branch:**
+>
+> 1. Work-email tokens were bound to the account, not to the claim. One account
+>    has one draft, so a token minted while the draft claimed company A could
+>    resolve a draft that had since moved to company B. Every step - the queued
+>    intent, the token insert, the pending marking and the consumption - is now
+>    bound to `claim_generation_id`, a random value rolled whenever the domain,
+>    the work address or a fall back to manual review changes, plus the
+>    `claim_token_id` the worker records for that generation.
+> 2. Changing a verified claim left `accounts.work_email_verified_at` behind, so
+>    a proof of company A kept satisfying `requireVerifiedIdentity` while the
+>    draft claimed company B. A claim identity change now clears it in the same
+>    transaction as the draft proof. Once submission materialises companies,
+>    standing has to become company-scoped rather than one global timestamp;
+>    nothing is materialised yet, so there is no other holder to break.
+> 3. Partial saving did not actually work from the UI, because the form sent
+>    every field and empty required fields failed validation. An empty value now
+>    clears a field for required and optional fields alike; "required" is a
+>    condition on submitting, reported through `missingFields`. The attestation
+>    is no longer sticky: changing anything it covers withdraws it, it cannot be
+>    given before the details it covers exist, and a patch that would change
+>    nothing is a deliberate no-op instead of malformed SQL.
+> 4. `/join` said registration was closed while opening Business onboarding. The
+>    legacy closed-state copy is gone; what is still closed is payment, and that
+>    is what the block now says.
+>
 > **Reused, not duplicated:** the claim rides the reviewed P0.2 machinery -
 > `AuthTokenService` with a third purpose, the transactional encrypted
 > `auth_mail_outbox`, the CSRF/Origin/rate-limit envelope and
@@ -285,6 +311,14 @@ operator overrides in P0.7. Do not widen this exception.
 > verification mail are queued into the reviewed outbox and can be drained, but
 > no provider adapter exists, so both routes honestly answer 503 and the UI says
 > so. Until then the manual-review fallback is the only path that completes.
+>
+> **Carried requirement from review round 1:** manual work-email review does NOT
+> bypass the generic account-email gate, so a brand-new account still cannot walk
+> the whole public journey while no verification delivery exists. Before the
+> journey can be called fully testable on the public site, either the minimum
+> transactional verification delivery comes online (P0.4) or an explicitly
+> staging-only test mechanism is provided. **A production verification bypass
+> must not be added.**
 >
 > **Deferred localisation:** the new account and onboarding screens are English
 > only. The twenty-language catalogue is enforced key-for-key by a test, and the

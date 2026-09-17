@@ -46,7 +46,7 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
 export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDraftView|null}) {
   const [draft,setDraft]=useState<BusinessDraftView|null>(initialDraft);
   const [values,setValues]=useState(valuesOf(initialDraft));
-  const [attested,setAttested]=useState(initialDraft?.attestedAt!==null&&initialDraft!==null);
+  const [attested,setAttested]=useState(initialDraft?.attestedAt!=null);
   const [save,setSave]=useState<Save>({kind:"idle"});
   const [claim,setClaim]=useState<Claim>({kind:"idle"});
   const [reason,setReason]=useState("");
@@ -74,13 +74,22 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     event.preventDefault();
     if(working)return;
     setSave({kind:"working"});
+    // Every field is sent, including the empty ones. The server treats an empty
+    // value as "not filled in yet" rather than as a validation failure, which is
+    // what makes a half-finished form saveable at all; completeness is only
+    // required at submission and is reported back as missingFields.
     const fields:Record<string,string|boolean>={};
     for(const field of FIELDS)fields[field.name]=values[field.name];
-    if(attested&&draft?.attestedAt==null)fields.attested=true;
+    // The attestation is sent as it currently stands, so unticking it withdraws
+    // it. The server withdraws it by itself when the details it covered change.
+    fields.attested=attested;
     const result=await apiPost<{draft:BusinessDraftView}>("/api/business/application",
       {fields,expectedRevision:draft?.revision??null});
     if(result.ok) {
       setDraft(result.data.draft);
+      // Resync from the server: it may have withdrawn the attestation because
+      // this very save changed something the statement covered.
+      setAttested(result.data.draft.attestedAt!=null);
       setSave({kind:"saved",at:Date.now()});
       return;
     }
@@ -140,12 +149,17 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
         </label>;
       })}
 
+      {/* Stays editable on purpose. The statement covers the details as they
+          are, so changing them withdraws it server-side and the person has to
+          give it again; a permanently disabled box would hide that. */}
       <label className="flow-check">
-        <input type="checkbox" checked={attested} disabled={working||draft?.attestedAt!=null}
+        <input type="checkbox" checked={attested} disabled={working}
           onChange={event=>setAttested(event.target.checked)}/>
         <span>{t.attestation}</span>
       </label>
       {draft?.attestedAt!=null&&<p className="flow-note">{t.attestationRecorded}</p>}
+      {draft?.attestedAt==null&&attested&&(draft?.missingFields.length??0)>0&&
+        <p className="flow-note">{t.attestationNeedsDetails}</p>}
 
       {save.kind==="saved"&&<p className="flow-message flow-success" role="status">{t.saved}</p>}
       {save.kind==="conflict"&&<p className="flow-message flow-warn" role="alert">

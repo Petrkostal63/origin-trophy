@@ -69,8 +69,22 @@ export type BusinessDraft={
   country:string|null; sector:string|null; website:string|null; summary:string|null;
   attestedAt:number|null; attestationVersion:string|null;
   workEmailState:WorkEmailState; workEmailVerifiedAt:number|null; manualReviewReason:string|null;
+  claimGenerationId:string; claimTokenId:string|null;
   revision:number; createdAt:number; updatedAt:number;
 };
+
+/**
+ * What the representative attestation actually covers. Changing any of it means
+ * the person attested to something other than what the draft now says, so the
+ * attestation is withdrawn and has to be given again.
+ */
+export const ATTESTED_BUSINESS_DRAFT_FIELDS:BusinessDraftField[]=
+  ["legalName","displayName","domain","workEmail","country","sector"];
+
+/** Changing any of these is a different claim, and invalidates every proof of the old one. */
+export const CLAIM_IDENTITY_FIELDS:BusinessDraftField[]=["domain","workEmail"];
+
+const newGenerationId=()=>crypto.randomUUID();
 
 /** What the client needs to render the flow without re-deriving the rules. */
 export type BusinessDraftView=BusinessDraft&{
@@ -83,8 +97,15 @@ export type SaveDraftResult=
   |{status:"rejected";reason:"invalid_field";field:string}
   |{status:"rejected";reason:"revision_conflict"|"invalid_request"|"account_unavailable"};
 
+/**
+ * The queued request carries the claim it is for, not just the account. A queue
+ * is at-least-once and can hold a message for minutes; without the generation
+ * and the recipient address, a message queued for one company could be fulfilled
+ * against whatever the draft happens to say by the time the worker runs.
+ */
 export type WorkEmailVerificationRequestIntent={
-  kind:"work_email_verification_request";requestId:string;accountId:string;draftId:string;requestedAt:number};
+  kind:"work_email_verification_request";requestId:string;accountId:string;draftId:string;
+  claimGenerationId:string;workEmail:string;requestedAt:number};
 
 export interface WorkEmailVerificationScheduler {
   schedule(intent:WorkEmailVerificationRequestIntent):Promise<void>;
@@ -111,7 +132,9 @@ const DRAFT_COLUMNS=`id,account_id AS accountId,legal_name AS legalName,display_
   domain,work_email AS workEmail,country,sector,website,summary,
   attested_at AS attestedAt,attestation_version AS attestationVersion,
   work_email_state AS workEmailState,work_email_verified_at AS workEmailVerifiedAt,
-  manual_review_reason AS manualReviewReason,revision,created_at AS createdAt,updated_at AS updatedAt`;
+  manual_review_reason AS manualReviewReason,
+  claim_generation_id AS claimGenerationId,claim_token_id AS claimTokenId,
+  revision,created_at AS createdAt,updated_at AS updatedAt`;
 
 /** Which required fields are still empty. Drives the UI and the submit gate. */
 export function missingBusinessDraftFields(draft:BusinessDraft):BusinessDraftField[] {
@@ -147,10 +170,21 @@ export class BusinessOnboardingService {
    * application workflow: two tabs cannot silently overwrite each other, and the
    * second one is told to reload rather than winning by being later.
    *
-   * Changing the work address or the domain resets the claim to unverified and
-   * closes any outstanding token in the SAME transaction. Otherwise a person
-   * could get a token for an address they control, switch the draft to a
-   * different company's domain, and present the old proof for the new claim.
+   * Every field may be left empty. An empty string CLEARS a field rather than
+   * failing validation, for required fields as much as optional ones, because
+   * "required" is a condition on submitting, not on saving. Completeness is
+   * reported through `missingFields` and enforced by `readyToSubmit`. Without
+   * this the form could not save until it was already finished, which is the
+   * opposite of resumable.
+   *
+   * Changing the work address or the domain is a different CLAIM. It rolls the
+   * claim generation, resets the proof, closes any outstanding token and clears
+   * the account-level Business standing, all in the SAME transaction. Leaving
+   * that standing behind would let a proof of company A go on satisfying
+   * requireVerifiedIdentity while the draft claims company B.
+   *
+   * Changing anything the representative attested to withdraws the attestation,
+   * because the statement covers the details as they were when it was given.
    */
   async save(accountId:string,patch:unknown,expectedRevision:number|null,now:number):Promise<SaveDraftResult> {
     if(typeof patch!=="object"||patch===null||Array.isArray(patch))
@@ -159,8 +193,9 @@ export class BusinessOnboardingService {
     if(entries.length===0||entries.length>BUSINESS_DRAFT_FIELDS.length+1)
       return {status:"rejected",reason:"invalid_request"};
 
-    const values=new Map<BusinessDraftField,string>();
-    let attest=false;
+    // null means "clear this field".
+    const values=new Map<BusinessDraftField,string|null>();
+    let attest:boolean|null=null;
     for(const [key,raw] of entries) {
       if(key==="attested") {
         if(typeof raw!=="boolean")return {status:"rejected",reason:"invalid_field",field:"attested"};
@@ -171,47 +206,61 @@ export class BusinessOnboardingService {
         return {status:"rejected",reason:"invalid_field",field:key};
       const field=key as BusinessDraftField;
       if(typeof raw!=="string")return {status:"rejected",reason:"invalid_field",field};
-      // An empty string clears an optional field rather than storing "".
-      if(raw.trim()===""&&!REQUIRED_BUSINESS_DRAFT_FIELDS.includes(field)) {
-        values.set(field,"");
-        continue;
-      }
+      if(raw.trim()==="") { values.set(field,null); continue; }
       const parsed=businessDraftFieldSchemas[field].safeParse(raw);
       if(!parsed.success)return {status:"rejected",reason:"invalid_field",field};
       values.set(field,parsed.data);
     }
 
-    // The work address must be ON the claimed domain. The domain is re-derived
-    // from the address rather than trusted alongside it, so the pair cannot be
-    // submitted inconsistently even though a CHECK also refuses that in storage.
     const existing=await this.db.prepare(`SELECT ${DRAFT_COLUMNS} FROM business_application_drafts WHERE account_id=?`)
       .bind(accountId).first<BusinessDraft>();
     if(existing&&expectedRevision!==null&&existing.revision!==expectedRevision)
       return {status:"rejected",reason:"revision_conflict"};
-    const domain=values.get("domain")??existing?.domain??null;
-    const workEmail=values.get("workEmail")??existing?.workEmail??null;
-    if(workEmail!==null&&workEmail!=="") {
+
+    const before=(field:BusinessDraftField):string|null=>existing?existing[field]:null;
+    const after=(field:BusinessDraftField):string|null=>
+      values.has(field)?values.get(field)??null:before(field);
+
+    // Clearing the domain takes the address that lived on it with it: a work
+    // email without its domain is neither storable nor meaningful. This applies
+    // only when the patch actually clears the domain - a work email offered
+    // while no domain has been given yet is a mistake worth reporting, not
+    // input to discard silently.
+    const domainCleared=values.has("domain")&&values.get("domain")===null;
+    let workEmail=after("workEmail");
+    if(domainCleared&&workEmail!==null) { workEmail=null; values.set("workEmail",null); }
+    const domain=after("domain");
+    if(workEmail!==null) {
+      // The domain is re-derived from the address rather than trusted alongside
+      // it, so the pair can never be saved inconsistently.
       const mailboxDomain=workEmail.split("@").at(-1)?.toLowerCase()??"";
-      if(domain===null||domain===""||mailboxDomain!==domain)
+      if(domain===null||mailboxDomain!==domain)
         return {status:"rejected",reason:"invalid_field",field:"workEmail"};
     }
 
-    // Any change to the claimed identity invalidates the proof of it.
-    const claimChanged=(values.has("domain")&&values.get("domain")!==existing?.domain)
-      ||(values.has("workEmail")&&values.get("workEmail")!==existing?.workEmail);
+    const changed=(field:BusinessDraftField)=>values.has(field)&&after(field)!==before(field);
+    const claimChanged=CLAIM_IDENTITY_FIELDS.some(changed);
+    const attestedDetailsChanged=ATTESTED_BUSINESS_DRAFT_FIELDS.some(changed);
+
+    // An attestation may only be given once the details it covers actually
+    // exist. Attesting to a blank form would make the statement meaningless.
+    if(attest===true) {
+      const complete=REQUIRED_BUSINESS_DRAFT_FIELDS.every(field=>after(field)!==null);
+      if(!complete)return {status:"rejected",reason:"invalid_field",field:"attested"};
+    }
 
     if(!existing) {
       const id=crypto.randomUUID();
       const inserted=await this.db.prepare(`INSERT INTO business_application_drafts(id,account_id,
         legal_name,display_name,domain,work_email,country,sector,website,summary,
-        attested_at,attestation_version,work_email_state,revision,created_at,updated_at)
-        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'unverified',1,?,?
+        attested_at,attestation_version,work_email_state,claim_generation_id,revision,created_at,updated_at)
+        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
         WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
         RETURNING id`)
-        .bind(id,accountId,values.get("legalName")??null,values.get("displayName")??null,
-          domain,workEmail,values.get("country")??null,values.get("sector")??null,
-          values.get("website")??null,values.get("summary")??null,
-          attest?now:null,attest?ATTESTATION_VERSION:null,now,now,accountId)
+        .bind(id,accountId,after("legalName"),after("displayName"),
+          after("domain"),workEmail,after("country"),after("sector"),
+          after("website"),after("summary"),
+          attest===true?now:null,attest===true?ATTESTATION_VERSION:null,newGenerationId(),now,now,accountId)
         .first<{id:string}>();
       if(!inserted)return {status:"rejected",reason:"account_unavailable"};
       await this.audit(`business-draft-created:${id}`,accountId,"business.draft_created",id,{},now);
@@ -224,14 +273,30 @@ export class BusinessOnboardingService {
       const column={legalName:"legal_name",displayName:"display_name",domain:"domain",workEmail:"work_email",
         country:"country",sector:"sector",website:"website",summary:"summary"}[field];
       assignments.push(`${column}=?`);
-      bindings.push(value===""?null:value);
+      bindings.push(value);
     }
-    if(attest) { assignments.push("attested_at=?","attestation_version=?"); bindings.push(now,ATTESTATION_VERSION); }
+    if(attest===true) { assignments.push("attested_at=?","attestation_version=?"); bindings.push(now,ATTESTATION_VERSION); }
+    // Withdrawn explicitly, or withdrawn because what it covered moved. Only
+    // when there is something to withdraw, so a form that sends attested:false
+    // on every save of an unattested draft does not write on each one.
+    else if(existing.attestedAt!==null&&(attest===false||attestedDetailsChanged))
+      assignments.push("attested_at=NULL","attestation_version=NULL");
     if(claimChanged) {
-      // Resetting to 'unverified' also clears the manual-review request: the
-      // reviewer was asked about a different company than the one now claimed.
-      assignments.push("work_email_state='unverified'","work_email_verified_at=NULL","manual_review_reason=NULL");
+      // A new claim identity, a new generation, and no proof of the old one:
+      // resetting also clears the manual-review request, because the reviewer
+      // was asked about a different company than the one now claimed.
+      assignments.push("work_email_state='unverified'","work_email_verified_at=NULL",
+        "manual_review_reason=NULL","claim_token_id=NULL","claim_generation_id=?");
+      bindings.push(newGenerationId());
     }
+    // A patch that would change nothing is a deliberate no-op rather than
+    // malformed SQL: the form may save repeatedly, and an empty SET clause would
+    // otherwise be built and sent.
+    if(assignments.length===0) {
+      const draft=await this.read(accountId);
+      return draft?{status:"saved",draft}:{status:"rejected",reason:"account_unavailable"};
+    }
+
     const statements:Statement[]=[
       this.db.prepare(`UPDATE business_application_drafts
         SET ${assignments.join(",")},revision=revision+1,updated_at=?
@@ -240,13 +305,21 @@ export class BusinessOnboardingService {
         .bind(...bindings,now,existing.id,existing.revision,accountId),
     ];
     if(claimChanged) {
+      const won=`EXISTS (SELECT 1 FROM business_application_drafts WHERE id=? AND revision=?)`;
+      const wonBindings=[existing.id,existing.revision+1];
       // The outstanding claim token dies with the claim it was for, in the same
       // transaction. The auth outbox drain then cancels its queued mail on its
       // own, because a consumed token is already a cancelled delivery there.
       statements.push(this.db.prepare(`UPDATE auth_tokens SET consumed_at=?
-        WHERE account_id=? AND purpose='work_email_verification' AND consumed_at IS NULL
-          AND EXISTS (SELECT 1 FROM business_application_drafts WHERE id=? AND revision=?)`)
-        .bind(now,accountId,existing.id,existing.revision+1));
+        WHERE account_id=? AND purpose='work_email_verification' AND consumed_at IS NULL AND ${won}`)
+        .bind(now,accountId,...wonBindings));
+      // ...and so does the account-level Business standing. A proof of the old
+      // company must not keep satisfying requireVerifiedIdentity while the draft
+      // claims a new one. Nothing has been materialised into companies yet, so
+      // there is no other holder of that standing to break; once submission
+      // exists, standing needs to be company-scoped rather than one timestamp.
+      statements.push(this.db.prepare(`UPDATE accounts SET work_email_verified_at=NULL
+        WHERE id=? AND ${won}`).bind(accountId,...wonBindings));
     }
     const results=await this.db.batch<{id:string}>(statements);
     if((results[0]?.results.length??0)!==1)return {status:"rejected",reason:"revision_conflict"};
@@ -271,8 +344,11 @@ export class BusinessOnboardingService {
     if(!scheduler)return {status:"delivery_unavailable"};
     const requestId=this.tokens.newRequestId();
     try {
+      // The claim, not just the account. A queue holds and retries; by the time
+      // the worker runs, the draft may claim a different company entirely.
       await scheduler.schedule({kind:"work_email_verification_request",requestId,
-        accountId,draftId:draft.id,requestedAt:now});
+        accountId,draftId:draft.id,claimGenerationId:draft.claimGenerationId,
+        workEmail:draft.workEmail,requestedAt:now});
     } catch { return {status:"delivery_unavailable"}; }
     return {status:"verification_sent"};
   }
@@ -288,15 +364,23 @@ export class BusinessOnboardingService {
     if(typeof intent?.requestId!=="string"||!/^[A-Za-z0-9_-]{16,128}$/.test(intent.requestId))
       return {status:"discarded"};
     if(typeof intent.accountId!=="string"||typeof intent.draftId!=="string")return {status:"discarded"};
+    if(typeof intent.claimGenerationId!=="string"||typeof intent.workEmail!=="string")
+      return {status:"discarded"};
     const age=now-intent.requestedAt;
     if(!Number.isSafeInteger(age)||age<0||age>MAX_WORK_EMAIL_REQUEST_AGE_MS)return {status:"discarded"};
     if(await this.wasPrepared(intent.requestId))return {status:"already_processed"};
 
+    // The claim this message was queued for must still be the claim the draft
+    // makes. A message queued for company A and fulfilled after the applicant
+    // switched to company B would otherwise mint a token for A's mailbox while
+    // marking B pending, and whoever reads A's mail could then verify B.
     const draft=await this.db.prepare(`SELECT d.id,d.work_email AS workEmail FROM business_application_drafts d
       JOIN accounts a ON a.id=d.account_id
       WHERE d.id=? AND d.account_id=? AND a.disabled_at IS NULL AND d.work_email IS NOT NULL
-        AND d.work_email_state<>'verified'`)
-      .bind(intent.draftId,intent.accountId).first<{id:string;workEmail:string}>();
+        AND d.claim_generation_id=? AND d.work_email=?
+        AND d.work_email_state IN ('unverified','pending')`)
+      .bind(intent.draftId,intent.accountId,intent.claimGenerationId,intent.workEmail)
+      .first<{id:string;workEmail:string}>();
     if(!draft)return {status:"discarded"};
 
     const prepared=await this.tokens.prepare(intent.accountId,"work_email_verification",now,
@@ -306,11 +390,26 @@ export class BusinessOnboardingService {
     const deliveryKey=`work_email_verification:${intent.requestId}`;
     const persisted=[prepared.tokenId,intent.requestId];
     try {
+      const claimUnchanged=`EXISTS (SELECT 1 FROM business_application_drafts
+        WHERE id=? AND claim_generation_id=? AND work_email=?
+          AND work_email_state IN ('unverified','pending'))`;
       const results=await this.db.batch<{id:string}>([
-        this.tokens.insertStatement(prepared),
-        this.db.prepare(`UPDATE business_application_drafts SET work_email_state='pending',updated_at=?
-          WHERE id=? AND work_email_state<>'verified'
-            AND ${AuthTokenService.TOKEN_PERSISTED_GUARD}`).bind(now,draft.id,...persisted),
+        // The token itself will not land unless the claim is still the one this
+        // message was queued for. Everything else in the batch keys off the
+        // token having landed, so a claim that moved leaves nothing behind at
+        // all - no token, no queued mail to the old address, no audit line.
+        this.tokens.insertStatement(prepared,{andWhere:{clause:claimUnchanged,
+          bindings:[draft.id,intent.claimGenerationId,intent.workEmail]}}),
+        // The generation is re-checked INSIDE the transaction, so a claim that
+        // changed between the read above and this write takes the token with it.
+        // The token id is recorded on the draft, which is what consumption
+        // matches on, so this token can only ever resolve this claim.
+        this.db.prepare(`UPDATE business_application_drafts
+          SET work_email_state='pending',claim_token_id=?,updated_at=?
+          WHERE id=? AND claim_generation_id=? AND work_email=?
+            AND work_email_state IN ('unverified','pending')
+            AND ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          .bind(prepared.tokenId,now,draft.id,intent.claimGenerationId,intent.workEmail,...persisted),
         this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
           SELECT ?,?,'business.work_email_verification_requested',?,?,?
           WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
@@ -334,8 +433,14 @@ export class BusinessOnboardingService {
 
   /**
    * Consumes the claim token. Single-use, expiry-checked and account-scoped by
-   * the reviewed AuthTokenService; this adds the Business conditions: the draft
-   * must still belong to that account and must not already be verified.
+   * the reviewed AuthTokenService; this adds the Business condition that matters:
+   * the token must be the one the CURRENT claim is waiting on.
+   *
+   * Matching on the account alone would let a token minted for company A resolve
+   * a draft that now claims company B, because one account has one draft. The
+   * draft records the token minted for its generation and that record is cleared
+   * whenever the generation rolls, so a token from an older claim finds nothing
+   * to match and the whole consumption degrades to a no-op.
    *
    * Success is what confers Business standing, so it also sets
    * `accounts.work_email_verified_at`, which is the fact
@@ -348,21 +453,38 @@ export class BusinessOnboardingService {
     if(!inspected)return {status:"rejected"};
     const {tokenId,accountId}=inspected;
     const guard=this.tokens.guardBindings(tokenId,accountId,"work_email_verification",now);
+    // "This token is what the current claim is waiting on." Every dependent
+    // write carries it, so a token for a superseded claim changes nothing at
+    // all - not the draft, not the account standing, not the audit trail.
+    // Bound to the token id alone, deliberately: the draft UPDATE below runs
+    // first and moves the state to 'verified', so a guard that also demanded
+    // 'pending' would be false for every statement after it. The token id is the
+    // exact part anyway - it only sits on the draft for the generation it was
+    // minted for, and is cleared the moment that generation rolls.
+    const claimAwaits=`EXISTS (SELECT 1 FROM business_application_drafts
+      WHERE account_id=? AND claim_token_id=?)`;
+    const awaits=[accountId,tokenId];
     const applied=await this.tokens.consumeWith(tokenId,accountId,"work_email_verification",now,[
       this.db.prepare(`UPDATE business_application_drafts
         SET work_email_state='verified',work_email_verified_at=?,manual_review_reason=NULL,
           revision=revision+1,updated_at=?
-        WHERE account_id=? AND work_email IS NOT NULL AND ${CONSUMABLE_GUARD}`)
-        .bind(now,now,accountId,...guard),
+        WHERE account_id=? AND claim_token_id=? AND work_email_state='pending'
+          AND work_email IS NOT NULL AND ${CONSUMABLE_GUARD}`)
+        .bind(now,now,accountId,tokenId,...guard),
       this.db.prepare(`UPDATE accounts SET work_email_verified_at=COALESCE(work_email_verified_at,?)
-        WHERE id=? AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+        WHERE id=? AND ${claimAwaits} AND ${CONSUMABLE_GUARD}`)
+        .bind(now,accountId,...awaits,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-        SELECT ?,?,'business.work_email_verified',?,?,? WHERE ${CONSUMABLE_GUARD}`)
-        .bind(`work-email-verified:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
+        SELECT ?,?,'business.work_email_verified',?,?,? WHERE ${claimAwaits} AND ${CONSUMABLE_GUARD}`)
+        .bind(`work-email-verified:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,
+          ...awaits,...guard),
     ]);
     if(!applied)return {status:"rejected"};
+    // The token may be valid while the claim it was for is gone. Consumption
+    // burns it either way; only a claim that was genuinely waiting is verified.
     const draft=await this.read(accountId);
-    return draft?{status:"verified",draft}:{status:"rejected"};
+    if(!draft||draft.workEmailState!=="verified")return {status:"rejected"};
+    return {status:"verified",draft};
   }
 
   /**
@@ -384,21 +506,27 @@ export class BusinessOnboardingService {
     if(!draft)return {status:"rejected",reason:"no_draft"};
     if(draft.workEmail===null)return {status:"rejected",reason:"work_email_required"};
     if(draft.workEmailState==="verified")return {status:"rejected",reason:"already_verified"};
+    // Falling back to a human rolls the claim generation as well. Otherwise a
+    // request already in the queue could be fulfilled afterwards and move the
+    // draft back to 'pending', quietly reopening an automatic attempt on a claim
+    // a reviewer has been asked to look at.
+    const generation=newGenerationId();
     const results=await this.db.batch<{id:string}>([
       this.db.prepare(`UPDATE business_application_drafts
-        SET work_email_state='manual_review',manual_review_reason=?,revision=revision+1,updated_at=?
+        SET work_email_state='manual_review',manual_review_reason=?,claim_token_id=NULL,
+          claim_generation_id=?,revision=revision+1,updated_at=?
         WHERE id=? AND work_email_state<>'verified'
           AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
-        RETURNING id`).bind(reason.trim(),now,draft.id,accountId),
+        RETURNING id`).bind(reason.trim(),generation,now,draft.id,accountId),
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=?
         WHERE account_id=? AND purpose='work_email_verification' AND consumed_at IS NULL
           AND EXISTS (SELECT 1 FROM business_application_drafts
-            WHERE id=? AND work_email_state='manual_review')`).bind(now,accountId,draft.id),
+            WHERE id=? AND claim_generation_id=?)`).bind(now,accountId,draft.id,generation),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'business.work_email_manual_review_requested',?,?,?
-        WHERE EXISTS (SELECT 1 FROM business_application_drafts WHERE id=? AND work_email_state='manual_review')`)
+        WHERE EXISTS (SELECT 1 FROM business_application_drafts WHERE id=? AND claim_generation_id=?)`)
         .bind(`work-email-manual:${draft.id}:${now}`,accountId,draft.id,
-          JSON.stringify({workEmail:draft.workEmail,domain:draft.domain}),now,draft.id),
+          JSON.stringify({workEmail:draft.workEmail,domain:draft.domain}),now,draft.id,generation),
     ]);
     if((results[0]?.results.length??0)!==1)return {status:"rejected",reason:"unavailable"};
     const updated=await this.read(accountId);

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9555f18f-a157-4696-9dc6-5cc4b5ab419e",
+  "id": "263f0acc-31bf-49c8-b4de-282b346c59c7",
   "prevId": "61f805d7-b6c2-4bae-b1cc-140719eedda5",
   "tables": {
     "account_credentials": {
@@ -1345,6 +1345,20 @@
           "notNull": false,
           "autoincrement": false
         },
+        "claim_generation_id": {
+          "name": "claim_generation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "claim_token_id": {
+          "name": "claim_token_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "revision": {
           "name": "revision",
           "type": "integer",
@@ -1418,6 +1432,10 @@
         "business_drafts_attestation": {
           "name": "business_drafts_attestation",
           "value": "(\"business_application_drafts\".\"attested_at\" IS NULL) = (\"business_application_drafts\".\"attestation_version\" IS NULL)"
+        },
+        "business_drafts_claim_token": {
+          "name": "business_drafts_claim_token",
+          "value": "\"business_application_drafts\".\"claim_token_id\" IS NULL OR \"business_application_drafts\".\"work_email_state\" IN ('pending','verified')"
         },
         "business_drafts_revision": {
           "name": "business_drafts_revision",

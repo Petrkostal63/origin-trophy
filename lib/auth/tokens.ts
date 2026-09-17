@@ -104,15 +104,26 @@ export class AuthTokenService {
    * RETURNING lets the caller see whether the row actually landed, and every
    * dependent write in the batch keys off that same fact.
    */
-  insertStatement(prepared:PreparedToken,options:{requireUnverifiedAccount?:boolean}={}):Statement {
+  /**
+   * `andWhere` lets a caller add its own condition to the same atomic insert.
+   * A caller whose token is only meaningful for a particular piece of its own
+   * state - the Business work-email claim is only meaningful for the claim
+   * generation it was requested for - would otherwise have to either duplicate
+   * this security-critical insert or let the token land and clean up afterwards.
+   * Neither is acceptable, so the condition rides along here instead.
+   */
+  insertStatement(prepared:PreparedToken,
+    options:{requireUnverifiedAccount?:boolean;andWhere?:{clause:string;bindings:unknown[]}}={}):Statement {
     // Verification additionally requires the account to be still unverified, so
     // an account verified between the queue accepting the request and the worker
     // running it produces no second credential.
     const extra=options.requireUnverifiedAccount?" AND email_verified_at IS NULL":"";
+    const extraWhere=options.andWhere?` AND ${options.andWhere.clause}`:"";
     return this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,request_id,created_at,expires_at)
-      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL${extra})
+      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL${extra})${extraWhere}
       RETURNING id`).bind(prepared.tokenId,prepared.tokenHash,prepared.accountId,prepared.purpose,
-      prepared.requestId,prepared.createdAt,prepared.expiresAt,prepared.accountId);
+      prepared.requestId,prepared.createdAt,prepared.expiresAt,prepared.accountId,
+      ...(options.andWhere?.bindings??[]));
   }
 
   /** Guard for dependent writes: true only once the guarded token row exists. */

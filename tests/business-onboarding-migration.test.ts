@@ -137,12 +137,15 @@ test("the draft table enforces its own rules and the chain stays consistent",()=
     const insert=(overrides:Record<string,unknown>)=>{
       const row={id:"draft-1",accountId:"account-1",domain:"acme.test",workEmail:"petr@acme.test",
         workEmailState:"unverified",workEmailVerifiedAt:null,manualReviewReason:null,
-        attestedAt:null,attestationVersion:null,revision:1,...overrides};
+        attestedAt:null,attestationVersion:null,claimGenerationId:"generation-1",claimTokenId:null,
+        revision:1,...overrides};
       sql.prepare(`INSERT INTO business_application_drafts(id,account_id,domain,work_email,
         work_email_state,work_email_verified_at,manual_review_reason,attested_at,attestation_version,
-        revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,1,1)`)
+        claim_generation_id,claim_token_id,revision,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,1)`)
         .run(row.id,row.accountId,row.domain,row.workEmail,row.workEmailState,row.workEmailVerifiedAt,
-          row.manualReviewReason,row.attestedAt,row.attestationVersion,row.revision);
+          row.manualReviewReason,row.attestedAt,row.attestationVersion,row.claimGenerationId,
+          row.claimTokenId,row.revision);
     };
 
     insert({});
@@ -163,6 +166,12 @@ test("the draft table enforces its own rules and the chain stays consistent",()=
     assert.throws(()=>insert({id:"d10",workEmailState:"manual_review"}),/business_drafts_manual_reason/);
     // The attestation and the version it was given against travel together.
     assert.throws(()=>insert({id:"d11",attestedAt:5}),/business_drafts_attestation/);
+    // A claim token cannot be outstanding for a claim that is not in flight.
+    assert.throws(()=>insert({id:"d12",claimTokenId:"token-1"}),/business_drafts_claim_token/);
+    assert.throws(()=>insert({id:"d13",claimTokenId:"token-1",workEmailState:"manual_review",
+      manualReviewReason:"because"}),/business_drafts_claim_token/);
+    // ...and the claim generation is mandatory, so no draft can exist unbound.
+    assert.throws(()=>insert({id:"d14",claimGenerationId:null}),/NOT NULL|constraint/i);
 
     assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
   } finally {sql.close();}

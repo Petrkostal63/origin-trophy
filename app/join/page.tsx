@@ -54,9 +54,13 @@ export default async function JoinPage() {
       .map(([title,text],index)=><li key={title}><span>0{index+1}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}
     </ol>
 
+    {/* The old "registration is not open" block is gone. Account registration
+        and the Business application ARE open on this page now, and leaving that
+        copy here would have had the page say both things at once. What is still
+        closed is payment, which says so for itself on the application page. */}
     <div className="application-state">
-      <div><strong>{t.closed}</strong></div>
-      <p>{t.closedDesc}</p>
+      <div><strong>{flows.paymentLater}</strong></div>
+      <p>{flows.paymentLaterDesc}</p>
       <Link href="/policies/preseason">{t.preseason} ↗</Link>
     </div>
     <p className="profile-summary">{t.prices}</p>
