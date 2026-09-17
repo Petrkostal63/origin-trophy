@@ -79,12 +79,23 @@ operator overrides in P0.7. Do not widen this exception.
 
 ## P0.2 — Authentication and account security
 
-> **Status: P0.2A accepted and merged to `main` at `275a6ab`. P0.2B
-> independently accepted and merged to `main` at
+> **Status: P0.2 is COMPLETE. P0.2A accepted and merged to `main` at `275a6ab`.
+> P0.2B independently accepted and merged to `main` at
 > `3559d78bd03ab16e31fec055a472283bd7757471`. P0.2C slice 1 independently
 > accepted and merged to `main` at
-> `659e75c8c35a20f552177489a184ff0ccaf4c96d` (PR #11). P0.2C slice 2 is active
-> on `claude/p02c-account-lifecycle-notifications`, in review, not accepted.**
+> `659e75c8c35a20f552177489a184ff0ccaf4c96d` (PR #11). P0.2C slice 2 was
+> independently accepted at exact HEAD
+> `77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
+> `claude/p02c-account-lifecycle-notifications` (PR #12) with no remaining code
+> blockers; the reviewer merges that reviewed HEAD plus this docs-only commit.
+> The next task is P0.3, which must not start before that merge.**
+>
+> The final local gate was rerun at `77d1f7b`: 46/46 targeted account tests,
+> 199/199 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,
+> all pre-existing in `tests/auth-http.test.ts` and
+> `tests/auth-http-capabilities.test.ts`), `npm run build` complete. The reviewer
+> notes this repository still has no GitHub status checks attached to the SHA, so
+> that gate is local-agent evidence rather than replayed CI evidence.
 >
 > P0.2B delivered generic account email-verification state, single-use expiring
 > verification and reset tokens, password reset and change, session revocation on
@@ -149,8 +160,11 @@ operator overrides in P0.7. Do not widen this exception.
 > reach. This is account lifecycle only: `participants.lifecycle_state` is a
 > separate column for a separate thing and is not repurposed.
 >
-> The P0.2 block stays unchecked until slice 2 is accepted and the whole block is
-> accepted.
+> Every item in the P0.2 checklist below is now delivered by an independently
+> accepted slice, so the whole block is checked. The ten items before the last
+> three were delivered by P0.2A, P0.2B and P0.2C slice 1, all already merged to
+> `main`; the notification-preferences and account-lifecycle items by P0.2C
+> slice 2; and the gate item by the rerun recorded above.
 >
 > **Deferred by P0.2C slice 2, deliberately, not forgotten:**
 >
@@ -207,19 +221,19 @@ operator overrides in P0.7. Do not widen this exception.
 > schema migration to widen that CHECK, alongside the second derivation path and
 > rehash-on-login. Existing rows are not rewritten by that migration.
 
-- [ ] Implement sign-up.
-- [ ] Implement sign-in and sign-out.
-- [ ] Implement secure sessions and invalidation.
-- [ ] Implement verified-email flow with single-use/short-lived tokens.
-- [ ] Implement expired/invalid/already-used verification states.
-- [ ] Implement password-reset request without account enumeration.
-- [ ] Implement password-reset completion and password-changed security event.
-- [ ] Add rate limiting to auth-sensitive routes/actions.
-- [ ] Add server-side role/authorization helpers.
-- [ ] Add audit events for security-sensitive actions.
-- [ ] Add account notification preferences model compatible with future ranking/support notifications.
-- [ ] Add account lifecycle state compatible with future deletion/deactivation workflows.
-- [ ] Run check/lint/build and commit.
+- [x] Implement sign-up.
+- [x] Implement sign-in and sign-out.
+- [x] Implement secure sessions and invalidation.
+- [x] Implement verified-email flow with single-use/short-lived tokens.
+- [x] Implement expired/invalid/already-used verification states.
+- [x] Implement password-reset request without account enumeration.
+- [x] Implement password-reset completion and password-changed security event.
+- [x] Add rate limiting to auth-sensitive routes/actions.
+- [x] Add server-side role/authorization helpers.
+- [x] Add audit events for security-sensitive actions.
+- [x] Add account notification preferences model compatible with future ranking/support notifications.
+- [x] Add account lifecycle state compatible with future deletion/deactivation workflows.
+- [x] Run check/lint/build and commit.
 
 ## P0.3 — Business onboarding, claim and verification
 
@@ -744,15 +758,16 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-17): **P0.0, P0.1, P0.2A, P0.2B and P0.2C slice 1
-are complete, independently accepted and on `main`. P0.2C slice 2 - account
-notification preferences and account lifecycle state - is implemented on
-`claude/p02c-account-lifecycle-notifications`, built to the reviewer decisions
-recorded in issue #6, and open as draft PR #12. The three blockers from review
-round 1 and the ABA lifecycle-race blocker from round 2 are fixed and pushed; it
-is awaiting re-review and must not be merged before that review. Next unchecked work after acceptance is
-P0.3 Business onboarding, claim and verification, which must not start until the
-whole P0.2 block is accepted.**
+Current resume point (2026-09-17): **P0.0, P0.1 and the whole of P0.2 are
+complete and independently accepted. P0.2C slice 2 - account notification
+preferences and account lifecycle state - was accepted at exact HEAD
+`77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
+`claude/p02c-account-lifecycle-notifications` with no remaining code blockers,
+after three review rounds that closed an account-existence oracle, a
+losing-request side-effect race, a stale-session re-disable race and an ABA
+lifecycle race. PR #12 carries that reviewed HEAD plus this docs-only
+finalization commit, and the reviewer merges it. The next task is P0.3 Business
+onboarding, claim and verification, which must not start before that merge.**
 
 Repository state:
 
@@ -760,8 +775,8 @@ Repository state:
   (P0.2C slice 1). Its tree is byte-identical to the accepted slice-1 tip
   `ac3d2a7`, so the merge introduced nothing that was not reviewed.
 - `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, branched from
-  that merge. **Draft PR #12**, in review, not accepted, not to be merged by the
-  implementation agent.
+  that merge. **PR #12**, code independently accepted at `77d1f7b`; awaiting the
+  reviewer's merge. Not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
