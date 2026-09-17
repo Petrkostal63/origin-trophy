@@ -104,6 +104,14 @@ test("nothing that references accounts is dropped, renamed or orphaned",()=>{
     // The unique indexes on accounts still exist and still bite.
     assert.throws(()=>sql.prepare(`INSERT INTO accounts(id,provider,subject,email,created_at)
       VALUES ('other','password','x@example.test',?,1)`).run(ACTIVE.email),/UNIQUE|constraint/i);
+    // ...and the constraints the migration installs are live on the real table,
+    // not only in the schema file.
+    const update=(sets:string)=>sql.prepare(`UPDATE accounts SET ${sets} WHERE id=?`).run(ACTIVE.id);
+    assert.throws(()=>update("lifecycle_state='self_deactivated'"),/accounts_lifecycle_enforcement/);
+    assert.throws(()=>update("lifecycle_state='nonsense',disabled_at=1"),/accounts_lifecycle_state/);
+    assert.throws(()=>update("lifecycle_state='deletion_requested',disabled_at=1"),/accounts_deletion_request/);
+    assert.throws(()=>update("deletion_requested_at=1"),/accounts_deletion_scope/);
+    update("lifecycle_state='deletion_requested',disabled_at=1,deletion_requested_at=1");
   } finally {sql.close();}
 });
 

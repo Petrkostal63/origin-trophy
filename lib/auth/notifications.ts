@@ -22,8 +22,24 @@ import type { Database } from "../preseason/repository.ts";
  * collapsed to the granularity a person would actually want to control. They
  * are a pinned CHECK in the schema: widening the taxonomy is a deliberate
  * migration, not something a caller can invent by sending a new string.
+ *
+ * Payout is split across two of them on purpose, per the reviewer decision.
+ * "Your payout failed" is a critical money-state notice and belongs with the
+ * mandatory `payment` family; "finish your payout onboarding" is a nudge and
+ * belongs in the optional `payout_reminders` family. One combined category would
+ * have forced a choice between reminders nobody can switch off and a failed
+ * payout nobody is told about.
+ *
+ * Dedupe and rate limiting are NOT implemented here, and this model is shaped so
+ * they can be added without touching it: a sender decides whether to send by
+ * asking `isEnabled(accountId, category)`, and the two controls it will need
+ * around that - a per (account, category) budget and a per-message
+ * deduplication key - already have homes in `rate_limits` and in the
+ * delivery-key pattern `auth_mail_outbox` uses. No preference row needs to
+ * change for either.
  */
-export type NotificationCategory="security"|"account"|"payment"|"ranking"|"support";
+export type NotificationCategory=
+  "security"|"account"|"payment"|"ranking"|"support"|"payout_reminders";
 export type NotificationPreferenceState="enabled"|"disabled";
 
 export type NotificationCategoryDefinition={
@@ -35,10 +51,12 @@ export type NotificationCategoryDefinition={
 
 export const NOTIFICATION_CATEGORIES:Record<NotificationCategory,NotificationCategoryDefinition>={
   security:{optional:false,covers:"sign-in, password, session and address-verification mail"},
-  account:{optional:false,covers:"verification, moderation and account-change notices"},
-  payment:{optional:false,covers:"payment, refund, chargeback and payout status notices"},
+  account:{optional:false,covers:"verification, moderation and account-lifecycle notices"},
+  payment:{optional:false,
+    covers:"critical money-state notices: payment, refund, chargeback, payout sent, failed or reversed"},
   ranking:{optional:true,covers:"overtaken, entered or left the top 3, new number one"},
   support:{optional:true,covers:"supporter received, support confirmed or refunded"},
+  payout_reminders:{optional:true,covers:"payout onboarding reminders and other non-critical nudges"},
 };
 
 export const NOTIFICATION_CATEGORY_LIST=Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];

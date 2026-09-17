@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "77722d3f-30a9-4e53-bb10-e6b9248c093d",
+  "id": "d4c8d6fa-b6cc-467c-9cfb-f130d7ff39bb",
   "prevId": "62a7ac19-64f4-4856-bd0d-38c07ed6327b",
   "tables": {
     "account_credentials": {
@@ -140,7 +140,7 @@
       "checkConstraints": {
         "account_notification_category": {
           "name": "account_notification_category",
-          "value": "\"account_notification_preferences\".\"category\" IN ('security','account','payment','ranking','support')"
+          "value": "\"account_notification_preferences\".\"category\" IN ('security','account','payment','ranking','support','payout_reminders')"
         },
         "account_notification_state": {
           "name": "account_notification_state",
@@ -148,7 +148,7 @@
         },
         "account_notification_mandatory": {
           "name": "account_notification_mandatory",
-          "value": "\"account_notification_preferences\".\"state\" = 'enabled' OR \"account_notification_preferences\".\"category\" IN ('ranking','support')"
+          "value": "\"account_notification_preferences\".\"state\" = 'enabled' OR \"account_notification_preferences\".\"category\" IN ('ranking','support','payout_reminders')"
         }
       }
     },
@@ -250,11 +250,19 @@
       "checkConstraints": {
         "accounts_lifecycle_state": {
           "name": "accounts_lifecycle_state",
-          "value": "\"accounts\".\"lifecycle_state\" IN ('active','deactivated','suspended')"
+          "value": "\"accounts\".\"lifecycle_state\" IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')"
         },
         "accounts_lifecycle_enforcement": {
           "name": "accounts_lifecycle_enforcement",
           "value": "\"accounts\".\"lifecycle_state\" = 'active' OR \"accounts\".\"disabled_at\" IS NOT NULL"
+        },
+        "accounts_deletion_request": {
+          "name": "accounts_deletion_request",
+          "value": "\"accounts\".\"lifecycle_state\" <> 'deletion_requested' OR \"accounts\".\"deletion_requested_at\" IS NOT NULL"
+        },
+        "accounts_deletion_scope": {
+          "name": "accounts_deletion_scope",
+          "value": "\"accounts\".\"deletion_requested_at\" IS NULL OR \"accounts\".\"lifecycle_state\" IN ('deletion_requested','deletion_completed')"
         }
       }
     },

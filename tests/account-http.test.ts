@@ -8,10 +8,11 @@ import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
 import { SESSION_COOKIE_NAME } from "../lib/auth/cookies.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import {
-  handleAccountDeactivate, handleAccountDeletionRequest, handleAccountDeletionRequestCancel,
+  handleAccountDeactivate, handleAccountDeletionRequest,
   handleAccountReactivate, handleCsrfToken, handlePasswordChange, handleReadNotificationPreferences,
   handleSignIn, handleUpdateNotificationPreferences,
 } from "../lib/auth/endpoints.ts";
+import { DELETION_GRACE_PERIOD_MS } from "../lib/auth/lifecycle.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
@@ -132,12 +133,14 @@ test("reading notification preferences needs an active session and answers with 
     assert.equal(response.status,200);
     assert.equal(response.headers.get("Cache-Control"),"no-store, private");
     const body=await response.json() as {preferences:Record<string,string>;categories:Record<string,{optional:boolean}>};
-    assert.deepEqual(body.preferences,
-      {security:"enabled",account:"enabled",payment:"enabled",ranking:"enabled",support:"enabled"});
+    assert.deepEqual(body.preferences,{security:"enabled",account:"enabled",payment:"enabled",
+      ranking:"enabled",support:"enabled",payout_reminders:"enabled"});
     // The registry travels with the answer, so a client never hard-codes which
     // switches it is allowed to show.
     assert.equal(body.categories.security.optional,false);
+    assert.equal(body.categories.payment.optional,false);
     assert.equal(body.categories.ranking.optional,true);
+    assert.equal(body.categories.payout_reminders.optional,true);
     assert.equal(Object.hasOwn(body.categories,"marketing"),false);
 
     assert.equal((await handleReadNotificationPreferences(
@@ -178,7 +181,8 @@ test("an optional category can be switched off over HTTP; a mandatory one is ref
       await request(path,{body:{preferences:{ranking:false}},cookies:jar}),context);
     assert.equal(updated.status,200);
     assert.deepEqual(await updated.json(),{status:"updated",preferences:
-      {security:"enabled",account:"enabled",payment:"enabled",ranking:"disabled",support:"enabled"}});
+      {security:"enabled",account:"enabled",payment:"enabled",ranking:"disabled",support:"enabled",
+        payout_reminders:"enabled"}});
 
     const mandatory=await handleUpdateNotificationPreferences(
       await request(path,{body:{preferences:{security:false}},cookies:jar}),context);
@@ -219,7 +223,7 @@ test("deactivation needs the password, clears the cookie and locks every authent
     assert.ok(cleared?.includes("Max-Age=0"),"the session cookie must be cleared");
     assert.ok(cleared?.includes("HttpOnly"));
     const row=lifecycleRow(sql);
-    assert.equal(row.lifecycleState,"deactivated");
+    assert.equal(row.lifecycleState,"self_deactivated");
     assert.equal(row.disabledAt,clock.value);
 
     // The old session cookie no longer resolves, so it is worthless on a safe
@@ -288,37 +292,71 @@ test("reactivation is unauthenticated, restores the account and never lifts a su
 });
 
 // 6
-test("a deletion request is recorded over HTTP, erases nothing and can be withdrawn",async()=>{
+test("a deletion request blocks the account over HTTP, erases nothing, and is withdrawn by reactivating",async()=>{
   const {sql,context,accounts,clock}=setup();
+  try {
+    const jar=await authenticate(context,accounts,clock);
+    const wrong=await handleAccountDeletionRequest(await request("/api/auth/account/deletion-request",
+      {body:{currentPassword:WRONG},cookies:jar}),context);
+    assert.equal(wrong.status,400);
+    assert.deepEqual(await wrong.json(),{error:"deletion_request_failed"});
+    assert.equal(lifecycleRow(sql).lifecycleState,"active");
+
+    const requested=await handleAccountDeletionRequest(await request("/api/auth/account/deletion-request",
+      {body:{currentPassword:PASSWORD},cookies:jar}),context);
+    assert.equal(requested.status,200);
+    assert.deepEqual(await requested.json(),{status:"deletion_requested",deletionRequestedAt:clock.value,
+      gracePeriodEndsAt:clock.value+DELETION_GRACE_PERIOD_MS,erasure:"deferred"});
+    const row=lifecycleRow(sql);
+    assert.equal(row.deletionRequestedAt,clock.value);
+    assert.equal(row.lifecycleState,"deletion_requested");
+    // Blocked immediately, exactly like a deactivation: the cookie is cleared
+    // and the session it named is gone.
+    assert.equal(row.disabledAt,clock.value);
+    const cleared=requested.headers.getSetCookie().find(value=>value.startsWith(`${SESSION_COOKIE_NAME}=`));
+    assert.ok(cleared?.includes("Max-Age=0"));
+    assert.equal((await handleReadNotificationPreferences(
+      await request("/api/auth/account/notification-preferences",{method:"GET",cookies:jar}),context)).status,401);
+    // ...and nothing was erased.
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM accounts").get() as {n:number}).n,1);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM account_credentials").get() as {n:number}).n,1);
+
+    // Withdrawal goes through reactivation, because the request revoked the
+    // session an authenticated cancel route would have needed.
+    const anonymous={...jar,...setCookies(requested)};
+    const withdrawn=await handleAccountReactivate(await request("/api/auth/account/reactivate",
+      {body:{email:EMAIL,password:PASSWORD},cookies:anonymous}),context);
+    assert.equal(withdrawn.status,200);
+    assert.deepEqual(await withdrawn.json(),{status:"reactivated"});
+    const after=lifecycleRow(sql);
+    assert.equal(after.lifecycleState,"active");
+    assert.equal(after.deletionRequestedAt,null);
+    assert.equal((await handleSignIn(await request("/api/auth/sign-in",
+      {body:{email:EMAIL,password:PASSWORD},cookies:anonymous}),context)).status,200);
+  } finally {sql.close();}
+});
+
+// 6b
+test("a deletion request past its grace period is no longer withdrawable over HTTP",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts}=setup(clock);
   try {
     const jar=await authenticate(context,accounts,clock);
     const requested=await handleAccountDeletionRequest(await request("/api/auth/account/deletion-request",
       {body:{currentPassword:PASSWORD},cookies:jar}),context);
     assert.equal(requested.status,200);
-    assert.deepEqual(await requested.json(),
-      {status:"deletion_requested",deletionRequestedAt:clock.value,erasure:"deferred"});
-    assert.equal(lifecycleRow(sql).deletionRequestedAt,clock.value);
-    // Still a usable account: nothing was erased and nothing was disabled.
-    assert.equal(lifecycleRow(sql).lifecycleState,"active");
+    const anonymous={...jar,...setCookies(requested)};
+
+    clock.value=10_000+DELETION_GRACE_PERIOD_MS;
+    const tooLate=await handleAccountReactivate(await request("/api/auth/account/reactivate",
+      {body:{email:EMAIL,password:PASSWORD},cookies:anonymous}),context);
+    assert.equal(tooLate.status,401);
+    assert.deepEqual(await tooLate.json(),{error:"invalid_credentials"});
+    const row=lifecycleRow(sql);
+    assert.equal(row.lifecycleState,"deletion_requested");
+    assert.equal(row.deletionRequestedAt,10_000);
+    // Still nothing erased; only a future retention job may act from here.
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM accounts").get() as {n:number}).n,1);
-    assert.equal((await handleReadNotificationPreferences(
-      await request("/api/auth/account/notification-preferences",{method:"GET",cookies:jar}),context)).status,200);
-
-    const cancelled=await handleAccountDeletionRequestCancel(
-      await request("/api/auth/account/deletion-request/cancel",{cookies:jar}),context);
-    assert.equal(cancelled.status,200);
-    assert.deepEqual(await cancelled.json(),{status:"cancelled"});
-    assert.equal(lifecycleRow(sql).deletionRequestedAt,null);
-
-    const again=await handleAccountDeletionRequestCancel(
-      await request("/api/auth/account/deletion-request/cancel",{cookies:jar}),context);
-    assert.equal(again.status,200);
-    assert.deepEqual(await again.json(),{status:"not_requested"});
-
-    const wrong=await handleAccountDeletionRequest(await request("/api/auth/account/deletion-request",
-      {body:{currentPassword:WRONG},cookies:jar}),context);
-    assert.equal(wrong.status,400);
-    assert.deepEqual(await wrong.json(),{error:"deletion_request_failed"});
   } finally {sql.close();}
 });
 
@@ -330,8 +368,8 @@ test("a non-active lifecycle state is refused even if the account looks enabled"
     // The live session still resolves - only the account row requireActiveAccount
     // reads is tampered with - so this reaches the lifecycle check and nothing else.
     const hostile:AuthContext={...context,
-      db:tamperedAccountRow(db,{lifecycleState:"deactivated",disabledAt:null})};
-    for(const state of ["deactivated","suspended"]) {
+      db:tamperedAccountRow(db,{lifecycleState:"self_deactivated",disabledAt:null})};
+    for(const state of ["self_deactivated","deletion_requested","suspended","deletion_completed"]) {
       const context2:AuthContext={...context,
         db:tamperedAccountRow(db,{lifecycleState:state,disabledAt:null})};
       const response=await handleReadNotificationPreferences(

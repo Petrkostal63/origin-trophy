@@ -58,11 +58,17 @@ const auditActions=(sql:DatabaseSync)=>(sql.prepare(
 
 // 1
 test("the registry marks security, account and payment mail as never optional",()=>{
-  assert.deepEqual(NOTIFICATION_CATEGORY_LIST,["security","account","payment","ranking","support"]);
+  assert.deepEqual(NOTIFICATION_CATEGORY_LIST,
+    ["security","account","payment","ranking","support","payout_reminders"]);
   for(const category of ["security","account","payment"] as const)
     assert.equal(NOTIFICATION_CATEGORIES[category].optional,false,`${category} must stay mandatory`);
-  for(const category of ["ranking","support"] as const)
+  for(const category of ["ranking","support","payout_reminders"] as const)
     assert.equal(NOTIFICATION_CATEGORIES[category].optional,true);
+  // Critical money-state notices and payout nudges are deliberately different
+  // categories: "your payout failed" is not something a preference may silence,
+  // "finish your payout onboarding" is.
+  assert.match(NOTIFICATION_CATEGORIES.payment.covers,/payout sent, failed or reversed/);
+  assert.match(NOTIFICATION_CATEGORIES.payout_reminders.covers,/reminder/);
   // Marketing is not a category here at all: it is a separate consent fact, and
   // keeping it out of this model is what stops an unsubscribe reaching service mail.
   assert.equal(isNotificationCategory("marketing"),false);
@@ -76,7 +82,8 @@ test("an account with no stored rows resolves to every category enabled",async()
   try {
     assert.deepEqual(await preferences.resolve("account-1"),defaultNotificationPreferences());
     assert.deepEqual(await preferences.resolve("account-1"),
-      {security:"enabled",account:"enabled",payment:"enabled",ranking:"enabled",support:"enabled"});
+      {security:"enabled",account:"enabled",payment:"enabled",ranking:"enabled",support:"enabled",
+        payout_reminders:"enabled"});
     assert.equal(storedRows(sql).length,0,"reading must not write a backfill row");
     for(const category of NOTIFICATION_CATEGORY_LIST)
       assert.equal(await preferences.isEnabled("account-1",category),true);
@@ -106,19 +113,22 @@ test("an optional category can be switched off and back on, and is audited each 
 });
 
 // 4
-test("both optional categories can be changed in one call, or none of them",async()=>{
+test("every optional category can be changed in one call, or none of them",async()=>{
   const {sql,preferences}=await setup();
   try {
-    const result=await preferences.update("account-1",{ranking:false,support:false},2_000);
+    const result=await preferences.update("account-1",
+      {ranking:false,support:false,payout_reminders:false},2_000);
     assert.equal(result.status,"updated");
     assert.deepEqual(result.status==="updated"?result.preferences:null,
-      {security:"enabled",account:"enabled",payment:"enabled",ranking:"disabled",support:"disabled"});
-    assert.equal(storedRows(sql).length,2);
+      {security:"enabled",account:"enabled",payment:"enabled",ranking:"disabled",support:"disabled",
+        payout_reminders:"disabled"});
+    assert.equal(storedRows(sql).length,3);
     // One call, one audit event, carrying what actually changed.
     const details=sql.prepare(`SELECT details_json AS detailsJson FROM audit_events
       WHERE action='account.notification_preferences_updated'`).all() as {detailsJson:string}[];
     assert.equal(details.length,1);
-    assert.deepEqual(JSON.parse(details[0].detailsJson),{changes:{ranking:"disabled",support:"disabled"}});
+    assert.deepEqual(JSON.parse(details[0].detailsJson),
+      {changes:{ranking:"disabled",support:"disabled",payout_reminders:"disabled"}});
   } finally {sql.close();}
 });
 
@@ -156,6 +166,8 @@ test("the database refuses a row that would suppress mandatory mail, whatever wr
         `${category} must not be storable as disabled`);
     assert.throws(()=>insert("marketing","enabled"),/account_notification_category/);
     assert.throws(()=>insert("ranking","sideways"),/account_notification_state/);
+    // The payout split is enforced by the database, not only by the registry.
+    insert("payout_reminders","disabled");
     assert.throws(()=>sql.prepare(
       "INSERT INTO account_notification_preferences(account_id,category,state,updated_at) VALUES ('nobody','ranking','disabled',1)")
       .run(),/FOREIGN KEY|constraint/i);
@@ -223,7 +235,7 @@ test("malformed preference payloads are refused without writing anything",async(
 test("a disabled account cannot have its preferences rewritten",async()=>{
   const {sql,preferences}=await setup();
   try {
-    sql.prepare("UPDATE accounts SET lifecycle_state='deactivated',disabled_at=2500 WHERE id='account-1'").run();
+    sql.prepare("UPDATE accounts SET lifecycle_state='self_deactivated',disabled_at=2500 WHERE id='account-1'").run();
     assert.deepEqual(await preferences.update("account-1",{ranking:false},2_600),
       {status:"rejected",reason:"account_unavailable"});
     assert.equal(storedRows(sql).length,0);
@@ -235,7 +247,8 @@ test("a disabled account cannot have its preferences rewritten",async()=>{
 test("switching every optional category off still delivers security mail",async()=>{
   const {sql,accounts,preferences}=await setup();
   try {
-    assert.equal((await preferences.update("account-1",{ranking:false,support:false},1_500)).status,"updated");
+    assert.equal((await preferences.update("account-1",
+      {ranking:false,support:false,payout_reminders:false},1_500)).status,"updated");
     for(const category of NOTIFICATION_CATEGORY_LIST)
       assert.equal(await preferences.isEnabled("account-1",category),!isOptionalCategory(category));
 

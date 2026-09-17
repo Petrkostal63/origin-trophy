@@ -12,20 +12,40 @@ import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } fro
 // `lifecycle_state` records WHY an account is not usable; `disabled_at` remains
 // the single enforcement flag every existing guard already reads. The two are
 // tied together by a CHECK rather than by convention, so a lifecycle change can
-// never leave an account that is "deactivated" but still able to authenticate,
-// and no new bypass path is created around the session, token and outbox guards
-// that were already reviewed. 'suspended' is reserved for operator moderation
-// and has no writer in this slice; the one behaviour attached to it here is that
-// it can never be lifted by self-service reactivation.
+// never leave an account that is deactivated but still able to authenticate, and
+// no new bypass path is created around the session, token and outbox guards that
+// were already reviewed.
 //
-// `deletion_requested_at` is deliberately orthogonal to the state. Recording a
-// request is not erasure and does not lock the person out, so they can still
-// cancel it. The erasure/anonymisation workflow itself is NOT implemented: the
-// master plan requires that deletion never erase financial or audit records that
-// law, accounting, fraud prevention or dispute handling requires to be retained,
-// and several tables (support_records.supporter_account_id,
+// The five states, per the reviewer decision for P0.2C slice 2:
+//
+//   active              - usable.
+//   self_deactivated    - the person switched their own account off. Reversible
+//                         by password-based reactivation.
+//   deletion_requested  - the person asked for deletion. Sessions are revoked and
+//                         normal authenticated use is blocked immediately, and
+//                         `deletion_requested_at` starts a 30-day grace period
+//                         during which reactivation still withdraws it.
+//   suspended           - operator/moderation. Deliberately a DISTINCT state that
+//                         self-service reactivation can never lift. It has no
+//                         writer in this slice, because designing a moderation
+//                         workflow is product work.
+//   deletion_completed  - reserved terminal state for the later retention/erasure
+//                         processor. Nothing in this slice writes it, and nothing
+//                         can reactivate out of it.
+//
+// This is account lifecycle only. `participants.lifecycle_state` is a separate
+// column for a separate thing and is not repurposed here.
+//
+// `deletion_requested_at` is the request timestamp and the start of the grace
+// period, never a deletion. Nothing is erased in this slice: the master plan
+// requires that deletion never erase financial or audit records that law,
+// accounting, fraud prevention or dispute handling requires to be retained, and
+// several tables (support_records.supporter_account_id,
 // person_participants.owner_account_id, audit_events.actor_id) reference an
-// account precisely because those records must survive it.
+// account precisely because those records must survive it. A later erasure job
+// may anonymise personal/contact/profile fields once the grace period has passed
+// and ownership transfers are resolved; that job is what `deletion_completed`
+// exists for.
 export const accounts = sqliteTable("accounts", {
   id: text("id").primaryKey(), provider: text("provider").notNull(), subject: text("subject").notNull(),
   email: text("email").notNull(),
@@ -38,7 +58,8 @@ export const accounts = sqliteTable("accounts", {
   lifecycleState: text("lifecycle_state").notNull().default("active"),
   deletionRequestedAt: integer("deletion_requested_at"),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email),
-  check("accounts_lifecycle_state",sql`${t.lifecycleState} IN ('active','deactivated','suspended')`),
+  check("accounts_lifecycle_state",
+    sql`${t.lifecycleState} IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')`),
   // The invariant that matters: a non-active lifecycle state implies the account
   // cannot authenticate. Every guard already written - session resolution, the
   // token CONSUMABLE_GUARD, the outbox drain, requireActiveAccount - reads
@@ -53,7 +74,17 @@ export const accounts = sqliteTable("accounts", {
   // PRAGMA foreign_keys is a no-op. AccountLifecycleService always writes both
   // columns in one statement, so the reason is recorded in practice.
   check("accounts_lifecycle_enforcement",
-    sql`${t.lifecycleState} = 'active' OR ${t.disabledAt} IS NOT NULL`)]);
+    sql`${t.lifecycleState} = 'active' OR ${t.disabledAt} IS NOT NULL`),
+  // A deletion request without its timestamp would be a grace period with no
+  // start, which the reactivation window and any future erasure job both have to
+  // measure from.
+  check("accounts_deletion_request",
+    sql`${t.lifecycleState} <> 'deletion_requested' OR ${t.deletionRequestedAt} IS NOT NULL`),
+  // ...and the timestamp cannot linger on an account that is live again. It
+  // survives into 'deletion_completed' on purpose, as the record of when the
+  // request that led there was made.
+  check("accounts_deletion_scope",
+    sql`${t.deletionRequestedAt} IS NULL OR ${t.lifecycleState} IN ('deletion_requested','deletion_completed')`)]);
 
 // Per-account notification preferences.
 //
@@ -67,6 +98,14 @@ export const accounts = sqliteTable("accounts", {
 // `account_notification_mandatory` is the headline constraint: a row that would
 // switch off security, account or payment notification cannot exist at all. The
 // service refuses to write one, and the database refuses to hold one.
+//
+// `payment` and `payout_reminders` are separate categories on purpose. Critical
+// money-state notices - payment, refund, chargeback, payout sent/failed/reversed
+// - are operationally and legally required and stay mandatory. Payout onboarding
+// reminders and similar nudges are engagement, not money state, so they are
+// optional. Collapsing the two would have forced a choice between spamming
+// people with reminders they cannot switch off and letting them switch off a
+// notice that their payout failed.
 //
 // Absence of a row means the default, so a new account needs no backfill:
 // mandatory categories are always enabled, and the optional ones default to
@@ -83,10 +122,10 @@ export const accountNotificationPreferences = sqliteTable("account_notification_
   updatedAt: integer("updated_at").notNull(),
 }, t => [primaryKey({columns:[t.accountId,t.category]}),
   check("account_notification_category",
-    sql`${t.category} IN ('security','account','payment','ranking','support')`),
+    sql`${t.category} IN ('security','account','payment','ranking','support','payout_reminders')`),
   check("account_notification_state",sql`${t.state} IN ('enabled','disabled')`),
   check("account_notification_mandatory",
-    sql`${t.state} = 'enabled' OR ${t.category} IN ('ranking','support')`)]);
+    sql`${t.state} = 'enabled' OR ${t.category} IN ('ranking','support','payout_reminders')`)]);
 
 // One table for both purposes, with the purpose stored and matched on every
 // consumption, so a verification token can never be replayed as a reset token.

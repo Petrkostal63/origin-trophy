@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { AccountService, type AuthMailSender } from "../lib/auth/accounts.ts";
-import { AccountLifecycleService } from "../lib/auth/lifecycle.ts";
+import { AccountLifecycleService, DELETION_GRACE_PERIOD_MS } from "../lib/auth/lifecycle.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { SessionService, type SessionIdentity } from "../lib/auth/session.ts";
@@ -56,12 +56,17 @@ async function signedIn(accounts:AccountService,now:number):Promise<{identity:Se
 }
 
 const accountRow=(sql:DatabaseSync)=>sql.prepare(
-  "SELECT lifecycle_state AS lifecycleState,disabled_at AS disabledAt,deletion_requested_at AS deletionRequestedAt FROM accounts WHERE id='account-1'")
+  `SELECT lifecycle_state AS lifecycleState,disabled_at AS disabledAt,
+   deletion_requested_at AS deletionRequestedAt FROM accounts WHERE id='account-1'`)
   .get() as {lifecycleState:string;disabledAt:number|null;deletionRequestedAt:number|null};
 
 const actions=(sql:DatabaseSync,like:string)=>(sql.prepare(
   "SELECT action FROM audit_events WHERE action LIKE ? ORDER BY created_at,id").all(like) as {action:string}[])
   .map(row=>row.action);
+
+const auditDetails=(sql:DatabaseSync,action:string)=>(sql.prepare(
+  "SELECT details_json AS detailsJson FROM audit_events WHERE action=? ORDER BY created_at,id")
+  .all(action) as {detailsJson:string}[]).map(row=>JSON.parse(row.detailsJson) as Record<string,unknown>);
 
 const count=(sql:DatabaseSync,query:string)=>(sql.prepare(query).get() as {n:number}).n;
 
@@ -71,7 +76,16 @@ async function queueResetMail(accounts:AccountService,requestId:string,now:numbe
     {kind:"password_reset_request",requestId,email:EMAIL,requestedAt:now},now,PROTECTOR),{status:"prepared"});
 }
 
+/** How an operator tool would record a moderation suspension. No writer exists. */
+const suspend=(sql:DatabaseSync,now:number)=>sql.prepare(
+  "UPDATE accounts SET lifecycle_state='suspended',disabled_at=? WHERE id='account-1'").run(now);
+
 // 1
+test("the deletion grace period is thirty days",()=>{
+  assert.equal(DELETION_GRACE_PERIOD_MS,30*24*60*60*1000);
+});
+
+// 2
 test("deactivation needs the current password and changes nothing without it",async()=>{
   const {sql,accounts,lifecycle,sessions}=await setup();
   try {
@@ -86,7 +100,7 @@ test("deactivation needs the current password and changes nothing without it",as
   } finally {sql.close();}
 });
 
-// 2
+// 3
 test("deactivation disables the account, ends every session and closes queued auth mail",async()=>{
   const {sql,accounts,lifecycle,sessions}=await setup();
   try {
@@ -99,8 +113,9 @@ test("deactivation disables the account, ends every session and closes queued au
     assert.deepEqual(await lifecycle.deactivate(first.identity,PASSWORD,2_100),{status:"deactivated"});
 
     const row=accountRow(sql);
-    assert.equal(row.lifecycleState,"deactivated");
+    assert.equal(row.lifecycleState,"self_deactivated");
     assert.equal(row.disabledAt,2_100);
+    assert.equal(row.deletionRequestedAt,null,"a deactivation is not a deletion request");
     assert.equal(await sessions.resolve(first.token,2_200),null);
     assert.equal(await sessions.resolve(second.token,2_200),null);
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NULL"),0);
@@ -118,7 +133,7 @@ test("deactivation disables the account, ends every session and closes queued au
   } finally {sql.close();}
 });
 
-// 3
+// 4
 test("a deactivated account cannot sign in and cannot be deactivated again",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
@@ -128,12 +143,13 @@ test("a deactivated account cannot sign in and cannot be deactivated again",asyn
     // A second deactivation with the right password is still refused, so the
     // disabled_at timestamp cannot be pushed forward by a replay.
     assert.deepEqual(await lifecycle.deactivate(identity,PASSWORD,2_300),{status:"rejected"});
+    assert.deepEqual(await lifecycle.requestDeletion(identity,PASSWORD,2_300),{status:"rejected"});
     assert.equal(accountRow(sql).disabledAt,2_100);
   } finally {sql.close();}
 });
 
-// 4
-test("queued auth mail for a deactivated account is never delivered",async()=>{
+// 5
+test("queued auth mail for a disabled account is never delivered",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
     const {identity}=await signedIn(accounts,2_000);
@@ -145,44 +161,56 @@ test("queued auth mail for a deactivated account is never delivered",async()=>{
   } finally {sql.close();}
 });
 
-// 5
-test("reactivation restores a deactivated account and audits it",async()=>{
+// 6
+test("reactivation restores a self-deactivated account, rotates sessions and audits it",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
     const {identity}=await signedIn(accounts,2_000);
     assert.deepEqual(await lifecycle.deactivate(identity,PASSWORD,2_100),{status:"deactivated"});
+    // A session row that somehow survived the disable must not come back to life
+    // with the account; the reviewer asked for prior sessions to be rotated out.
+    sql.prepare(`INSERT INTO auth_sessions(id,token_hash,account_id,created_at,expires_at,last_seen_at)
+      VALUES ('stale-session','stale-hash','account-1',2050,99999,2050)`).run();
+
     assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},2_200),{status:"reactivated"});
     const row=accountRow(sql);
     assert.equal(row.lifecycleState,"active");
     assert.equal(row.disabledAt,null);
     assert.deepEqual(actions(sql,"account.reactivated"),["account.reactivated"]);
-    // Reactivation issues no session of its own; the person signs in normally.
+    assert.deepEqual(auditDetails(sql,"account.reactivated"),[{previousState:"self_deactivated"}]);
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NULL"),0);
+    assert.equal((sql.prepare("SELECT revoked_reason AS reason FROM auth_sessions WHERE id='stale-session'")
+      .get() as {reason:string}).reason,"rotated");
+    // Reactivation issues no session of its own; the person signs in normally.
     assert.equal((await accounts.signIn({email:EMAIL,password:PASSWORD},2_300)).status,"authenticated");
   } finally {sql.close();}
 });
 
-// 6
-test("reactivation never lifts an operator suspension",async()=>{
+// 7
+test("reactivation never lifts an operator suspension or a completed deletion",async()=>{
   const {sql,lifecycle}=await setup();
   try {
-    // How an operator tool would record a moderation suspension. There is no
-    // writer for it in this slice, and self-service must never undo it.
-    sql.prepare("UPDATE accounts SET lifecycle_state='suspended',disabled_at=2000 WHERE id='account-1'").run();
+    suspend(sql,2_000);
     assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},2_200),{status:"rejected"});
-    const row=accountRow(sql);
+    let row=accountRow(sql);
     assert.equal(row.lifecycleState,"suspended");
     assert.equal(row.disabledAt,2_000);
     assert.deepEqual(actions(sql,"account.reactivated"),[]);
-    // The refusal is recorded with the reason, the way a rejected sign-in is.
-    const details=sql.prepare(`SELECT details_json AS detailsJson FROM audit_events
-      WHERE action='account.reactivate_rejected'`).all() as {detailsJson:string}[];
-    assert.equal(details.length,1);
-    assert.deepEqual(JSON.parse(details[0].detailsJson),{reason:"suspended"});
+    assert.deepEqual(auditDetails(sql,"account.reactivate_rejected"),[{reason:"suspended"}]);
+
+    // The reserved terminal state a future erasure job will set is equally
+    // out of reach of a password.
+    sql.prepare(`UPDATE accounts SET lifecycle_state='deletion_completed',deletion_requested_at=1500
+      WHERE id='account-1'`).run();
+    assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},2_300),{status:"rejected"});
+    row=accountRow(sql);
+    assert.equal(row.lifecycleState,"deletion_completed");
+    assert.deepEqual(auditDetails(sql,"account.reactivate_rejected"),
+      [{reason:"suspended"},{reason:"deletion_completed"}]);
   } finally {sql.close();}
 });
 
-// 7
+// 8
 test("reactivation refuses a wrong password, an unknown address and an active account",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
@@ -194,14 +222,14 @@ test("reactivation refuses a wrong password, an unknown address and an active ac
     assert.deepEqual(await lifecycle.reactivate({email:"nobody@example.test",password:PASSWORD},2_200),
       {status:"rejected"});
     assert.deepEqual(await lifecycle.reactivate({email:"not-an-email",password:PASSWORD},2_200),{status:"rejected"});
-    assert.equal(accountRow(sql).lifecycleState,"deactivated");
+    assert.equal(accountRow(sql).lifecycleState,"self_deactivated");
     // A failed attempt against an address with no account writes no audit row at
     // all, so the audit table cannot be read back as an existence oracle.
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM audit_events WHERE action='account.reactivate_rejected'"),2);
   } finally {sql.close();}
 });
 
-// 8
+// 9
 test("reactivation does not resurrect the tokens the deactivation closed",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
@@ -219,83 +247,95 @@ test("reactivation does not resurrect the tokens the deactivation closed",async(
   } finally {sql.close();}
 });
 
-// 9
-test("a deletion request is recorded and erases nothing",async()=>{
+// 10
+test("a deletion request blocks the account immediately and erases nothing",async()=>{
   const {sql,accounts,lifecycle,sessions}=await setup();
   try {
-    const {identity,token}=await signedIn(accounts,2_000);
-    const result=await lifecycle.requestDeletion(identity,PASSWORD,2_100);
-    assert.deepEqual(result,{status:"deletion_requested",deletionRequestedAt:2_100});
+    const first=await signedIn(accounts,2_000);
+    const second=await signedIn(accounts,2_010);
+    await queueResetMail(accounts,"queue-reset-delete01",2_020);
+
+    assert.deepEqual(await lifecycle.requestDeletion(first.identity,PASSWORD,2_100),
+      {status:"deletion_requested",deletionRequestedAt:2_100,gracePeriodEndsAt:2_100+DELETION_GRACE_PERIOD_MS});
+
     const row=accountRow(sql);
+    assert.equal(row.lifecycleState,"deletion_requested");
     assert.equal(row.deletionRequestedAt,2_100);
-    // Not a disable: the person keeps a live session, which is what lets them
-    // withdraw the request without going through support.
-    assert.equal(row.lifecycleState,"active");
-    assert.equal(row.disabledAt,null);
-    assert.ok(await sessions.resolve(token,2_200));
+    // The reviewer decision: revoke all sessions and block normal authenticated
+    // use immediately, rather than leaving the account live during the grace.
+    assert.equal(row.disabledAt,2_100);
+    assert.equal(await sessions.resolve(first.token,2_200),null);
+    assert.equal(await sessions.resolve(second.token,2_200),null);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NULL"),0);
+    assert.deepEqual(await accounts.signIn({email:EMAIL,password:PASSWORD},2_200),{status:"rejected"});
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_mail_outbox WHERE state='pending'"),0);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_tokens WHERE consumed_at IS NULL"),0);
+
+    // Nothing was erased, and the audit says so explicitly.
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM accounts"),1);
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM account_credentials"),1);
-    assert.deepEqual(actions(sql,"account.deletion_requested"),["account.deletion_requested"]);
-  } finally {sql.close();}
-});
-
-// 10
-test("a repeated deletion request keeps the first timestamp and writes one audit event",async()=>{
-  const {sql,accounts,lifecycle}=await setup();
-  try {
-    const {identity}=await signedIn(accounts,2_000);
-    assert.deepEqual(await lifecycle.requestDeletion(identity,PASSWORD,2_100),
-      {status:"deletion_requested",deletionRequestedAt:2_100});
-    assert.deepEqual(await lifecycle.requestDeletion(identity,PASSWORD,2_500),
-      {status:"deletion_requested",deletionRequestedAt:2_100});
-    assert.equal(accountRow(sql).deletionRequestedAt,2_100);
-    assert.deepEqual(actions(sql,"account.deletion_requested"),["account.deletion_requested"]);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_tokens"),1);
+    assert.deepEqual(auditDetails(sql,"account.deletion_requested"),[{sessionId:first.identity.sessionId,
+      gracePeriodEndsAt:2_100+DELETION_GRACE_PERIOD_MS,erasure:"deferred",lifecycleState:"deletion_requested"}]);
+    assert.equal(actions(sql,"account.sessions_revoked").length,1);
   } finally {sql.close();}
 });
 
 // 11
-test("a deletion request needs the current password; withdrawing it does not",async()=>{
+test("a pending deletion request is withdrawn by reactivation inside the grace period",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
     const {identity}=await signedIn(accounts,2_000);
-    assert.deepEqual(await lifecycle.requestDeletion(identity,WRONG,2_100),{status:"rejected"});
-    assert.equal(accountRow(sql).deletionRequestedAt,null);
-    assert.deepEqual(actions(sql,"account.deletion%"),[]);
-
-    // Nothing to withdraw yet is reported as such, and is not an audit event.
-    assert.deepEqual(await lifecycle.cancelDeletionRequest(identity,2_150),{status:"not_requested"});
-    assert.deepEqual(actions(sql,"account.deletion%"),[]);
-
-    assert.deepEqual(await lifecycle.requestDeletion(identity,PASSWORD,2_200),
-      {status:"deletion_requested",deletionRequestedAt:2_200});
-    assert.deepEqual(await lifecycle.cancelDeletionRequest(identity,2_300),{status:"cancelled"});
-    assert.equal(accountRow(sql).deletionRequestedAt,null);
-    assert.deepEqual(actions(sql,"account.deletion%"),
-      ["account.deletion_requested","account.deletion_request_cancelled"]);
-    // Withdrawing twice is not a second cancellation.
-    assert.deepEqual(await lifecycle.cancelDeletionRequest(identity,2_400),{status:"not_requested"});
-    assert.deepEqual(actions(sql,"account.deletion%"),
-      ["account.deletion_requested","account.deletion_request_cancelled"]);
+    assert.equal((await lifecycle.requestDeletion(identity,PASSWORD,2_100)).status,"deletion_requested");
+    const lastMoment=2_100+DELETION_GRACE_PERIOD_MS-1;
+    assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},lastMoment),
+      {status:"reactivated"});
+    const row=accountRow(sql);
+    assert.equal(row.lifecycleState,"active");
+    assert.equal(row.disabledAt,null);
+    assert.equal(row.deletionRequestedAt,null,"withdrawing must clear the grace clock");
+    assert.deepEqual(auditDetails(sql,"account.reactivated"),[{previousState:"deletion_requested"}]);
+    assert.equal((await accounts.signIn({email:EMAIL,password:PASSWORD},lastMoment+1)).status,"authenticated");
   } finally {sql.close();}
 });
 
 // 12
-test("lifecycle operations on a disabled account are refused",async()=>{
+test("once the grace period has run out the request can no longer be withdrawn",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
     const {identity}=await signedIn(accounts,2_000);
-    sql.prepare("UPDATE accounts SET lifecycle_state='suspended',disabled_at=2050 WHERE id='account-1'").run();
+    assert.equal((await lifecycle.requestDeletion(identity,PASSWORD,2_100)).status,"deletion_requested");
+    const expired=2_100+DELETION_GRACE_PERIOD_MS;
+    assert.deepEqual(await lifecycle.reactivate({email:EMAIL,password:PASSWORD},expired),{status:"rejected"});
+    const row=accountRow(sql);
+    assert.equal(row.lifecycleState,"deletion_requested");
+    assert.equal(row.deletionRequestedAt,2_100);
+    assert.equal(row.disabledAt,2_100);
+    assert.deepEqual(actions(sql,"account.reactivated"),[]);
+    assert.deepEqual(auditDetails(sql,"account.reactivate_rejected"),[{reason:"deletion_grace_expired"}]);
+    // Still nothing erased. The account is now eligible for a future retention
+    // job, which is the only thing allowed to move it to 'deletion_completed'.
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM accounts"),1);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM account_credentials"),1);
+  } finally {sql.close();}
+});
+
+// 13
+test("lifecycle operations on a suspended account are refused",async()=>{
+  const {sql,accounts,lifecycle}=await setup();
+  try {
+    const {identity}=await signedIn(accounts,2_000);
+    suspend(sql,2_050);
     assert.deepEqual(await lifecycle.deactivate(identity,PASSWORD,2_100),{status:"rejected"});
     assert.deepEqual(await lifecycle.requestDeletion(identity,PASSWORD,2_100),{status:"rejected"});
-    assert.deepEqual(await lifecycle.cancelDeletionRequest(identity,2_100),{status:"rejected"});
     const row=accountRow(sql);
     assert.equal(row.lifecycleState,"suspended");
     assert.equal(row.deletionRequestedAt,null);
   } finally {sql.close();}
 });
 
-// 13
-test("read reports the lifecycle facts and the database keeps state and enforcement in step",async()=>{
+// 14
+test("read reports the lifecycle facts and the database keeps every state rule",async()=>{
   const {sql,accounts,lifecycle}=await setup();
   try {
     assert.deepEqual(await lifecycle.read("account-1"),
@@ -304,18 +344,34 @@ test("read reports the lifecycle facts and the database keeps state and enforcem
 
     // A non-active state that is not backed by a disable cannot exist, so no
     // lifecycle change can leave an account able to authenticate.
-    for(const state of ["deactivated","suspended"])
+    for(const state of ["self_deactivated","deletion_requested","suspended","deletion_completed"])
       assert.throws(()=>sql.prepare("UPDATE accounts SET lifecycle_state=? WHERE id='account-1'").run(state),
         /accounts_lifecycle_enforcement/);
     assert.throws(()=>sql.prepare("UPDATE accounts SET lifecycle_state='closed',disabled_at=1 WHERE id='account-1'").run(),
       /accounts_lifecycle_state/);
+    // A deletion request without its timestamp is a grace period with no start.
+    assert.throws(()=>sql.prepare(
+      "UPDATE accounts SET lifecycle_state='deletion_requested',disabled_at=1 WHERE id='account-1'").run(),
+      /accounts_deletion_request/);
+    // ...and the timestamp cannot sit on a live account.
+    assert.throws(()=>sql.prepare("UPDATE accounts SET deletion_requested_at=1 WHERE id='account-1'").run(),
+      /accounts_deletion_scope/);
 
     const {identity}=await signedIn(accounts,2_000);
-    assert.deepEqual(await lifecycle.deactivate(identity,PASSWORD,2_100),{status:"deactivated"});
+    assert.deepEqual(await lifecycle.requestDeletion(identity,PASSWORD,2_100),
+      {status:"deletion_requested",deletionRequestedAt:2_100,gracePeriodEndsAt:2_100+DELETION_GRACE_PERIOD_MS});
     assert.deepEqual(await lifecycle.read("account-1"),
-      {lifecycleState:"deactivated",disabledAt:2_100,deletionRequestedAt:null});
-    // ...and it cannot be re-enabled without clearing the state either.
+      {lifecycleState:"deletion_requested",disabledAt:2_100,deletionRequestedAt:2_100});
+    // Re-enabling without clearing the state, or without clearing the clock, is
+    // refused by the database rather than by a convention in the service.
     assert.throws(()=>sql.prepare("UPDATE accounts SET disabled_at=NULL WHERE id='account-1'").run(),
       /accounts_lifecycle_enforcement/);
+    assert.throws(()=>sql.prepare(
+      "UPDATE accounts SET lifecycle_state='active',disabled_at=NULL WHERE id='account-1'").run(),
+      /accounts_deletion_scope/);
+    // The one state that may keep the timestamp is the reserved terminal one.
+    sql.prepare("UPDATE accounts SET lifecycle_state='deletion_completed' WHERE id='account-1'").run();
+    assert.deepEqual(await lifecycle.read("account-1"),
+      {lifecycleState:"deletion_completed",disabledAt:2_100,deletionRequestedAt:2_100});
   } finally {sql.close();}
 });

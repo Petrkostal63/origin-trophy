@@ -96,37 +96,62 @@ operator overrides in P0.7. Do not widen this exception.
 > and completion, authenticated password change, secure session cookies, CSRF
 > protection, persistent rate limiting and server-side authorization helpers.
 >
-> P0.2C slice 2 adds the two remaining items. Notification preferences are
-> per-account and per-category, with security/account/payment categories that no
-> preference can switch off - refused by the service and by a schema CHECK.
+> P0.2C slice 2 adds the two remaining items, built to the reviewer decisions
+> recorded in issue #6.
+>
+> **Notification preferences** are per-account and per-category. Security,
+> account-lifecycle and critical money-state mail can never be switched off -
+> refused by the service and by a schema CHECK. Payout is split across two
+> categories on purpose: payout sent/failed/reversed is a critical money-state
+> notice and lives in the mandatory `payment` family, while payout onboarding
+> reminders and similar nudges live in the optional `payout_reminders` family.
 > Marketing consent is deliberately NOT a category here: it stays the separate,
 > address-scoped `email_consents` fact, so an unsubscribe cannot reach
-> security/payment/service mail. Account lifecycle adds
-> `accounts.lifecycle_state` ('active' | 'deactivated' | 'suspended'), tied to the
-> existing `disabled_at` enforcement flag by a CHECK so every already-reviewed
-> guard keeps working unchanged, plus `accounts.deletion_requested_at`,
-> self-service deactivation, unauthenticated reactivation that can never lift an
-> operator suspension, and a recorded deletion request.
+> security/payment/service mail. Dedupe and rate limiting are not implemented,
+> and the model is shaped so they attach around `isEnabled` without changing it.
+>
+> **Account lifecycle** adds `accounts.lifecycle_state` with five states -
+> `active`, `self_deactivated`, `deletion_requested`, `suspended` and the
+> reserved `deletion_completed` - tied to the existing `disabled_at` enforcement
+> flag by a CHECK, so every already-reviewed guard keeps working unchanged and no
+> bypass is created. Both user-initiated transitions revoke every session and
+> block normal authenticated use immediately. `accounts.deletion_requested_at`
+> records the request and starts a **30-day grace period**
+> (`DELETION_GRACE_PERIOD_MS`), during which password-based reactivation still
+> withdraws it; after it expires only a future retention job may act.
+> `suspended` is a distinct operator/moderation state that self-service
+> reactivation can never lift, and `deletion_completed` is equally out of its
+> reach. This is account lifecycle only: `participants.lifecycle_state` is a
+> separate column for a separate thing and is not repurposed.
 >
 > The P0.2 block stays unchecked until slice 2 is accepted and the whole block is
 > accepted.
 >
 > **Deferred by P0.2C slice 2, deliberately, not forgotten:**
 >
-> - **Erasure.** Nothing is deleted or anonymised. The master plan requires that
->   deletion never erase financial or audit records that law, accounting, fraud
->   prevention or dispute handling requires to be retained, and this schema holds
->   exactly those references (`support_records.supporter_account_id`,
->   `person_participants.owner_account_id`, `audit_events.actor_id`). What is
->   erased, what is anonymised and what is retained is a founder/legal decision,
->   so the request is made durable and the workflow waits for that decision.
+> - **Erasure.** Nothing is deleted or anonymised, per the reviewer decision. The
+>   master plan requires that deletion never erase financial or audit records that
+>   law, accounting, fraud prevention or dispute handling requires to be retained,
+>   and this schema holds exactly those references
+>   (`support_records.supporter_account_id`,
+>   `person_participants.owner_account_id`, `audit_events.actor_id`). A later
+>   retention/erasure job may anonymise personal/contact/profile fields once the
+>   grace period has passed and move the account to `deletion_completed`; what it
+>   removes and what it keeps is a legal and operations decision.
+> - **Business ownership/role transfer before final deletion.** Required by the
+>   reviewer before an account is finally deleted, and explicitly assigned to
+>   later onboarding/admin/lifecycle work rather than to this slice.
 > - **Operator moderation.** `suspended` is reserved and has no writer; adding
 >   one means designing a moderation workflow, which is product work.
 > - **Notification channels.** Every category here is mail. A channel dimension
 >   is a deliberate migration when a second surface exists, not a speculative
 >   column now.
-> - **Marketing unsubscribe experience.** `email_consents` already exists and is
->   still unused by any service; wiring it up belongs with the P0.4 mail provider.
+> - **Marketing unsubscribe experience, dedupe and notification rate limiting.**
+>   `email_consents` already exists and is still unused by any service; wiring it
+>   up belongs with the P0.4 mail provider.
+> - **Email-confirmed reactivation.** Password-based reactivation is what the
+>   reviewer approved for P0.2C; an email-confirmation step can be layered on
+>   once P0.4 owns mail delivery and if policy review asks for it.
 > - **The reverse lifecycle CHECK.** The schema enforces "non-active implies
 >   disabled" but not "disabled implies a recorded reason", because SQLite
 >   validates a CHECK added by ALTER TABLE ADD COLUMN against existing rows, so
@@ -725,10 +750,12 @@ All branches above are pushed to origin. `git push` works from the repository
 directory; the earlier block was a sandbox policy that applied while the session
 was rooted outside the repository, not a credential problem.
 
-**Standing blocker (unchanged):** the `gh` CLI in the implementation environment
-is not authenticated and the repository is private, so the implementation agent
-cannot read issue #6, PR comments or review threads. Review feedback has to be
-relayed in chat. This has not blocked any engineering work.
+**Standing blocker (partly resolved 2026-09-17):** the `gh` CLI in the
+implementation environment is still not authenticated and the repository is
+private, so the agent cannot open or comment on pull requests from the command
+line. Issue #6 and other GitHub pages ARE readable through the signed-in browser,
+which is how the P0.2C slice 2 reviewer decisions were picked up. `git push`
+works. Opening a PR still needs the founder or an authenticated `gh`.
 
 Agreed merge path (reviewer decision, 2026-09-16) — **completed**:
 

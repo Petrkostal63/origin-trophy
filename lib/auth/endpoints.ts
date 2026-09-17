@@ -260,11 +260,15 @@ export async function handleAccountDeactivate(request:Request,context:AuthContex
 }
 
 /**
- * Reactivation cannot be authenticated: a deactivated account is disabled, so it
- * has no resolvable session. It therefore takes credentials, is rate limited on
- * the client address exactly like sign-in, and answers with the same single
- * rejection for every failure - including a suspended account, which self-service
- * must never lift.
+ * Reactivation cannot be authenticated: both user-initiated states are disabled,
+ * so there is no resolvable session. It therefore takes credentials, is rate
+ * limited on the client address exactly like sign-in, and answers with the same
+ * single rejection for every failure - a suspended account, which self-service
+ * must never lift, and a deletion request past its grace period included.
+ *
+ * This is also how a pending deletion request is withdrawn; there is no separate
+ * authenticated route for that, because the request revoked the session it would
+ * have needed.
  *
  * No session is issued here. Success restores the account and the person signs
  * in through the reviewed sign-in path.
@@ -284,9 +288,14 @@ export async function handleAccountReactivate(request:Request,context:AuthContex
 }
 
 /**
- * Records a deletion request. Nothing is erased and the account stays usable, so
- * the person can withdraw it; the erasure workflow itself is deferred and must
- * preserve the financial and audit records the master plan requires to be kept.
+ * Records a deletion request and takes the account out of service at the same
+ * time: sessions are revoked, so this ends the caller's own session and clears
+ * the cookie exactly like a deactivation.
+ *
+ * Nothing is erased. The response carries the end of the grace period, because
+ * that is the deadline the person has to act on if they change their mind, and
+ * withdrawal goes through the reactivation route rather than an authenticated
+ * one - there is no authenticated session left to use.
  */
 export async function handleAccountDeletionRequest(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
@@ -301,22 +310,9 @@ export async function handleAccountDeletionRequest(request:Request,context:AuthC
   if(!body)return authError("invalid_request",400);
   const result=await lifecycle.requestDeletion(account,readField(body,"currentPassword"),context.now());
   if(result.status!=="deletion_requested")return authError("deletion_request_failed",400);
-  return authResponse({status:"deletion_requested",
-    deletionRequestedAt:result.deletionRequestedAt,erasure:"deferred"},200);
-}
-
-export async function handleAccountDeletionRequestCancel(request:Request,context:AuthContext):Promise<Response> {
-  const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
-  const { authorization,lifecycle }=services(context);
-  let account;
-  try { account=await authorization.requireActiveAccount(request,context.now()); }
-  catch(error) { return authorizationResponse(error); }
-  const limited=await guardRate(context,"accountLifecycle",account.accountId);
-  if(limited)return limited;
-  const result=await lifecycle.cancelDeletionRequest(account,context.now());
-  if(result.status==="rejected")return authError("unauthorized",403);
-  return authResponse({status:result.status},200);
+  return deauthenticatedResponse({status:"deletion_requested",
+    deletionRequestedAt:result.deletionRequestedAt,gracePeriodEndsAt:result.gracePeriodEndsAt,
+    erasure:"deferred"},context);
 }
 
 export { CsrfProtection, MAX_RESET_REQUEST_AGE_MS };
