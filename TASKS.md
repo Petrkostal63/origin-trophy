@@ -81,23 +81,58 @@ operator overrides in P0.7. Do not widen this exception.
 
 > **Status: P0.2A accepted and merged to `main` at `275a6ab`. P0.2B
 > independently accepted and merged to `main` at
-> `3559d78bd03ab16e31fec055a472283bd7757471`. P0.2C slice 1 is active on
-> `claude/p02c-auth-http-security`, in review, not accepted.**
+> `3559d78bd03ab16e31fec055a472283bd7757471`. P0.2C slice 1 independently
+> accepted and merged to `main` at
+> `659e75c8c35a20f552177489a184ff0ccaf4c96d` (PR #11). P0.2C slice 2 is active
+> on `claude/p02c-account-lifecycle-notifications`, in review, not accepted.**
 >
 > P0.2B delivered generic account email-verification state, single-use expiring
 > verification and reset tokens, password reset and change, session revocation on
 > credential change, the transactional encrypted reset outbox and the security
 > audit events.
 >
-> P0.2C slice 1 adds the production HTTP boundary around that reviewed core:
+> P0.2C slice 1 added the production HTTP boundary around that reviewed core:
 > sign-up, sign-in, sign-out, verification request and consumption, reset request
 > and completion, authenticated password change, secure session cookies, CSRF
 > protection, persistent rate limiting and server-side authorization helpers.
-> Notification preferences and account lifecycle/deletion are deliberately held
-> back for P0.2C slice 2.
 >
-> The P0.2 block stays unchecked until slice 2 lands and the whole block is
+> P0.2C slice 2 adds the two remaining items. Notification preferences are
+> per-account and per-category, with security/account/payment categories that no
+> preference can switch off - refused by the service and by a schema CHECK.
+> Marketing consent is deliberately NOT a category here: it stays the separate,
+> address-scoped `email_consents` fact, so an unsubscribe cannot reach
+> security/payment/service mail. Account lifecycle adds
+> `accounts.lifecycle_state` ('active' | 'deactivated' | 'suspended'), tied to the
+> existing `disabled_at` enforcement flag by a CHECK so every already-reviewed
+> guard keeps working unchanged, plus `accounts.deletion_requested_at`,
+> self-service deactivation, unauthenticated reactivation that can never lift an
+> operator suspension, and a recorded deletion request.
+>
+> The P0.2 block stays unchecked until slice 2 is accepted and the whole block is
 > accepted.
+>
+> **Deferred by P0.2C slice 2, deliberately, not forgotten:**
+>
+> - **Erasure.** Nothing is deleted or anonymised. The master plan requires that
+>   deletion never erase financial or audit records that law, accounting, fraud
+>   prevention or dispute handling requires to be retained, and this schema holds
+>   exactly those references (`support_records.supporter_account_id`,
+>   `person_participants.owner_account_id`, `audit_events.actor_id`). What is
+>   erased, what is anonymised and what is retained is a founder/legal decision,
+>   so the request is made durable and the workflow waits for that decision.
+> - **Operator moderation.** `suspended` is reserved and has no writer; adding
+>   one means designing a moderation workflow, which is product work.
+> - **Notification channels.** Every category here is mail. A channel dimension
+>   is a deliberate migration when a second surface exists, not a speculative
+>   column now.
+> - **Marketing unsubscribe experience.** `email_consents` already exists and is
+>   still unused by any service; wiring it up belongs with the P0.4 mail provider.
+> - **The reverse lifecycle CHECK.** The schema enforces "non-active implies
+>   disabled" but not "disabled implies a recorded reason", because SQLite
+>   validates a CHECK added by ALTER TABLE ADD COLUMN against existing rows, so
+>   the two-way form would need a rebuild of `accounts` - the most referenced
+>   table here - inside a migration transaction where PRAGMA foreign_keys is a
+>   no-op. `AccountLifecycleService` always writes both columns together.
 >
 > **Deferred to P0.4 by P0.2B:** the reset outbox is written and drained here,
 > but the actual mail provider adapter is not. P0.4 must supply the
@@ -659,50 +694,53 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-16): **P0.0 and P0.1 are complete and
-independently accepted. The remaining gate is PR #8, which lands the accepted
-Business P0 foundation on `main`. Next unchecked work is P0.2 authentication and
-account security, which must not start until PR #8 is merged and the accepted
-foundation is safely on `main`.**
+Current resume point (2026-09-17): **P0.0, P0.1, P0.2A, P0.2B and P0.2C slice 1
+are complete, independently accepted and on `main`. P0.2C slice 2 - account
+notification preferences and account lifecycle state - is implemented on
+`claude/p02c-account-lifecycle-notifications` and is awaiting independent review;
+it must not be merged before that review. Next unchecked work after acceptance is
+P0.3 Business onboarding, claim and verification, which must not start until the
+whole P0.2 block is accepted.**
 
 Repository state:
 
-- `main` = `789166c`, documentation only. All implementation was developed
-  off-main and never merged, so `main` still carries the empty `db/schema.ts`.
-  PR #8 is what changes that.
-- `origin/codex/preseason-p0` = `304e5a2`, twelve unmerged implementation commits
-  (persistence, sponsored support core, Stripe sandbox, PWA, 20-language site).
-- `codex/p01-foundation` = `d8f5a08`, the P0.1 participant/ledger foundation,
-  built on that unmerged line and still tracking the pre-rewrite TASKS.md.
-- `integration/p01-on-current-docs` = `398e245`, **PR #7, accepted**. This is the
-  independently accepted P0.1 foundation commit.
-- `integration/business-p0-foundation-to-main` = **PR #8, the gate into `main`**.
-  Starts from the accepted `398e245` and fast-forwards onto current `main` with
-  no conflicts. Carries the full-line integration audit: the header-trusted auth
-  scaffolding and the unrendered duplicate policy copy were removed, and the
-  migration 0005 backfill gained the data-path coverage it never had.
+- `main` = `659e75c8c35a20f552177489a184ff0ccaf4c96d`, the merge of PR #11
+  (P0.2C slice 1). Its tree is byte-identical to the accepted slice-1 tip
+  `ac3d2a7`, so the merge introduced nothing that was not reviewed.
+- `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, branched from
+  that merge. Draft PR, in review, not accepted.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
-  P0.1, kept on its own branch so P0.1 stays reviewable alone.
+  P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
+  by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
+  needs reconciling rather than merging as-is.
 - `wip/preserved-main-worktree-2026-09-16` = snapshot of uncommitted homepage/
   branding edits found loose in the `main` worktree at handover; preserved
   verbatim, not merged, still needs a founder decision on whether to keep it.
+- `origin/codex/preseason-p0`, `codex/p01-foundation`,
+  `integration/p01-on-current-docs` and
+  `integration/business-p0-foundation-to-main` are historical: their content
+  reached `main` through PR #8 and they are kept only as provenance.
 
 All branches above are pushed to origin. `git push` works from the repository
 directory; the earlier block was a sandbox policy that applied while the session
 was rooted outside the repository, not a credential problem.
 
-Agreed merge path (reviewer decision, 2026-09-16):
+**Standing blocker (unchanged):** the `gh` CLI in the implementation environment
+is not authenticated and the repository is private, so the implementation agent
+cannot read issue #6, PR comments or review threads. Review feedback has to be
+relayed in chat. This has not blocked any engineering work.
+
+Agreed merge path (reviewer decision, 2026-09-16) — **completed**:
 
 1. ~~Finish and independently accept PR #7.~~ **Done** — accepted at `398e245`.
 2. `origin/codex/preseason-p0` is **not** merged into `main` directly.
 3. ~~Open a separate integration PR after P0.1 acceptance.~~ **Done** — PR #8,
    `integration/business-p0-foundation-to-main` -> `main`.
-4. Before merging PR #8: review the full implementation diff; preserve the
+4. ~~Before merging PR #8: review the full implementation diff; preserve the
    current MASTER_PLAN/TASKS/AGENTS; run test/check/lint/build; audit the older
-   preseason implementation that has not yet passed the current
-   independent-review protocol; fix any findings. **The audit is done and its
-   findings are fixed on the branch; PR #8 now awaits final independent
-   approval.**
+   preseason implementation; fix any findings.~~ **Done** — PR #8 was
+   independently approved and merged, and every P0.2 slice since has branched
+   from `main`.
 
 Integration-audit findings left open by choice, scheduled rather than fixed:
 
