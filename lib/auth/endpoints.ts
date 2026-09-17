@@ -1,5 +1,7 @@
 import { AccountService, MAX_RESET_REQUEST_AGE_MS } from "./accounts.ts";
 import { AuthorizationService } from "./guards.ts";
+import { AccountLifecycleService } from "./lifecycle.ts";
+import { NOTIFICATION_CATEGORIES, NotificationPreferenceService } from "./notifications.ts";
 import { SESSION_LIFETIME_MS } from "./session.ts";
 import { clearedSessionCookie, sessionCookie } from "./cookies.ts";
 import { CsrfProtection, csrfCookie, ANONYMOUS_BINDING } from "./csrf.ts";
@@ -18,6 +20,8 @@ import {
 const services=(context:AuthContext)=>({
   accounts:new AccountService(context.db,context.iterations),
   authorization:new AuthorizationService(context.db),
+  lifecycle:new AccountLifecycleService(context.db,context.iterations),
+  notifications:new NotificationPreferenceService(context.db),
 });
 
 /** Safe, non-mutating: hands out the CSRF token the client echoes back. */
@@ -176,13 +180,139 @@ export async function handlePasswordChange(request:Request,context:AuthContext):
   if(result.status!=="changed")return authError("password_change_failed",400);
   // Every session was revoked, including this one, so the browser is left with
   // no stale credential and a fresh anonymous CSRF token.
+  return deauthenticatedResponse({status:"changed"},context);
+}
+
+/**
+ * The response for an operation that revoked every session, including the
+ * caller's own: the session cookie is cleared and the CSRF token is re-bound to
+ * the anonymous identity, so the browser is left with nothing stale.
+ */
+async function deauthenticatedResponse(body:unknown,context:AuthContext):Promise<Response> {
   const cookieEnv={APP_ENV:context.secureCookies?"production":"development",APP_BASE_URL:context.appOrigin};
-  return new Response(JSON.stringify({status:"changed"}),{status:200,headers:[
+  return new Response(JSON.stringify(body),{status:200,headers:[
     ["Content-Type","application/json; charset=utf-8"],
     ["Cache-Control","no-store, private"],
     ["Set-Cookie",clearedSessionCookie(cookieEnv)],
     ["Set-Cookie",csrfCookie(await context.csrf.issue(ANONYMOUS_BINDING),context.secureCookies)],
   ]});
+}
+
+/**
+ * Reads the person's own notification preferences. Safe method, so no CSRF
+ * token is required, but it still needs an authenticated active account: these
+ * are account facts, not public ones, and authResponse marks them no-store.
+ *
+ * The category registry travels with the answer so a client never has to
+ * hard-code which categories exist or which of them it may offer a switch for.
+ */
+export async function handleReadNotificationPreferences(request:Request,context:AuthContext):Promise<Response> {
+  if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET, POST"});
+  const { authorization,notifications }=services(context);
+  let account;
+  try { account=await authorization.requireActiveAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  return authResponse({preferences:await notifications.resolve(account.accountId),
+    categories:NOTIFICATION_CATEGORIES},200);
+}
+
+export async function handleUpdateNotificationPreferences(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { authorization,notifications }=services(context);
+  let account;
+  try { account=await authorization.requireActiveAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"notificationPreferences",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await notifications.update(account.accountId,body.preferences,context.now());
+  if(result.status==="updated")
+    return authResponse({status:"updated",preferences:result.preferences},200);
+  // The reasons are reported rather than collapsed: the caller is authenticated
+  // and asking about their own account, so there is nothing to withhold, and
+  // "you cannot switch security mail off" is the one answer a preferences form
+  // genuinely has to be able to show.
+  if(result.reason==="account_unavailable")return authError("unauthorized",403);
+  return authError(result.reason,400);
+}
+
+/**
+ * Self-service deactivation. Requires the current password as well as the
+ * session, because it revokes every session the account has: a stolen cookie
+ * must not be enough to lock the real owner out.
+ */
+export async function handleAccountDeactivate(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { authorization,lifecycle }=services(context);
+  let account;
+  try { account=await authorization.requireActiveAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"accountLifecycle",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await lifecycle.deactivate(account,readField(body,"currentPassword"),context.now());
+  if(result.status!=="deactivated")return authError("deactivation_failed",400);
+  return deauthenticatedResponse({status:"deactivated"},context);
+}
+
+/**
+ * Reactivation cannot be authenticated: both user-initiated states are disabled,
+ * so there is no resolvable session. It therefore takes credentials, is rate
+ * limited on the client address exactly like sign-in, and answers with the same
+ * single rejection for every failure - a suspended account, which self-service
+ * must never lift, and a deletion request past its grace period included.
+ *
+ * This is also how a pending deletion request is withdrawn; there is no separate
+ * authenticated route for that, because the request revoked the session it would
+ * have needed.
+ *
+ * No session is issued here. Success restores the account and the person signs
+ * in through the reviewed sign-in path.
+ */
+export async function handleAccountReactivate(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const limited=await guardRate(context,"accountReactivate",clientIdentity(request));
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const { lifecycle }=services(context);
+  const result=await lifecycle.reactivate(
+    {email:readField(body,"email"),password:readField(body,"password")},context.now());
+  if(result.status!=="reactivated")return authError("invalid_credentials",401);
+  return authResponse({status:"reactivated"},200);
+}
+
+/**
+ * Records a deletion request and takes the account out of service at the same
+ * time: sessions are revoked, so this ends the caller's own session and clears
+ * the cookie exactly like a deactivation.
+ *
+ * Nothing is erased. The response carries the end of the grace period, because
+ * that is the deadline the person has to act on if they change their mind, and
+ * withdrawal goes through the reactivation route rather than an authenticated
+ * one - there is no authenticated session left to use.
+ */
+export async function handleAccountDeletionRequest(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { authorization,lifecycle }=services(context);
+  let account;
+  try { account=await authorization.requireActiveAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"accountLifecycle",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await lifecycle.requestDeletion(account,readField(body,"currentPassword"),context.now());
+  if(result.status!=="deletion_requested")return authError("deletion_request_failed",400);
+  return deauthenticatedResponse({status:"deletion_requested",
+    deletionRequestedAt:result.deletionRequestedAt,gracePeriodEndsAt:result.gracePeriodEndsAt,
+    erasure:"deferred"},context);
 }
 
 export { CsrfProtection, MAX_RESET_REQUEST_AGE_MS };

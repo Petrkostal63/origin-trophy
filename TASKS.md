@@ -79,25 +79,124 @@ operator overrides in P0.7. Do not widen this exception.
 
 ## P0.2 — Authentication and account security
 
-> **Status: P0.2A accepted and merged to `main` at `275a6ab`. P0.2B
-> independently accepted and merged to `main` at
-> `3559d78bd03ab16e31fec055a472283bd7757471`. P0.2C slice 1 is active on
-> `claude/p02c-auth-http-security`, in review, not accepted.**
+> **Status: P0.2 is COMPLETE. P0.2A accepted and merged to `main` at `275a6ab`.
+> P0.2B independently accepted and merged to `main` at
+> `3559d78bd03ab16e31fec055a472283bd7757471`. P0.2C slice 1 independently
+> accepted and merged to `main` at
+> `659e75c8c35a20f552177489a184ff0ccaf4c96d` (PR #11). P0.2C slice 2 was
+> independently accepted at exact HEAD
+> `77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
+> `claude/p02c-account-lifecycle-notifications` (PR #12) with no remaining code
+> blockers; the reviewer merges that reviewed HEAD plus this docs-only commit.
+> The next task is P0.3, which must not start before that merge.**
+>
+> The final local gate was rerun at `77d1f7b`: 46/46 targeted account tests,
+> 199/199 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,
+> all pre-existing in `tests/auth-http.test.ts` and
+> `tests/auth-http-capabilities.test.ts`), `npm run build` complete. The reviewer
+> notes this repository still has no GitHub status checks attached to the SHA, so
+> that gate is local-agent evidence rather than replayed CI evidence.
 >
 > P0.2B delivered generic account email-verification state, single-use expiring
 > verification and reset tokens, password reset and change, session revocation on
 > credential change, the transactional encrypted reset outbox and the security
 > audit events.
 >
-> P0.2C slice 1 adds the production HTTP boundary around that reviewed core:
+> P0.2C slice 1 added the production HTTP boundary around that reviewed core:
 > sign-up, sign-in, sign-out, verification request and consumption, reset request
 > and completion, authenticated password change, secure session cookies, CSRF
 > protection, persistent rate limiting and server-side authorization helpers.
-> Notification preferences and account lifecycle/deletion are deliberately held
-> back for P0.2C slice 2.
 >
-> The P0.2 block stays unchecked until slice 2 lands and the whole block is
-> accepted.
+> P0.2C slice 2 adds the two remaining items, built to the reviewer decisions
+> recorded in issue #6.
+>
+> **Notification preferences** are per-account and per-category. Security,
+> account-lifecycle and critical money-state mail can never be switched off -
+> refused by the service and by a schema CHECK. Payout is split across two
+> categories on purpose: payout sent/failed/reversed is a critical money-state
+> notice and lives in the mandatory `payment` family, while payout onboarding
+> reminders and similar nudges live in the optional `payout_reminders` family.
+> Marketing consent is deliberately NOT a category here: it stays the separate,
+> address-scoped `email_consents` fact, so an unsubscribe cannot reach
+> security/payment/service mail. Dedupe and rate limiting are not implemented,
+> and the model is shaped so they attach around `isEnabled` without changing it.
+>
+> **Independent review round 1 (PR #12) raised three blockers, all fixed on the
+> branch:** rejected reactivations were an account-existence oracle (they wrote
+> an audit row only for a known address), a losing or replayed reactivation could
+> run the dependent writes of a transition it did not win - including revoking a
+> session created after the winner - and a stale in-flight
+> deactivation/deletion could re-disable an account after reactivation because
+> its commit did not require the authorizing session to still be live. A rejected
+> reactivation is now completely silent and costs exactly one key derivation on
+> every path; every dependent write is gated on a per-attempt
+> `accounts.lifecycle_transition_id` instead of on the resulting state; and both
+> disabling transitions require their authorizing session to still be live and to
+> belong to the account at commit time.
+>
+> **Re-review round 2 confirmed those three fixed and raised one more, also
+> fixed:** the reactivation UPDATE tested the lifecycle *state* but not the
+> lifecycle *generation*, which is an ABA test - a stale request that read a
+> reversible state could wake up after a reactivate-then-disable cycle, find a
+> reversible state true again, and undo the newer decision. The transition is now
+> a compare-and-swap: the observed `lifecycle_transition_id` is read with the
+> credential row and required to be unchanged (`IS`, null-safe) by the UPDATE, so
+> any intervening lifecycle change invalidates every older in-flight
+> reactivation. `disable()` needs no equivalent, because every step of the ABA
+> cycle it would face revokes all sessions and its commit already requires the
+> authorizing session to still be live.
+>
+> **Account lifecycle** adds `accounts.lifecycle_state` with five states -
+> `active`, `self_deactivated`, `deletion_requested`, `suspended` and the
+> reserved `deletion_completed` - tied to the existing `disabled_at` enforcement
+> flag by a CHECK, so every already-reviewed guard keeps working unchanged and no
+> bypass is created. Both user-initiated transitions revoke every session and
+> block normal authenticated use immediately. `accounts.deletion_requested_at`
+> records the request and starts a **30-day grace period**
+> (`DELETION_GRACE_PERIOD_MS`), during which password-based reactivation still
+> withdraws it; after it expires only a future retention job may act.
+> `suspended` is a distinct operator/moderation state that self-service
+> reactivation can never lift, and `deletion_completed` is equally out of its
+> reach. This is account lifecycle only: `participants.lifecycle_state` is a
+> separate column for a separate thing and is not repurposed.
+>
+> Every item in the P0.2 checklist below is now delivered by an independently
+> accepted slice, so the whole block is checked. The ten items before the last
+> three were delivered by P0.2A, P0.2B and P0.2C slice 1, all already merged to
+> `main`; the notification-preferences and account-lifecycle items by P0.2C
+> slice 2; and the gate item by the rerun recorded above.
+>
+> **Deferred by P0.2C slice 2, deliberately, not forgotten:**
+>
+> - **Erasure.** Nothing is deleted or anonymised, per the reviewer decision. The
+>   master plan requires that deletion never erase financial or audit records that
+>   law, accounting, fraud prevention or dispute handling requires to be retained,
+>   and this schema holds exactly those references
+>   (`support_records.supporter_account_id`,
+>   `person_participants.owner_account_id`, `audit_events.actor_id`). A later
+>   retention/erasure job may anonymise personal/contact/profile fields once the
+>   grace period has passed and move the account to `deletion_completed`; what it
+>   removes and what it keeps is a legal and operations decision.
+> - **Business ownership/role transfer before final deletion.** Required by the
+>   reviewer before an account is finally deleted, and explicitly assigned to
+>   later onboarding/admin/lifecycle work rather than to this slice.
+> - **Operator moderation.** `suspended` is reserved and has no writer; adding
+>   one means designing a moderation workflow, which is product work.
+> - **Notification channels.** Every category here is mail. A channel dimension
+>   is a deliberate migration when a second surface exists, not a speculative
+>   column now.
+> - **Marketing unsubscribe experience, dedupe and notification rate limiting.**
+>   `email_consents` already exists and is still unused by any service; wiring it
+>   up belongs with the P0.4 mail provider.
+> - **Email-confirmed reactivation.** Password-based reactivation is what the
+>   reviewer approved for P0.2C; an email-confirmation step can be layered on
+>   once P0.4 owns mail delivery and if policy review asks for it.
+> - **The reverse lifecycle CHECK.** The schema enforces "non-active implies
+>   disabled" but not "disabled implies a recorded reason", because SQLite
+>   validates a CHECK added by ALTER TABLE ADD COLUMN against existing rows, so
+>   the two-way form would need a rebuild of `accounts` - the most referenced
+>   table here - inside a migration transaction where PRAGMA foreign_keys is a
+>   no-op. `AccountLifecycleService` always writes both columns together.
 >
 > **Deferred to P0.4 by P0.2B:** the reset outbox is written and drained here,
 > but the actual mail provider adapter is not. P0.4 must supply the
@@ -122,19 +221,19 @@ operator overrides in P0.7. Do not widen this exception.
 > schema migration to widen that CHECK, alongside the second derivation path and
 > rehash-on-login. Existing rows are not rewritten by that migration.
 
-- [ ] Implement sign-up.
-- [ ] Implement sign-in and sign-out.
-- [ ] Implement secure sessions and invalidation.
-- [ ] Implement verified-email flow with single-use/short-lived tokens.
-- [ ] Implement expired/invalid/already-used verification states.
-- [ ] Implement password-reset request without account enumeration.
-- [ ] Implement password-reset completion and password-changed security event.
-- [ ] Add rate limiting to auth-sensitive routes/actions.
-- [ ] Add server-side role/authorization helpers.
-- [ ] Add audit events for security-sensitive actions.
-- [ ] Add account notification preferences model compatible with future ranking/support notifications.
-- [ ] Add account lifecycle state compatible with future deletion/deactivation workflows.
-- [ ] Run check/lint/build and commit.
+- [x] Implement sign-up.
+- [x] Implement sign-in and sign-out.
+- [x] Implement secure sessions and invalidation.
+- [x] Implement verified-email flow with single-use/short-lived tokens.
+- [x] Implement expired/invalid/already-used verification states.
+- [x] Implement password-reset request without account enumeration.
+- [x] Implement password-reset completion and password-changed security event.
+- [x] Add rate limiting to auth-sensitive routes/actions.
+- [x] Add server-side role/authorization helpers.
+- [x] Add audit events for security-sensitive actions.
+- [x] Add account notification preferences model compatible with future ranking/support notifications.
+- [x] Add account lifecycle state compatible with future deletion/deactivation workflows.
+- [x] Run check/lint/build and commit.
 
 ## P0.3 — Business onboarding, claim and verification
 
@@ -659,50 +758,59 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-16): **P0.0 and P0.1 are complete and
-independently accepted. The remaining gate is PR #8, which lands the accepted
-Business P0 foundation on `main`. Next unchecked work is P0.2 authentication and
-account security, which must not start until PR #8 is merged and the accepted
-foundation is safely on `main`.**
+Current resume point (2026-09-17): **P0.0, P0.1 and the whole of P0.2 are
+complete and independently accepted. P0.2C slice 2 - account notification
+preferences and account lifecycle state - was accepted at exact HEAD
+`77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
+`claude/p02c-account-lifecycle-notifications` with no remaining code blockers,
+after three review rounds that closed an account-existence oracle, a
+losing-request side-effect race, a stale-session re-disable race and an ABA
+lifecycle race. PR #12 carries that reviewed HEAD plus this docs-only
+finalization commit, and the reviewer merges it. The next task is P0.3 Business
+onboarding, claim and verification, which must not start before that merge.**
 
 Repository state:
 
-- `main` = `789166c`, documentation only. All implementation was developed
-  off-main and never merged, so `main` still carries the empty `db/schema.ts`.
-  PR #8 is what changes that.
-- `origin/codex/preseason-p0` = `304e5a2`, twelve unmerged implementation commits
-  (persistence, sponsored support core, Stripe sandbox, PWA, 20-language site).
-- `codex/p01-foundation` = `d8f5a08`, the P0.1 participant/ledger foundation,
-  built on that unmerged line and still tracking the pre-rewrite TASKS.md.
-- `integration/p01-on-current-docs` = `398e245`, **PR #7, accepted**. This is the
-  independently accepted P0.1 foundation commit.
-- `integration/business-p0-foundation-to-main` = **PR #8, the gate into `main`**.
-  Starts from the accepted `398e245` and fast-forwards onto current `main` with
-  no conflicts. Carries the full-line integration audit: the header-trusted auth
-  scaffolding and the unrendered duplicate policy copy were removed, and the
-  migration 0005 backfill gained the data-path coverage it never had.
+- `main` = `659e75c8c35a20f552177489a184ff0ccaf4c96d`, the merge of PR #11
+  (P0.2C slice 1). Its tree is byte-identical to the accepted slice-1 tip
+  `ac3d2a7`, so the merge introduced nothing that was not reviewed.
+- `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, branched from
+  that merge. **PR #12**, code independently accepted at `77d1f7b`; awaiting the
+  reviewer's merge. Not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
-  P0.1, kept on its own branch so P0.1 stays reviewable alone.
+  P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
+  by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
+  needs reconciling rather than merging as-is.
 - `wip/preserved-main-worktree-2026-09-16` = snapshot of uncommitted homepage/
   branding edits found loose in the `main` worktree at handover; preserved
   verbatim, not merged, still needs a founder decision on whether to keep it.
+- `origin/codex/preseason-p0`, `codex/p01-foundation`,
+  `integration/p01-on-current-docs` and
+  `integration/business-p0-foundation-to-main` are historical: their content
+  reached `main` through PR #8 and they are kept only as provenance.
 
 All branches above are pushed to origin. `git push` works from the repository
 directory; the earlier block was a sandbox policy that applied while the session
 was rooted outside the repository, not a credential problem.
 
-Agreed merge path (reviewer decision, 2026-09-16):
+**Standing blocker (partly resolved 2026-09-17):** the `gh` CLI in the
+implementation environment is still not authenticated and the repository is
+private, so the agent cannot open or comment on pull requests from the command
+line. Issue #6 and other GitHub pages ARE readable through the signed-in browser,
+which is how the P0.2C slice 2 reviewer decisions were picked up. `git push`
+works. Opening a PR still needs the founder or an authenticated `gh`.
+
+Agreed merge path (reviewer decision, 2026-09-16) — **completed**:
 
 1. ~~Finish and independently accept PR #7.~~ **Done** — accepted at `398e245`.
 2. `origin/codex/preseason-p0` is **not** merged into `main` directly.
 3. ~~Open a separate integration PR after P0.1 acceptance.~~ **Done** — PR #8,
    `integration/business-p0-foundation-to-main` -> `main`.
-4. Before merging PR #8: review the full implementation diff; preserve the
+4. ~~Before merging PR #8: review the full implementation diff; preserve the
    current MASTER_PLAN/TASKS/AGENTS; run test/check/lint/build; audit the older
-   preseason implementation that has not yet passed the current
-   independent-review protocol; fix any findings. **The audit is done and its
-   findings are fixed on the branch; PR #8 now awaits final independent
-   approval.**
+   preseason implementation; fix any findings.~~ **Done** — PR #8 was
+   independently approved and merged, and every P0.2 slice since has branched
+   from `main`.
 
 Integration-audit findings left open by choice, scheduled rather than fixed:
 
