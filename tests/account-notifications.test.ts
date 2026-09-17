@@ -206,6 +206,12 @@ test("malformed preference payloads are refused without writing anything",async(
       {status:"rejected",reason:"invalid_request"});
     assert.deepEqual(await preferences.update("account-1",{invented:false},2_000),
       {status:"rejected",reason:"unknown_category"});
+    // An object literal would only set the prototype; JSON.parse creates a real
+    // own property, which is what a request body actually produces.
+    assert.deepEqual(await preferences.update("account-1",JSON.parse(`{"__proto__":false}`),2_000),
+      {status:"rejected",reason:"unknown_category"});
+    assert.deepEqual(await preferences.update("account-1",JSON.parse(`{"constructor":false}`),2_000),
+      {status:"rejected",reason:"unknown_category"});
     assert.deepEqual(await preferences.update("account-1",{__proto__:false},2_000),
       {status:"rejected",reason:"invalid_request"});
     assert.equal(storedRows(sql).length,0);
