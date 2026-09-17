@@ -4,8 +4,91 @@ import {
   DEFAULT_ITERATIONS, emailSchema, equalizeVerificationCost, hashPassword, passwordSchema,
   verifyPassword, type StoredCredential,
 } from "./password.ts";
+import {
+  AuthTokenService, CONSUMABLE_GUARD, EMAIL_VERIFICATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS,
+  type TokenPurpose,
+} from "./tokens.ts";
+import type { SecretProtector } from "./secret-protector.ts";
 
 export const PASSWORD_PROVIDER="password";
+
+export type DeliveryIntent={accountId:string;email:string;token:string;expiresAt:number;purpose:TokenPurpose};
+
+/**
+ * What the request path schedules. It says nothing about whether an account
+ * exists. `requestId` is fresh random data generated once per request and never
+ * derived from the address, so it is the de-duplication key for an at-least-once
+ * queue without being a hash anyone could precompute from an email.
+ */
+export type PasswordResetRequestIntent={kind:"password_reset_request";requestId:string;email:string;requestedAt:number};
+
+/**
+ * How long a queued reset request stays fulfillable. A durable queue can hold or
+ * retry a message long after the person gave up, and minting a fresh one-hour
+ * token hours later would hand out a live credential-recovery secret nobody is
+ * waiting for. Fifteen minutes is far above normal queue latency and retry
+ * backoff, and far below the token's own lifetime.
+ */
+export const MAX_RESET_REQUEST_AGE_MS=15*60*1000;
+
+/**
+ * The one boundary the request path crosses, for every syntactically valid
+ * address alike.
+ *
+ * `schedule` returns a Promise and is awaited, deliberately. A void callback
+ * looked cheaper but is not a durable async boundary: an async implementation
+ * would return a Promise nobody holds, a later rejection would escape a
+ * synchronous try/catch as an unhandled rejection, and a serverless runtime can
+ * tear down the isolate before an unawaited hand-off is durable. Awaiting an
+ * explicit Promise is what makes the hand-off real.
+ *
+ * Because the call is identical whether or not the address has an account, its
+ * cost and its failure mode are account-independent, which is what keeps the
+ * neutral response neutral in practice and not just in shape.
+ */
+export interface ResetRequestScheduler { schedule(intent:PasswordResetRequestIntent):Promise<void>; }
+
+/**
+ * Worker-side hand-off to the future P0.4 mail/outbox boundary. Awaited, since
+ * by this point the account has already been resolved off the request path and
+ * timing no longer reveals anything to a requester.
+ */
+export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; }
+
+/**
+ * The mail boundary for reset delivery. `deliveryKey` is stable across every
+ * retry of the same logical message and is passed to the provider explicitly.
+ *
+ * Exactly-once external delivery cannot be guaranteed across the gap between
+ * "provider accepted" and "we recorded that it accepted": a crash in that window
+ * is indistinguishable from a crash just before acceptance, so the retry must
+ * happen and the provider is the only party able to suppress the duplicate.
+ * P0.4 must therefore pass `deliveryKey` to the provider's own idempotency
+ * mechanism where one exists, or the strongest equivalent it offers.
+ */
+export interface ResetMailSender {
+  send(message:{deliveryKey:string;email:string;token:string;expiresAt:number}):Promise<{providerMessageId:string}>;
+}
+
+/** What the sealed outbox envelope holds. Never persisted unencrypted. */
+type SealedResetPayload={token:string;email:string;expiresAt:number};
+
+/**
+ * Parses a decrypted envelope defensively. Authenticated decryption proves the
+ * bytes are ours, not that they are shaped the way this build expects: an older
+ * or newer writer, or a partially written row, would still arrive here. Returns
+ * null instead of throwing so one bad row cannot take down a delivery pass.
+ */
+function readSealedPayload(plaintext:string):SealedResetPayload|null {
+  try {
+    const value=JSON.parse(plaintext) as Partial<SealedResetPayload>;
+    if(typeof value?.token!=="string"||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value.token))return null;
+    if(typeof value.email!=="string"||!value.email.includes("@")||value.email.length>254)return null;
+    const expiresAt=value.expiresAt;
+    if(typeof expiresAt!=="number"||!Number.isSafeInteger(expiresAt)||expiresAt<=0)return null;
+    return {token:value.token,email:value.email,expiresAt};
+  } catch { return null; }
+}
 
 /**
  * Sign-up never reports whether the address was already registered. Returning
@@ -25,9 +108,10 @@ type CredentialRow=StoredCredential&{accountId:string;disabledAt:number|null};
 export class AccountService {
   private readonly db:Database;
   private readonly sessions:SessionService;
+  private readonly tokens:AuthTokenService;
   private readonly iterations:number;
   constructor(db:Database,iterations=DEFAULT_ITERATIONS) {
-    this.db=db;this.sessions=new SessionService(db);this.iterations=iterations;
+    this.db=db;this.sessions=new SessionService(db);this.tokens=new AuthTokenService(db);this.iterations=iterations;
   }
 
   async signUp(input:{email:string;password:string},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
@@ -122,6 +206,331 @@ export class AccountService {
   async signOutEverywhere(accountId:string,reason:"signed_out_all"|"password_changed"|"account_disabled",now:number):Promise<void> {
     await this.sessions.revokeAllForAccount(accountId,reason,now);
     await this.audit(`signout-all:${accountId}:${now}`,accountId,"account.signout_all",{reason},now);
+  }
+
+  /**
+   * The caller receives the token only through `deliver`, never through the
+   * return value, so a route cannot accidentally serialise it into a response.
+   * `deliver` is invoked only when a token was actually issued.
+   */
+  async requestEmailVerification(accountId:string,now:number,mail?:MailIntentSink):Promise<{status:"verification_sent"}> {
+    const account=await this.db.prepare("SELECT id,email,email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt FROM accounts WHERE id=?")
+      .bind(accountId).first<{id:string;email:string;emailVerifiedAt:number|null;disabledAt:number|null}>();
+    if(account&&account.disabledAt===null&&account.emailVerifiedAt===null) {
+      const issued=await this.tokens.issue(account.id,"email_verification",now,EMAIL_VERIFICATION_LIFETIME_MS);
+      await this.audit(`email-verify-request:${issued.tokenId}`,account.id,"account.email_verification_requested",
+        {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
+      // Keyed by account id, so this path never reveals anything a requester
+      // did not already have to know to reach it.
+      await mail?.deliver({accountId:account.id,email:account.email,token:issued.token,
+        expiresAt:issued.expiresAt,purpose:"email_verification"});
+    }
+    return {status:"verification_sent"};
+  }
+
+  /**
+   * Sets the generic account-email fact only. work_email_verified_at is
+   * untouched: that one means the mailbox was proven to belong to the company
+   * domain and gates Business authorization, and confirming a personal address
+   * must never confer it.
+   *
+   * COALESCE keeps the first verification timestamp, so a repeat is harmless
+   * rather than a rewrite - though the token itself is still single-use.
+   */
+  async verifyEmail(token:unknown,now:number):Promise<{status:"verified"}|{status:"rejected"}> {
+    const inspected=await this.tokens.inspect(token,"email_verification",now);
+    if(!inspected)return {status:"rejected"};
+    const {tokenId,accountId}=inspected;
+    // Account-enabled state is inside CONSUMABLE_GUARD, evaluated within the
+    // transaction, rather than read beforehand. A pre-check would leave a window
+    // in which the account is disabled after the check and the verification
+    // still commits.
+    const guard=this.tokens.guardBindings(tokenId,accountId,"email_verification",now);
+    const applied=await this.tokens.consumeWith(tokenId,accountId,"email_verification",now,[
+      this.db.prepare(`UPDATE accounts SET email_verified_at=COALESCE(email_verified_at,?)
+        WHERE id=? AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.email_verified',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        .bind(`email-verified:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
+    ]);
+    return applied?{status:"verified"}:{status:"rejected"};
+  }
+
+  /**
+   * Always neutral. A token is issued only for an enabled account that actually
+   * has a password credential, but the response cannot distinguish that from an
+   * unknown address, a disabled account, a different provider or any
+   * verification state.
+   */
+  /**
+   * Does not resolve whether the address belongs to an account. It normalises,
+   * schedules one generic intent, and returns. No lookup, no token, no audit,
+   * no account-dependent work of any kind happens on the request path, so there
+   * is nothing left whose cost could differ between a known and an unknown
+   * address on D1 or any other edge store.
+   *
+   * A scheduler failure is swallowed rather than surfaced. The call is identical
+   * for every valid address, so a failure is account-independent and cannot be
+   * an oracle; awaiting it means it can never surface as an unhandled rejection
+   * either. Durability, retry and alerting belong to the scheduler.
+   */
+  async requestPasswordReset(email:string,now:number,scheduler?:ResetRequestScheduler):Promise<{status:"reset_requested"}> {
+    const parsed=emailSchema.safeParse(email);
+    if(parsed.success&&scheduler) {
+      const requestId=this.tokens.newRequestId();
+      try { await scheduler.schedule({kind:"password_reset_request",requestId,email:parsed.data,requestedAt:now}); }
+      catch { /* account-independent by construction; the scheduler owns durability */ }
+    }
+    return {status:"reset_requested"};
+  }
+
+  /**
+   * Worker side of the same flow, never reachable by the requester, so it may
+   * resolve the account and report a specific outcome.
+   *
+   * An address with no account, a disabled account or an account without a
+   * password credential is discarded silently: no account is created, no token
+   * is written, no account-specific audit event is recorded, and nothing about
+   * the outcome travels back to whoever made the request.
+   */
+  async preparePasswordResetFulfilment(intent:PasswordResetRequestIntent,now:number,protector:SecretProtector):
+    Promise<{status:"prepared"}|{status:"discarded"}|{status:"already_processed"}> {
+    const parsed=emailSchema.safeParse(intent.email);
+    // A corrupt or hostile queue message is discarded rather than thrown on,
+    // otherwise one malformed entry would crash the worker and be retried
+    // forever by the queue's own redelivery.
+    if(!parsed.success||typeof intent.requestId!=="string"||!/^[A-Za-z0-9_-]{16,128}$/.test(intent.requestId))
+      return {status:"discarded"};
+    // A queue that held or retried this message for too long must not mint a
+    // fresh credential-recovery secret nobody is waiting for. A requestedAt in
+    // the future is equally untrustworthy and is treated the same way.
+    const age=now-intent.requestedAt;
+    if(!Number.isSafeInteger(age)||age<0||age>MAX_RESET_REQUEST_AGE_MS)return {status:"discarded"};
+    // At-least-once delivery: the outbox row carries the request id under a
+    // unique index and commits with the token, so a replay finds the first
+    // fulfilment and stops before a second token, audit event or mail exists.
+    if(await this.wasRequestPrepared(intent.requestId))return {status:"already_processed"};
+    const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
+      JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
+      .bind(parsed.data).first<{id:string;email:string}>();
+    if(!account)return {status:"discarded"};
+
+    const prepared=await this.tokens.prepare(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS,intent.requestId);
+    // The raw link is sealed before it touches the database, bound to this
+    // request id so an envelope cannot be replayed under a different one.
+    const payload:SealedResetPayload={token:prepared.token,email:account.email,expiresAt:prepared.expiresAt};
+    const sealed=await protector.seal(JSON.stringify(payload),intent.requestId);
+    const deliveryKey=`password_reset:${intent.requestId}`;
+
+    // Bindings for the "the guarded token actually landed" condition that every
+    // dependent write in the batch carries.
+    const persisted=[prepared.tokenId,intent.requestId];
+    try {
+      // The transaction boundary. The token insert is itself conditional on the
+      // account still being enabled, and the audit and outbox inserts are
+      // conditional on that token having landed. So all three appear together,
+      // or - if the account was disabled after the lookup and before the batch -
+      // none of them do.
+      const results=await this.db.batch<{id:string}>([
+        this.tokens.insertStatement(prepared),
+        this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+          SELECT ?,?,'account.password_reset_requested',?,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          .bind(`reset-request:${intent.requestId}`,account.id,account.id,
+            JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),now,
+            ...persisted),
+        this.db.prepare(`INSERT INTO password_reset_outbox(id,request_id,account_id,token_id,recipient_email,
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
+          SELECT ?,?,?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+      ]);
+      // The token insert reports whether the account was still enabled. Nothing
+      // else was written if it was not.
+      if((results[0]?.results.length??0)!==1)return {status:"discarded"};
+    } catch(error) {
+      // Two concurrent deliveries of the same message: the unique indexes are
+      // the arbiter. Decided by re-reading rather than by matching a driver
+      // error string, which differs between node:sqlite and D1. Anything else
+      // is a real failure and is rethrown, with the whole batch rolled back.
+      if(await this.wasRequestPrepared(intent.requestId))return {status:"already_processed"};
+      throw error;
+    }
+    return {status:"prepared"};
+  }
+
+  private async wasRequestPrepared(requestId:string):Promise<boolean> {
+    return Boolean(await this.db.prepare("SELECT 1 AS found FROM password_reset_outbox WHERE request_id=?")
+      .bind(requestId).first());
+  }
+
+  /**
+   * Drains pending reset mail. Runs after the transaction committed, so every
+   * row here is a reset somebody is genuinely waiting for.
+   *
+   * A send failure leaves the row pending and retryable with its attempt count
+   * raised; it never mints a second token, because the token already exists and
+   * the same sealed link is resent. The delivery key is stable across retries,
+   * so a provider that accepted just before a crash can deduplicate the resend.
+   */
+  async deliverPendingPasswordResets(now:number,protector:SecretProtector,sender:ResetMailSender,limit=25):
+    Promise<{delivered:number;failed:number;expired:number;cancelled:number}> {
+    // The lifecycle facts are read with the row, because a pending outbox entry
+    // is only worth sending while its backing token is still live. A token
+    // consumed by a newer reset, revoked by a password change, or belonging to a
+    // now-disabled account, would otherwise still be emailed as a working link.
+    const rows=await this.db.prepare(`SELECT o.id,o.request_id AS requestId,o.delivery_key AS deliveryKey,
+      o.envelope_version AS version,o.envelope_key_id AS keyId,o.envelope_nonce AS nonce,
+      o.envelope_ciphertext AS ciphertext,
+      t.id AS tokenPresent,t.purpose,t.consumed_at AS consumedAt,t.expires_at AS tokenExpiresAt,
+      a.disabled_at AS disabledAt
+      FROM password_reset_outbox o
+      LEFT JOIN auth_tokens t ON t.id=o.token_id
+      LEFT JOIN accounts a ON a.id=o.account_id
+      WHERE o.state='pending' ORDER BY o.created_at LIMIT ?`).bind(limit)
+      .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string;
+        tokenPresent:string|null;purpose:string|null;consumedAt:number|null;tokenExpiresAt:number|null;
+        disabledAt:number|null}>();
+    let delivered=0,failed=0,expired=0,cancelled=0;
+    for(const row of rows.results) {
+      const opened=await protector.open(
+        {version:row.version,keyId:row.keyId,nonce:row.nonce,ciphertext:row.ciphertext},row.requestId);
+      const payload=opened===null?null:readSealedPayload(opened);
+      if(!payload) {
+        // Unreadable or structurally invalid envelope: a wrong or rotated key, a
+        // tampered row, or a payload this build cannot parse. Park it in a
+        // terminal state rather than retrying forever, never call the provider,
+        // and never fall back to minting a replacement token. Parsing is guarded
+        // because a single malformed row must not crash the whole drain.
+        failed++;
+        await this.db.prepare("UPDATE password_reset_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=? AND state='pending'")
+          .bind(now,now,row.id).all();
+        continue;
+      }
+      // Superseded or revoked, rather than merely old: the credential this row
+      // would deliver is already dead for a lifecycle reason, so it is cancelled
+      // and kept distinct from a simple expiry.
+      if(!row.tokenPresent||row.purpose!=="password_reset"||row.consumedAt!==null||row.disabledAt!==null) {
+        cancelled++;
+        await this.db.prepare("UPDATE password_reset_outbox SET state='cancelled',updated_at=? WHERE id=? AND state='pending'")
+          .bind(now,row.id).all();
+        continue;
+      }
+      // The stored token is authoritative for expiry; the sealed copy is only
+      // what the envelope claimed when it was written.
+      if(row.tokenExpiresAt===null||row.tokenExpiresAt<=now||payload.expiresAt<=now) {
+        // The credential in this envelope is already dead. Sending it would mail
+        // a link that cannot work, so the row goes terminal as 'expired' rather
+        // than looking like a provider failure that deserves another attempt.
+        expired++;
+        await this.db.prepare("UPDATE password_reset_outbox SET state='expired',updated_at=? WHERE id=? AND state='pending'")
+          .bind(now,row.id).all();
+        continue;
+      }
+      try {
+        const accepted=await sender.send({deliveryKey:row.deliveryKey,email:payload.email,
+          token:payload.token,expiresAt:payload.expiresAt});
+        await this.db.prepare(`UPDATE password_reset_outbox SET state='delivered',delivered_at=?,
+          provider_message_id=?,updated_at=? WHERE id=? AND state='pending'`)
+          .bind(now,accepted.providerMessageId,now,row.id).all();
+        delivered++;
+      } catch {
+        failed++;
+        await this.db.prepare(`UPDATE password_reset_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?
+          WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
+      }
+    }
+    return {delivered,failed,expired,cancelled};
+  }
+
+  /**
+   * Credential update, session revocation, audit and token consumption all ride
+   * one transaction under the same single-use guard, so the outcome is either a
+   * complete reset or nothing at all. There is no ordering in which a credential
+   * changes while its token stays open, or a token burns while the password
+   * stays put.
+   */
+  async completePasswordReset(token:unknown,newPassword:string,now:number):Promise<{status:"reset"}|{status:"rejected"}> {
+    const inspected=await this.tokens.inspect(token,"password_reset",now);
+    if(!inspected)return {status:"rejected"};
+    if(!passwordSchema.safeParse(newPassword).success)return {status:"rejected"};
+    // Account-enabled state lives in CONSUMABLE_GUARD and in the consumption
+    // itself, so an account disabled between inspection and the transaction
+    // fails the whole batch rather than resetting a disabled account's password.
+    const {tokenId,accountId}=inspected;
+    const credential=await hashPassword(newPassword,this.iterations);
+    const guard=this.tokens.guardBindings(tokenId,accountId,"password_reset",now);
+    const applied=await this.tokens.consumeWith(tokenId,accountId,"password_reset",now,[
+      this.db.prepare(`UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=?
+        WHERE account_id=? AND ${CONSUMABLE_GUARD}`)
+        .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,accountId,...guard),
+      this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
+        WHERE account_id=? AND revoked_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+      this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
+        AND id<>? AND consumed_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,tokenId,...guard),
+      // Those superseded tokens may still have pending mail queued. Cancelling
+      // their outbox rows in this same transaction keeps the two in step, so a
+      // dead message never survives as pending waiting for the worker to notice.
+      this.db.prepare(`UPDATE password_reset_outbox SET state='cancelled',updated_at=?
+        WHERE account_id=? AND state='pending' AND token_id<>? AND ${CONSUMABLE_GUARD}`)
+        .bind(now,accountId,tokenId,...guard),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.password_reset_completed',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        .bind(`reset-completed:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.sessions_revoked',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        .bind(`reset-sessions:${tokenId}`,accountId,accountId,JSON.stringify({reason:"password_changed"}),now,...guard),
+    ]);
+    return applied?{status:"reset"}:{status:"rejected"};
+  }
+
+  /** Authenticated change: proves the current password, then revokes everything. */
+  async changePassword(identity:SessionIdentity,currentPassword:string,newPassword:string,now:number):Promise<{status:"changed"}|{status:"rejected"}> {
+    const row=await this.db.prepare(`SELECT c.algorithm,c.iterations,c.salt,c.hash,a.disabled_at AS disabledAt
+      FROM accounts a JOIN account_credentials c ON c.account_id=a.id WHERE a.id=?`)
+      .bind(identity.accountId).first<StoredCredential&{disabledAt:number|null}>();
+    if(!row) { await equalizeVerificationCost(this.iterations); return {status:"rejected"}; }
+    const valid=await verifyPassword(currentPassword,row);
+    if(!valid||row.disabledAt!==null||!passwordSchema.safeParse(newPassword).success)return {status:"rejected"};
+    const credential=await hashPassword(newPassword,this.iterations);
+    // The credential UPDATE is the gate for the whole operation. It requires the
+    // account to still be enabled AND the stored credential to still be byte-for
+    // -byte the one that was just verified, so neither a concurrent disable nor
+    // a concurrent password change can slip between the read and the write.
+    //
+    // Every dependent write keys off the new hash landing. A fresh random salt
+    // makes that hash unique to this attempt, so it means precisely "this
+    // operation won", not merely "some password change happened": two racing
+    // callers compute different hashes and only the winner's dependents apply.
+    const won=`EXISTS (SELECT 1 FROM account_credentials WHERE account_id=? AND hash=?)`;
+    const wonBindings=[identity.accountId,credential.hash];
+    const results=await this.db.batch<{accountId:string}>([
+      this.db.prepare(`UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=?
+        WHERE account_id=? AND algorithm=? AND iterations=? AND salt=? AND hash=?
+          AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
+        RETURNING account_id AS accountId`)
+        .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,
+          identity.accountId,row.algorithm,row.iterations,row.salt,row.hash,identity.accountId),
+      this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
+        WHERE account_id=? AND revoked_at IS NULL AND ${won}`).bind(now,identity.accountId,...wonBindings),
+      this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
+        AND consumed_at IS NULL AND ${won}`).bind(now,identity.accountId,...wonBindings),
+      // Same transaction as the revocation above, so no reset mail stays queued
+      // for a token this password change has just invalidated.
+      this.db.prepare(`UPDATE password_reset_outbox SET state='cancelled',updated_at=?
+        WHERE account_id=? AND state='pending' AND ${won}`).bind(now,identity.accountId,...wonBindings),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.password_changed',?,?,? WHERE ${won}`)
+        .bind(`password-changed:${identity.accountId}:${now}`,identity.accountId,identity.accountId,
+          JSON.stringify({sessionId:identity.sessionId}),now,...wonBindings),
+      this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.sessions_revoked',?,?,? WHERE ${won}`)
+        .bind(`password-changed-sessions:${identity.accountId}:${now}`,identity.accountId,identity.accountId,
+          JSON.stringify({reason:"password_changed"}),now,...wonBindings),
+    ]);
+    // An empty RETURNING means the account was disabled or the credential moved
+    // under us; nothing else in the batch applied either.
+    if((results[0]?.results.length??0)!==1)return {status:"rejected"};
+    return {status:"changed"};
   }
 
   private async audit(id:string,actorId:string,action:string,details:Record<string,unknown>,now:number):Promise<void> {

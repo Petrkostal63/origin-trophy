@@ -1,11 +1,42 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+// `email_verified_at` and `work_email_verified_at` are deliberately distinct
+// facts and must never be conflated. The work one asserts that the mailbox was
+// proven to belong to the company domain, and `requireVerifiedIdentity` gates
+// Business authorization on it; the generic one only asserts that the person
+// controls the address they signed up with. Setting the latter must never
+// confer the former, or confirming a personal address would silently grant
+// company-domain standing.
 export const accounts = sqliteTable("accounts", {
   id: text("id").primaryKey(), provider: text("provider").notNull(), subject: text("subject").notNull(),
-  email: text("email").notNull(), workEmailVerifiedAt: integer("work_email_verified_at"),
+  email: text("email").notNull(),
+  emailVerifiedAt: integer("email_verified_at"),
+  workEmailVerifiedAt: integer("work_email_verified_at"),
   disabledAt: integer("disabled_at"), createdAt: integer("created_at").notNull(),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email)]);
+
+// One table for both purposes, with the purpose stored and matched on every
+// consumption, so a verification token can never be replayed as a reset token.
+// Only the SHA-256 of the secret is stored, exactly as for sessions.
+// `request_id` ties a reset token to the queued request that produced it. The
+// authoritative idempotency marker is the password_reset_outbox row, which
+// commits in the same transaction; this unique index is the second guard. Both
+// exist only where a real token was issued, never for an address with no
+// account, so de-duplication bookkeeping cannot answer existence questions.
+// Nullable because email-verification tokens are not queue-driven, and SQLite
+// permits many NULLs under a unique index.
+export const authTokens = sqliteTable("auth_tokens", {
+  id: text("id").primaryKey(), tokenHash: text("token_hash").notNull(),
+  accountId: text("account_id").notNull().references(()=>accounts.id),
+  purpose: text("purpose").notNull(), requestId: text("request_id"),
+  createdAt: integer("created_at").notNull(), expiresAt: integer("expires_at").notNull(),
+  consumedAt: integer("consumed_at"),
+}, t => [uniqueIndex("auth_tokens_token").on(t.tokenHash),
+  uniqueIndex("auth_tokens_request").on(t.requestId),
+  index("auth_tokens_account_purpose").on(t.accountId,t.purpose,t.consumedAt),
+  check("auth_tokens_purpose",sql`${t.purpose} IN ('email_verification','password_reset')`),
+  check("auth_tokens_window",sql`${t.expiresAt} > ${t.createdAt}`)]);
 
 // Password material lives beside the account rather than on it, so that a query
 // selecting an account cannot accidentally carry the hash into a log or a
@@ -32,6 +63,34 @@ export const authSessions = sqliteTable("auth_sessions", {
   index("auth_sessions_account").on(t.accountId,t.expiresAt),
   check("auth_sessions_window",sql`${t.expiresAt} > ${t.createdAt}`),
   check("auth_sessions_revocation",sql`(${t.revokedAt} IS NULL) = (${t.revokedReason} IS NULL)`)]);
+
+// Durable delivery record for a password reset, written in the SAME transaction
+// as the token and the audit event. That atomicity is the point: before it, a
+// crash between "token row exists" and "mail actually sent" left the request
+// looking processed while nothing was ever delivered, and the queue's own retry
+// was suppressed by the token row itself.
+//
+// sealed envelope columns hold encrypted material, never a plaintext reset
+// link. They exist so a retry can resend the SAME link instead of minting a
+// second token. delivery_key is stable across retries so the mail provider can
+// deduplicate an accept-then-crash.
+export const passwordResetOutbox = sqliteTable("password_reset_outbox", {
+  id: text("id").primaryKey(), requestId: text("request_id").notNull(),
+  accountId: text("account_id").notNull().references(()=>accounts.id),
+  tokenId: text("token_id").notNull(), recipientEmail: text("recipient_email").notNull(),
+  deliveryKey: text("delivery_key").notNull(),
+  envelopeVersion: text("envelope_version").notNull(), envelopeKeyId: text("envelope_key_id").notNull(),
+  envelopeNonce: text("envelope_nonce").notNull(), envelopeCiphertext: text("envelope_ciphertext").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
+  providerMessageId: text("provider_message_id"),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("password_reset_outbox_request").on(t.requestId),
+  uniqueIndex("password_reset_outbox_delivery_key").on(t.deliveryKey),
+  index("password_reset_outbox_pending").on(t.state,t.createdAt),
+  check("password_reset_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
+  check("password_reset_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("password_reset_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
 export const companies = sqliteTable("companies", {
   id: text("id").primaryKey(), slug: text("slug").notNull(), name: text("name").notNull(),

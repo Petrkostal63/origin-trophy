@@ -50,6 +50,27 @@
       "when": 1789579793258,
       "tag": "0006_mysterious_maddog",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1789584294039,
+      "tag": "0007_free_outlaw_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1789591282605,
+      "tag": "0008_wandering_paper_doll",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1789622697931,
+      "tag": "0009_awesome_rawhide_kid",
+      "breakpoints": true
     }
   ]
 }
