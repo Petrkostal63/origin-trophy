@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { AccountService, type PasswordResetRequestIntent, type ResetRequestScheduler } from "../lib/auth/accounts.ts";
+import { AccountService, type EmailVerificationRequestIntent, type PasswordResetRequestIntent, type ResetRequestScheduler } from "../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { CsrfProtection, CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../lib/auth/csrf.ts";
 import { PersistentRateLimiter, UNTRUSTED_CLIENT_IDENTITY, trustedClientIdentity } from "../lib/auth/rate-limit.ts";
@@ -59,14 +59,16 @@ function setup(clock={value:10_000}) {
   const sql=migratedDatabase();
   const db=adapter(sql);
   const {scheduled,scheduler}=scheduling();
+  const verificationScheduled:EmailVerificationRequestIntent[]=[];
   const verificationDelivered:{email:string;token:string}[]=[];
   const context:AuthContext={
     db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     resetScheduler:scheduler,
-    verificationDelivery:{deliver:async intent=>{verificationDelivered.push({email:intent.email,token:intent.token});}},
+    verificationScheduler:{schedule:async intent=>{verificationScheduled.push(intent);}},
     appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
   };
-  return {sql,db,context,clock,scheduled,verificationDelivered,accounts:new AccountService(db,ITERATIONS)};
+  return {sql,db,context,clock,scheduled,verificationScheduled,verificationDelivered,
+    accounts:new AccountService(db,ITERATIONS)};
 }
 
 /** Builds a request the way a browser would, with cookies and CSRF header. */
@@ -262,7 +264,7 @@ test("state-changing requests require a valid same-origin CSRF token",async()=>{
 
 // 16, 19
 test("password-reset requests are neutral and rate-limited identically for known and unknown addresses",async()=>{
-  const {sql,context,clock,accounts,scheduled}=setup();
+  const {sql,context,clock,accounts,scheduled,verificationScheduled}=setup();
   try {
     await accounts.signUp({email:EMAIL,password:PASSWORD},clock.value,"account-1");
     const jar=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
@@ -412,7 +414,7 @@ test("no error response carries a password, session secret or token",async()=>{
 });
 
 test("the verification and reset boundaries delegate to the reviewed services",async()=>{
-  const {sql,context,clock,accounts,scheduled}=setup();
+  const {sql,context,clock,accounts,scheduled,verificationScheduled}=setup();
   try {
     const {cookies}=await authenticate(context,accounts,clock);
     // Requesting verification needs an authenticated, active account.
@@ -422,8 +424,13 @@ test("the verification and reset boundaries delegate to the reviewed services",a
     assert.equal(anonymous.status,401,"an anonymous caller must not request verification");
 
     assert.equal((await handleRequestEmailVerification(await post("/api/auth/request-verification",{cookies}),context)).status,202);
+    // The route only schedules now; nothing is minted on the request path.
+    assert.equal(verificationScheduled.length,1,"the route must schedule exactly one verification intent");
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='email_verification'").get()?.n,0,
+      "no verification token may exist before the worker runs");
+    await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value);
     const token=sql.prepare("SELECT id FROM auth_tokens WHERE purpose='email_verification'").get() as {id:string};
-    assert.ok(token,"the reviewed service must have issued the token");
+    assert.ok(token,"the worker must issue the token through the reviewed service");
 
     // Reset completion runs the real service: the queued intent is fulfilled and
     // the resulting link works through the HTTP boundary.

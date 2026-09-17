@@ -1,5 +1,5 @@
 import type { Database } from "../preseason/repository.ts";
-import type { MailIntentSink, ResetRequestScheduler } from "./accounts.ts";
+import type { ResetRequestScheduler, VerificationRequestScheduler } from "./accounts.ts";
 import { CsrfProtection, CSRF_HEADER_NAME, CSRF_COOKIE_NAME, ANONYMOUS_BINDING, originAllowed } from "./csrf.ts";
 import { AUTH_RATE_RULES, trustedClientIdentity, type RateLimitRule, type RateLimiter } from "./rate-limit.ts";
 import { AuthorizationError, AuthorizationService } from "./guards.ts";
@@ -27,8 +27,8 @@ export type AuthContext={
   now:()=>number;
   /** Durable hand-off for password-reset requests. Absent means unconfigured. */
   resetScheduler?:ResetRequestScheduler;
-  /** Durable hand-off for verification mail. Absent means unconfigured. */
-  verificationDelivery?:MailIntentSink;
+  /** Durable hand-off for verification requests. Absent means unconfigured. */
+  verificationScheduler?:VerificationRequestScheduler;
 };
 
 /** Uniform, account-independent refusal when a transport is not configured. */

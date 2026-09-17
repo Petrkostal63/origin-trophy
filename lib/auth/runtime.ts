@@ -3,7 +3,10 @@ import type { Database } from "../preseason/repository.ts";
 import { CsrfProtection } from "./csrf.ts";
 import { PersistentRateLimiter } from "./rate-limit.ts";
 import type { AuthContext } from "./http.ts";
-import type { PasswordResetRequestIntent, ResetRequestScheduler } from "./accounts.ts";
+import type {
+  EmailVerificationRequestIntent, PasswordResetRequestIntent, ResetRequestScheduler,
+  VerificationRequestScheduler,
+} from "./accounts.ts";
 
 type QueueBinding={send(message:unknown):Promise<void>};
 
@@ -11,6 +14,7 @@ type AuthEnvironment={
   DB?:D1Database;
   AUTH_CSRF_SECRET?:string;
   AUTH_RESET_QUEUE?:QueueBinding;
+  AUTH_VERIFICATION_QUEUE?:QueueBinding;
   APP_ENV?:string;
   APP_BASE_URL?:string;
 };
@@ -27,8 +31,12 @@ function fromBase64(value:string):Uint8Array {
  * configured. `send` is awaited, so a failure to enqueue surfaces rather than
  * being lost when the isolate is torn down.
  */
-function queueScheduler(queue:QueueBinding):ResetRequestScheduler {
+function resetScheduler(queue:QueueBinding):ResetRequestScheduler {
   return {async schedule(intent:PasswordResetRequestIntent) { await queue.send(intent); }};
+}
+
+function verificationScheduler(queue:QueueBinding):VerificationRequestScheduler {
+  return {async schedule(intent:EmailVerificationRequestIntent) { await queue.send(intent); }};
 }
 
 /**
@@ -60,10 +68,9 @@ export async function authContext():Promise<AuthContext|null> {
       appOrigin:new URL(appOrigin).origin,
       secureCookies:production||new URL(appOrigin).protocol==="https:",
       now:()=>Date.now(),
-      resetScheduler:config.AUTH_RESET_QUEUE?queueScheduler(config.AUTH_RESET_QUEUE):undefined,
-      // P0.4 owns the provider-neutral verification mail hand-off. Until it
-      // exists the route refuses rather than minting an undeliverable token.
-      verificationDelivery:undefined,
+      resetScheduler:config.AUTH_RESET_QUEUE?resetScheduler(config.AUTH_RESET_QUEUE):undefined,
+      verificationScheduler:config.AUTH_VERIFICATION_QUEUE
+        ?verificationScheduler(config.AUTH_VERIFICATION_QUEUE):undefined,
     };
   } catch { return null; }
 }

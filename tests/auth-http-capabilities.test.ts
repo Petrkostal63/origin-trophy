@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { AccountService, type PasswordResetRequestIntent, type ResetRequestScheduler } from "../lib/auth/accounts.ts";
+import { AccountService, type EmailVerificationRequestIntent, type PasswordResetRequestIntent, type ResetRequestScheduler } from "../lib/auth/accounts.ts";
 import { CsrfProtection, CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../lib/auth/csrf.ts";
 import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
 import { AuthorizationService } from "../lib/auth/guards.ts";
@@ -48,15 +48,16 @@ function setup(clock={value:10_000}) {
   const db=adapter(sql);
   const scheduled:PasswordResetRequestIntent[]=[];
   const scheduler:ResetRequestScheduler={schedule:async intent=>{scheduled.push(intent);}};
+  const verificationScheduled:EmailVerificationRequestIntent[]=[];
   const verificationDelivered:{email:string;token:string}[]=[];
   const context:AuthContext={
     db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     resetScheduler:scheduler,
-    verificationDelivery:{deliver:async intent=>{
-      verificationDelivered.push({email:intent.email,token:intent.token});}},
+    verificationScheduler:{schedule:async intent=>{verificationScheduled.push(intent);}},
     appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
   };
-  return {sql,db,context,clock,scheduled,verificationDelivered,accounts:new AccountService(db,ITERATIONS)};
+  return {sql,db,context,clock,scheduled,verificationScheduled,verificationDelivered,
+    accounts:new AccountService(db,ITERATIONS)};
 }
 
 async function post(path:string,options:{body?:unknown;cookies?:Record<string,string>;
@@ -179,7 +180,7 @@ test("verification resend refuses, and mints nothing, when delivery is unconfigu
   const {sql,context,clock,accounts}=setup();
   try {
     const cookies=await authenticate(context,accounts,clock);
-    const unconfigured={...context,verificationDelivery:undefined};
+    const unconfigured={...context,verificationScheduler:undefined};
     const response=await handleRequestEmailVerification(
       await post("/api/auth/request-verification",{cookies}),unconfigured);
 
@@ -194,7 +195,7 @@ test("verification resend refuses, and mints nothing, when delivery is unconfigu
 });
 
 test("the configured transports still work and hand off exactly once",async()=>{
-  const {sql,context,clock,accounts,scheduled,verificationDelivered}=setup();
+  const {sql,context,clock,accounts,scheduled,verificationScheduled}=setup();
   try {
     const cookies=await authenticate(context,accounts,clock);
     assert.equal((await handlePasswordResetRequest(await post("/api/auth/password-reset/request",
@@ -204,10 +205,17 @@ test("the configured transports still work and hand off exactly once",async()=>{
 
     assert.equal((await handleRequestEmailVerification(
       await post("/api/auth/request-verification",{cookies}),context)).status,202);
-    assert.equal(verificationDelivered.length,1,"exactly one verification intent must be handed off");
-    assert.equal(verificationDelivered[0].email,EMAIL);
-    // The handed-off link is the real one.
-    assert.deepEqual(await accounts.verifyEmail(verificationDelivered[0].token,clock.value),{status:"verified"});
+    assert.equal(verificationScheduled.length,1,"exactly one verification intent must be scheduled");
+    assert.equal(verificationScheduled[0].kind,"email_verification_request");
+    assert.equal(verificationScheduled[0].accountId,"account-1");
+    // Nothing durable until the worker runs, and then the link is the real one.
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='email_verification'").get()?.n,0);
+    const delivered:{email:string;token:string}[]=[];
+    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value,
+      {deliver:async intent=>{delivered.push({email:intent.email,token:intent.token});}}),{status:"issued"});
+    assert.equal(delivered.length,1);
+    assert.equal(delivered[0].email,EMAIL);
+    assert.deepEqual(await accounts.verifyEmail(delivered[0].token,clock.value),{status:"verified"});
     assert.equal(sql.prepare("SELECT email_verified_at AS v FROM accounts WHERE id='account-1'").get()?.v,clock.value);
     assert.equal(sql.prepare("SELECT work_email_verified_at AS w FROM accounts WHERE id='account-1'").get()?.w,null,
       "generic verification must still not grant company-domain standing");
@@ -335,5 +343,122 @@ test("GET /csrf turns a session-store failure into a controlled 503",async()=>{
     assert.equal(response.headers.get("cache-control"),"no-store, private");
     assert.equal(response.headers.get("retry-after"),"30");
     assert.equal(response.headers.getSetCookie().length,0,"no token may be issued when the binding is unknown");
+  } finally {sql.close();}
+});
+
+// ---------------------------------------------------------------------------
+// Review round 4: verification must not mint an undeliverable credential.
+// ---------------------------------------------------------------------------
+
+const verificationTokens=(sql:DatabaseSync)=>Number((sql.prepare(
+  "SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='email_verification'").get() as {n:number}).n);
+const verificationAudits=(sql:DatabaseSync)=>Number((sql.prepare(
+  "SELECT COUNT(*) AS n FROM audit_events WHERE action='account.email_verification_requested'").get() as {n:number}).n);
+
+test("a rejecting verification scheduler returns 503 and mints nothing",async()=>{
+  const {sql,context,clock,accounts}=setup();
+  try {
+    const cookies=await authenticate(context,accounts,clock);
+    const attempts:EmailVerificationRequestIntent[]=[];
+    const failing={...context,verificationScheduler:{schedule:async (intent:EmailVerificationRequestIntent)=>{
+      attempts.push(intent);
+      throw new Error("verification queue unavailable");
+    }}};
+
+    const rejections:unknown[]=[];
+    const onRejection=(reason:unknown)=>rejections.push(reason);
+    process.on("unhandledRejection",onRejection);
+    let response:Response;
+    try {
+      response=await handleRequestEmailVerification(
+        await post("/api/auth/request-verification",{cookies}),failing);
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.deepEqual(rejections,[],"a scheduler rejection must not escape unhandled");
+    } finally { process.off("unhandledRejection",onRejection); }
+
+    assert.equal(response.status,503,"a failed enqueue must not be reported as accepted");
+    assert.deepEqual(await response.json(),{error:"delivery_unavailable"});
+    assert.equal(attempts.length,1,"the enqueue must have been attempted");
+    assert.equal(verificationTokens(sql),0,"no live undeliverable credential may exist");
+    assert.equal(verificationAudits(sql),0,"no misleading verification-request audit may exist");
+  } finally {sql.close();}
+});
+
+test("an unconfigured verification scheduler returns 503 and mints nothing",async()=>{
+  const {sql,context,clock,accounts}=setup();
+  try {
+    const cookies=await authenticate(context,accounts,clock);
+    const response=await handleRequestEmailVerification(
+      await post("/api/auth/request-verification",{cookies}),{...context,verificationScheduler:undefined});
+    assert.equal(response.status,503);
+    assert.deepEqual(await response.json(),{error:"delivery_unavailable"});
+    assert.equal(verificationTokens(sql),0);
+    assert.equal(verificationAudits(sql),0);
+  } finally {sql.close();}
+});
+
+test("verification fulfilment mints only for an enabled, still-unverified account",async()=>{
+  const {sql,context,clock,accounts,verificationScheduled}=setup();
+  try {
+    const cookies=await authenticate(context,accounts,clock);
+    assert.equal((await handleRequestEmailVerification(
+      await post("/api/auth/request-verification",{cookies}),context)).status,202);
+    const intent=verificationScheduled[0];
+
+    // Disabled between the queue accepting the request and the worker running it.
+    sql.prepare("UPDATE accounts SET disabled_at=? WHERE id='account-1'").run(clock.value);
+    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(intent,clock.value),{status:"discarded"});
+    assert.equal(verificationTokens(sql),0,"a disabled account must produce nothing");
+    assert.equal(verificationAudits(sql),0);
+
+    // Already verified by some other route before the worker ran.
+    sql.prepare("UPDATE accounts SET disabled_at=NULL,email_verified_at=? WHERE id='account-1'").run(clock.value);
+    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(intent,clock.value),{status:"discarded"});
+    assert.equal(verificationTokens(sql),0,"an already-verified account must produce nothing");
+    assert.equal(verificationAudits(sql),0);
+
+    // Enabled and unverified: now it mints, once.
+    sql.prepare("UPDATE accounts SET email_verified_at=NULL WHERE id='account-1'").run();
+    const delivered:{token:string}[]=[];
+    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(intent,clock.value,
+      {deliver:async i=>{delivered.push({token:i.token});}}),{status:"issued"});
+    assert.equal(verificationTokens(sql),1);
+    assert.equal(verificationAudits(sql),1);
+    assert.equal(delivered.length,1);
+
+    // Generic verification still never touches the Business work-email flag.
+    assert.deepEqual(await accounts.verifyEmail(delivered[0].token,clock.value),{status:"verified"});
+    assert.equal(sql.prepare("SELECT work_email_verified_at AS w FROM accounts WHERE id='account-1'").get()?.w,null);
+  } finally {sql.close();}
+});
+
+test("replaying a verification request id is idempotent, and distinct ids are independent",async()=>{
+  const {sql,context,clock,accounts,verificationScheduled}=setup();
+  try {
+    const cookies=await authenticate(context,accounts,clock);
+    for(const _ of [0,1])
+      assert.equal((await handleRequestEmailVerification(
+        await post("/api/auth/request-verification",{cookies}),context)).status,202);
+    assert.equal(verificationScheduled.length,2,"each request schedules its own intent");
+    assert.notEqual(verificationScheduled[0].requestId,verificationScheduled[1].requestId);
+
+    const delivered:{token:string}[]=[];
+    const sink={deliver:async (i:{token:string})=>{delivered.push({token:i.token});}};
+    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value,sink),
+      {status:"issued"});
+    // At-least-once redelivery of the SAME id must not mint a second credential.
+    for(const _ of [0,1])
+      assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[0],clock.value,sink),
+        {status:"already_processed"});
+    assert.equal(verificationTokens(sql),1,"a replay must not mint a second token");
+    assert.equal(verificationAudits(sql),1,"a replay must not write a second audit row");
+    assert.equal(delivered.length,1,"a replay must not hand off a second mail");
+
+    // A genuinely distinct request is still its own verification.
+    assert.deepEqual(await accounts.fulfilEmailVerificationRequest(verificationScheduled[1],clock.value,sink),
+      {status:"issued"});
+    assert.equal(verificationTokens(sql),2);
+    assert.equal(delivered.length,2);
+    assert.notEqual(delivered[0].token,delivered[1].token);
   } finally {sql.close();}
 });

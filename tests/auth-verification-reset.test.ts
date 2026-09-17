@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  AccountService, MAX_RESET_REQUEST_AGE_MS, type DeliveryIntent, type MailIntentSink,
+  AccountService, MAX_RESET_REQUEST_AGE_MS, type EmailVerificationRequestIntent, type DeliveryIntent, type MailIntentSink,
   type PasswordResetRequestIntent, type ResetMailSender, type ResetRequestScheduler,
 } from "../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
@@ -90,6 +90,19 @@ function scheduling() {
 }
 
 /**
+ * Drives a verification the way production will: the request schedules a generic
+ * intent, then a worker fulfils it and hands the mail to the sink.
+ */
+async function requestVerification(accounts:AccountService,accountId:string,now:number,
+  mail:ReturnType<typeof capture>) {
+  const scheduled:EmailVerificationRequestIntent[]=[];
+  const result=await accounts.requestEmailVerification(accountId,now,
+    {schedule:async intent=>{scheduled.push(intent);}});
+  for(const intent of scheduled)await accounts.fulfilEmailVerificationRequest(intent,now,mail.deliver);
+  return result;
+}
+
+/**
  * Drives a reset the way production will: the request schedules a generic
  * intent, then a worker fulfils it. Returns the request-side response, so tests
  * still assert on exactly what a caller would see.
@@ -120,7 +133,7 @@ test("an email-verification token verifies once, cannot be replayed, and never g
   try {
     await seed(sql,accounts);
     const mail=capture(),delivered=mail.delivered;
-    assert.deepEqual(await accounts.requestEmailVerification("account-1",2_000,mail.deliver),{status:"verification_sent"});
+    assert.deepEqual(await requestVerification(accounts,"account-1",2_000,mail),{status:"verification_sent"});
     assert.equal(delivered.length,1);
 
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,3_000),{status:"verified"});
@@ -144,7 +157,7 @@ test("an expired verification token fails closed and stays unconsumed",async()=>
   try {
     await seed(sql,accounts);
     const mail=capture(),delivered=mail.delivered;
-    await accounts.requestEmailVerification("account-1",2_000,mail.deliver);
+    await requestVerification(accounts,"account-1",2_000,mail);
     const expiry=delivered[0].expiresAt;
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,expiry),{status:"rejected"});
     assert.deepEqual(await accounts.verifyEmail(delivered[0].token,expiry+1),{status:"rejected"});
@@ -163,7 +176,7 @@ test("a concurrent second verification cannot consume the same token twice",asyn
     const plain=new AccountService(adapter(sql),ITERATIONS);
     await seed(sql,plain);
     const mail=capture(),delivered=mail.delivered;
-    await plain.requestEmailVerification("account-1",2_000,mail.deliver);
+    await requestVerification(plain,"account-1",2_000,mail);
     const token=delivered[0].token;
 
     // A competing consumption commits between inspect() and the transaction.
@@ -271,7 +284,7 @@ test("a token cannot cross purpose or account boundaries",async()=>{
   try {
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
-    await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
+    await requestVerification(accounts,"account-1",2_000,verification);
     await requestReset(accounts,EMAIL,2_000,reset);
 
     // Purpose is matched on consumption, so neither token works as the other.
@@ -302,7 +315,7 @@ test("tokens issued before an account was disabled stop working",async()=>{
   try {
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
-    await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
+    await requestVerification(accounts,"account-1",2_000,verification);
     await requestReset(accounts,EMAIL,2_000,reset);
     sql.prepare("UPDATE accounts SET disabled_at=2500 WHERE id='account-1'").run();
 
@@ -358,7 +371,7 @@ test("an account disabled between inspection and the transaction cannot be verif
     const plain=new AccountService(adapter(sql),ITERATIONS);
     await seed(sql,plain);
     const mail=capture(),delivered=mail.delivered;
-    await plain.requestEmailVerification("account-1",2_000,mail.deliver);
+    await requestVerification(plain,"account-1",2_000,mail);
 
     // Disabled after the token is inspected, immediately before the batch opens.
     const racing=new AccountService(racingAdapter(sql,()=>{
@@ -627,7 +640,7 @@ test("no plaintext token or password reaches any stored row or audit record",asy
   try {
     await seed(sql,accounts);
     const verification=capture(),reset=capture();
-    await accounts.requestEmailVerification("account-1",2_000,verification.deliver);
+    await requestVerification(accounts,"account-1",2_000,verification);
     await requestReset(accounts,EMAIL,2_000,reset);
     await accounts.verifyEmail(verification.delivered[0].token,2_100);
     await accounts.completePasswordReset(reset.delivered[0].token,NEW_PASSWORD,2_200);

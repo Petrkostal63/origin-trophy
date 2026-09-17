@@ -100,13 +100,12 @@ export async function handleRequestEmailVerification(request:Request,context:Aut
   catch(error) { return authorizationResponse(error); }
   const limited=await guardRate(context,"verificationRequest",account.accountId);
   if(limited)return limited;
-  // Checked before the service runs, so an unconfigured deployment mints no
-  // token and writes no audit row. Answering "verification_sent" while nothing
-  // can carry it would be a lie told to the one person who needs it to be true,
-  // and it would leave an orphan token behind as evidence of a mail that never
-  // existed.
-  if(!context.verificationDelivery)return capabilityUnavailable();
-  await accounts.requestEmailVerification(account.accountId,context.now(),context.verificationDelivery);
+  // Nothing is minted on this path at all now: the request is only scheduled.
+  // An unconfigured queue, or one that refuses the request, both become the same
+  // generic 503, so 202 means the request is durably accepted and nothing else.
+  if(!context.verificationScheduler)return capabilityUnavailable();
+  const result=await accounts.requestEmailVerification(account.accountId,context.now(),context.verificationScheduler);
+  if(result.status==="delivery_unavailable")return capabilityUnavailable();
   return authResponse({status:"verification_sent"},202);
 }
 

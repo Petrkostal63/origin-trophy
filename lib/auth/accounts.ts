@@ -23,6 +23,23 @@ export type DeliveryIntent={accountId:string;email:string;token:string;expiresAt
 export type PasswordResetRequestIntent={kind:"password_reset_request";requestId:string;email:string;requestedAt:number};
 
 /**
+ * The verification equivalent. It carries an account id rather than an address
+ * because the requester is already authenticated, so nothing here is a lookup
+ * key anyone could probe.
+ */
+export type EmailVerificationRequestIntent={
+  kind:"email_verification_request";requestId:string;accountId:string;requestedAt:number};
+
+/**
+ * Durable hand-off for verification requests, mirroring ResetRequestScheduler.
+ * `schedule` returns a Promise and is awaited, so a queue that cannot accept the
+ * request is reported instead of being lost when the isolate is torn down.
+ */
+export interface VerificationRequestScheduler {
+  schedule(intent:EmailVerificationRequestIntent):Promise<void>;
+}
+
+/**
  * How long a queued reset request stays fulfillable. A durable queue can hold or
  * retry a message long after the person gave up, and minting a fresh one-hour
  * token hours later would hand out a live credential-recovery secret nobody is
@@ -213,19 +230,74 @@ export class AccountService {
    * return value, so a route cannot accidentally serialise it into a response.
    * `deliver` is invoked only when a token was actually issued.
    */
-  async requestEmailVerification(accountId:string,now:number,mail?:MailIntentSink):Promise<{status:"verification_sent"}> {
-    const account=await this.db.prepare("SELECT id,email,email_verified_at AS emailVerifiedAt,disabled_at AS disabledAt FROM accounts WHERE id=?")
-      .bind(accountId).first<{id:string;email:string;emailVerifiedAt:number|null;disabledAt:number|null}>();
-    if(account&&account.disabledAt===null&&account.emailVerifiedAt===null) {
-      const issued=await this.tokens.issue(account.id,"email_verification",now,EMAIL_VERIFICATION_LIFETIME_MS);
-      await this.audit(`email-verify-request:${issued.tokenId}`,account.id,"account.email_verification_requested",
-        {tokenId:issued.tokenId,expiresAt:issued.expiresAt},now);
-      // Keyed by account id, so this path never reveals anything a requester
-      // did not already have to know to reach it.
-      await mail?.deliver({accountId:account.id,email:account.email,token:issued.token,
-        expiresAt:issued.expiresAt,purpose:"email_verification"});
+  /**
+   * Request side only. No token is minted and no audit row is written here.
+   *
+   * The previous shape persisted a token, wrote the audit, and only then awaited
+   * delivery, so a hand-off failure left a live verification credential and an
+   * audit line claiming a mail that was never accepted - and the caller still
+   * saw 202. Nothing is durable until the queue has taken the request, which is
+   * the only thing 202 is now allowed to mean.
+   */
+  async requestEmailVerification(accountId:string,now:number,scheduler?:VerificationRequestScheduler):
+    Promise<{status:"verification_sent"}|{status:"delivery_unavailable"}> {
+    if(!scheduler)return {status:"verification_sent"};
+    const requestId=this.tokens.newRequestId();
+    try {
+      await scheduler.schedule({kind:"email_verification_request",requestId,accountId,requestedAt:now});
+    } catch {
+      // Reported, not swallowed, for the same reason as the reset path: a 202
+      // for a request nobody queued is a promise of mail that will never come.
+      return {status:"delivery_unavailable"};
     }
     return {status:"verification_sent"};
+  }
+
+  /**
+   * Worker side, never reachable by the requester.
+   *
+   * Idempotent by requestId through the unique auth_tokens.request_id index, so
+   * an at-least-once redelivery cannot mint a second live verification
+   * credential. The token insert is guarded on the account still being enabled
+   * AND still unverified, evaluated inside the transaction, so an account
+   * disabled or verified between the queue accepting the request and the worker
+   * running it produces nothing at all - no token, no audit.
+   */
+  async fulfilEmailVerificationRequest(intent:EmailVerificationRequestIntent,now:number,mail?:MailIntentSink):
+    Promise<{status:"issued"}|{status:"discarded"}|{status:"already_processed"}> {
+    if(typeof intent?.requestId!=="string"||!/^[A-Za-z0-9_-]{16,128}$/.test(intent.requestId))
+      return {status:"discarded"};
+    if(typeof intent.accountId!=="string"||intent.accountId.length===0)return {status:"discarded"};
+    if(await this.tokens.wasRequestFulfilled(intent.requestId))return {status:"already_processed"};
+    const account=await this.db.prepare(`SELECT id,email FROM accounts
+      WHERE id=? AND disabled_at IS NULL AND email_verified_at IS NULL`)
+      .bind(intent.accountId).first<{id:string;email:string}>();
+    if(!account)return {status:"discarded"};
+
+    const prepared=await this.tokens.prepare(account.id,"email_verification",now,
+      EMAIL_VERIFICATION_LIFETIME_MS,intent.requestId);
+    const persisted=[prepared.tokenId,intent.requestId];
+    let applied;
+    try {
+      const results=await this.db.batch<{id:string}>([
+        this.tokens.insertStatement(prepared,{requireUnverifiedAccount:true}),
+        this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+          SELECT ?,?,'account.email_verification_requested',?,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          .bind(`email-verify-request:${intent.requestId}`,account.id,account.id,
+            JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),
+            now,...persisted),
+      ]);
+      applied=(results[0]?.results.length??0)===1;
+    } catch(error) {
+      // A concurrent redelivery is arbitrated by the unique request_id index,
+      // decided by re-reading rather than by matching a driver error string.
+      if(await this.tokens.wasRequestFulfilled(intent.requestId))return {status:"already_processed"};
+      throw error;
+    }
+    if(!applied)return {status:"discarded"};
+    await mail?.deliver({accountId:account.id,email:account.email,token:prepared.token,
+      expiresAt:prepared.expiresAt,purpose:"email_verification"});
+    return {status:"issued"};
   }
 
   /**
