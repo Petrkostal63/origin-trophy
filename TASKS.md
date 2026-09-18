@@ -237,9 +237,24 @@ operator overrides in P0.7. Do not widen this exception.
 
 ## P0.3 — Business onboarding, claim and verification
 
-> **Status: slice 1 is implemented on `claude/p03-business-onboarding`, in
-> review, not accepted. The block stays unchecked until the whole of P0.3 is
-> accepted.**
+> **Status: P0.3 is IN PROGRESS. Slice 1 was independently accepted at exact
+> HEAD `29a804523cce8a1a4920d594f62ef0a9daf403b0` on
+> `claude/p03-business-onboarding` (PR #13) with no remaining code blockers,
+> after three review rounds. The reviewer merges that reviewed HEAD plus this
+> docs-only commit.**
+>
+> **The P0.3 block stays open and every item below stays unchecked.** Slice 1 is
+> one slice, not the whole of P0.3: submission and materialisation, reviewer
+> change-requests and resubmission, brand assets, the terms/disclosure record,
+> roles and ownership transfer are all still ahead. The block is checked only
+> when all of P0.3 is accepted.
+>
+> The local gate at `29a8045`: 196/196 targeted Business/auth/account tests,
+> 238/238 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,
+> all pre-existing in `tests/auth-http.test.ts` and
+> `tests/auth-http-capabilities.test.ts`), `npm run build` complete. The reviewer
+> notes this repository still has no GitHub status checks attached to the SHA, so
+> that remains local-agent evidence rather than independently replayed CI.
 >
 > **Founder decision (issue #6):** the login account email is the account
 > identity and may be personal. Business standing comes from a SEPARATE work
@@ -871,13 +886,49 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-17): **P0.0, P0.1 and the whole of P0.2 are
+Current resume point (2026-09-18): **P0.0, P0.1 and the whole of P0.2 are
 complete, independently accepted and merged to `main`; PR #12 landed as
 `d947b026add0e025d6044e0188c075c688ab0f80`, whose tree is byte-identical to the
 reviewed HEAD `7eb81a7`. P0.3 slice 1 - the usable account and Business claim
-journey - is implemented on `claude/p03-business-onboarding` and awaits
-independent review; it must not be merged before that review, and no further
-P0.3 slice starts until it is accepted.**
+journey - was independently accepted at exact HEAD
+`29a804523cce8a1a4920d594f62ef0a9daf403b0` with no remaining code blockers, and
+PR #13 carries that reviewed HEAD plus this docs-only finalization commit for the
+reviewer to merge.**
+
+**The next task is the next narrow P0.3 slice, not P0.4 and not any later
+phase.** P0.3 is in progress, not finished. The natural next slice is submission:
+turning an application that is complete, attested and work-email proved into the
+`companies` / `participants` / `business_participants` / `memberships` /
+`applications` rows that `CompanyWorkflow` already owns, which is also where the
+registration-number field and the terms/disclosure version record belong. It must
+not start before PR #13 is merged.
+
+Two things that the next slice inherits and must not lose:
+
+- `CompanyWorkflow.createDraft` still requires a registration number that slice 1
+  does not collect, so the two have to be reconciled at submission;
+- once a company is materialised, Business standing has to become company- or
+  claim-scoped rather than the single `accounts.work_email_verified_at`
+  timestamp slice 1 clears on a claim change. With nothing materialised yet there
+  is no other holder of that standing, which is the only reason one timestamp is
+  safe today.
+
+**Blockers that survive the merge of PR #13 and still gate founder end-to-end
+acceptance on the public site.** None of these is code work on this branch:
+
+1. **`AUTH_CSRF_SECRET` is not set anywhere.** Without it `authContext()` refuses
+   to build and every auth route answers 503, which is why the reviewed P0.2
+   endpoints have never worked on the site. 32 random bytes, base64, in the
+   deployment secret store. Documented in `.env.example`.
+2. **The deployed D1 `DB` binding needs the migration chain applied**, including
+   `0013`. No script has a migration-apply step; that belongs with production
+   configuration in P0.14.
+3. **Real transactional verification delivery, or an explicitly staging-only
+   mechanism.** A new account cannot pass the generic account-email gate while no
+   provider exists, and manual work-email review does NOT bypass that earlier
+   gate, so the whole public journey is not walkable end to end until P0.4 lands
+   delivery or a staging-only path is provided. **A production verification
+   bypass must not be added.**
 
 Repository state:
 
@@ -887,7 +938,8 @@ Repository state:
 - `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, accepted at
   `7eb81a7` and merged as PR #12.
 - `claude/p03-business-onboarding` = P0.3 slice 1, branched from that merge.
-  Draft PR, in review, not accepted, not to be merged by the implementation agent.
+  **PR #13**, code independently accepted at `29a8045`; awaiting the reviewer's
+  merge. Not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
