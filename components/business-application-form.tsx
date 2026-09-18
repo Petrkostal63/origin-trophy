@@ -64,6 +64,11 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   const submitting=submit.kind==="working";
   const workEmailState=draft?.workEmailState??"unverified";
   const submitted=draft?.submitted===true;
+  // Whether the form may be written to is a question about the APPLICATION, not
+  // about whether this draft was once submitted: a reviewer who asks for changes
+  // opens it again. The server decides and says so; this only renders it.
+  const editable=draft===null||draft.editable;
+  const changeRequest=draft?.changeRequest??null;
 
   function set(name:FieldName,value:string) {
     setValues(current=>({...current,[name]:value}));
@@ -113,6 +118,9 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     // Submitted is not a conflict a reload fixes - it is final - so it reloads
     // into the submitted view instead of offering to retry the save.
     if(result.error==="already_submitted") { await reload(); return; }
+    // Not a conflict a reload fixes either: the domain and the proved work email
+    // are what the company record was created against.
+    if(result.error==="claim_locked") { setSave({kind:"error",message:t.claimLocked}); return; }
     if(result.status===409) { setSave({kind:"conflict"}); return; }
     if(result.error==="invalid_field"&&result.field) { setSave({kind:"field",field:result.field}); return; }
     if(result.error==="rate_limited") { setSave({kind:"error",message:t.rateLimited}); return; }
@@ -180,7 +188,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
    * still change, and an editable-looking form whose every save is refused would
    * be a dead control.
    */
-  if(submitted) {
+  if(submitted&&!editable) {
     // The pill reports the state the application record actually holds. It is
     // NOT derived from "this draft was submitted": submitted and under_review
     // are different states that only a reviewer moves between, and labelling a
@@ -210,6 +218,18 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     {cls:"state-warn",label:t.claimUnverified};
 
   return <>
+    {/* The reviewer's own words, above the fields they are about. A
+        `changes_requested` state with no readable reason would be a dead end. */}
+    {changeRequest&&<section className="flow-panel flow-changes">
+      <h2>{t.changesTitle} <span className="state-pill state-warn">
+        {applicationStateLabels.changes_requested}</span></h2>
+      <p className="flow-note">{t.changesLead}</p>
+      <h3 className="flow-subhead">{t.changesNotesLabel}</h3>
+      <blockquote className="flow-quote">{changeRequest.notes}</blockquote>
+      <p className="flow-note">{t.changesWhatNow}</p>
+      <p className="flow-note">{t.changesLockedFields}</p>
+    </section>}
+
     <form className="flow-form" onSubmit={submitDraft} noValidate>
       {FIELDS.map(field=>{
         const invalid=save.kind==="field"&&save.field===field.name;
@@ -294,7 +314,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
           looks available and does nothing. */}
       <button type="button" className="flow-primary" onClick={submitApplication}
         disabled={submitting||working||!draft?.readyToSubmit}>
-        {submitting?t.submitting:t.submitCta}
+        {submitting?t.submitting:(submitted?t.resubmitCta:t.submitCta)}
       </button>
       {draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
     </section>

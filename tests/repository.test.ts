@@ -87,8 +87,12 @@ function seedCompany(sql:DatabaseSync,companyId:string,ownerId:string,domain:str
     .run(companyId,ownerId);
   sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
     VALUES (?,?,?,?,1,1)`).run(companyId,ownerId,domain,`owner@${domain}`);
-  sql.prepare("INSERT INTO applications(id,company_id,applicant_id,state,updated_at) VALUES (?,?,?,'draft',1)")
-    .run(applicationId,companyId,ownerId);
+  // Seeded already submitted, because submitting is no longer something the
+  // general transition helper can do: `transition` is narrowed to reviewer
+  // decisions, and an application reaches `submitted` only through the Business
+  // submission path, which tests/business-submission.test.ts drives end to end.
+  sql.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,attested_at,terms_version,updated_at)
+    VALUES (?,?,?,'submitted',1,'test-v1',1)`).run(applicationId,companyId,ownerId);
   return companyId;
 }
 
@@ -101,12 +105,12 @@ test("company review transitions enforce reviewer separation, attestation and re
     sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','reviewer',1)").run();
     sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','operator',1)").run();
     const companyId=seedCompany(sql,"new-company","owner","new.test");
-    await workflow.transition("owner",companyId,1,"submitted",{attested:true,termsVersion:"test-v1"});
-    await assert.rejects(workflow.transition("owner",companyId,2,"accepted",{}));
-    await workflow.transition("reviewer",companyId,2,"under_review",{notes:"Review started"});
-    await assert.rejects(workflow.transition("reviewer",companyId,2,"accepted",{notes:"Stale version"}));
-    await assert.rejects(workflow.transition("reviewer",companyId,3,"accepted",{notes:"Missing verification"}));
-    await workflow.transition("reviewer",companyId,3,"accepted",{notes:"All test checks verified",checks:{legalEntity:true,domain:true,authority:true}});
+    // The applicant is not a reviewer, whatever else they are.
+    await assert.rejects(workflow.transition("owner",companyId,1,"accepted",{notes:"self approval"}));
+    await workflow.transition("reviewer",companyId,1,"under_review",{notes:"Review started"});
+    await assert.rejects(workflow.transition("reviewer",companyId,1,"accepted",{notes:"Stale version"}));
+    await assert.rejects(workflow.transition("reviewer",companyId,2,"accepted",{notes:"Missing verification"}));
+    await workflow.transition("reviewer",companyId,2,"accepted",{notes:"All test checks verified",checks:{legalEntity:true,domain:true,authority:true}});
     await assert.rejects(workflow.setEligibility("owner",companyId,true,"self approval"));
     await workflow.setEligibility("reviewer",companyId,true,"Approved for test campaign");
     assert.equal(sql.prepare("SELECT verification FROM companies WHERE id=?").get(companyId)?.verification,"verified");
@@ -120,8 +124,8 @@ test("company review transitions enforce reviewer separation, attestation and re
     // so the whole sequence above rested on it.
     sql.prepare("DELETE FROM business_work_email_claims WHERE company_id=?").run(companyId);
     await assert.rejects(workflow.companyAccess("owner",companyId,true),/Company access denied/);
-    assert.equal(sql.prepare("SELECT revision FROM applications WHERE company_id=?").get(companyId)?.revision,4);
-    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'").get()?.n,3);
+    assert.equal(sql.prepare("SELECT revision FROM applications WHERE company_id=?").get(companyId)?.revision,3);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'").get()?.n,2);
   } finally {sql.close();}
 });
 test("signed-event inbox replay is idempotent and cannot grant ranking credit",async()=>{

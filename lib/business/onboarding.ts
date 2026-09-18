@@ -99,27 +99,49 @@ export const CLAIM_IDENTITY_FIELDS:BusinessDraftField[]=["domain","workEmail"];
 
 const newGenerationId=()=>crypto.randomUUID();
 
+/** Exactly what a reviewer asked for, in their words, for the applicant to read. */
+export type OutstandingChangeRequest={
+  id:string; notes:string; requestedAt:number; requestedRevision:number;
+};
+
+/**
+ * The application this draft became, as the screen needs to see it.
+ *
+ * Read from `applications` rather than inferred from the draft: `submitted`,
+ * `under_review` and `changes_requested` are different states that only a
+ * reviewer moves between, and a UI that decides for itself which one it is in
+ * ends up announcing a review that has not started.
+ */
+export type LinkedApplication={
+  state:ApplicationState; revision:number; changeRequest:OutstandingChangeRequest|null;
+};
+
 /** What the client needs to render the flow without re-deriving the rules. */
 export type BusinessDraftView=BusinessDraft&{
   missingFields:BusinessDraftField[];
   readyToSubmit:boolean;
   submitted:boolean;
-  /**
-   * The state of the application this draft became, straight from
-   * `applications`, or null while it is still only a form.
-   *
-   * It is carried so the screen can report where the application actually is
-   * instead of inferring it. `submitted` and `under_review` are different states
-   * that only a reviewer moves between, and a UI that decides for itself which
-   * one to show ends up announcing a review that has not started.
-   */
   applicationState:ApplicationState|null;
+  /** The application revision this view was built from, for a safe resubmission. */
+  applicationRevision:number|null;
+  /**
+   * Whether the form may still be written to.
+   *
+   * A submitted application is the record of a business under review and the
+   * form is closed - except while a reviewer has sent it back, which is the
+   * whole point of a change request. Editability is therefore a question about
+   * the APPLICATION state, not about whether the draft was once submitted.
+   */
+  editable:boolean;
+  /** The outstanding change request, if a reviewer asked for one. */
+  changeRequest:OutstandingChangeRequest|null;
 };
 
 export type SaveDraftResult=
   |{status:"saved";draft:BusinessDraftView}
   |{status:"rejected";reason:"invalid_field";field:string}
-  |{status:"rejected";reason:"revision_conflict"|"invalid_request"|"account_unavailable"|"already_submitted"};
+  |{status:"rejected";reason:"revision_conflict"|"invalid_request"|"account_unavailable"
+      |"already_submitted"|"claim_locked"};
 
 /**
  * The queued request carries the claim it is for, not just the account. A queue
@@ -165,15 +187,18 @@ function readSealedClaim(plaintext:string):SealedClaim|null {
   } catch { return null; }
 }
 
-const DRAFT_COLUMNS=`id,account_id AS accountId,legal_name AS legalName,
-  registration_number AS registrationNumber,display_name AS displayName,
-  domain,work_email AS workEmail,country,sector,website,summary,
-  attested_at AS attestedAt,attestation_version AS attestationVersion,
-  work_email_state AS workEmailState,work_email_verified_at AS workEmailVerifiedAt,
-  manual_review_reason AS manualReviewReason,
-  claim_generation_id AS claimGenerationId,claim_token_id AS claimTokenId,
-  submitted_at AS submittedAt,company_id AS companyId,
-  revision,created_at AS createdAt,updated_at AS updatedAt`;
+// Always qualified with `d`, because the read below joins the application and
+// its outstanding change request, and both of those carry an `id`, a `revision`
+// and a `state` of their own.
+const DRAFT_COLUMNS=`d.id,d.account_id AS accountId,d.legal_name AS legalName,
+  d.registration_number AS registrationNumber,d.display_name AS displayName,
+  d.domain,d.work_email AS workEmail,d.country,d.sector,d.website,d.summary,
+  d.attested_at AS attestedAt,d.attestation_version AS attestationVersion,
+  d.work_email_state AS workEmailState,d.work_email_verified_at AS workEmailVerifiedAt,
+  d.manual_review_reason AS manualReviewReason,
+  d.claim_generation_id AS claimGenerationId,d.claim_token_id AS claimTokenId,
+  d.submitted_at AS submittedAt,d.company_id AS companyId,
+  d.revision,d.created_at AS createdAt,d.updated_at AS updatedAt`;
 
 /** Which required fields are still empty. Drives the UI and the submit gate. */
 export function missingBusinessDraftFields(draft:BusinessDraft):BusinessDraftField[] {
@@ -183,11 +208,15 @@ export function missingBusinessDraftFields(draft:BusinessDraft):BusinessDraftFie
   });
 }
 
-export function viewOf(draft:BusinessDraft,applicationState:ApplicationState|null=null):BusinessDraftView {
+export function viewOf(draft:BusinessDraft,application:LinkedApplication|null=null):BusinessDraftView {
   const missingFields=missingBusinessDraftFields(draft);
-  return {...draft,missingFields,submitted:draft.submittedAt!==null,applicationState,
+  // Never submitted, or sent back by a reviewer. Nothing else may be written to.
+  const editable=draft.submittedAt===null||application?.state==="changes_requested";
+  return {...draft,missingFields,submitted:draft.submittedAt!==null,
+    applicationState:application?.state??null,applicationRevision:application?.revision??null,
+    changeRequest:application?.changeRequest??null,editable,
     readyToSubmit:missingFields.length===0&&draft.attestedAt!==null
-      &&draft.workEmailState==="verified"&&draft.submittedAt===null};
+      &&draft.workEmailState==="verified"&&editable};
 }
 
 export class BusinessOnboardingService {
@@ -196,14 +225,31 @@ export class BusinessOnboardingService {
   constructor(db:Database) {this.db=db;this.tokens=new AuthTokenService(db);}
 
   async read(accountId:string):Promise<BusinessDraftView|null> {
-    // The application state travels with the draft rather than being guessed
-    // from `submitted_at`, so the screen reports what the record says.
+    // The application state and the reviewer's outstanding notes travel with the
+    // draft rather than being guessed from `submitted_at`, so the screen reports
+    // what the record says and can show the applicant exactly what was asked.
     const row=await this.db.prepare(`SELECT ${DRAFT_COLUMNS},
-      (SELECT state FROM applications WHERE company_id=business_application_drafts.company_id)
-        AS applicationState
-      FROM business_application_drafts WHERE account_id=?`)
-      .bind(accountId).first<BusinessDraft&{applicationState:ApplicationState|null}>();
-    return row?viewOf(row,row.applicationState??null):null;
+      app.id AS applicationId,app.state AS applicationState,app.revision AS applicationRevision,
+      cr.id AS changeRequestId,cr.notes AS changeRequestNotes,
+      cr.requested_at AS changeRequestedAt,cr.requested_revision AS changeRequestedRevision
+      FROM business_application_drafts d
+      LEFT JOIN applications app ON app.company_id=d.company_id
+      LEFT JOIN application_change_requests cr
+        ON cr.application_id=app.id AND cr.resolved_at IS NULL
+      WHERE d.account_id=?`)
+      .bind(accountId).first<BusinessDraft&{applicationId:string|null;applicationState:ApplicationState|null;
+        applicationRevision:number|null;changeRequestId:string|null;changeRequestNotes:string|null;
+        changeRequestedAt:number|null;changeRequestedRevision:number|null}>();
+    if(!row)return null;
+    const application:LinkedApplication|null=row.applicationState!==null&&row.applicationRevision!==null
+      ?{state:row.applicationState,revision:row.applicationRevision,
+        changeRequest:row.changeRequestId!==null&&row.changeRequestNotes!==null
+          &&row.changeRequestedAt!==null&&row.changeRequestedRevision!==null
+          ?{id:row.changeRequestId,notes:row.changeRequestNotes,
+            requestedAt:row.changeRequestedAt,requestedRevision:row.changeRequestedRevision}
+          :null}
+      :null;
+    return viewOf(row,application);
   }
 
   /**
@@ -257,19 +303,38 @@ export class BusinessOnboardingService {
       values.set(field,parsed.data);
     }
 
-    const existing=await this.db.prepare(`SELECT ${DRAFT_COLUMNS} FROM business_application_drafts WHERE account_id=?`)
-      .bind(accountId).first<BusinessDraft>();
+    // The view rather than the bare row, because whether this draft may be
+    // written to is a question about the APPLICATION, and the answer needs the
+    // joined state.
+    const existing=await this.read(accountId);
     // A submitted application is the record of a real business under review. The
     // form must not keep writing to it: the reviewer would be looking at legal
-    // details that changed underneath them, and the proof in
-    // `business_work_email_claims` is bound to the domain as it was submitted.
-    // Refused here for the message, and again in the UPDATE below so a save that
-    // raced a submission cannot slip in between.
-    if(existing?.submittedAt!=null)return {status:"rejected",reason:"already_submitted"};
+    // details that changed underneath them. The one exception is the reason this
+    // slice exists - a reviewer has sent it back and asked for changes - and that
+    // is a fact about the application state, not about the draft. Refused here
+    // for the message, and again in the UPDATE below so a save that raced a
+    // submission cannot slip in between.
+    if(existing&&!existing.editable)return {status:"rejected",reason:"already_submitted"};
     if(existing&&expectedRevision!==null&&existing.revision!==expectedRevision)
       return {status:"rejected",reason:"revision_conflict"};
 
     const before=(field:BusinessDraftField):string|null=>existing?existing[field]:null;
+
+    // A reopened application may not move its claim, and that is answered before
+    // any field-level rule so the applicant is told the real reason rather than
+    // "check this field".
+    //
+    // Changing the domain or the work address resets the proof to 'unverified',
+    // and `business_drafts_submitted_verified` forbids that once the draft has
+    // become a company - so the database would answer with a constraint error
+    // rather than with a reason. The company on the board was created on the
+    // strength of that exact proved domain, and re-proving a claim for a company
+    // that already exists is not something this phase can do. A reviewer who
+    // believes the domain is wrong rejects the application rather than asking
+    // for an edit.
+    if(existing?.submittedAt!=null
+      &&CLAIM_IDENTITY_FIELDS.some(field=>values.has(field)&&(values.get(field)??null)!==before(field)))
+      return {status:"rejected",reason:"claim_locked"};
     const after=(field:BusinessDraftField):string|null=>
       values.has(field)?values.get(field)??null:before(field);
 
@@ -368,7 +433,9 @@ export class BusinessOnboardingService {
     const statements:Statement[]=[
       this.db.prepare(`UPDATE business_application_drafts
         SET ${assignments.join(",")},revision=revision+1,updated_at=?
-        WHERE id=? AND revision=? AND submitted_at IS NULL
+        WHERE id=? AND revision=?
+          AND (submitted_at IS NULL OR EXISTS (SELECT 1 FROM applications
+            WHERE company_id=business_application_drafts.company_id AND state='changes_requested'))
           AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
         RETURNING id`)
         .bind(...bindings,now,existing.id,existing.revision,accountId),
@@ -407,7 +474,8 @@ export class BusinessOnboardingService {
       // first is final and no reload will make the form writable again, while an
       // ordinary concurrent save is fixed by reloading.
       const current=await this.read(accountId);
-      return {status:"rejected",reason:current?.submitted?"already_submitted":"revision_conflict"};
+      return {status:"rejected",
+        reason:current&&!current.editable?"already_submitted":"revision_conflict"};
     }
     const draft=await this.read(accountId);
     return draft?{status:"saved",draft}:{status:"rejected",reason:"account_unavailable"};

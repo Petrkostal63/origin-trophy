@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Database } from "./repository.ts";
-import { requireVerifiedIdentity, requireEnabledIdentity, authorizeCompany, normalizeCompanyDomain, transitionApplication, type ApplicationState, type CompanyWorkEmailClaim, type Identity, type Role } from "./authorization.ts";
+import { requireVerifiedIdentity, requireEnabledIdentity, authorizeCompany, normalizeCompanyDomain, transitionApplication, type ApplicationState, type CompanyWorkEmailClaim, type Identity, type ReviewerDecision, type Role } from "./authorization.ts";
 
 export const companyApplicationSchema=z.object({
   name:z.string().trim().min(2).max(120),legalName:z.string().trim().min(2).max(200),
@@ -31,9 +31,11 @@ export type CompanyApplication=z.infer<typeof companyApplicationSchema>;
  * they write is read from the durable draft rather than passed in. Nothing is
  * exported that can be misused, so misuse is not a matter of discipline.
  *
- * What stays here is the authorization and the review state machine:
+ * What stays here is the authorization and the reviewer decisions:
  * `companyAccess`, `platformAccess`, `transition` and `setEligibility`, each of
- * which checks its own caller.
+ * which checks its own caller. `transition` is narrowed to `ReviewerDecision`,
+ * so it is not a way to submit an application or to send one back for changes
+ * either - see the comment on it.
  */
 export class CompanyWorkflow {
   private db:Database;
@@ -79,26 +81,29 @@ export class CompanyWorkflow {
   // caller-supplied string's domain matched. It had no production caller - only
   // tests - so it was removed rather than patched, and tests that need an
   // existing company seed one as a fixture.
-  async transition(accountId:string,companyId:string,expectedRevision:number,to:ApplicationState,options:{termsVersion?:string;attested?:boolean;notes?:string;checks?:{legalEntity:boolean;domain:boolean;authority:boolean}},now=Date.now()) {
+  /**
+   * A reviewer decision on somebody else's application.
+   *
+   * `to` is narrowed to `ReviewerDecision`, so this cannot be used to submit an
+   * application or to send one back for changes: both of those have to be
+   * written together with something else - the company data being submitted, the
+   * notes explaining what to change - and each belongs to the service that owns
+   * that record. Passing either is a compile error rather than a convention.
+   */
+  async transition(accountId:string,companyId:string,expectedRevision:number,to:ReviewerDecision,options:{notes?:string;checks?:{legalEntity:boolean;domain:boolean;authority:boolean}},now=Date.now()) {
     const application=await this.db.prepare("SELECT id,state,revision,attested_at AS attestedAt,terms_version AS termsVersion FROM applications WHERE company_id=?")
       .bind(companyId).first<{id:string;state:ApplicationState;revision:number;attestedAt:number|null;termsVersion:string|null}>();
     if(!application||application.revision!==expectedRevision)throw new Error("Application changed; reload before saving");
-    const submit=to==="submitted";
-    if(submit)await this.companyAccess(accountId,companyId,true);
-    else {
-      await this.platformAccess(accountId,"reviewer");
-      const own=await this.db.prepare("SELECT 1 FROM memberships WHERE account_id=? AND company_id=?").bind(accountId,companyId).first();
-      if(own)throw new Error("Reviewer cannot review their own company");
-    }
-    const attested=submit?options.attested===true:application.attestedAt!==null;
-    transitionApplication(application.state,to,submit?"company":"reviewer",attested);
-    if(submit&&(!options.termsVersion||options.termsVersion.length>100))throw new Error("Terms acknowledgement required");
-    if(!submit&&(!options.notes?.trim()||options.notes.length>2000))throw new Error("Review notes required");
+    await this.platformAccess(accountId,"reviewer");
+    const own=await this.db.prepare("SELECT 1 FROM memberships WHERE account_id=? AND company_id=?").bind(accountId,companyId).first();
+    if(own)throw new Error("Reviewer cannot review their own company");
+    transitionApplication(application.state,to,"reviewer",application.attestedAt!==null);
+    if(!options.notes?.trim()||options.notes.length>2000)throw new Error("Review notes required");
     if(to==="accepted"&&(!options.checks?.legalEntity||!options.checks.domain||!options.checks.authority))throw new Error("All company checks must be confirmed");
     const mutationId=crypto.randomUUID();
     const statements=[
-      this.db.prepare("UPDATE applications SET state=?,revision=revision+1,mutation_id=?,updated_at=?,attested_at=?,terms_version=? WHERE id=? AND revision=? RETURNING id")
-        .bind(to,mutationId,now,submit?now:application.attestedAt,submit?options.termsVersion:application.termsVersion,application.id,expectedRevision),
+      this.db.prepare("UPDATE applications SET state=?,revision=revision+1,mutation_id=?,updated_at=? WHERE id=? AND revision=? RETURNING id")
+        .bind(to,mutationId,now,application.id,expectedRevision),
       this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) SELECT ?,?,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?")
         .bind(mutationId,accountId,JSON.stringify({from:application.state,to,notes:options.notes??null,checks:options.checks??null}),now,application.id,mutationId),
     ];

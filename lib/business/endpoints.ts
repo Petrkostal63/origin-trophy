@@ -5,6 +5,7 @@ import {
 } from "../auth/http.ts";
 import { BusinessOnboardingService, BUSINESS_DRAFT_FIELDS, REQUIRED_BUSINESS_DRAFT_FIELDS } from "./onboarding.ts";
 import { BusinessSubmissionService } from "./submission.ts";
+import { BusinessReviewService } from "./review.ts";
 
 /**
  * The Business onboarding HTTP boundary.
@@ -69,6 +70,9 @@ export async function handleSaveBusinessDraft(request:Request,context:AuthContex
   // state moved on, not because the input was wrong. Submitted is permanent,
   // though, so the client says so rather than offering a reload.
   if(result.reason==="already_submitted")return authError("already_submitted",409);
+  // 409 as well: the input was fine, the server state forbids it. The client
+  // says what can be done about it, which is different from every other refusal.
+  if(result.reason==="claim_locked")return authError("claim_locked",409);
   if(result.reason==="invalid_field")
     return authResponse({error:"invalid_field",field:result.field},400);
   return authError("invalid_request",400);
@@ -101,6 +105,10 @@ export async function handleSubmitBusinessApplication(request:Request,context:Au
     .submit(account.accountId,typeof expected==="number"?expected:null,context.now());
   if(result.status==="submitted")
     return authResponse({status:"submitted",companyId:result.companyId,draft:result.draft},201);
+  // 200 rather than 201: a resubmission corrects the business that already
+  // exists, it does not create a second one.
+  if(result.status==="resubmitted")
+    return authResponse({status:"resubmitted",companyId:result.companyId,draft:result.draft},200);
   // Not an error. A retried submission of the same application is that same
   // application, and the client shows the person what already happened.
   if(result.status==="already_submitted")
@@ -166,4 +174,72 @@ export async function handleRequestBusinessManualReview(request:Request,context:
   if(result.status==="manual_review_requested")
     return authResponse({status:"manual_review_requested",draft:result.draft},200);
   return authResponse({error:"manual_review_failed",reason:result.reason},400);
+}
+
+/**
+ * The reviewer surface.
+ *
+ * Every route here is authorized server-side against the platform reviewer role
+ * by the service, never by anything the browser sends, and a reviewer may not
+ * act on a company they belong to. There is deliberately no reviewer UI in this
+ * slice - the admin workspace is later work - so these are the callable surface
+ * and nothing in the public site links to them.
+ */
+function reviewService(context:AuthContext) { return new BusinessReviewService(context.db); }
+
+/** Refusals shared by the reviewer routes, mapped to what the caller can do. */
+function reviewRefusal(reason:string):Response {
+  if(reason==="forbidden"||reason==="own_company")return authError(reason,403);
+  if(reason==="not_found")return authError("not_found",404);
+  if(reason==="revision_conflict")return authError("revision_conflict",409);
+  return authResponse({error:"review_failed",reason},400);
+}
+
+export async function handleReviewQueue(request:Request,context:AuthContext):Promise<Response> {
+  if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET"});
+  const { authorization }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  try { return authResponse({applications:await reviewService(context).queue(account.accountId)},200); }
+  catch { return authError("forbidden",403); }
+}
+
+export async function handleStartReview(request:Request,context:AuthContext):Promise<Response> {
+  return reviewDecision(request,context,"start");
+}
+
+export async function handleRequestApplicationChanges(request:Request,context:AuthContext):Promise<Response> {
+  return reviewDecision(request,context,"changes");
+}
+
+/**
+ * Both reviewer decisions share one envelope, because they share every part of
+ * it: the reviewed mutation guard, the verified-account gate, a rate limit
+ * keyed on the reviewer, and an exact expected revision so two reviewers working
+ * the same queue cannot overwrite each other.
+ */
+async function reviewDecision(request:Request,context:AuthContext,
+  kind:"start"|"changes"):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { authorization }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"businessReview",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const companyId=readField(body,"companyId");
+  const expected=body.expectedRevision;
+  if(typeof companyId!=="string"||!companyId||!Number.isSafeInteger(expected))
+    return authError("invalid_request",400);
+  const notes=typeof body.notes==="string"?body.notes:"";
+  const service=reviewService(context);
+  const result=kind==="start"
+    ?await service.startReview(account.accountId,companyId,expected as number,notes,context.now())
+    :await service.requestChanges(account.accountId,companyId,expected as number,notes,context.now());
+  if(result.status==="rejected")return reviewRefusal(result.reason);
+  return authResponse({status:result.status,application:result.application},200);
 }

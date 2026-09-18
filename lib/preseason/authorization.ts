@@ -48,6 +48,20 @@ export function authorizeCompany(identity:Identity|null,membership:{accountId:st
   return account;
 }
 export type ApplicationState="draft"|"submitted"|"under_review"|"accepted"|"rejected"|"changes_requested";
+
+/**
+ * The transitions a REVIEWER performs unaccompanied: picking an application up,
+ * and the two final decisions.
+ *
+ * `changes_requested` is deliberately not here. It has to be written together
+ * with the reviewer's notes, in one transaction, or the applicant is left with a
+ * state and no reason for it, so it belongs to the service that owns that
+ * record. `submitted` is not here either: it has to be written together with the
+ * company data the applicant is submitting, so it belongs to the submission
+ * service. Narrowing the type is what stops the general transition helper from
+ * being a way around either of them.
+ */
+export type ReviewerDecision="under_review"|"accepted"|"rejected";
 const transitions:Record<ApplicationState,ApplicationState[]>={
   draft:["submitted"],submitted:["under_review"],under_review:["accepted","rejected","changes_requested"],
   changes_requested:["submitted"],accepted:[],rejected:[],

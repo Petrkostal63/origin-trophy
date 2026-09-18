@@ -51,6 +51,7 @@ export type SubmitRejection=
 
 export type SubmitBusinessResult=
   |{status:"submitted";companyId:string;applicationId:string;draft:BusinessDraftView}
+  |{status:"resubmitted";companyId:string;draft:BusinessDraftView}
   |{status:"already_submitted";companyId:string;draft:BusinessDraftView}
   |{status:"rejected";reason:SubmitRejection};
 
@@ -65,10 +66,7 @@ type Ids={companyId:string;applicationId:string};
  * cannot satisfy them, so an incomplete application cannot become a company even
  * if something skipped the service's own check.
  */
-const PROVED_DRAFT=`FROM business_application_drafts d
-  JOIN accounts a ON a.id=d.account_id
-  WHERE d.id=? AND d.account_id=? AND d.revision=? AND d.claim_generation_id=?
-    AND d.submitted_at IS NULL
+const DRAFT_IS_READY=`d.id=? AND d.account_id=? AND d.revision=? AND d.claim_generation_id=?
     AND d.attested_at IS NOT NULL AND d.attestation_version IS NOT NULL
     AND d.work_email_state='verified'
     AND d.work_email IS NOT NULL AND d.work_email_verified_at IS NOT NULL
@@ -76,6 +74,19 @@ const PROVED_DRAFT=`FROM business_application_drafts d
     AND d.display_name IS NOT NULL AND d.domain IS NOT NULL
     AND d.country IS NOT NULL AND d.sector IS NOT NULL
     AND a.disabled_at IS NULL`;
+
+const PROVED_DRAFT=`FROM business_application_drafts d
+  JOIN accounts a ON a.id=d.account_id
+  WHERE ${DRAFT_IS_READY} AND d.submitted_at IS NULL`;
+
+/**
+ * The same conditions again for a draft that has already become a company and is
+ * being resubmitted after a change request. It is the mirror image of the first:
+ * the draft must be marked as THIS company rather than unmarked.
+ */
+const REOPENED_DRAFT=`EXISTS (SELECT 1 FROM business_application_drafts d
+  JOIN accounts a ON a.id=d.account_id
+  WHERE ${DRAFT_IS_READY} AND d.company_id=?)`;
 
 const provedBindings=(accountId:string,draft:BusinessDraftView)=>
   [draft.id,accountId,draft.revision,draft.claimGenerationId];
@@ -163,6 +174,72 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
   ];
 }
 
+/**
+ * Everything a RESUBMISSION writes, after a reviewer sent the application back.
+ *
+ * No company is created here - it already exists, and creating a second one is
+ * exactly what must not happen. The company is UPDATED from the draft the
+ * applicant has just corrected, and the application goes
+ * `changes_requested -> submitted` again.
+ *
+ * The application UPDATE is the winner marker: a fresh random mutation id only
+ * the winning update writes, with the whole precondition - the exact draft
+ * revision and claim generation, the exact application revision, the state it
+ * claims to be leaving, attested, proved, complete, account enabled - hanging
+ * off it. Every later statement is conditional on that mutation id, so a losing,
+ * stale or replayed attempt changes nothing: not the company, not the
+ * participant, not the change request.
+ *
+ * The domain is deliberately absent from the update. It cannot change on a
+ * reopened draft - the claim on the board was proved against it - and leaving it
+ * out of the statement is one more place where that is true rather than merely
+ * checked.
+ */
+function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraftView,
+  slug:string,companyId:string,applicationRevision:number,now:number):Statement[] {
+  transitionApplication("changes_requested","submitted","company",draft.attestedAt!==null);
+  if(!SUBMISSION_DISCLOSURE_VERSION||SUBMISSION_DISCLOSURE_VERSION.length>100)
+    throw new Error("Terms acknowledgement required");
+  const proved=[...provedBindings(accountId,draft),companyId];
+  const mutationId=crypto.randomUUID();
+  const won="EXISTS (SELECT 1 FROM applications WHERE company_id=? AND mutation_id=?)";
+  const wonBindings=[companyId,mutationId];
+  const fromDraft=(column:string)=>`(SELECT ${column} FROM business_application_drafts WHERE id=?)`;
+  return [
+    db.prepare(`UPDATE applications SET state='submitted',revision=revision+1,mutation_id=?,updated_at=?,
+      attested_at=${fromDraft("attested_at")},terms_version=?
+      WHERE company_id=? AND revision=? AND state='changes_requested' AND ${REOPENED_DRAFT}
+      RETURNING id`)
+      .bind(mutationId,now,draft.id,SUBMISSION_DISCLOSURE_VERSION,companyId,applicationRevision,...proved),
+    db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+      SELECT ?,?,'application.transition',id,?,? FROM applications
+      WHERE company_id=? AND mutation_id=?`)
+      .bind(mutationId,accountId,
+        JSON.stringify({from:"changes_requested",to:"submitted",notes:null,checks:null}),now,...wonBindings),
+    // The corrected company details, taken from the draft rather than from
+    // anything the caller passed, exactly as at first submission.
+    db.prepare(`UPDATE companies SET slug=?,name=${fromDraft("display_name")},
+      legal_name=${fromDraft("legal_name")},registration_number=${fromDraft("registration_number")},
+      country=${fromDraft("country")},sector=${fromDraft("sector")},
+      summary=${fromDraft("COALESCE(summary,'')")}
+      WHERE id=? AND ${won}`)
+      .bind(slug,draft.id,draft.id,draft.id,draft.id,draft.id,draft.id,companyId,...wonBindings),
+    // ...and the participant mirrors the company it belongs to, as before.
+    db.prepare(`UPDATE participants SET slug=(SELECT slug FROM companies WHERE id=?),
+      display_name=(SELECT name FROM companies WHERE id=?),
+      country=(SELECT country FROM companies WHERE id=?),
+      category=(SELECT sector FROM companies WHERE id=?),updated_at=?
+      WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND ${won}`)
+      .bind(companyId,companyId,companyId,companyId,now,companyId,...wonBindings),
+    // The round is closed by the resubmission that answers it, so the applicant
+    // is not left looking at notes they have already acted on.
+    db.prepare(`UPDATE application_change_requests SET resolved_at=?,resolved_revision=?
+      WHERE application_id=(SELECT id FROM applications WHERE company_id=?)
+        AND resolved_at IS NULL AND ${won}`)
+      .bind(now,applicationRevision+1,companyId,...wonBindings),
+  ];
+}
+
 export class BusinessSubmissionService {
   readonly #db:Database;
   readonly #onboarding:BusinessOnboardingService;
@@ -171,14 +248,27 @@ export class BusinessSubmissionService {
     this.#onboarding=new BusinessOnboardingService(db);
   }
 
+  /**
+   * Submitting an application for review - the first time, or again after a
+   * reviewer sent it back.
+   *
+   * One entry point on purpose. Both are the same act from the applicant's side
+   * and the same invariants apply to each: what results says exactly what the
+   * attested draft says, and it is written in one transaction or not at all.
+   * Which of the two it is, is a fact about the durable state rather than
+   * something the caller selects, so there is no second privileged path to keep
+   * honest.
+   */
   async submit(accountId:string,expectedRevision:number|null,now:number):Promise<SubmitBusinessResult> {
     const draft=await this.#onboarding.read(accountId);
     if(!draft)return {status:"rejected",reason:"no_draft"};
     // Submitting twice is the same submission, not a second company. A person
     // whose confirmation was lost - a dropped response, a reloaded tab, a phone
     // that went to sleep - presses the button again and is told what already
-    // happened, rather than being refused or given a duplicate.
-    if(draft.submitted&&draft.companyId!==null)
+    // happened, rather than being refused or given a duplicate. A reopened
+    // application is the one case where an already submitted draft may be
+    // submitted again, and `editable` is what says so.
+    if(draft.submitted&&draft.companyId!==null&&!draft.editable)
       return {status:"already_submitted",companyId:draft.companyId,draft};
     if(expectedRevision!==null&&draft.revision!==expectedRevision)
       return {status:"rejected",reason:"revision_conflict"};
@@ -194,6 +284,14 @@ export class BusinessSubmissionService {
     const data=this.#companyDataFor(draft);
     if(data===null)return {status:"rejected",reason:"display_name_unavailable"};
 
+    return draft.submitted
+      ?this.#resubmit(accountId,draft,data,now)
+      :this.#materialise(accountId,draft,data,now);
+  }
+
+  /** First submission: the draft becomes a company. */
+  async #materialise(accountId:string,draft:BusinessDraftView,data:CompanyApplication,
+    now:number):Promise<SubmitBusinessResult> {
     const ids:Ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
     let results;
     try { results=await this.#db.batch<{id:string}>(
@@ -212,6 +310,30 @@ export class BusinessSubmissionService {
     const updated=await this.#onboarding.read(accountId);
     if(!updated)return {status:"rejected",reason:"account_unavailable"};
     return {status:"submitted",companyId:ids.companyId,applicationId:ids.applicationId,draft:updated};
+  }
+
+  /**
+   * Resubmission after a change request: the existing company is corrected.
+   *
+   * Revision-safe on BOTH sides. The applicant's own `expectedRevision` pins the
+   * draft, and the application revision this request read is pinned too, so a
+   * reviewer who moves the application between the read and the write - accepts
+   * it, rejects it, asks for something else - makes this write nothing rather
+   * than resubmitting past their decision.
+   */
+  async #resubmit(accountId:string,draft:BusinessDraftView,data:CompanyApplication,
+    now:number):Promise<SubmitBusinessResult> {
+    if(draft.companyId===null||draft.applicationRevision===null
+      ||draft.applicationState!=="changes_requested")
+      return {status:"rejected",reason:"revision_conflict"};
+    let results;
+    try { results=await this.#db.batch<{id:string}>(resubmissionStatements(
+      this.#db,accountId,draft,data.slug,draft.companyId,draft.applicationRevision,now)); }
+    catch(error) { return this.#explainConstraintFailure(data,error); }
+    if((results[0]?.results.length??0)!==1)return this.#explainLoss(accountId);
+    const updated=await this.#onboarding.read(accountId);
+    if(!updated)return {status:"rejected",reason:"account_unavailable"};
+    return {status:"resubmitted",companyId:draft.companyId,draft:updated};
   }
 
   /**
@@ -243,7 +365,7 @@ export class BusinessSubmissionService {
     if(!enabled)return {status:"rejected",reason:"account_unavailable"};
     const current=await this.#onboarding.read(accountId);
     if(!current)return {status:"rejected",reason:"no_draft"};
-    if(current.submitted&&current.companyId!==null)
+    if(current.submitted&&current.companyId!==null&&!current.editable)
       return {status:"already_submitted",companyId:current.companyId,draft:current};
     return {status:"rejected",reason:"revision_conflict"};
   }
