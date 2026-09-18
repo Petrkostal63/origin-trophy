@@ -126,7 +126,7 @@ export const flows={
 
   submittedTitle:"Submitted for review",
   submittedLead:"This application has been submitted and is waiting to be reviewed.",
-  submittedIntro:"This application has been submitted and can no longer be edited here. A reviewer decides what happens next; you will be able to respond to change requests once that step is built.",
+  submittedIntro:"This application has been submitted and can no longer be edited here. A reviewer decides what happens next. If they ask for changes, this page reopens with exactly what they asked for, and you can correct it and send it back.",
   submittedCompany:"Company record",
   alreadySubmitted:"This application has already been submitted, so it can no longer be changed here.",
 

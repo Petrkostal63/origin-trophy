@@ -286,7 +286,25 @@ operator overrides in P0.7. Do not widen this exception.
 >    "fixed after submission" note, and the copy says only what the person can
 >    actually do.
 >
-> A fifth thing came out of the mutation checks rather than the review:
+> **Review round 2 (PR #15) raised one blocker, fixed on the branch:** a save
+> built in one change-request round could land in a LATER one. The reopened-draft
+> UPDATE guarded the draft revision and the application STATE, and state is not
+> an identity: resubmission deliberately leaves the draft revision alone, so a
+> save stalled in round 1 still matched `revision=N` once a reviewer had answered
+> round 1 and opened round 2 - and would have written round-1 intent, attestation
+> included, into a round it never saw. Classic ABA. The write now pins the exact
+> round it was read from: the application revision AND the outstanding change
+> request id, both new in round 2. A reopened draft that cannot name its round is
+> refused rather than written with a pin that matches nothing. Two deterministic
+> regressions cover it - a stale correction carrying `attested:true`, and a stale
+> attestation withdrawal - each cycling round 1 -> resubmitted -> round 2 without
+> the draft revision moving.
+>
+> **UI copy:** the closed panel still said change requests were something "you
+> will be able to respond to once that step is built". That step is this slice,
+> so it now describes what actually happens.
+>
+> A further thing came out of the mutation checks rather than the review:
 > `REVIEWER_MAY_ACT` is now parenthesised as a whole, because interpolated into a
 > WHERE clause it has to be one term or AND/OR precedence could let a caller's
 > surrounding condition swallow it.
@@ -360,17 +378,17 @@ operator overrides in P0.7. Do not widen this exception.
 > to the applicant that changes were requested (P0.4 mail); and the change-request
 > history is stored but only the outstanding round is shown.
 >
-> The local gate on `claude/p03-review-changes` after round 1: 242/242 targeted
-> Business/auth/account tests, 284/284 full suite, `npm run check` clean,
+> The local gate on `claude/p03-review-changes` after round 2: 244/244 targeted
+> Business/auth/account tests, 286/286 full suite, `npm run check` clean,
 > `npm run lint` 0 errors (3 warnings, all pre-existing in
 > `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
-> `npm run build` complete with all three review routes present. Eight mutation
+> `npm run build` complete with all three review routes present. Nine mutation
 > checks have been run against this slice's protections - the notes written with
 > the state, the reopening, the claim lock, the resubmission's
 > application-revision compare-and-swap, the own-company refusal, the submit
 > control staying live for a reopened draft, the reviewer authorization inside
-> the winning update, and the company-aware collision check - and each made
-> exactly the intended tests fail and no others. As before, this repository has
+> the winning update, the company-aware collision check, and the round pin on a
+> reopened save - and each made exactly the intended tests fail and no others. As before, this repository has
 > no GitHub status checks attached to the SHA, so that gate is local-agent
 > evidence rather than replayed CI.
 >

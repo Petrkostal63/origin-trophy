@@ -338,6 +338,14 @@ export class BusinessOnboardingService {
     // for the message, and again in the UPDATE below so a save that raced a
     // submission cannot slip in between.
     if(existing&&!existing.editable)return {status:"rejected",reason:"already_submitted"};
+    // A reopened draft is only writable as part of a ROUND, so a round this
+    // request cannot name is a round it cannot be written into. Unreachable
+    // today - `changes_requested` is only ever written together with its change
+    // request - but the write below pins both, and refusing here is honest
+    // rather than letting the pin silently match nothing.
+    if(existing?.submittedAt!=null
+      &&(existing.applicationRevision===null||existing.changeRequest===null))
+      return {status:"rejected",reason:"already_submitted"};
     if(existing&&expectedRevision!==null&&existing.revision!==expectedRevision)
       return {status:"rejected",reason:"revision_conflict"};
 
@@ -453,15 +461,35 @@ export class BusinessOnboardingService {
       return draft?{status:"saved",draft}:{status:"rejected",reason:"account_unavailable"};
     }
 
+    // What makes this draft writable, as a condition the transaction evaluates
+    // for itself - and, for a reopened one, pinned to the exact round this
+    // request read.
+    //
+    // The state alone is not enough, and that is an ABA race rather than a
+    // theoretical one. A save built in round 1 can stall at the transaction
+    // boundary; another tab resubmits round 1, which takes the application to
+    // `submitted` WITHOUT touching the draft revision; a reviewer then opens
+    // round 2, which puts the application back into `changes_requested`. The
+    // stalled save would then find its draft revision unchanged and the state
+    // "changes_requested" again, and write round-1 intent - including an
+    // attestation - into a round it never saw. Pinning the application revision
+    // and the outstanding change request closes it: both are new in round 2.
+    const writable=existing.submittedAt===null
+      ?{clause:"submitted_at IS NULL",bindings:[] as unknown[]}
+      :{clause:`EXISTS (SELECT 1 FROM applications app
+          JOIN application_change_requests cr
+            ON cr.application_id=app.id AND cr.resolved_at IS NULL
+          WHERE app.company_id=business_application_drafts.company_id
+            AND app.state='changes_requested' AND app.revision=? AND cr.id=?)`,
+        bindings:[existing.applicationRevision,existing.changeRequest?.id] as unknown[]};
+
     const statements:Statement[]=[
       this.db.prepare(`UPDATE business_application_drafts
         SET ${assignments.join(",")},revision=revision+1,updated_at=?
-        WHERE id=? AND revision=?
-          AND (submitted_at IS NULL OR EXISTS (SELECT 1 FROM applications
-            WHERE company_id=business_application_drafts.company_id AND state='changes_requested'))
+        WHERE id=? AND revision=? AND ${writable.clause}
           AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
         RETURNING id`)
-        .bind(...bindings,now,existing.id,existing.revision,accountId),
+        .bind(...bindings,now,existing.id,existing.revision,...writable.bindings,accountId),
     ];
     if(nextGeneration!==null) {
       // "THIS request performed the transition", not merely "the draft has moved

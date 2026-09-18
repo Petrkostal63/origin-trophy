@@ -669,3 +669,106 @@ test("a display name that collides is reported as itself, not as the company's o
       "acme-works-international");
   } finally {sql.close();}
 });
+
+/**
+ * Cycles the application out of round 1 and into a fresh round 2 WITHOUT
+ * touching the draft revision, which is what makes the ABA reachable at all.
+ *
+ * Resubmission deliberately does not bump the draft revision - the draft is not
+ * what changed - so a request built in round 1 still matches `revision=N` once
+ * round 2 is open. Only the round itself is new.
+ */
+async function openSecondRound(sql:DatabaseSync,onboarding:BusinessOnboardingService,
+  submission:BusinessSubmissionService,review:BusinessReviewService,companyId:string) {
+  const before=(await onboarding.read("applicant"))!;
+  assert.equal((await submission.submit("applicant",before.revision,3_500)).status,"resubmitted");
+  const submitted=(await onboarding.read("applicant"))!;
+  await review.startReview("reviewer",companyId,submitted.applicationRevision!,"Second look",3_600);
+  const picked=(await onboarding.read("applicant"))!;
+  const second=await review.requestChanges("reviewer",companyId,picked.applicationRevision!,
+    "The registration number still does not match what the register shows.",3_700);
+  assert.equal(second.status,"changes_requested");
+  const now=(await onboarding.read("applicant"))!;
+  assert.equal(now.revision,before.revision,"the draft revision must not have moved");
+  assert.equal(now.applicationState,"changes_requested");
+  assert.notEqual(now.changeRequest!.id,before.changeRequest!.id,"a genuinely new round");
+  return now;
+}
+
+// 16 - review round 2, ABA
+test("a save from an old round cannot land in a newer one",async()=>{
+  const {sql,db,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await reopenedApplication(sql,onboarding,submission,review);
+    const roundOne=(await onboarding.read("applicant"))!;
+
+    // A correction written against round 1, stalled at its transaction boundary.
+    // It carries attested:true, exactly as the real form posts the checkbox.
+    const held=heldAtTransaction(db);
+    const stale=new BusinessOnboardingService(held.db).save("applicant",
+      {legalName:"Round one correction s.r.o.",attested:true},roundOne.revision,3_400);
+    await held.reached;
+
+    // Round 1 is answered and closed, and a reviewer opens round 2 - all without
+    // the draft revision moving, so the stale request still matches on it.
+    const roundTwo=await openSecondRound(sql,onboarding,submission,review,companyId);
+    held.release();
+
+    assert.deepEqual(await stale,{status:"rejected",reason:"revision_conflict"},
+      "a request that never saw this round must not be written into it");
+
+    // Nothing of round 1's intent reached round 2.
+    const draft=(await onboarding.read("applicant"))!;
+    assert.equal(draft.legalName,"Acme Works s.r.o.");
+    assert.equal(draft.revision,roundOne.revision,"a refused save burns no revision");
+    assert.equal(row(sql,"SELECT legal_name AS legalName FROM companies WHERE id=?",companyId)?.legalName,
+      "Acme Works s.r.o.");
+    assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state,
+      "changes_requested");
+    // Round 2 is untouched: still open, still its own notes.
+    const open=row(sql,`SELECT id,notes,resolved_at AS resolvedAt FROM application_change_requests
+      WHERE resolved_at IS NULL`);
+    assert.equal(open?.id,roundTwo.changeRequest!.id);
+    assert.equal(open?.notes,"The registration number still does not match what the register shows.");
+    // ...and round 1 is closed, by the resubmission that answered it.
+    assert.equal(count(sql,
+      "SELECT COUNT(*) AS n FROM application_change_requests WHERE resolved_at IS NOT NULL"),1);
+  } finally {sql.close();}
+});
+
+// 17 - review round 2, ABA
+test("a stale request cannot change the attestation of a round it never saw",async()=>{
+  const {sql,db,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await reopenedApplication(sql,onboarding,submission,review);
+    const roundOne=(await onboarding.read("applicant"))!;
+    assert.notEqual(roundOne.attestedAt,null);
+
+    // Withdrawing the representative statement is a real write, and the only
+    // form of this race that is constructible: an old request that ADDS an
+    // attestation to an already attested draft assigns nothing, so it never
+    // reaches a transaction at all, and one built against an UNattested round 1
+    // would carry a different draft revision, which the existing guard catches.
+    // Withdrawal is the direction that would otherwise land.
+    const held=heldAtTransaction(db);
+    const stale=new BusinessOnboardingService(held.db)
+      .save("applicant",{attested:false},roundOne.revision,3_400);
+    await held.reached;
+
+    const roundTwo=await openSecondRound(sql,onboarding,submission,review,companyId);
+    assert.notEqual(roundTwo.attestedAt,null,"round 2 starts from an attested draft");
+    held.release();
+
+    assert.deepEqual(await stale,{status:"rejected",reason:"revision_conflict"});
+    const draft=(await onboarding.read("applicant"))!;
+    assert.equal(draft.attestedAt,roundTwo.attestedAt,
+      "an old request must not withdraw an attestation it never saw given");
+    assert.equal(draft.attestationVersion,roundTwo.attestationVersion);
+    assert.equal(draft.revision,roundOne.revision);
+    // The application and its open round are as the reviewer left them.
+    assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state,
+      "changes_requested");
+    assert.equal(row(sql,"SELECT id FROM application_change_requests WHERE resolved_at IS NULL")?.id,
+      roundTwo.changeRequest!.id);
+  } finally {sql.close();}
+});
