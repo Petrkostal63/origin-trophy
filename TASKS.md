@@ -292,6 +292,18 @@ operator overrides in P0.7. Do not widen this exception.
 > already persisted, records fresh consent. The form also unticks the box as soon
 > as a covered field is edited, but the server rule is the authority.
 >
+> **Review round 3 raised two stale-request races, both fixed:** a
+> claim-changing save gated its dependent writes on the draft having reached
+> revision N+1, which a concurrent save could satisfy - so a request that lost
+> its own optimistic UPDATE could still consume live claim tokens and clear
+> Business standing on its way to reporting a conflict. Dependents are now gated
+> on `claim_generation_id` equal to the fresh value only the winning UPDATE
+> writes, so a rejected save is side-effect free. And `requestManualReview` never
+> compared the generation it observed, so a stalled request could drag a claim
+> the applicant had since changed into manual review, clear its token and roll
+> its generation while the recorded reason and audit still described the old
+> company; it is now a compare-and-swap on the observed generation.
+>
 > **Reused, not duplicated:** the claim rides the reviewed P0.2 machinery -
 > `AuthTokenService` with a third purpose, the transactional encrypted
 > `auth_mail_outbox`, the CSRF/Origin/rate-limit envelope and

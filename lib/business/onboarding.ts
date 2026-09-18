@@ -293,13 +293,16 @@ export class BusinessOnboardingService {
       assignments.push("attested_at=?","attestation_version=?");
       bindings.push(now,ATTESTATION_VERSION);
     }
-    if(claimChanged) {
+    // Generated before the batch is built, so it can be both what the winning
+    // UPDATE writes and what every dependent statement is gated on.
+    const nextGeneration=claimChanged?newGenerationId():null;
+    if(nextGeneration!==null) {
       // A new claim identity, a new generation, and no proof of the old one:
       // resetting also clears the manual-review request, because the reviewer
       // was asked about a different company than the one now claimed.
       assignments.push("work_email_state='unverified'","work_email_verified_at=NULL",
         "manual_review_reason=NULL","claim_token_id=NULL","claim_generation_id=?");
-      bindings.push(newGenerationId());
+      bindings.push(nextGeneration);
     }
     // A patch that would change nothing is a deliberate no-op rather than
     // malformed SQL: the form may save repeatedly, and an empty SET clause would
@@ -316,9 +319,20 @@ export class BusinessOnboardingService {
         RETURNING id`)
         .bind(...bindings,now,existing.id,existing.revision,accountId),
     ];
-    if(claimChanged) {
-      const won=`EXISTS (SELECT 1 FROM business_application_drafts WHERE id=? AND revision=?)`;
-      const wonBindings=[existing.id,existing.revision+1];
+    if(nextGeneration!==null) {
+      // "THIS request performed the transition", not merely "the draft has moved
+      // on". Revision alone was not that: a concurrent save could take the draft
+      // to the same revision while keeping the claim and its standing perfectly
+      // valid, and this request - which lost its own optimistic UPDATE and is
+      // about to report revision_conflict - would still have consumed live claim
+      // tokens and cleared Business standing on the way out. A rejected save has
+      // to be side-effect free.
+      //
+      // The generation is a fresh random value only the winning UPDATE writes,
+      // so a loser's gate can never be satisfied by somebody else's work.
+      const won=`EXISTS (SELECT 1 FROM business_application_drafts
+        WHERE id=? AND revision=? AND claim_generation_id=?)`;
+      const wonBindings=[existing.id,existing.revision+1,nextGeneration];
       // The outstanding claim token dies with the claim it was for, in the same
       // transaction. The auth outbox drain then cancels its queued mail on its
       // own, because a consumed token is already a cancelled delivery there.
@@ -524,12 +538,21 @@ export class BusinessOnboardingService {
     // a reviewer has been asked to look at.
     const generation=newGenerationId();
     const results=await this.db.batch<{id:string}>([
+      // Compare-and-swap on the claim this request actually read.
+      //
+      // The reason and the details in the audit below describe the claim that
+      // was on screen when the person wrote them. Without this condition a
+      // request that stalled could land on a claim the applicant has since
+      // changed - moving company B to manual review, clearing B's token and
+      // rolling B's generation - while the recorded reason and audit payload
+      // still describe company A. The state predicate alone does not catch that,
+      // because B is just as unverified as A was.
       this.db.prepare(`UPDATE business_application_drafts
         SET work_email_state='manual_review',manual_review_reason=?,claim_token_id=NULL,
           claim_generation_id=?,revision=revision+1,updated_at=?
-        WHERE id=? AND work_email_state<>'verified'
+        WHERE id=? AND claim_generation_id=? AND work_email_state<>'verified'
           AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
-        RETURNING id`).bind(reason.trim(),generation,now,draft.id,accountId),
+        RETURNING id`).bind(reason.trim(),generation,now,draft.id,draft.claimGenerationId,accountId),
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=?
         WHERE account_id=? AND purpose='work_email_verification' AND consumed_at IS NULL
           AND EXISTS (SELECT 1 FROM business_application_drafts

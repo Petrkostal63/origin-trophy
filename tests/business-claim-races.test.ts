@@ -81,10 +81,12 @@ async function setup() {
 const draftRow=(sql:DatabaseSync)=>sql.prepare(
   `SELECT domain,work_email AS workEmail,work_email_state AS workEmailState,
    work_email_verified_at AS workEmailVerifiedAt,claim_generation_id AS claimGenerationId,
-   claim_token_id AS claimTokenId,attested_at AS attestedAt,revision
+   claim_token_id AS claimTokenId,manual_review_reason AS manualReviewReason,
+   attested_at AS attestedAt,revision
    FROM business_application_drafts WHERE account_id='account-1'`).get() as
   {domain:string|null;workEmail:string|null;workEmailState:string;workEmailVerifiedAt:number|null;
-    claimGenerationId:string;claimTokenId:string|null;attestedAt:number|null;revision:number};
+    claimGenerationId:string;claimTokenId:string|null;manualReviewReason:string|null;
+    attestedAt:number|null;revision:number};
 
 const accountStanding=(sql:DatabaseSync)=>(sql.prepare(
   "SELECT work_email_verified_at AS v FROM accounts WHERE id='account-1'").get() as {v:number|null}).v;
@@ -257,6 +259,142 @@ test("changing a verified claim withdraws the account-level Business standing",a
     assert.equal((await onboarding.verifyWorkEmail(claimB.token,2_500)).status,"verified");
     assert.equal(accountStanding(sql),2_500);
     assert.equal(draftRow(sql).workEmailState,"verified");
+  } finally {sql.close();}
+});
+
+// RE-REVIEW BLOCKER 1 — a rejected save must be side-effect free
+//
+// The dependents of a claim-changing save used to be gated on the draft having
+// reached revision N+1. That is not proof that THIS request got it there: a
+// concurrent save can take the draft to the same revision while keeping the
+// claim and its standing perfectly valid, and the losing request would still
+// have cleared Business standing and consumed live claim tokens on its way to
+// reporting revision_conflict.
+test("a losing claim-changing save cannot clear the Business standing it did not win",async()=>{
+  const {sql,db,onboarding}=await setup();
+  try {
+    await onboarding.save("account-1",COMPANY_A,null,2_000);
+    const {scheduled,scheduler}=scheduling();
+    await onboarding.requestWorkEmailVerification("account-1",2_100,scheduler);
+    await onboarding.prepareWorkEmailVerificationFulfilment(scheduled[0],2_100,PROTECTOR);
+    const claim=await openSealedToken(sql,scheduled[0].requestId);
+    assert.ok(claim);
+    assert.equal((await onboarding.verifyWorkEmail(claim.token,2_200)).status,"verified");
+    assert.equal(accountStanding(sql),2_200);
+    const settled=draftRow(sql);
+
+    // R1 reads the verified claim and prepares a claim change, then stalls on
+    // the way to its transaction.
+    const held=heldAtTransaction(db);
+    const loser=new BusinessOnboardingService(held.db);
+    const losing=loser.save("account-1",{domain:DOMAIN_B,workEmail:WORK_B},settled.revision,2_300);
+    await held.reached;
+
+    // R2 commits an ordinary edit first, taking the draft to the same revision
+    // R1 was going to produce, while the claim and its proof stay valid.
+    await save(onboarding,sql,{sector:"Logistics"},2_350);
+    const afterWinner=draftRow(sql);
+    assert.equal(afterWinner.revision,settled.revision+1);
+    assert.equal(afterWinner.workEmailState,"verified");
+
+    held.release();
+    assert.deepEqual(await losing,{status:"rejected",reason:"revision_conflict"});
+
+    // Nothing of R1's survives: the winner's edit stands, the claim is still
+    // proved, and the account-level standing was not cleared on the way out.
+    const after=draftRow(sql);
+    assert.equal((await onboarding.read("account-1"))?.sector,"Logistics");
+    assert.equal(after.domain,DOMAIN_A,"the losing claim change must not have landed");
+    assert.equal(after.workEmailState,"verified");
+    assert.equal(after.workEmailVerifiedAt,2_200);
+    assert.equal(after.claimGenerationId,afterWinner.claimGenerationId,
+      "a loser must not roll the claim generation");
+    assert.equal(after.claimTokenId,afterWinner.claimTokenId);
+    assert.equal(accountStanding(sql),2_200,
+      "a rejected save must not clear standing it did not win the right to clear");
+  } finally {sql.close();}
+});
+
+// RE-REVIEW BLOCKER 1, the token half
+test("a losing claim-changing save cannot consume the live claim token",async()=>{
+  const {sql,db,onboarding}=await setup();
+  try {
+    await onboarding.save("account-1",COMPANY_A,null,2_000);
+    const {scheduled,scheduler}=scheduling();
+    await onboarding.requestWorkEmailVerification("account-1",2_100,scheduler);
+    await onboarding.prepareWorkEmailVerificationFulfilment(scheduled[0],2_100,PROTECTOR);
+    const claim=await openSealedToken(sql,scheduled[0].requestId);
+    assert.ok(claim);
+    const pending=draftRow(sql);
+    assert.equal(pending.workEmailState,"pending");
+
+    const held=heldAtTransaction(db);
+    const loser=new BusinessOnboardingService(held.db);
+    const losing=loser.save("account-1",{domain:DOMAIN_B,workEmail:WORK_B},pending.revision,2_200);
+    await held.reached;
+
+    await save(onboarding,sql,{sector:"Logistics"},2_250);
+
+    held.release();
+    assert.deepEqual(await losing,{status:"rejected",reason:"revision_conflict"});
+
+    // The live token for the still-current claim is untouched, and still works.
+    assert.equal(count(sql,
+      "SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='work_email_verification' AND consumed_at IS NULL"),1);
+    assert.equal(draftRow(sql).workEmailState,"pending");
+    assert.equal((await onboarding.verifyWorkEmail(claim.token,2_300)).status,"verified",
+      "the losing save must not have burned a token belonging to the claim that survived");
+    assert.equal(accountStanding(sql),2_300);
+  } finally {sql.close();}
+});
+
+// RE-REVIEW BLOCKER 2 — a stale manual-review request must not attach to a newer claim
+test("a stale manual-review request cannot land on a claim it never read",async()=>{
+  const {sql,db,onboarding}=await setup();
+  try {
+    await onboarding.save("account-1",COMPANY_A,null,2_000);
+    const generationA=draftRow(sql).claimGenerationId;
+
+    // R1 reads claim A, with a reason written about company A, and stalls.
+    const held=heldAtTransaction(db);
+    const stale=new BusinessOnboardingService(held.db);
+    const reasonForA=`Company A cannot receive external mail on ${DOMAIN_A} at all.`;
+    const staleReview=stale.requestManualReview("account-1",reasonForA,2_100);
+    await held.reached;
+
+    // R2 moves the draft to company B and gets B's automatic claim in flight.
+    await save(onboarding,sql,{domain:DOMAIN_B,workEmail:WORK_B},2_200);
+    const {scheduled,scheduler}=scheduling();
+    await onboarding.requestWorkEmailVerification("account-1",2_250,scheduler);
+    assert.deepEqual(await onboarding.prepareWorkEmailVerificationFulfilment(scheduled[0],2_250,PROTECTOR),
+      {status:"prepared"});
+    const claimB=await openSealedToken(sql,scheduled[0].requestId);
+    assert.ok(claimB);
+    assert.equal(claimB.recipientEmail,WORK_B);
+    const beforeStale=draftRow(sql);
+    assert.equal(beforeStale.workEmailState,"pending");
+    assert.notEqual(beforeStale.claimGenerationId,generationA);
+
+    held.release();
+    const result=await staleReview;
+    assert.equal(result.status,"rejected","a request that read company A must not resolve company B");
+
+    // Company B is exactly as R2 left it.
+    const after=draftRow(sql);
+    assert.equal(after.domain,DOMAIN_B);
+    assert.equal(after.workEmail,WORK_B);
+    assert.equal(after.workEmailState,"pending","B must not have been dragged into manual review");
+    assert.equal(after.manualReviewReason,null);
+    assert.equal(after.claimGenerationId,beforeStale.claimGenerationId,
+      "a stale request must not roll the generation of a claim it never saw");
+    assert.equal(after.claimTokenId,beforeStale.claimTokenId);
+    // B's token is still live, and still proves B.
+    assert.equal(count(sql,
+      "SELECT COUNT(*) AS n FROM auth_tokens WHERE purpose='work_email_verification' AND consumed_at IS NULL"),1);
+    // No audit describing company A was written against the row holding B.
+    assert.equal(count(sql,
+      "SELECT COUNT(*) AS n FROM audit_events WHERE action='business.work_email_manual_review_requested'"),0);
+    assert.equal((await onboarding.verifyWorkEmail(claimB.token,2_300)).status,"verified");
   } finally {sql.close();}
 });
 
