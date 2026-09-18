@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database, Statement } from "../preseason/repository.ts";
 import { emailSchema } from "../auth/password.ts";
-import { normalizeCompanyDomain } from "../preseason/authorization.ts";
+import { normalizeCompanyDomain, type ApplicationState } from "../preseason/authorization.ts";
 import {
   AuthTokenService, CONSUMABLE_GUARD, WORK_EMAIL_VERIFICATION_LIFETIME_MS,
 } from "../auth/tokens.ts";
@@ -104,6 +104,16 @@ export type BusinessDraftView=BusinessDraft&{
   missingFields:BusinessDraftField[];
   readyToSubmit:boolean;
   submitted:boolean;
+  /**
+   * The state of the application this draft became, straight from
+   * `applications`, or null while it is still only a form.
+   *
+   * It is carried so the screen can report where the application actually is
+   * instead of inferring it. `submitted` and `under_review` are different states
+   * that only a reviewer moves between, and a UI that decides for itself which
+   * one to show ends up announcing a review that has not started.
+   */
+  applicationState:ApplicationState|null;
 };
 
 export type SaveDraftResult=
@@ -173,9 +183,9 @@ export function missingBusinessDraftFields(draft:BusinessDraft):BusinessDraftFie
   });
 }
 
-export function viewOf(draft:BusinessDraft):BusinessDraftView {
+export function viewOf(draft:BusinessDraft,applicationState:ApplicationState|null=null):BusinessDraftView {
   const missingFields=missingBusinessDraftFields(draft);
-  return {...draft,missingFields,submitted:draft.submittedAt!==null,
+  return {...draft,missingFields,submitted:draft.submittedAt!==null,applicationState,
     readyToSubmit:missingFields.length===0&&draft.attestedAt!==null
       &&draft.workEmailState==="verified"&&draft.submittedAt===null};
 }
@@ -186,9 +196,14 @@ export class BusinessOnboardingService {
   constructor(db:Database) {this.db=db;this.tokens=new AuthTokenService(db);}
 
   async read(accountId:string):Promise<BusinessDraftView|null> {
-    const row=await this.db.prepare(`SELECT ${DRAFT_COLUMNS} FROM business_application_drafts WHERE account_id=?`)
-      .bind(accountId).first<BusinessDraft>();
-    return row?viewOf(row):null;
+    // The application state travels with the draft rather than being guessed
+    // from `submitted_at`, so the screen reports what the record says.
+    const row=await this.db.prepare(`SELECT ${DRAFT_COLUMNS},
+      (SELECT state FROM applications WHERE company_id=business_application_drafts.company_id)
+        AS applicationState
+      FROM business_application_drafts WHERE account_id=?`)
+      .bind(accountId).first<BusinessDraft&{applicationState:ApplicationState|null}>();
+    return row?viewOf(row,row.applicationState??null):null;
   }
 
   /**

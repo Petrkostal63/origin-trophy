@@ -10,7 +10,8 @@ import {
   type WorkEmailVerificationRequestIntent,
 } from "../lib/business/onboarding.ts";
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
-import { CompanyWorkflow } from "../lib/preseason/company-workflow.ts";
+import { CompanyWorkflow, type CompanyApplication } from "../lib/preseason/company-workflow.ts";
+import { applicationStateLabels } from "../lib/i18n/flows-en.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
 /**
@@ -435,5 +436,103 @@ test("an account disabled while a submission is in flight materialises nothing",
     assert.deepEqual(await slow,{status:"rejected",reason:"account_unavailable"});
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),0);
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM memberships"),0);
+  } finally {sql.close();}
+});
+
+// 12 - review round 1, blocker 2
+test("no materialisation path can mint standing from a mailbox nobody proved",async()=>{
+  const {sql,db,onboarding}=await setup();
+  try {
+    const draft=await readyDraft(onboarding,sql);
+    // The account-level fact exists: this account HAS proved a work mailbox, on
+    // acme-works.test. That fact alone used to be the whole check.
+    assert.notEqual(row(sql,"SELECT work_email_verified_at AS v FROM accounts WHERE id='account-1'")?.v,null);
+
+    const workflow=new CompanyWorkflow(db);
+    // The legacy entry point is removed rather than patched. It took the proved
+    // mailbox as an argument, so an account that had proved ANY work mailbox
+    // could manufacture trusted company standing on another domain by passing a
+    // string on it.
+    assert.equal("createDraft" in workflow,false,
+      "no materialisation helper may take the proved mailbox as an argument");
+
+    // Materialising on a domain this account never proved writes nothing at all
+    // - not a claim, and not a company that would exist without one.
+    const elsewhere:CompanyApplication={name:"Somebody Else",legalName:"Somebody Else Ltd",
+      registrationNumber:"X-1",domain:"somebody-else.test",country:"CZ",sector:"Technology",
+      summary:"",slug:"somebody-else"};
+    const ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
+    const results=await db.batch<{id:string}>(
+      workflow.materialisationStatements("account-1",elsewhere,ids,4_000));
+    assert.equal(results[0].results.length,0,"an unproved domain cannot become a company");
+    for(const table of ["companies","participants","memberships","applications",
+      "business_work_email_claims"])
+      assert.equal(count(sql,`SELECT COUNT(*) AS n FROM ${table}`),0,`${table} must be untouched`);
+
+    // On the proved domain it does materialise, and the claim it writes is
+    // copied from the draft rather than from anything a caller could supply.
+    const proved:CompanyApplication={...elsewhere,name:"Acme Works",legalName:"Acme Works s.r.o.",
+      domain:DOMAIN,slug:"acme-works"};
+    const second={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
+    const ok=await db.batch<{id:string}>(
+      workflow.materialisationStatements("account-1",proved,second,4_100));
+    assert.equal(ok[0].results.length,1);
+    const claim=row(sql,`SELECT work_email AS workEmail,verified_at AS verifiedAt,domain
+      FROM business_work_email_claims WHERE company_id=?`,second.companyId);
+    assert.deepEqual([claim?.workEmail,claim?.verifiedAt,claim?.domain],
+      [draft.workEmail,draft.workEmailVerifiedAt,draft.domain]);
+  } finally {sql.close();}
+});
+
+// 13 - review round 1, blocker 2
+test("a proof that already became a company cannot be spent on a second one",async()=>{
+  const {sql,db,onboarding,submission}=await setup();
+  try {
+    const draft=await readyDraft(onboarding,sql);
+    assert.equal((await submission.submit("account-1",draft.revision,3_000)).status,"submitted");
+
+    // The draft is still 'verified' - that is what the frozen record says - but
+    // the proof on it has been spent, so no further materialisation can use it.
+    const workflow=new CompanyWorkflow(db);
+    const again:CompanyApplication={name:"Acme Works Two",legalName:"Acme Works Two s.r.o.",
+      registrationNumber:"CZ-2",domain:DOMAIN,country:"CZ",sector:"Manufacturing",
+      summary:"",slug:"acme-works-two"};
+    const ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
+    const results=await db.batch<{id:string}>(
+      workflow.materialisationStatements("account-1",again,ids,4_000));
+    assert.equal(results[0].results.length,0);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM business_work_email_claims"),1);
+  } finally {sql.close();}
+});
+
+// 14 - review round 1, blocker 1
+test("a submitted application is not called under review until a reviewer starts one",async()=>{
+  const {sql,db,onboarding,submission}=await setup();
+  try {
+    const draft=await readyDraft(onboarding,sql);
+    const result=await submission.submit("account-1",draft.revision,3_000);
+    assert.equal(result.status,"submitted");
+    if(result.status!=="submitted")throw new Error("unreachable");
+
+    // The screen is given the state the application record actually holds,
+    // rather than inferring one from "this draft was submitted".
+    assert.equal(result.draft.applicationState,"submitted");
+    assert.equal((await onboarding.read("account-1"))?.applicationState,"submitted");
+    // submitted and under_review are different states that only a reviewer moves
+    // between, so they must never read the same on screen.
+    assert.notEqual(applicationStateLabels.submitted,applicationStateLabels.under_review);
+    assert.equal(/under\s*review/i.test(applicationStateLabels.submitted),false,
+      "submitting does not start a review, so it must not say one is under way");
+
+    // Once a reviewer really does start, the state - and only then the label -
+    // becomes under_review.
+    sql.prepare(`INSERT INTO accounts(id,provider,subject,email,work_email_verified_at,created_at)
+      VALUES ('reviewer','test','reviewer','reviewer@operator.test',1,1)`).run();
+    sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','reviewer',1)").run();
+    await new CompanyWorkflow(db).transition("reviewer",result.companyId,2,"under_review",
+      {notes:"Review started"},3_500);
+    assert.equal((await onboarding.read("account-1"))?.applicationState,"under_review");
+    assert.equal(applicationStateLabels.under_review,"Under review");
   } finally {sql.close();}
 });

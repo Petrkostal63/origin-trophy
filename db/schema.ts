@@ -322,8 +322,8 @@ export const memberships = sqliteTable("memberships", {
 //
 // This is deliberately NOT the `applications` table. That one, and the
 // `companies`/`participants`/`memberships` rows beside it, are the record of a
-// real claimed business and are created together by CompanyWorkflow.createDraft
-// once the data is complete and the claim is proven. Writing partial, unproven,
+// real claimed business and are created together, in one transaction, once the
+// data is complete and the claim is proven. Writing partial, unproven,
 // half-typed company data into those tables so a form could resume would put
 // rows that are not a real business into the same tables the public board and
 // the ranking universes read from. The master plan is explicit that production
@@ -347,7 +347,7 @@ export const businessApplicationDrafts = sqliteTable("business_application_draft
   country:text("country"), sector:text("sector"),
   website:text("website"), summary:text("summary"),
   // `companies.registration_number` is NOT NULL, so materialising a company
-  // needs it. Slice 1 did not collect it and CompanyWorkflow.createDraft has
+  // needs it. Slice 1 did not collect it and `companyApplicationSchema` has
   // always required it; this is where the two are reconciled.
   registrationNumber:text("registration_number"),
   attestedAt:integer("attested_at"), attestationVersion:text("attestation_version"),

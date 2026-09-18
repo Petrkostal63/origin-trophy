@@ -12,6 +12,8 @@
  * Keeping it in its own module rather than in `en.ts` is what stops it from
  * silently becoming a hole in that enforced contract.
  */
+import type { ApplicationState } from "../preseason/authorization.ts";
+
 export const flows={
   signIn:"Sign in", signUp:"Create account", signOut:"Sign out", account:"Account",
   register:"Register", email:"Email", password:"Password",
@@ -113,8 +115,7 @@ export const flows={
   submitDomainTaken:"Another company has already been registered on this domain. Contact support if that company is yours.",
   submitNameTaken:"That public display name is already in use. Choose a different one.",
   submittedTitle:"Submitted for review",
-  submittedLead:"This application is with a reviewer.",
-  submittedState:"Under review",
+  submittedLead:"This application has been submitted and is waiting to be reviewed.",
   submittedIntro:"This application has been submitted and can no longer be edited here. A reviewer decides what happens next; you will be able to respond to change requests once that step is built.",
   submittedCompany:"Company record",
   alreadySubmitted:"This application has already been submitted, so it can no longer be changed here.",
@@ -126,3 +127,25 @@ export const flows={
 } as const;
 
 export type FlowMessages=typeof flows;
+
+/**
+ * What each application state is called on screen, keyed by the state the
+ * `applications` row actually holds.
+ *
+ * Submitting does NOT start a review. `submitted` and `under_review` are
+ * separate states and only a reviewer moves between them, so they must never
+ * share a label: showing "Under review" the moment somebody presses submit
+ * announces a review that has not begun. Everything here reports a state, never
+ * a promise about one.
+ */
+export const applicationStateLabels:Record<ApplicationState,string>={
+  // `draft` is unreachable from this flow - an application is created already
+  // submitted - but the map is total so that a state added later cannot quietly
+  // fall through to whatever label happens to be nearby.
+  draft:"Not submitted",
+  submitted:"Awaiting review",
+  under_review:"Under review",
+  changes_requested:"Changes requested",
+  accepted:"Accepted",
+  rejected:"Not accepted",
+} as const;

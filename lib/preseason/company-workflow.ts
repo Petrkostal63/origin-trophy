@@ -11,15 +11,6 @@ export const companyApplicationSchema=z.object({
 export type CompanyApplication=z.infer<typeof companyApplicationSchema>;
 
 /**
- * The mailbox whose control was actually proved for the claimed domain, and when.
- *
- * It is required wherever a company is materialised, because the company-scoped
- * claim row is written in the same breath as the company itself. A company that
- * existed without one would be a company nobody could act on.
- */
-export type ProvedWorkMailbox={workEmail:string;verifiedAt:number};
-
-/**
  * An optional precondition for materialising, evaluated INSIDE the transaction.
  *
  * A caller that materialises out of its own durable state - a submitted
@@ -80,21 +71,36 @@ export class CompanyWorkflow {
    * writes nothing anywhere - no orphan participant, no membership, no claim -
    * rather than half-materialising a company whose gate turned out to be false.
    * The caller learns it lost from the company INSERT returning no row.
+   *
+   * The company-scoped claim is NOT taken from the caller. It is SELECTed out of
+   * the account's own verified draft, inside this transaction, and the company
+   * INSERT carries the same condition, so the two are inseparable: either a
+   * durable proof for this account on this exact domain exists and both rows are
+   * written, or no company is created at all.
+   *
+   * That is deliberate, and it is why this method knows about the Business draft
+   * table at all. An earlier revision took the proved mailbox as a parameter,
+   * which meant any caller holding an account that had once proved SOME work
+   * mailbox could manufacture trusted company standing on any other domain by
+   * passing a string on it. The proof has to come from durable state, so it is
+   * read from durable state rather than asserted about it.
    */
-  materialisationStatements(accountId:string,data:CompanyApplication,claim:ProvedWorkMailbox,
+  materialisationStatements(accountId:string,data:CompanyApplication,
     ids:{companyId:string;applicationId:string},now:number,guard?:MaterialisationGuard):Statement[] {
-    // The proved mailbox has to be on the claimed domain. The claim row carries
-    // the same rule as a CHECK, but failing here is a refusal rather than a
-    // constraint error, and it covers the domain the company is being created
-    // with rather than only the pair being stored.
-    if(claim.workEmail.split("@").at(-1)?.toLowerCase()!==data.domain)
-      throw new Error("Proved work mailbox must be on the company domain");
     const won="EXISTS (SELECT 1 FROM companies WHERE id=?)";
+    // "This account holds an unspent, verified claim on exactly this domain."
+    // `submitted_at IS NULL` is part of it, so a proof that already became a
+    // company cannot be spent on a second one.
+    const proved=`SELECT domain,work_email,work_email_verified_at FROM business_application_drafts
+      WHERE account_id=? AND domain=? AND work_email IS NOT NULL
+        AND work_email_state='verified' AND work_email_verified_at IS NOT NULL
+        AND submitted_at IS NULL`;
+    const provedBindings=[accountId,data.domain];
     return [
       this.db.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at)
-        SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${guard?.clause??"1=1"} RETURNING id`)
+        SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${guard?.clause??"1=1"} AND EXISTS (${proved}) RETURNING id`)
         .bind(ids.companyId,data.slug,data.name,data.legalName,data.registrationNumber,data.domain,data.country,data.sector,data.summary,now,
-          ...(guard?.bindings??[])),
+          ...(guard?.bindings??[]),...provedBindings),
       this.db.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at)
         SELECT ?,'business',?,?,?,?,'draft','private','pending','clear',0,?,? WHERE ${won}`)
         .bind(ids.companyId,data.slug,data.name,data.country,data.sector,now,now,ids.companyId),
@@ -102,13 +108,15 @@ export class CompanyWorkflow {
         .bind(ids.companyId,ids.companyId,ids.companyId),
       this.db.prepare(`INSERT INTO memberships(company_id,account_id,role,created_at) SELECT ?,?,'owner',? WHERE ${won}`)
         .bind(ids.companyId,accountId,now,ids.companyId),
-      // Business standing, scoped to this company and this account. Written with
-      // the company rather than after it: the account-level timestamp is a
-      // draft-time fact that a later claim change clears, and an owner must not
-      // lose the company they proved because they started claiming another one.
+      // Business standing, scoped to this company and this account, copied from
+      // the proof itself. Written with the company rather than after it: the
+      // account-level timestamp is a draft-time fact that a later claim change
+      // clears, and an owner must not lose the company they proved because they
+      // started claiming another one.
       this.db.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
-        SELECT ?,?,?,?,?,? WHERE ${won}`)
-        .bind(ids.companyId,accountId,data.domain,claim.workEmail,claim.verifiedAt,now,ids.companyId),
+        SELECT ?,?,proof.domain,proof.work_email,proof.work_email_verified_at,?
+        FROM (${proved}) AS proof WHERE ${won}`)
+        .bind(ids.companyId,accountId,now,...provedBindings,ids.companyId),
       this.db.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,updated_at) SELECT ?,?,?,'draft',? WHERE ${won}`)
         .bind(ids.applicationId,ids.companyId,accountId,now,ids.companyId),
       this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
@@ -152,27 +160,17 @@ export class CompanyWorkflow {
     ];
   }
 
-  /**
-   * `provenWorkEmail` is the mailbox whose control was actually proved, and it -
-   * not the account's own address - has to be on the claimed domain.
-   *
-   * The original check compared `accounts.email`, which assumed the person
-   * registered on the company domain. The founder overruled that: the login
-   * address is the account identity and may be personal, and Business standing
-   * comes from a separate work email proved by its own token. Passing the proved
-   * address in keeps the domain requirement exactly as strict while letting the
-   * proof come from where it now lives, and keeps this service ignorant of the
-   * Business draft tables.
-   */
-  async createDraft(accountId:string,input:unknown,provenWorkEmail:string,now=Date.now()) {
-    await this.identity(accountId);
-    const data=companyApplicationSchema.parse(input);
-    const ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
-    const results=await this.db.batch<{id:string}>(
-      this.materialisationStatements(accountId,data,{workEmail:provenWorkEmail,verifiedAt:now},ids,now));
-    if((results[0]?.results.length??0)!==1)throw new Error("Company could not be created");
-    return ids;
-  }
+  // There is deliberately no `createDraft` here any more.
+  //
+  // It existed from P0.1, before there was anywhere for a Business claim to
+  // live, and it took the proved mailbox as a plain argument. Once
+  // `business_work_email_claims` became the fact company authorization is
+  // decided on, that helper was a second way into that trusted state which
+  // checked only that the account had once proved SOME work mailbox and that the
+  // caller-supplied string's domain matched. It had no production caller - only
+  // tests - so it is removed rather than patched. Companies are materialised by
+  // the Business submission path, out of a durable verified draft, and tests
+  // that need an existing company seed one as a fixture.
   async transition(accountId:string,companyId:string,expectedRevision:number,to:ApplicationState,options:{termsVersion?:string;attested?:boolean;notes?:string;checks?:{legalEntity:boolean;domain:boolean;authority:boolean}},now=Date.now()) {
     const application=await this.db.prepare("SELECT id,state,revision,attested_at AS attestedAt,terms_version AS termsVersion FROM applications WHERE company_id=?")
       .bind(companyId).first<{id:string;state:ApplicationState;revision:number;attestedAt:number|null;termsVersion:string|null}>();

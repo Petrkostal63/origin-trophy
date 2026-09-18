@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
 import type { BusinessDraftView } from "@/lib/business/onboarding";
 
 type Save={kind:"idle"}|{kind:"working"}|{kind:"saved";at:number}
@@ -180,8 +180,16 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
    * still change, and an editable-looking form whose every save is refused would
    * be a dead control.
    */
-  if(submitted)return <section className="flow-panel">
-    <h2>{t.submittedTitle} <span className="state-pill state-ok">{t.submittedState}</span></h2>
+  if(submitted) {
+    // The pill reports the state the application record actually holds. It is
+    // NOT derived from "this draft was submitted": submitted and under_review
+    // are different states that only a reviewer moves between, and labelling a
+    // fresh submission "Under review" would announce a review nobody has begun.
+    const state=draft?.applicationState??null;
+    const stateLabel=state!==null?applicationStateLabels[state]:t.submittedTitle;
+    return <section className="flow-panel">
+    <h2>{t.submittedTitle} <span className={`state-pill ${state==="accepted"?"state-ok":"state-warn"}`}>
+      {stateLabel}</span></h2>
     <p className="flow-note">{t.submittedIntro}</p>
     <dl className="flow-summary">
       <div><dt>{t.displayName}</dt><dd>{draft?.displayName}</dd></div>
@@ -193,6 +201,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       <div><dt>{t.sector}</dt><dd>{draft?.sector}</dd></div>
     </dl>
   </section>;
+  }
 
   const claimPill=
     workEmailState==="verified"?{cls:"state-ok",label:t.claimVerified}:

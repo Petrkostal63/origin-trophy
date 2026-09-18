@@ -249,7 +249,35 @@ operator overrides in P0.7. Do not widen this exception.
 > ownership transfer are all still ahead. The block is checked only when all of
 > P0.3 is accepted.
 >
-> **Slice 2 (submission/materialisation), awaiting review.** A complete,
+> **Review round 1 (PR #14) raised two blockers, both fixed on the branch:**
+>
+> 1. **The submitted state was shown to the person as "Under review".** The
+>    application is created in `submitted`, and only a reviewer performs
+>    `submitted -> under_review`, so the screen was announcing a review nobody
+>    had started. The draft view now carries `applicationState` straight from the
+>    `applications` row, and the pill is rendered from a total
+>    `applicationStateLabels` map in which `submitted` reads "Awaiting review" and
+>    only `under_review` reads "Under review". A regression asserts the two labels
+>    differ, that the submitted one does not say "under review", and that the
+>    reported state only becomes `under_review` after a reviewer really
+>    transitions it.
+> 2. **`CompanyWorkflow.createDraft` could mint trusted company standing from a
+>    caller-supplied mailbox string.** It checked only that the account had once
+>    proved SOME work mailbox and that the supplied string's domain matched the
+>    company's, then wrote a `business_work_email_claims` row from it - an
+>    alternate path to the exact fact company authorization is now decided on.
+>    It had no production caller, so it is REMOVED rather than patched, and its
+>    old state-machine setup is a test fixture now. Beyond that, the proof is no
+>    longer a parameter anywhere: `materialisationStatements` SELECTs the domain,
+>    work email and verification time out of the account's own verified,
+>    unsubmitted draft, and the company INSERT carries the same condition, so
+>    either a durable proof for that exact domain exists and both rows are written
+>    or no company is created at all. `submitted_at IS NULL` is part of that
+>    condition, so a proof that already became a company cannot be spent on a
+>    second one. Three regressions cover it, including that no materialisation
+>    helper may take the proved mailbox as an argument.
+>
+> **Slice 2 (submission/materialisation), awaiting re-review.** A complete,
 > attested, work-email-proved application becomes a real claimed business in ONE
 > transaction: `companies`, its canonical `participants` row, the
 > `business_participants` link, the owner `memberships` row, the `applications`
@@ -267,7 +295,9 @@ operator overrides in P0.7. Do not widen this exception.
 > - **Registration number.** Collected by the draft (`registration_number`),
 >   required for completeness and covered by the representative attestation, so
 >   `companies.registration_number` can be filled from something the applicant
->   actually stated rather than invented at materialisation.
+>   actually stated rather than invented at materialisation. The legacy
+>   `CompanyWorkflow.createDraft`, which required it and had no production
+>   caller, is gone.
 > - **Company-scoped Business standing.** `authorizeCompany` now requires a
 >   `business_work_email_claims` row for THIS account and THIS company, as a
 >   required argument no caller can omit. `accounts.work_email_verified_at` stays
@@ -301,14 +331,15 @@ operator overrides in P0.7. Do not widen this exception.
 > and there is still no reviewer UI, so `submitted` applications can only be
 > moved on through `CompanyWorkflow.transition`.
 >
-> The local gate on `claude/p03-business-submission`: 214/214 targeted
-> Business/auth/account tests, 256/256 full suite, `npm run check` clean,
-> `npm run lint` 0 errors (3 warnings, all pre-existing in
+> The local gate on `claude/p03-business-submission` after round 1: 217/217
+> targeted Business/auth/account tests, 259/259 full suite, `npm run check`
+> clean, `npm run lint` 0 errors (3 warnings, all pre-existing in
 > `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
-> `npm run build` complete with `/api/business/application/submit` present. Four
+> `npm run build` complete with `/api/business/application/submit` present. Six
 > mutation checks were run against the new protections - the materialisation
-> guard, the winner gating on the dependents, the claim row, and the frozen
-> draft - and each made exactly the intended test fail and no others. As before,
+> guard, the winner gating on the dependents, the claim row, the frozen draft,
+> the durable-proof condition on the company INSERT, and the submitted-state
+> label - and each made exactly the intended tests fail and no others. As before,
 > this repository has no GitHub status checks attached to the SHA, so that gate
 > is local-agent evidence rather than replayed CI.
 >

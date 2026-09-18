@@ -70,8 +70,10 @@ export class BusinessSubmissionService {
 
     const ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
     const statements:Statement[]=[
-      ...this.companies.materialisationStatements(accountId,data,
-        {workEmail:draft.workEmail,verifiedAt:draft.workEmailVerifiedAt},ids,now,
+      // The proved mailbox is not passed in. Materialisation reads it out of the
+      // same verified draft, inside the transaction, and refuses to create the
+      // company at all if it is not there.
+      ...this.companies.materialisationStatements(accountId,data,ids,now,
         this.guardFor(accountId,draft)),
       ...this.companies.submissionStatements(accountId,ids,
         {termsVersion:SUBMISSION_DISCLOSURE_VERSION,attestedAt:draft.attestedAt},now),
