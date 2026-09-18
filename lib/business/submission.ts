@@ -1,0 +1,265 @@
+import type { Database, Statement } from "../preseason/repository.ts";
+import { companyApplicationSchema, type CompanyApplication } from "../preseason/company-workflow.ts";
+import { companySlugFrom, transitionApplication } from "../preseason/authorization.ts";
+import {
+  BusinessOnboardingService, SUBMISSION_DISCLOSURE_VERSION, type BusinessDraftView,
+} from "./onboarding.ts";
+
+/**
+ * Submission: the one moment a Business application stops being a form and
+ * becomes a real claimed business.
+ *
+ * `BusinessSubmissionService.submit` is the ONLY thing this module exports, and
+ * the only operation it exposes. That is the point of the module, not a
+ * convention inside it. The statements below build a company, its canonical
+ * participant, an owner membership and the company-scoped work-email claim that
+ * company authorization is decided on - the most privileged write in the
+ * product - and they used to be public builders on the shared CompanyWorkFlow
+ * for a caller to compose. The invariants lived in the composition, so a second
+ * caller composing them differently could create all of that while skipping the
+ * compare-and-swap, the attested draft, the disclosure record and the mark on
+ * the draft, and could advance an application to `submitted` on its own. They
+ * are module-private here instead: not exported, so no other module can reach
+ * them at all.
+ *
+ * Everything is written in ONE transaction. There is no ordering of these rows
+ * that is safe to leave half-done: a company without its claim is a company
+ * nobody can prove they own, and a draft that materialised without being marked
+ * would materialise a second company on the next attempt.
+ *
+ * Nothing about the business is taken from the caller. The company's legal name,
+ * registration number, public name, domain, country, sector and summary are
+ * SELECTed out of the attested draft row inside that transaction, so the company
+ * that is created cannot say anything other than what was attested to; the
+ * participant mirrors the company row; the claim is copied from the same draft's
+ * proved mailbox; and the attestation timestamp on the application is the
+ * draft's own. The caller supplies identifiers, the derived public slug and the
+ * clock, and nothing else.
+ *
+ * The draft state the request was authorised against is re-checked INSIDE that
+ * transaction, against the exact revision and claim generation this request
+ * read. A request built on a draft that has since changed writes nothing at all.
+ *
+ * Nothing here decides anything commercial. The application lands in
+ * `submitted`, which is a request for review; verification, ranking eligibility
+ * and any payment step remain exactly where they already are.
+ */
+
+export type SubmitRejection=
+  |"no_draft"|"incomplete"|"attestation_required"|"work_email_unverified"
+  |"revision_conflict"|"account_unavailable"|"domain_already_claimed"|"display_name_unavailable";
+
+export type SubmitBusinessResult=
+  |{status:"submitted";companyId:string;applicationId:string;draft:BusinessDraftView}
+  |{status:"already_submitted";companyId:string;draft:BusinessDraftView}
+  |{status:"rejected";reason:SubmitRejection};
+
+type Ids={companyId:string;applicationId:string};
+
+/**
+ * "This account holds the exact attested, proved, unspent draft this request
+ * read." Every column the company is created from comes from the same row, so
+ * the condition and the content cannot disagree.
+ *
+ * The NOT NULL tests are completeness: a draft missing any required detail
+ * cannot satisfy them, so an incomplete application cannot become a company even
+ * if something skipped the service's own check.
+ */
+const PROVED_DRAFT=`FROM business_application_drafts d
+  JOIN accounts a ON a.id=d.account_id
+  WHERE d.id=? AND d.account_id=? AND d.revision=? AND d.claim_generation_id=?
+    AND d.submitted_at IS NULL
+    AND d.attested_at IS NOT NULL AND d.attestation_version IS NOT NULL
+    AND d.work_email_state='verified'
+    AND d.work_email IS NOT NULL AND d.work_email_verified_at IS NOT NULL
+    AND d.legal_name IS NOT NULL AND d.registration_number IS NOT NULL
+    AND d.display_name IS NOT NULL AND d.domain IS NOT NULL
+    AND d.country IS NOT NULL AND d.sector IS NOT NULL
+    AND a.disabled_at IS NULL`;
+
+const provedBindings=(accountId:string,draft:BusinessDraftView)=>
+  [draft.id,accountId,draft.revision,draft.claimGenerationId];
+
+/**
+ * Every row a submission writes, in order, as one composable batch.
+ *
+ * The company row is the winner marker for the whole set: its id is freshly
+ * random per attempt, so nothing but this attempt can create it, the entire
+ * precondition hangs off that ONE insert, and every later statement is
+ * conditional on the row existing. A losing, stale or replayed attempt therefore
+ * writes nothing anywhere rather than half-materialising a business. The caller
+ * learns it lost from that insert returning no row.
+ *
+ * The company insert has to come first because
+ * `business_application_drafts.company_id` is a real foreign key, so the mark on
+ * the draft cannot itself be the gate.
+ */
+function submissionStatements(db:Database,accountId:string,draft:BusinessDraftView,
+  slug:string,ids:Ids,now:number):Statement[] {
+  // The state machine stays the single authority on whether this transition is
+  // legal at all, and on the attestation it requires.
+  transitionApplication("draft","submitted","company",draft.attestedAt!==null);
+  if(!SUBMISSION_DISCLOSURE_VERSION||SUBMISSION_DISCLOSURE_VERSION.length>100)
+    throw new Error("Terms acknowledgement required");
+  const proved=provedBindings(accountId,draft);
+  const won="FROM companies c WHERE c.id=?";
+  // Deterministic, so a replay cannot produce a second audit row for the same
+  // application.
+  const mutationId=`application-submitted:${ids.applicationId}`;
+  return [
+    db.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at)
+      SELECT ?,?,d.display_name,d.legal_name,d.registration_number,d.domain,d.country,d.sector,COALESCE(d.summary,''),?
+      ${PROVED_DRAFT} RETURNING id`)
+      .bind(ids.companyId,slug,now,...proved),
+    // The participant mirrors the company row that was just created, so the
+    // canonical identity and the company can never describe different things.
+    db.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at)
+      SELECT c.id,'business',c.slug,c.name,c.country,c.sector,'draft','private','pending','clear',0,?,? ${won}`)
+      .bind(now,now,ids.companyId),
+    db.prepare(`INSERT INTO business_participants(participant_id,company_id) SELECT c.id,c.id ${won}`)
+      .bind(ids.companyId),
+    db.prepare(`INSERT INTO memberships(company_id,account_id,role,created_at) SELECT c.id,?,'owner',? ${won}`)
+      .bind(accountId,now,ids.companyId),
+    // Business standing, scoped to this company and this account, copied from the
+    // proof itself and joined back to the company's own domain. Written with the
+    // company rather than after it: the account-level timestamp is a draft-time
+    // fact that a later claim change clears, and an owner must not lose the
+    // company they proved because they started claiming another one.
+    db.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
+      SELECT c.id,d.account_id,d.domain,d.work_email,d.work_email_verified_at,?
+      FROM companies c JOIN business_application_drafts d ON d.id=?
+      WHERE c.id=? AND d.domain=c.domain AND d.work_email_state='verified'
+        AND d.work_email IS NOT NULL AND d.work_email_verified_at IS NOT NULL`)
+      .bind(now,draft.id,ids.companyId),
+    db.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,updated_at)
+      SELECT ?,c.id,?,'draft',? ${won}`)
+      .bind(ids.applicationId,accountId,now,ids.companyId),
+    db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+      SELECT ?,?,'application.created',?,'{}',? ${won}`)
+      .bind(`application-created:${ids.applicationId}`,accountId,ids.applicationId,now,ids.companyId),
+    // The application is never observable in `draft`. The resumable form is the
+    // pre-submission state and it lives in `business_application_drafts`; an
+    // application row left in `draft` would be a second, invisible draft that no
+    // screen in this phase can move. The attestation recorded on it is the
+    // draft's own timestamp, not a value passed in.
+    db.prepare(`UPDATE applications SET state='submitted',revision=revision+1,mutation_id=?,updated_at=?,
+      attested_at=(SELECT attested_at FROM business_application_drafts WHERE id=?),terms_version=?
+      WHERE id=? AND state='draft' AND EXISTS (SELECT 1 FROM companies WHERE id=?)`)
+      .bind(mutationId,now,draft.id,SUBMISSION_DISCLOSURE_VERSION,ids.applicationId,ids.companyId),
+    db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+      SELECT ?,?,'application.transition',?,?,? WHERE EXISTS (SELECT 1 FROM applications WHERE id=? AND mutation_id=?)`)
+      .bind(mutationId,accountId,ids.applicationId,
+        JSON.stringify({from:"draft",to:"submitted",notes:null,checks:null}),now,ids.applicationId,mutationId),
+    // Conditional on the company this attempt created, and on nothing else. The
+    // precondition above already pinned the revision, and no other writer can
+    // reach the draft inside this transaction, so within it this mark lands
+    // exactly when the company was created - which is what makes "materialised
+    // but not marked", and therefore a duplicate company, unreachable.
+    db.prepare(`UPDATE business_application_drafts
+      SET submitted_at=?,company_id=?,revision=revision+1,updated_at=?
+      WHERE id=? AND submitted_at IS NULL AND EXISTS (SELECT 1 FROM companies WHERE id=?)
+      RETURNING id`)
+      .bind(now,ids.companyId,now,draft.id,ids.companyId),
+  ];
+}
+
+export class BusinessSubmissionService {
+  readonly #db:Database;
+  readonly #onboarding:BusinessOnboardingService;
+  constructor(db:Database) {
+    this.#db=db;
+    this.#onboarding=new BusinessOnboardingService(db);
+  }
+
+  async submit(accountId:string,expectedRevision:number|null,now:number):Promise<SubmitBusinessResult> {
+    const draft=await this.#onboarding.read(accountId);
+    if(!draft)return {status:"rejected",reason:"no_draft"};
+    // Submitting twice is the same submission, not a second company. A person
+    // whose confirmation was lost - a dropped response, a reloaded tab, a phone
+    // that went to sleep - presses the button again and is told what already
+    // happened, rather than being refused or given a duplicate.
+    if(draft.submitted&&draft.companyId!==null)
+      return {status:"already_submitted",companyId:draft.companyId,draft};
+    if(expectedRevision!==null&&draft.revision!==expectedRevision)
+      return {status:"rejected",reason:"revision_conflict"};
+
+    // The three conditions the master plan puts on a real claimed business, each
+    // reported separately because the remedy for each is different. The
+    // transaction re-checks all of them; these exist to say WHICH one failed.
+    if(draft.missingFields.length>0)return {status:"rejected",reason:"incomplete"};
+    if(draft.attestedAt===null)return {status:"rejected",reason:"attestation_required"};
+    if(draft.workEmailState!=="verified"||draft.workEmailVerifiedAt===null||draft.workEmail===null)
+      return {status:"rejected",reason:"work_email_unverified"};
+
+    const data=this.#companyDataFor(draft);
+    if(data===null)return {status:"rejected",reason:"display_name_unavailable"};
+
+    const ids:Ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
+    let results;
+    try { results=await this.#db.batch<{id:string}>(
+      submissionStatements(this.#db,accountId,draft,data.slug,ids,now)); }
+    catch(error) { return this.#explainConstraintFailure(data,error); }
+
+    // The company insert carries the whole precondition, so its result is the
+    // verdict on whether this request was the one that submitted.
+    if((results[0]?.results.length??0)!==1)return this.#explainLoss(accountId);
+    if((results.at(-1)?.results.length??0)!==1)
+      // Unreachable: the mark is conditional on the company row this same
+      // transaction created. Loud rather than silent, because the alternative
+      // reading of this state is a company whose draft would create another one.
+      throw new Error("Submission materialised a company without marking its draft");
+
+    const updated=await this.#onboarding.read(accountId);
+    if(!updated)return {status:"rejected",reason:"account_unavailable"};
+    return {status:"submitted",companyId:ids.companyId,applicationId:ids.applicationId,draft:updated};
+  }
+
+  /**
+   * The draft as `companyApplicationSchema` describes it.
+   *
+   * This is validation and the derived public identifier, NOT the source of what
+   * gets stored: the insert reads its values from the draft row itself. The
+   * public identifier is derived from the display name rather than asked for, so
+   * nobody has to invent a URL during onboarding. Returns null when the display
+   * name yields no usable identifier at all - a name written entirely in a script
+   * this transliteration does not reduce to ASCII - which is a refusal with an
+   * explanation, not a company published under a generated string.
+   */
+  #companyDataFor(draft:BusinessDraftView):CompanyApplication|null {
+    try {
+      const slug=companySlugFrom(draft.displayName??"");
+      const parsed=companyApplicationSchema.safeParse({
+        name:draft.displayName,legalName:draft.legalName,registrationNumber:draft.registrationNumber,
+        domain:draft.domain,country:draft.country,sector:draft.sector,summary:draft.summary??"",slug,
+      });
+      return parsed.success?parsed.data:null;
+    } catch { return null; }
+  }
+
+  /** Why a guarded submission wrote nothing. */
+  async #explainLoss(accountId:string):Promise<SubmitBusinessResult> {
+    const enabled=await this.#db.prepare("SELECT 1 AS found FROM accounts WHERE id=? AND disabled_at IS NULL")
+      .bind(accountId).first();
+    if(!enabled)return {status:"rejected",reason:"account_unavailable"};
+    const current=await this.#onboarding.read(accountId);
+    if(!current)return {status:"rejected",reason:"no_draft"};
+    if(current.submitted&&current.companyId!==null)
+      return {status:"already_submitted",companyId:current.companyId,draft:current};
+    return {status:"rejected",reason:"revision_conflict"};
+  }
+
+  /**
+   * A domain or a public identifier that another company already holds is a real
+   * answer, not a server error: the whole transaction rolled back and nothing
+   * was created. Anything this cannot account for is rethrown, because reporting
+   * an unknown failure as an ordinary refusal would hide it.
+   */
+  async #explainConstraintFailure(data:CompanyApplication,error:unknown):Promise<SubmitBusinessResult> {
+    if(await this.#db.prepare("SELECT 1 AS found FROM companies WHERE domain=?").bind(data.domain).first())
+      return {status:"rejected",reason:"domain_already_claimed"};
+    if(await this.#db.prepare(`SELECT 1 AS found FROM companies WHERE slug=?
+      UNION ALL SELECT 1 FROM participants WHERE slug=?`).bind(data.slug,data.slug).first())
+      return {status:"rejected",reason:"display_name_unavailable"};
+    throw error;
+  }
+}

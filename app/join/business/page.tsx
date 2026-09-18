@@ -20,11 +20,15 @@ export default async function BusinessApplicationPage() {
   if(!viewer.emailVerified)redirect("/account");
   const draft=await readDraftFor(viewer.accountId);
 
+  // A submitted application is no longer a form, so the page stops describing
+  // itself as one rather than inviting somebody to come back and keep editing.
+  const submitted=draft?.submitted===true;
+
   return <main className="flow-page flow-wide">
     <div className="page-kicker">{t.joinBusiness}</div>
     <h1>{t.applicationTitle}</h1>
-    <p className="flow-intro">{t.applicationIntro}</p>
-    {draft&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
+    <p className="flow-intro">{submitted?t.submittedLead:t.applicationIntro}</p>
+    {draft&&!submitted&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
 
     <BusinessApplicationForm initialDraft={draft}/>
 

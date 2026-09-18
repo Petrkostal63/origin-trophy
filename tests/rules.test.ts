@@ -54,11 +54,26 @@ test("podium detection ignores support-only and below-podium changes",()=>{
 });
 test("verified membership gates writes and company review transitions",()=>{
   const identity={accountId:"owner",workEmailVerifiedAt:1,disabledAt:null};
-  assert.throws(()=>authorizeCompany(null,null,"a",true));
-  assert.throws(()=>authorizeCompany({...identity,workEmailVerifiedAt:null},{accountId:"owner",companyId:"a",role:"owner"},"a",true));
-  assert.throws(()=>authorizeCompany(identity,{accountId:"owner",companyId:"b",role:"owner"},"a",true));
-  assert.throws(()=>authorizeCompany(identity,{accountId:"owner",companyId:"a",role:"viewer"},"a",true));
-  assert.equal(authorizeCompany(identity,{accountId:"owner",companyId:"a",role:"admin"},"a",true).accountId,"owner");
+  const member={accountId:"owner",companyId:"a",role:"owner"} as const;
+  // Standing is now the company-scoped claim rather than the account-level
+  // timestamp. That is strictly narrower: the old check said "this account
+  // proved some company mailbox", this one says "it proved THIS company's".
+  const claim={companyId:"a",accountId:"owner",verifiedAt:1};
+  assert.throws(()=>authorizeCompany(null,null,"a",true,claim));
+  assert.throws(()=>authorizeCompany(identity,member,"a",true,null),
+    "no claim for this company is no company access");
+  assert.throws(()=>authorizeCompany(identity,member,"a",true,{...claim,companyId:"b"}),
+    "a claim proving another company is not proof of this one");
+  assert.throws(()=>authorizeCompany(identity,member,"a",true,{...claim,accountId:"someone-else"}),
+    "somebody else's claim is not proof of this account");
+  assert.throws(()=>authorizeCompany({...identity,disabledAt:5},member,"a",true,claim));
+  assert.throws(()=>authorizeCompany(identity,{accountId:"owner",companyId:"b",role:"owner"},"a",true,claim));
+  assert.throws(()=>authorizeCompany(identity,{accountId:"owner",companyId:"a",role:"viewer"},"a",true,claim));
+  // The account-level timestamp no longer decides company access on its own, so
+  // an owner who has started claiming a second company keeps the one they proved.
+  assert.equal(authorizeCompany({...identity,workEmailVerifiedAt:null},
+    {accountId:"owner",companyId:"a",role:"admin"},"a",true,claim).accountId,"owner");
+  assert.equal(authorizeCompany(identity,{accountId:"owner",companyId:"a",role:"admin"},"a",true,claim).accountId,"owner");
   assert.throws(()=>transitionApplication("draft","accepted","company",true));
   assert.throws(()=>transitionApplication("draft","submitted","company",false));
   assert.equal(transitionApplication("under_review","accepted","reviewer",true),"accepted");

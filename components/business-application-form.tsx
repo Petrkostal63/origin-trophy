@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
 import type { BusinessDraftView } from "@/lib/business/onboarding";
 
 type Save={kind:"idle"}|{kind:"working"}|{kind:"saved";at:number}
   |{kind:"field";field:string}|{kind:"conflict"}|{kind:"error";message:string};
 type Claim={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}
   |{kind:"error";message:string};
+type Submit={kind:"idle"}|{kind:"working"}|{kind:"error";message:string};
 
 const FIELDS=[
   {name:"legalName",label:t.legalName,hint:t.legalNameHint,type:"text",autoComplete:"organization"},
+  {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,type:"text",autoComplete:"off"},
   {name:"displayName",label:t.displayName,hint:t.displayNameHint,type:"text",autoComplete:"organization"},
   {name:"domain",label:t.domain,hint:t.domainHint,type:"text",autoComplete:"url",inputMode:"url" as const},
   {name:"workEmail",label:t.workEmail,hint:t.workEmailHint,type:"email",autoComplete:"email",inputMode:"email" as const},
@@ -24,10 +26,12 @@ const FIELDS=[
 type FieldName=(typeof FIELDS)[number]["name"];
 
 /** Kept in step with ATTESTED_BUSINESS_DRAFT_FIELDS on the server. */
-const ATTESTED_FIELDS=new Set<FieldName>(["legalName","displayName","domain","workEmail","country","sector"]);
+const ATTESTED_FIELDS=new Set<FieldName>(
+  ["legalName","registrationNumber","displayName","domain","workEmail","country","sector"]);
 
 const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
-  legalName:draft?.legalName??"", displayName:draft?.displayName??"",
+  legalName:draft?.legalName??"", registrationNumber:draft?.registrationNumber??"",
+  displayName:draft?.displayName??"",
   domain:draft?.domain??"", workEmail:draft?.workEmail??"",
   country:draft?.country??"", sector:draft?.sector??"",
   website:draft?.website??"", summary:draft?.summary??"",
@@ -54,9 +58,12 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   const [claim,setClaim]=useState<Claim>({kind:"idle"});
   const [reason,setReason]=useState("");
   const [manual,setManual]=useState<Save>({kind:"idle"});
+  const [submit,setSubmit]=useState<Submit>({kind:"idle"});
 
   const working=save.kind==="working";
+  const submitting=submit.kind==="working";
   const workEmailState=draft?.workEmailState??"unverified";
+  const submitted=draft?.submitted===true;
 
   function set(name:FieldName,value:string) {
     setValues(current=>({...current,[name]:value}));
@@ -103,6 +110,9 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       return;
     }
     if(result.status===0) { setSave({kind:"error",message:t.offline}); return; }
+    // Submitted is not a conflict a reload fixes - it is final - so it reloads
+    // into the submitted view instead of offering to retry the save.
+    if(result.error==="already_submitted") { await reload(); return; }
     if(result.status===409) { setSave({kind:"conflict"}); return; }
     if(result.error==="invalid_field"&&result.field) { setSave({kind:"field",field:result.field}); return; }
     if(result.error==="rate_limited") { setSave({kind:"error",message:t.rateLimited}); return; }
@@ -132,6 +142,65 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     if(result.status===0) { setManual({kind:"error",message:t.offline}); return; }
     if(result.error==="rate_limited") { setManual({kind:"error",message:t.rateLimited}); return; }
     setManual({kind:"error",message:t.genericFailure});
+  }
+
+  /**
+   * Submission. It is deliberately a separate, explicit act from saving: saving
+   * keeps a private form, submitting creates the company record, makes this
+   * account its owner and hands the application to a reviewer.
+   *
+   * The server decides. `readyToSubmit` only governs whether the button is
+   * enabled, and a retry after a lost response is answered with the submission
+   * that already happened rather than a second company.
+   */
+  async function submitApplication() {
+    if(submitting||submitted)return;
+    setSubmit({kind:"working"});
+    const result=await apiPost<{status:string;companyId:string;draft:BusinessDraftView}>(
+      "/api/business/application/submit",{expectedRevision:draft?.revision??null});
+    if(result.ok) { setDraft(result.data.draft); setSubmit({kind:"idle"}); return; }
+    if(result.status===0) { setSubmit({kind:"error",message:t.offline}); return; }
+    if(result.error==="already_submitted") { await reload(); setSubmit({kind:"idle"}); return; }
+    if(result.status===409) { setSubmit({kind:"error",message:t.conflict}); return; }
+    if(result.error==="rate_limited") { setSubmit({kind:"error",message:t.rateLimited}); return; }
+    if(result.status===401||result.status===403) { setSubmit({kind:"error",message:t.unauthorized}); return; }
+    const reasons:Record<string,string>={
+      incomplete:t.submitIncomplete, attestation_required:t.submitNeedsAttestation,
+      work_email_unverified:t.submitNeedsWorkEmail, domain_already_claimed:t.submitDomainTaken,
+      display_name_unavailable:t.submitNameTaken, no_draft:t.submitBlocked,
+    };
+    const reason=(result.data as {reason?:unknown})?.reason;
+    setSubmit({kind:"error",
+      message:typeof reason==="string"&&reason in reasons?reasons[reason]:t.genericFailure});
+  }
+
+  /**
+   * A submitted application is the record of a real business under review, so
+   * the form is gone rather than disabled: there is nothing here the person can
+   * still change, and an editable-looking form whose every save is refused would
+   * be a dead control.
+   */
+  if(submitted) {
+    // The pill reports the state the application record actually holds. It is
+    // NOT derived from "this draft was submitted": submitted and under_review
+    // are different states that only a reviewer moves between, and labelling a
+    // fresh submission "Under review" would announce a review nobody has begun.
+    const state=draft?.applicationState??null;
+    const stateLabel=state!==null?applicationStateLabels[state]:t.submittedTitle;
+    return <section className="flow-panel">
+    <h2>{t.submittedTitle} <span className={`state-pill ${state==="accepted"?"state-ok":"state-warn"}`}>
+      {stateLabel}</span></h2>
+    <p className="flow-note">{t.submittedIntro}</p>
+    <dl className="flow-summary">
+      <div><dt>{t.displayName}</dt><dd>{draft?.displayName}</dd></div>
+      <div><dt>{t.legalName}</dt><dd>{draft?.legalName}</dd></div>
+      <div><dt>{t.registrationNumber}</dt><dd>{draft?.registrationNumber}</dd></div>
+      <div><dt>{t.domain}</dt><dd>{draft?.domain}</dd></div>
+      <div><dt>{t.workEmail}</dt><dd>{draft?.workEmail}</dd></div>
+      <div><dt>{t.country}</dt><dd>{draft?.country}</dd></div>
+      <div><dt>{t.sector}</dt><dd>{draft?.sector}</dd></div>
+    </dl>
+  </section>;
   }
 
   const claimPill=
@@ -214,5 +283,20 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
         </button>
       </form>
     </section>}
+
+    <section className="flow-panel">
+      <h2>{t.submitTitle}</h2>
+      <p className="flow-note">{t.submitIntro}</p>
+      <p className="flow-note">{t.submitDisclosure}</p>
+      {submit.kind==="error"&&<p className="flow-message flow-error" role="alert">{submit.message}</p>}
+      {/* Disabled until the server itself says the application is ready, and the
+          reason is always on screen beside it, so this is never a control that
+          looks available and does nothing. */}
+      <button type="button" className="flow-primary" onClick={submitApplication}
+        disabled={submitting||working||!draft?.readyToSubmit}>
+        {submitting?t.submitting:t.submitCta}
+      </button>
+      {draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
+    </section>
   </>;
 }

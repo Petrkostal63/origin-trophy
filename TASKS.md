@@ -238,16 +238,143 @@ operator overrides in P0.7. Do not widen this exception.
 ## P0.3 — Business onboarding, claim and verification
 
 > **Status: P0.3 is IN PROGRESS. Slice 1 was independently accepted at exact
-> HEAD `29a804523cce8a1a4920d594f62ef0a9daf403b0` on
-> `claude/p03-business-onboarding` (PR #13) with no remaining code blockers,
-> after three review rounds. The reviewer merges that reviewed HEAD plus this
-> docs-only commit.**
+> HEAD `29a804523cce8a1a4920d594f62ef0a9daf403b0` and merged to `main` as
+> `5ab62a9e71ec5559089610f4ab4935d9474eb3e9`. Slice 2 - submission and
+> materialisation - was independently accepted at exact code HEAD
+> `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` on
+> `claude/p03-business-submission` (PR #14) with no remaining code blockers,
+> after two review rounds. The reviewer merges that reviewed HEAD plus this
+> docs-only finalization commit.**
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Slice 1 is
-> one slice, not the whole of P0.3: submission and materialisation, reviewer
-> change-requests and resubmission, brand assets, the terms/disclosure record,
-> roles and ownership transfer are all still ahead. The block is checked only
-> when all of P0.3 is accepted.
+> **The P0.3 block stays open and every item below stays unchecked.** Slices 1
+> and 2 are two slices, not the whole of P0.3: reviewer change-requests and
+> resubmission, brand assets, the real terms/disclosure record, roles and
+> ownership transfer, and the payment unlock are all still ahead. The block is
+> checked only when all of P0.3 is accepted.
+>
+> **Review round 1 (PR #14) raised two blockers, both fixed on the branch:**
+>
+> 1. **The submitted state was shown to the person as "Under review".** The
+>    application is created in `submitted`, and only a reviewer performs
+>    `submitted -> under_review`, so the screen was announcing a review nobody
+>    had started. The draft view now carries `applicationState` straight from the
+>    `applications` row, and the pill is rendered from a total
+>    `applicationStateLabels` map in which `submitted` reads "Awaiting review" and
+>    only `under_review` reads "Under review". A regression asserts the two labels
+>    differ, that the submitted one does not say "under review", and that the
+>    reported state only becomes `under_review` after a reviewer really
+>    transitions it.
+> 2. **`CompanyWorkflow.createDraft` could mint trusted company standing from a
+>    caller-supplied mailbox string.** It checked only that the account had once
+>    proved SOME work mailbox and that the supplied string's domain matched the
+>    company's, then wrote a `business_work_email_claims` row from it - an
+>    alternate path to the exact fact company authorization is now decided on.
+>    It had no production caller, so it is REMOVED rather than patched, and its
+>    old state-machine setup is a test fixture now. Beyond that, the proof is no
+>    longer a parameter anywhere: `materialisationStatements` SELECTs the domain,
+>    work email and verification time out of the account's own verified,
+>    unsubmitted draft, and the company INSERT carries the same condition, so
+>    either a durable proof for that exact domain exists and both rows are written
+>    or no company is created at all. `submitted_at IS NULL` is part of that
+>    condition, so a proof that already became a company cannot be spent on a
+>    second one. Three regressions cover it, including that no materialisation
+>    helper may take the proved mailbox as an argument.
+>
+> **Review round 2 (PR #14) raised one blocker, fixed on the branch:** the raw
+> privileged statement builders were still public, independently callable
+> mutation paths around the submission boundary. `materialisationStatements` had
+> an OPTIONAL guard and could create a company, a participant, an owner
+> membership, company-scoped standing and a draft application without the exact
+> revision/claim-generation compare-and-swap, without the attested draft, without
+> the disclosure record and without the mark on the draft; `submissionStatements`
+> could advance an application to `submitted` outside any authorization boundary.
+> Both were safe only because the one production caller composed them correctly.
+>
+> Both are now module-private functions inside `lib/business/submission.ts` and
+> are not exported, so no other module can reach them at all.
+> `BusinessSubmissionService.submit` is the single entry point and the class's
+> only public method; its helpers are `#`-private. `CompanyWorkflow` keeps the
+> authorization and review state machine - `companyAccess`, `platformAccess`,
+> `transition`, `setEligibility` - and owns no way to create a company.
+>
+> Beyond reachability, the content is no longer the caller's either: the company
+> INSERT SELECTs its legal name, registration number, public name, domain,
+> country, sector and summary out of the attested draft row inside the
+> transaction, the participant mirrors the company row, the claim is copied from
+> that draft's proved mailbox, and the application's attestation timestamp is the
+> draft's own. The caller supplies identifiers, the derived public slug and the
+> clock. The whole precondition - exact revision, exact claim generation,
+> unsubmitted, attested, verified, every required field present, account enabled
+> - hangs off that one INSERT, and every later statement is conditional on the
+> company row existing.
+>
+> **Slice 2 (submission/materialisation), accepted.** A complete,
+> attested, work-email-proved application becomes a real claimed business in ONE
+> transaction: `companies`, its canonical `participants` row, the
+> `business_participants` link, the owner `memberships` row, the `applications`
+> row in `submitted`, the company-scoped `business_work_email_claims` row and the
+> mark on the draft that says which company it became. The company row is the
+> winner marker for the whole set - its id is random per attempt, the draft-state
+> guard is attached to that one INSERT and every other statement is conditional
+> on the row existing - so a losing, stale or replayed attempt writes nothing
+> anywhere rather than half-materialising a business. The guard is a
+> compare-and-swap on the exact revision AND claim generation the request read,
+> so a claim changed between reading and writing materialises nothing.
+>
+> Two things the slice was required to resolve, both resolved:
+>
+> - **Registration number.** Collected by the draft (`registration_number`),
+>   required for completeness and covered by the representative attestation, so
+>   `companies.registration_number` can be filled from something the applicant
+>   actually stated rather than invented at materialisation. The legacy
+>   `CompanyWorkflow.createDraft`, which required it and had no production
+>   caller, is gone.
+> - **Company-scoped Business standing.** `authorizeCompany` now requires a
+>   `business_work_email_claims` row for THIS account and THIS company, as a
+>   required argument no caller can omit. `accounts.work_email_verified_at` stays
+>   the draft-time "proved some work mailbox" fact that gates starting a claim,
+>   and clearing it on a claim change can no longer strip an owner of a company
+>   they already proved.
+>
+> Submission also freezes the draft: after it, saving, requesting claim mail and
+> requesting manual review are all refused, in the service and in the SQL, so the
+> legal details a reviewer is looking at cannot move underneath them and the
+> proof the company rests on cannot be reassigned.
+>
+> **Submitting buys nothing.** The company lands `verification='pending'` and not
+> ranking-eligible, the participant lands `draft`/`private`/`pending`, and the
+> reviewed approval path in `CompanyWorkflow.transition` is still the only thing
+> that changes any of that. A test asserts each of those states.
+>
+> `applications.terms_version` records
+> `SUBMISSION_DISCLOSURE_VERSION` - the version of the IN-PRODUCT submission
+> disclosure the applicant is shown. It is deliberately not a Terms of Service
+> version: no such document exists in this repository, and inventing a version
+> string for one would record an acceptance that never happened. **Recording the
+> real terms/disclosures stays open below and needs founder/legal input.**
+>
+> **Known limitations of slice 2, none of them hidden from the person:** one
+> account still has one draft, so an owner cannot start a SECOND company after
+> submitting - the form is frozen and there is no "start another" path yet; a
+> domain or a public display name another company already holds is a clean
+> refusal with no contest or transfer path; `website` is collected on the draft
+> but has no column on `companies` yet, so it does not reach the public profile;
+> and there is still no reviewer UI, so `submitted` applications can only be
+> moved on through `CompanyWorkflow.transition`.
+>
+> The local gate at the accepted `f41a5d7`: 219/219
+> targeted Business/auth/account tests, 261/261 full suite, `npm run check`
+> clean, `npm run lint` 0 errors (3 warnings, all pre-existing in
+> `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
+> `npm run build` complete with `/api/business/application/submit` present. Nine
+> mutation checks have been run against the protections this slice adds - the
+> materialisation guard, the winner gating on the dependents, the claim row, the
+> frozen draft, the durable-proof condition on the company INSERT, the
+> submitted-state label, the raw builder reachable again on `CompanyWorkflow`,
+> `submissionStatements` exported again, and the company name not taken from the
+> attested draft - and each made exactly the intended tests fail and no others.
+> As before, this repository has no GitHub status checks attached to the SHA, so
+> that gate is local-agent evidence rather than replayed CI.
 >
 > The local gate at `29a8045`: 196/196 targeted Business/auth/account tests,
 > 238/238 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,
@@ -327,12 +454,14 @@ operator overrides in P0.7. Do not widen this exception.
 > `applications` in a later slice, so an unfinished form never appears where the
 > public board looks.
 >
-> **Deferred by slice 1:** submission and the company/participant materialisation
-> itself, reviewer change-requests and resubmission, logo/brand-asset submission,
-> the terms/disclosure version record, Owner/Admin/Viewer role management beyond
-> the existing helpers, ownership transfer, and the payment step. Registration
-> number is not collected yet; `CompanyWorkflow.createDraft` still requires it,
-> and wiring the two together belongs with submission.
+> **Deferred by slice 1, and where each stands after slice 2:** submission and
+> the company/participant materialisation itself - DONE in slice 2, awaiting
+> review; the registration number - DONE, collected and attested; the
+> terms/disclosure version record - PARTIAL, the in-product submission disclosure
+> version is recorded and the real legal documents are not; reviewer
+> change-requests and resubmission, logo/brand-asset submission, Owner/Admin/
+> Viewer role management beyond the existing helpers, ownership transfer and the
+> payment step - all still deferred.
 >
 > **BLOCKER, founder/provider action — the deployed site cannot use any of this
 > until it is configured.** Every auth route needs `AUTH_CSRF_SECRET`; without it
@@ -891,38 +1020,50 @@ complete, independently accepted and merged to `main`; PR #12 landed as
 `d947b026add0e025d6044e0188c075c688ab0f80`, whose tree is byte-identical to the
 reviewed HEAD `7eb81a7`. P0.3 slice 1 - the usable account and Business claim
 journey - was independently accepted at exact HEAD
-`29a804523cce8a1a4920d594f62ef0a9daf403b0` with no remaining code blockers, and
-PR #13 carries that reviewed HEAD plus this docs-only finalization commit for the
-reviewer to merge.**
+`29a804523cce8a1a4920d594f62ef0a9daf403b0` and merged as
+`5ab62a9e71ec5559089610f4ab4935d9474eb3e9`, verified byte-identical to that
+reviewed tree. P0.3 slice 2 - submission and materialisation - was independently
+accepted at exact code HEAD `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` with no
+remaining code blockers, and PR #14 carries that reviewed HEAD plus this
+docs-only finalization commit for the reviewer to merge.**
 
-**The next task is the next narrow P0.3 slice, not P0.4 and not any later
-phase.** P0.3 is in progress, not finished. The natural next slice is submission:
-turning an application that is complete, attested and work-email proved into the
-`companies` / `participants` / `business_participants` / `memberships` /
-`applications` rows that `CompanyWorkflow` already owns, which is also where the
-registration-number field and the terms/disclosure version record belong. It must
-not start before PR #13 is merged.
+Both things the previous resume point told slice 2 to resolve are resolved: the
+registration number is collected by the draft and covered by the attestation,
+and Business standing is company-scoped in `business_work_email_claims` rather
+than the single `accounts.work_email_verified_at` timestamp. See the P0.3 status
+block for the detail and the known limitations.
 
-Two things that the next slice inherits and must not lose:
+**P0.3 is NOT finished, and the next task is the next narrow P0.3 slice - not
+P0.4 and not any later phase.** The next slice is **reviewer change-requests and
+resubmission**: the applicant-side half of the application state machine, which
+is what makes `submitted` lead anywhere. `CompanyWorkflow.transition` already
+owns `under_review -> changes_requested` and the reviewer authorization; what is
+missing is the applicant being able to see a change request and resubmit against
+it, and a reviewer surface to raise one. It touches `applications` and
+`audit_events` and no money or ranking path.
 
-- `CompanyWorkflow.createDraft` still requires a registration number that slice 1
-  does not collect, so the two have to be reconciled at submission;
-- once a company is materialised, Business standing has to become company- or
-  claim-scoped rather than the single `accounts.work_email_verified_at`
-  timestamp slice 1 clears on a claim change. With nothing materialised yet there
-  is no other holder of that standing, which is the only reason one timestamp is
-  safe today.
+After that, still inside P0.3 and still open: the **real terms/disclosure
+record** (slice 2 records only the in-product submission disclosure version and
+deliberately does not fabricate a Terms of Service version - this needs
+founder/legal input), **logo/brand-asset submission and approval**,
+**Owner/Admin/Viewer role management and ownership transfer** beyond the existing
+helpers, and the **payment step unlocked by an approved Business**. The P0.3
+block is checked only when all of that is accepted.
 
-**Blockers that survive the merge of PR #13 and still gate founder end-to-end
-acceptance on the public site.** None of these is code work on this branch:
+It must not start before PR #14 is merged, and nothing on that branch may be
+merged by the implementation agent.
+
+**Blockers that survive the merge of PR #14 and still gate founder end-to-end
+acceptance on the public site.** None of these is code work on any branch, and
+neither slice 1 nor slice 2 changes any of them:
 
 1. **`AUTH_CSRF_SECRET` is not set anywhere.** Without it `authContext()` refuses
    to build and every auth route answers 503, which is why the reviewed P0.2
    endpoints have never worked on the site. 32 random bytes, base64, in the
    deployment secret store. Documented in `.env.example`.
 2. **The deployed D1 `DB` binding needs the migration chain applied**, including
-   `0013`. No script has a migration-apply step; that belongs with production
-   configuration in P0.14.
+   `0013` and now `0014`. No script has a migration-apply step; that belongs with
+   production configuration in P0.14.
 3. **Real transactional verification delivery, or an explicitly staging-only
    mechanism.** A new account cannot pass the generic account-email gate while no
    provider exists, and manual work-email review does NOT bypass that earlier
@@ -932,14 +1073,18 @@ acceptance on the public site.** None of these is code work on this branch:
 
 Repository state:
 
-- `main` = `d947b026add0e025d6044e0188c075c688ab0f80`, the merge of PR #12
-  (P0.2C slice 2). Its tree is byte-identical to the accepted tip `7eb81a7`, so
-  the merge introduced nothing that was not reviewed.
+- `main` = `5ab62a9e71ec5559089610f4ab4935d9474eb3e9`, the merge of PR #13
+  (P0.3 slice 1). Its tree is byte-identical to the accepted tip `349c77b`, so
+  the merge introduced nothing that was not reviewed. The previous merge, PR #12
+  (P0.2C slice 2), landed as `d947b026add0e025d6044e0188c075c688ab0f80`.
 - `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, accepted at
   `7eb81a7` and merged as PR #12.
-- `claude/p03-business-onboarding` = P0.3 slice 1, branched from that merge.
-  **PR #13**, code independently accepted at `29a8045`; awaiting the reviewer's
-  merge. Not to be merged by the implementation agent.
+- `claude/p03-business-onboarding` = P0.3 slice 1, accepted at `29a8045` and
+  merged as PR #13 (`5ab62a9`).
+- `claude/p03-business-submission` = P0.3 slice 2 (submission/materialisation),
+  branched from that merge. **PR #14**, code independently accepted at
+  `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` after two review rounds; awaiting
+  the reviewer's merge. Not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

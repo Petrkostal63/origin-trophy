@@ -119,4 +119,8 @@ export const AUTH_RATE_RULES={
   workEmailVerificationRequest:{limit:5,windowMs:60*60*1000},
   workEmailVerify:{limit:10,windowMs:60*60*1000},
   businessManualReview:{limit:3,windowMs:24*60*60*1000},
+  // Submitting creates a company. One account has one application, so a
+  // successful submission can only happen once at all; the budget exists to
+  // cover honest retries after a refusal or a dropped response.
+  businessSubmit:{limit:10,windowMs:60*60*1000},
 } as const satisfies Record<string,RateLimitRule>;

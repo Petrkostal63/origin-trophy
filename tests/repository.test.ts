@@ -63,19 +63,44 @@ test("database constraints reject invalid money, duplicate domains and unauthori
   } finally {sql.close();}
 });
 
-test("company application persists, enforces verified domains, reviewer separation and revisions",async()=>{
+/**
+ * A company that already exists, seeded directly.
+ *
+ * This used to go through CompanyWorkflow.createDraft. That helper is gone: it
+ * took the proved work mailbox as an argument, which made it a second way to
+ * mint the company-scoped standing that company authorization is now decided on,
+ * from a string nobody had proved. Companies are materialised by the Business
+ * submission path out of a durable verified draft, which
+ * tests/business-submission.test.ts covers end to end. What THIS test is about
+ * is the review state machine afterwards, so its starting position is a fixture
+ * rather than a production entry point.
+ */
+function seedCompany(sql:DatabaseSync,companyId:string,ownerId:string,domain:string) {
+  const applicationId=`application-${companyId}`;
+  sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,created_at)
+    VALUES (?,?,'New Company','New Company Ltd','TEST-1',?,'CZ','Technology',1)`).run(companyId,companyId,domain);
+  sql.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at)
+    VALUES (?,'business',?,'New Company','CZ','Technology','draft','private','pending','clear',0,1,1)`)
+    .run(companyId,companyId);
+  sql.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES (?,?)").run(companyId,companyId);
+  sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES (?,?,'owner',1)")
+    .run(companyId,ownerId);
+  sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
+    VALUES (?,?,?,?,1,1)`).run(companyId,ownerId,domain,`owner@${domain}`);
+  sql.prepare("INSERT INTO applications(id,company_id,applicant_id,state,updated_at) VALUES (?,?,?,'draft',1)")
+    .run(applicationId,companyId,ownerId);
+  return companyId;
+}
+
+test("company review transitions enforce reviewer separation, attestation and revisions",async()=>{
   const {sql,db}=setup(); const workflow=new CompanyWorkflow(db);
   try {
     const account=sql.prepare("INSERT INTO accounts(id,provider,subject,email,work_email_verified_at,created_at) VALUES (?,'test',?,?,?,1)");
     account.run("owner","owner","owner@new.test",1);
-    account.run("unverified","unverified","other@new.test",null);
     account.run("reviewer","reviewer","reviewer@operator.test",1);
     sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','reviewer',1)").run();
     sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','operator',1)").run();
-    const data={name:"New Company",legalName:"New Company Ltd",registrationNumber:"TEST-1",domain:"new.test",country:"CZ",sector:"Technology",slug:"new-company"};
-    await assert.rejects(workflow.createDraft("unverified",data));
-    await assert.rejects(workflow.createDraft("owner",{...data,domain:"other.test"}));
-    const {companyId}=await workflow.createDraft("owner",data);
+    const companyId=seedCompany(sql,"new-company","owner","new.test");
     await workflow.transition("owner",companyId,1,"submitted",{attested:true,termsVersion:"test-v1"});
     await assert.rejects(workflow.transition("owner",companyId,2,"accepted",{}));
     await workflow.transition("reviewer",companyId,2,"under_review",{notes:"Review started"});
@@ -91,6 +116,10 @@ test("company application persists, enforces verified domains, reviewer separati
     assert.equal(participant?.publicationState,"published");
     assert.equal(participant?.rankingEligible,1);
     assert.equal(sql.prepare("SELECT company_id AS companyId FROM business_participants WHERE participant_id=?").get(companyId)?.companyId,companyId);
+    // Without the company-scoped claim the owner has no company access at all,
+    // so the whole sequence above rested on it.
+    sql.prepare("DELETE FROM business_work_email_claims WHERE company_id=?").run(companyId);
+    await assert.rejects(workflow.companyAccess("owner",companyId,true),/Company access denied/);
     assert.equal(sql.prepare("SELECT revision FROM applications WHERE company_id=?").get(companyId)?.revision,4);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'").get()?.n,3);
   } finally {sql.close();}

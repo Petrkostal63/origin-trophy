@@ -12,6 +12,8 @@
  * Keeping it in its own module rather than in `en.ts` is what stops it from
  * silently becoming a hole in that enforced contract.
  */
+import type { ApplicationState } from "../preseason/authorization.ts";
+
 export const flows={
   signIn:"Sign in", signUp:"Create account", signOut:"Sign out", account:"Account",
   register:"Register", email:"Email", password:"Password",
@@ -61,6 +63,8 @@ export const flows={
   applicationTitle:"Business application",
   applicationIntro:"Saved as you go. You can close this page and come back to it.",
   legalName:"Legal company name", legalNameHint:"Exactly as registered.",
+  registrationNumber:"Company registration number",
+  registrationNumberHint:"The identifier the company is registered under, exactly as it appears on the register.",
   displayName:"Public display name", displayNameHint:"How the company appears on the board.",
   domain:"Official company domain", domainHint:"For example acme.com, without https://",
   workEmail:"Work email on that domain", workEmailHint:"Must be a mailbox on the domain above. This is separate from your login email.",
@@ -99,6 +103,23 @@ export const flows={
   manualDone:"Manual review requested. A reviewer will follow up.",
   manualTooShort:"Please describe the situation in at least 20 characters.",
 
+  submitTitle:"Submit for review",
+  submitIntro:"Submitting sends this application to a reviewer. It creates the company record, makes you its owner, and records the confirmed work email as your proof for this company.",
+  submitDisclosure:"Submitting is not approval and buys nothing. Board position reflects total confirmed eligible paid promotional support, not company quality, and no payment can buy a Games result or the annual Trophy.",
+  submitCta:"Submit application",
+  submitDone:"Application submitted. A reviewer will look at it.",
+  submitBlocked:"Finish the application and confirm the work email before submitting.",
+  submitIncomplete:"Some required details are still missing.",
+  submitNeedsAttestation:"Confirm the representative statement before submitting.",
+  submitNeedsWorkEmail:"Confirm the company work email before submitting.",
+  submitDomainTaken:"Another company has already been registered on this domain. Contact support if that company is yours.",
+  submitNameTaken:"That public display name is already in use. Choose a different one.",
+  submittedTitle:"Submitted for review",
+  submittedLead:"This application has been submitted and is waiting to be reviewed.",
+  submittedIntro:"This application has been submitted and can no longer be edited here. A reviewer decides what happens next; you will be able to respond to change requests once that step is built.",
+  submittedCompany:"Company record",
+  alreadySubmitted:"This application has already been submitted, so it can no longer be changed here.",
+
   paymentLater:"Payment step",
   paymentLaterDesc:"Opens once the application is approved. Not available yet.",
   unauthorized:"You need to be signed in to do that.",
@@ -106,3 +127,25 @@ export const flows={
 } as const;
 
 export type FlowMessages=typeof flows;
+
+/**
+ * What each application state is called on screen, keyed by the state the
+ * `applications` row actually holds.
+ *
+ * Submitting does NOT start a review. `submitted` and `under_review` are
+ * separate states and only a reviewer moves between them, so they must never
+ * share a label: showing "Under review" the moment somebody presses submit
+ * announces a review that has not begun. Everything here reports a state, never
+ * a promise about one.
+ */
+export const applicationStateLabels:Record<ApplicationState,string>={
+  // `draft` is unreachable from this flow - an application is created already
+  // submitted - but the map is total so that a state added later cannot quietly
+  // fall through to whatever label happens to be nearby.
+  draft:"Not submitted",
+  submitted:"Awaiting review",
+  under_review:"Under review",
+  changes_requested:"Changes requested",
+  accepted:"Accepted",
+  rejected:"Not accepted",
+} as const;

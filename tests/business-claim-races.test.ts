@@ -67,7 +67,7 @@ const WORK_A=`petr@${DOMAIN_A}`;
 const WORK_B=`petr@${DOMAIN_B}`;
 const PROTECTOR=await AesGcmSecretProtector.fromRawKey("test-key-1",new Uint8Array(32).fill(7));
 
-const COMPANY_A={legalName:"Company A s.r.o.",displayName:"Company A",domain:DOMAIN_A,
+const COMPANY_A={legalName:"Company A s.r.o.",registrationNumber:"CZ-12345678",displayName:"Company A",domain:DOMAIN_A,
   workEmail:WORK_A,country:"CZ",sector:"Manufacturing"};
 
 async function setup() {
@@ -403,19 +403,20 @@ test("a half-finished form saves, survives a reload and completes later",async()
   const {sql,onboarding}=await setup();
   try {
     // What the real form sends on the first save: every field, most of them empty.
-    const first=await onboarding.save("account-1",{legalName:"Company A s.r.o.",displayName:"",
-      domain:"",workEmail:"",country:"",sector:"",website:"",summary:"",attested:false},null,2_000);
+    const first=await onboarding.save("account-1",{legalName:"Company A s.r.o.",registrationNumber:"",
+      displayName:"",domain:"",workEmail:"",country:"",sector:"",website:"",summary:"",attested:false},null,2_000);
     assert.equal(first.status,"saved","a form with empty required fields must still save");
     if(first.status!=="saved")throw new Error("unreachable");
     assert.equal(first.draft.legalName,"Company A s.r.o.");
-    assert.deepEqual(first.draft.missingFields,["displayName","domain","workEmail","country","sector"]);
+    assert.deepEqual(first.draft.missingFields,
+      ["registrationNumber","displayName","domain","workEmail","country","sector"]);
     assert.equal(first.draft.readyToSubmit,false);
 
     // Close the browser, come back, fill in some more.
     const resumed=await onboarding.read("account-1");
     assert.equal(resumed?.legalName,"Company A s.r.o.");
-    const second=await save(onboarding,sql,{displayName:"Company A",domain:DOMAIN_A,
-      workEmail:WORK_A,country:"cz",sector:"",website:"",summary:"",attested:false},2_100);
+    const second=await save(onboarding,sql,{registrationNumber:"CZ-12345678",displayName:"Company A",
+      domain:DOMAIN_A,workEmail:WORK_A,country:"cz",sector:"",website:"",summary:"",attested:false},2_100);
     assert.deepEqual(second.missingFields,["sector"]);
 
     // And finish it.
@@ -433,8 +434,8 @@ test("changing what the attestation covered withdraws it and it must be given ag
     assert.equal(draftRow(sql).attestedAt,2_000);
 
     // Each of the details the statement covers withdraws it when it moves.
-    for(const [field,value] of [["legalName","Company A a.s."],["displayName","Company A Group"],
-      ["country","SK"],["sector","Logistics"]] as const) {
+    for(const [field,value] of [["legalName","Company A a.s."],["registrationNumber","CZ-87654321"],
+      ["displayName","Company A Group"],["country","SK"],["sector","Logistics"]] as const) {
       await save(onboarding,sql,{[field]:value},2_100);
       assert.equal(draftRow(sql).attestedAt,null,`changing ${field} must withdraw the attestation`);
       await save(onboarding,sql,{attested:true},2_150);
@@ -466,7 +467,8 @@ test("a real form save that changes a covered detail cannot re-attest itself",as
   try {
     // Exactly what the form sends: every field, then the box.
     const formPayload=(overrides:Record<string,unknown>={})=>({
-      legalName:"Company A s.r.o.",displayName:"Company A",domain:DOMAIN_A,workEmail:WORK_A,
+      legalName:"Company A s.r.o.",registrationNumber:"CZ-12345678",displayName:"Company A",
+      domain:DOMAIN_A,workEmail:WORK_A,
       country:"CZ",sector:"Manufacturing",website:"",summary:"",attested:true,...overrides});
 
     await onboarding.save("account-1",formPayload(),null,2_000);
@@ -497,8 +499,8 @@ test("a real form save that changes a covered detail cannot re-attest itself",as
     assert.equal(draftRow(sql).attestedAt,2_200);
 
     // The same rule holds for every covered field, not just the legal name.
-    for(const [field,value] of [["displayName","Company A Group"],["country","SK"],
-      ["sector","Logistics"],["domain",DOMAIN_B]] as const) {
+    for(const [field,value] of [["displayName","Company A Group"],["registrationNumber","CZ-87654321"],
+      ["country","SK"],["sector","Logistics"],["domain",DOMAIN_B]] as const) {
       const patch=field==="domain"?{domain:DOMAIN_B,workEmail:WORK_B}:{[field]:value};
       await onboarding.save("account-1",
         formPayload({legalName:"Company A a.s.",...patch}),draftRow(sql).revision,2_400);
