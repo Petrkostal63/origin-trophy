@@ -4,10 +4,23 @@ import { timingSafeEqual } from "./password.ts";
 
 export const EMAIL_VERIFICATION_LIFETIME_MS=24*60*60*1000;
 export const PASSWORD_RESET_LIFETIME_MS=60*60*1000;
+/**
+ * A work-email claim token. The same 24 hours as generic verification: it is the
+ * same kind of "go and read your inbox" round trip, and it is not a
+ * credential-recovery secret, so it does not need the reset token's short fuse.
+ */
+export const WORK_EMAIL_VERIFICATION_LIFETIME_MS=24*60*60*1000;
 const SECRET_BYTES=32;
 const identifier=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
-export type TokenPurpose="email_verification"|"password_reset";
+/**
+ * 'work_email_verification' proves control of a mailbox on a claimed company
+ * domain, which is what confers Business standing. It is a separate purpose from
+ * 'email_verification', which only proves the person controls the address they
+ * signed up with and may well be a personal mailbox. The purpose is matched on
+ * every consumption, so neither can be replayed as the other.
+ */
+export type TokenPurpose="email_verification"|"password_reset"|"work_email_verification";
 export type IssuedToken={token:string;tokenId:string;expiresAt:number};
 export type PreparedToken={
   tokenId:string;secret:string;token:string;tokenHash:string;
@@ -91,15 +104,26 @@ export class AuthTokenService {
    * RETURNING lets the caller see whether the row actually landed, and every
    * dependent write in the batch keys off that same fact.
    */
-  insertStatement(prepared:PreparedToken,options:{requireUnverifiedAccount?:boolean}={}):Statement {
+  /**
+   * `andWhere` lets a caller add its own condition to the same atomic insert.
+   * A caller whose token is only meaningful for a particular piece of its own
+   * state - the Business work-email claim is only meaningful for the claim
+   * generation it was requested for - would otherwise have to either duplicate
+   * this security-critical insert or let the token land and clean up afterwards.
+   * Neither is acceptable, so the condition rides along here instead.
+   */
+  insertStatement(prepared:PreparedToken,
+    options:{requireUnverifiedAccount?:boolean;andWhere?:{clause:string;bindings:unknown[]}}={}):Statement {
     // Verification additionally requires the account to be still unverified, so
     // an account verified between the queue accepting the request and the worker
     // running it produces no second credential.
     const extra=options.requireUnverifiedAccount?" AND email_verified_at IS NULL":"";
+    const extraWhere=options.andWhere?` AND ${options.andWhere.clause}`:"";
     return this.db.prepare(`INSERT INTO auth_tokens(id,token_hash,account_id,purpose,request_id,created_at,expires_at)
-      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL${extra})
+      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL${extra})${extraWhere}
       RETURNING id`).bind(prepared.tokenId,prepared.tokenHash,prepared.accountId,prepared.purpose,
-      prepared.requestId,prepared.createdAt,prepared.expiresAt,prepared.accountId);
+      prepared.requestId,prepared.createdAt,prepared.expiresAt,prepared.accountId,
+      ...(options.andWhere?.bindings??[]));
   }
 
   /** Guard for dependent writes: true only once the guarded token row exists. */

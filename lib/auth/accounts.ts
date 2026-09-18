@@ -93,7 +93,7 @@ export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; 
  * making behaviour depend on its shape would quietly couple provider logic to a
  * string format nobody intended as an API.
  */
-export type AuthMailPurpose="password_reset"|"email_verification";
+export type AuthMailPurpose="password_reset"|"email_verification"|"work_email_verification";
 
 export interface AuthMailSender {
   send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number}):
@@ -538,7 +538,15 @@ export class AccountService {
       // account verified by some other route in the meantime no longer needs
       // this mail, so the row is superseded rather than sent.
       const alreadyVerified=row.outboxPurpose==="email_verification"&&row.emailVerifiedAt!==null;
-      const known=row.outboxPurpose==="password_reset"||row.outboxPurpose==="email_verification";
+      // Work-email claim mail needs no third supersede condition of its own. Its
+      // draft owns the claim, and every way that claim can become stale - the
+      // work address being changed, the claim being verified by another token,
+      // the person falling back to manual review - closes the outstanding token
+      // in the same transaction. A closed token is already cancelled two lines
+      // down, so the rule stays where the authority is rather than teaching the
+      // auth drain to read a Business table.
+      const known=row.outboxPurpose==="password_reset"||row.outboxPurpose==="email_verification"
+        ||row.outboxPurpose==="work_email_verification";
       if(!known||!row.tokenPresent||row.purpose!==row.outboxPurpose||row.consumedAt!==null
         ||row.disabledAt!==null||alreadyVerified) {
         cancelled++;

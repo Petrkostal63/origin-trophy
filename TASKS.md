@@ -87,8 +87,8 @@ operator overrides in P0.7. Do not widen this exception.
 > independently accepted at exact HEAD
 > `77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
 > `claude/p02c-account-lifecycle-notifications` (PR #12) with no remaining code
-> blockers; the reviewer merges that reviewed HEAD plus this docs-only commit.
-> The next task is P0.3, which must not start before that merge.**
+> blockers, and merged to `main` as
+> `d947b026add0e025d6044e0188c075c688ab0f80`. The next task is P0.3.**
 >
 > The final local gate was rerun at `77d1f7b`: 46/46 targeted account tests,
 > 199/199 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,
@@ -236,6 +236,134 @@ operator overrides in P0.7. Do not widen this exception.
 - [x] Run check/lint/build and commit.
 
 ## P0.3 — Business onboarding, claim and verification
+
+> **Status: P0.3 is IN PROGRESS. Slice 1 was independently accepted at exact
+> HEAD `29a804523cce8a1a4920d594f62ef0a9daf403b0` on
+> `claude/p03-business-onboarding` (PR #13) with no remaining code blockers,
+> after three review rounds. The reviewer merges that reviewed HEAD plus this
+> docs-only commit.**
+>
+> **The P0.3 block stays open and every item below stays unchecked.** Slice 1 is
+> one slice, not the whole of P0.3: submission and materialisation, reviewer
+> change-requests and resubmission, brand assets, the terms/disclosure record,
+> roles and ownership transfer are all still ahead. The block is checked only
+> when all of P0.3 is accepted.
+>
+> The local gate at `29a8045`: 196/196 targeted Business/auth/account tests,
+> 238/238 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,
+> all pre-existing in `tests/auth-http.test.ts` and
+> `tests/auth-http-capabilities.test.ts`), `npm run build` complete. The reviewer
+> notes this repository still has no GitHub status checks attached to the SHA, so
+> that remains local-agent evidence rather than independently replayed CI.
+>
+> **Founder decision (issue #6):** the login account email is the account
+> identity and may be personal. Business standing comes from a SEPARATE work
+> email on the claimed company domain, proved by its own single-use token.
+> Generic account-email verification and work-email verification are different
+> facts; `accounts.work_email_verified_at` is the Business one and is never
+> written by generic verification. DNS-only proof is not used. A manual-review
+> fallback must exist for companies that cannot satisfy the automatic path.
+>
+> Slice 1 makes the journey usable from the site rather than only adding backend
+> state: public sign-in/sign-up/sign-out, account state in the header, `/join`
+> as the real entry point with Business open and People explicitly future, the
+> persisted resumable Business application, and the work-email claim boundary
+> with its manual-review fallback.
+>
+> **Review round 1 (PR #13) raised four blockers, all fixed on the branch:**
+>
+> 1. Work-email tokens were bound to the account, not to the claim. One account
+>    has one draft, so a token minted while the draft claimed company A could
+>    resolve a draft that had since moved to company B. Every step - the queued
+>    intent, the token insert, the pending marking and the consumption - is now
+>    bound to `claim_generation_id`, a random value rolled whenever the domain,
+>    the work address or a fall back to manual review changes, plus the
+>    `claim_token_id` the worker records for that generation.
+> 2. Changing a verified claim left `accounts.work_email_verified_at` behind, so
+>    a proof of company A kept satisfying `requireVerifiedIdentity` while the
+>    draft claimed company B. A claim identity change now clears it in the same
+>    transaction as the draft proof. Once submission materialises companies,
+>    standing has to become company-scoped rather than one global timestamp;
+>    nothing is materialised yet, so there is no other holder to break.
+> 3. Partial saving did not actually work from the UI, because the form sent
+>    every field and empty required fields failed validation. An empty value now
+>    clears a field for required and optional fields alike; "required" is a
+>    condition on submitting, reported through `missingFields`. The attestation
+>    is no longer sticky: changing anything it covers withdraws it, it cannot be
+>    given before the details it covers exist, and a patch that would change
+>    nothing is a deliberate no-op instead of malformed SQL.
+> 4. `/join` said registration was closed while opening Business onboarding. The
+>    legacy closed-state copy is gone; what is still closed is payment, and that
+>    is what the block now says.
+>
+> **Review round 2 raised one more, also fixed:** the attestation withdrawal was
+> written as the `else` of "the request says attested", so it never ran for the
+> payload a browser actually sends. The form posts the checkbox as it stands, so
+> a person already attested who edits a covered detail posts the changed value
+> together with `attested:true` - the box was ticked before they started typing -
+> and that request re-attested details nobody had seen attested. Withdrawal now
+> takes precedence over the flag: a save that changes a covered detail finishes
+> unattested whatever it carries, and only a later save, with the changed details
+> already persisted, records fresh consent. The form also unticks the box as soon
+> as a covered field is edited, but the server rule is the authority.
+>
+> **Review round 3 raised two stale-request races, both fixed:** a
+> claim-changing save gated its dependent writes on the draft having reached
+> revision N+1, which a concurrent save could satisfy - so a request that lost
+> its own optimistic UPDATE could still consume live claim tokens and clear
+> Business standing on its way to reporting a conflict. Dependents are now gated
+> on `claim_generation_id` equal to the fresh value only the winning UPDATE
+> writes, so a rejected save is side-effect free. And `requestManualReview` never
+> compared the generation it observed, so a stalled request could drag a claim
+> the applicant had since changed into manual review, clear its token and roll
+> its generation while the recorded reason and audit still described the old
+> company; it is now a compare-and-swap on the observed generation.
+>
+> **Reused, not duplicated:** the claim rides the reviewed P0.2 machinery -
+> `AuthTokenService` with a third purpose, the transactional encrypted
+> `auth_mail_outbox`, the CSRF/Origin/rate-limit envelope and
+> `AuthorizationService`. `CompanyWorkflow` from P0.1 is untouched; the draft is
+> a separate table and materialises into `companies`/`participants`/
+> `applications` in a later slice, so an unfinished form never appears where the
+> public board looks.
+>
+> **Deferred by slice 1:** submission and the company/participant materialisation
+> itself, reviewer change-requests and resubmission, logo/brand-asset submission,
+> the terms/disclosure version record, Owner/Admin/Viewer role management beyond
+> the existing helpers, ownership transfer, and the payment step. Registration
+> number is not collected yet; `CompanyWorkflow.createDraft` still requires it,
+> and wiring the two together belongs with submission.
+>
+> **BLOCKER, founder/provider action — the deployed site cannot use any of this
+> until it is configured.** Every auth route needs `AUTH_CSRF_SECRET`; without it
+> `authContext()` refuses to build and the whole auth API answers 503. It is not
+> set anywhere in the repository, which is why the reviewed P0.2 endpoints have
+> never been reachable from the site. The deployment also needs the D1 `DB`
+> binding to have the migration chain applied - the local dev database had no
+> `rate_limits` table at all, so sign-up failed with `rate_limit_unavailable`
+> until the chain was applied by hand. Both are now documented in `.env.example`.
+> There is no migration-apply step in any script; that belongs with production
+> configuration in P0.14.
+>
+> **Deferred to P0.4, unchanged:** mail delivery. Claim mail and account
+> verification mail are queued into the reviewed outbox and can be drained, but
+> no provider adapter exists, so both routes honestly answer 503 and the UI says
+> so. Until then the manual-review fallback is the only path that completes.
+>
+> **Carried requirement from review round 1:** manual work-email review does NOT
+> bypass the generic account-email gate, so a brand-new account still cannot walk
+> the whole public journey while no verification delivery exists. Before the
+> journey can be called fully testable on the public site, either the minimum
+> transactional verification delivery comes online (P0.4) or an explicitly
+> staging-only test mechanism is provided. **A production verification bypass
+> must not be added.**
+>
+> **Deferred localisation:** the new account and onboarding screens are English
+> only. The twenty-language catalogue is enforced key-for-key by a test, and the
+> ~50 new strings would have meant inventing ~950 translations including the
+> representative attestation, with no native reviewer. They live in
+> `lib/i18n/flows-en.ts`, outside that enforced contract, so the public marketing
+> surface keeps its full localisation.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -758,25 +886,60 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-17): **P0.0, P0.1 and the whole of P0.2 are
-complete and independently accepted. P0.2C slice 2 - account notification
-preferences and account lifecycle state - was accepted at exact HEAD
-`77d1f7b04afbd13fced5d122ac1ad88b79dd0200` on
-`claude/p02c-account-lifecycle-notifications` with no remaining code blockers,
-after three review rounds that closed an account-existence oracle, a
-losing-request side-effect race, a stale-session re-disable race and an ABA
-lifecycle race. PR #12 carries that reviewed HEAD plus this docs-only
-finalization commit, and the reviewer merges it. The next task is P0.3 Business
-onboarding, claim and verification, which must not start before that merge.**
+Current resume point (2026-09-18): **P0.0, P0.1 and the whole of P0.2 are
+complete, independently accepted and merged to `main`; PR #12 landed as
+`d947b026add0e025d6044e0188c075c688ab0f80`, whose tree is byte-identical to the
+reviewed HEAD `7eb81a7`. P0.3 slice 1 - the usable account and Business claim
+journey - was independently accepted at exact HEAD
+`29a804523cce8a1a4920d594f62ef0a9daf403b0` with no remaining code blockers, and
+PR #13 carries that reviewed HEAD plus this docs-only finalization commit for the
+reviewer to merge.**
+
+**The next task is the next narrow P0.3 slice, not P0.4 and not any later
+phase.** P0.3 is in progress, not finished. The natural next slice is submission:
+turning an application that is complete, attested and work-email proved into the
+`companies` / `participants` / `business_participants` / `memberships` /
+`applications` rows that `CompanyWorkflow` already owns, which is also where the
+registration-number field and the terms/disclosure version record belong. It must
+not start before PR #13 is merged.
+
+Two things that the next slice inherits and must not lose:
+
+- `CompanyWorkflow.createDraft` still requires a registration number that slice 1
+  does not collect, so the two have to be reconciled at submission;
+- once a company is materialised, Business standing has to become company- or
+  claim-scoped rather than the single `accounts.work_email_verified_at`
+  timestamp slice 1 clears on a claim change. With nothing materialised yet there
+  is no other holder of that standing, which is the only reason one timestamp is
+  safe today.
+
+**Blockers that survive the merge of PR #13 and still gate founder end-to-end
+acceptance on the public site.** None of these is code work on this branch:
+
+1. **`AUTH_CSRF_SECRET` is not set anywhere.** Without it `authContext()` refuses
+   to build and every auth route answers 503, which is why the reviewed P0.2
+   endpoints have never worked on the site. 32 random bytes, base64, in the
+   deployment secret store. Documented in `.env.example`.
+2. **The deployed D1 `DB` binding needs the migration chain applied**, including
+   `0013`. No script has a migration-apply step; that belongs with production
+   configuration in P0.14.
+3. **Real transactional verification delivery, or an explicitly staging-only
+   mechanism.** A new account cannot pass the generic account-email gate while no
+   provider exists, and manual work-email review does NOT bypass that earlier
+   gate, so the whole public journey is not walkable end to end until P0.4 lands
+   delivery or a staging-only path is provided. **A production verification
+   bypass must not be added.**
 
 Repository state:
 
-- `main` = `659e75c8c35a20f552177489a184ff0ccaf4c96d`, the merge of PR #11
-  (P0.2C slice 1). Its tree is byte-identical to the accepted slice-1 tip
-  `ac3d2a7`, so the merge introduced nothing that was not reviewed.
-- `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, branched from
-  that merge. **PR #12**, code independently accepted at `77d1f7b`; awaiting the
-  reviewer's merge. Not to be merged by the implementation agent.
+- `main` = `d947b026add0e025d6044e0188c075c688ab0f80`, the merge of PR #12
+  (P0.2C slice 2). Its tree is byte-identical to the accepted tip `7eb81a7`, so
+  the merge introduced nothing that was not reviewed.
+- `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, accepted at
+  `7eb81a7` and merged as PR #12.
+- `claude/p03-business-onboarding` = P0.3 slice 1, branched from that merge.
+  **PR #13**, code independently accepted at `29a8045`; awaiting the reviewer's
+  merge. Not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

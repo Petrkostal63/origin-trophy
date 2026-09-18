@@ -159,7 +159,16 @@ export const authTokens = sqliteTable("auth_tokens", {
 }, t => [uniqueIndex("auth_tokens_token").on(t.tokenHash),
   uniqueIndex("auth_tokens_request").on(t.requestId),
   index("auth_tokens_account_purpose").on(t.accountId,t.purpose,t.consumedAt),
-  check("auth_tokens_purpose",sql`${t.purpose} IN ('email_verification','password_reset')`),
+  // 'work_email_verification' is a THIRD, separate fact. It proves that a
+  // mailbox on a claimed company domain is controlled by this account, which is
+  // what gives the account Business standing. It is deliberately not the same
+  // purpose as 'email_verification': that one only proves the person controls
+  // the address they signed up with, which may be a personal mailbox, and
+  // conflating the two would hand company standing to anyone who can read their
+  // own inbox. The purpose is matched on every consumption, so neither token can
+  // be replayed as the other.
+  check("auth_tokens_purpose",
+    sql`${t.purpose} IN ('email_verification','password_reset','work_email_verification')`),
   check("auth_tokens_window",sql`${t.expiresAt} > ${t.createdAt}`)]);
 
 // Password material lives beside the account rather than on it, so that a query
@@ -218,7 +227,8 @@ export const authMailOutbox = sqliteTable("auth_mail_outbox", {
 }, t => [uniqueIndex("auth_mail_outbox_request").on(t.requestId),
   uniqueIndex("auth_mail_outbox_delivery_key").on(t.deliveryKey),
   index("auth_mail_outbox_pending").on(t.state,t.createdAt),
-  check("auth_mail_outbox_purpose",sql`${t.purpose} IN ('password_reset','email_verification')`),
+  check("auth_mail_outbox_purpose",
+    sql`${t.purpose} IN ('password_reset','email_verification','work_email_verification')`),
   check("auth_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
   check("auth_mail_outbox_attempts",sql`${t.attempts} >= 0`),
   check("auth_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
@@ -307,6 +317,83 @@ export const memberships = sqliteTable("memberships", {
   createdAt: integer("created_at").notNull(),
 }, t=>[primaryKey({columns:[t.companyId,t.accountId]}),index("memberships_account").on(t.accountId),
   check("memberships_role",sql`${t.role} IN ('owner','admin','viewer')`)]);
+
+// The resumable Business application, before it becomes a company.
+//
+// This is deliberately NOT the `applications` table. That one, and the
+// `companies`/`participants`/`memberships` rows beside it, are the record of a
+// real claimed business and are created together by CompanyWorkflow.createDraft
+// once the data is complete and the claim is proven. Writing partial, unproven,
+// half-typed company data into those tables so a form could resume would put
+// rows that are not a real business into the same tables the public board and
+// the ranking universes read from. The master plan is explicit that production
+// must never present unreal participants, so the half-finished form lives here
+// instead and materialises there exactly once.
+//
+// Every collected field is nullable, because the point is to survive the person
+// closing the browser halfway through. Validation of an individual field happens
+// when it is saved; completeness is only required at submission.
+//
+// `work_email` is a separate address from `accounts.email`, by founder decision.
+// The account identity may be a personal mailbox; Business standing comes from
+// proving control of a mailbox on the claimed company domain. The CHECK ties the
+// address to the domain so the two can never drift apart in storage, and the
+// service re-derives the domain from the address rather than trusting the pair.
+export const businessApplicationDrafts = sqliteTable("business_application_drafts",{
+  id:text("id").primaryKey(),
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  legalName:text("legal_name"), displayName:text("display_name"),
+  domain:text("domain"), workEmail:text("work_email"),
+  country:text("country"), sector:text("sector"),
+  website:text("website"), summary:text("summary"),
+  attestedAt:integer("attested_at"), attestationVersion:text("attestation_version"),
+  // unverified -> pending (a token exists) -> verified, or -> manual_review when
+  // the automatic path cannot work. manual_review is a request for a human, not
+  // a grant: it never by itself confers standing.
+  workEmailState:text("work_email_state").notNull().default("unverified"),
+  workEmailVerifiedAt:integer("work_email_verified_at"),
+  manualReviewReason:text("manual_review_reason"),
+  // The identity of the CLAIM, as opposed to the identity of the draft. A fresh
+  // random value is rolled whenever what is being claimed changes - the domain,
+  // the work address, or a fall back to manual review.
+  //
+  // Without it, a token is only bound to an account, and the account is not what
+  // is being proved. A worker that read company A, then had the applicant switch
+  // the draft to company B before its transaction ran, would mint a token for
+  // A's mailbox and mark B pending; whoever controls A's mailbox could then
+  // verify B. Every step of the claim - queueing, minting, and consuming - is
+  // conditional on this exact value, so a claim can only ever be proved by a
+  // token minted for that same claim.
+  claimGenerationId:text("claim_generation_id").notNull(),
+  // The one token currently outstanding for the generation above, written by the
+  // worker and cleared whenever the generation is rolled. Consumption matches on
+  // it, which is what stops a token minted for an older claim from resolving the
+  // current one.
+  claimTokenId:text("claim_token_id"),
+  revision:integer("revision").notNull().default(1),
+  createdAt:integer("created_at").notNull(), updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("business_drafts_account").on(t.accountId),
+  check("business_drafts_work_email_state",
+    sql`${t.workEmailState} IN ('unverified','pending','verified','manual_review')`),
+  // Verified and its timestamp exist together or not at all. This table is
+  // created fresh, so the two-way form is installable here.
+  check("business_drafts_verified",
+    sql`(${t.workEmailState} = 'verified') = (${t.workEmailVerifiedAt} IS NOT NULL)`),
+  // A work email can only ever be stored on the domain it claims.
+  check("business_drafts_work_email_domain",
+    sql`${t.workEmail} IS NULL OR (${t.domain} IS NOT NULL AND ${t.workEmail} LIKE '%@' || ${t.domain})`),
+  // Standing cannot be claimed without an address to have proved.
+  check("business_drafts_verified_needs_email",
+    sql`${t.workEmailState} = 'unverified' OR ${t.workEmail} IS NOT NULL`),
+  check("business_drafts_manual_reason",
+    sql`${t.workEmailState} <> 'manual_review' OR ${t.manualReviewReason} IS NOT NULL`),
+  check("business_drafts_attestation",
+    sql`(${t.attestedAt} IS NULL) = (${t.attestationVersion} IS NULL)`),
+  // A token can only be outstanding for a claim that is actually in flight or
+  // already proved; it must never survive a reset back to unverified.
+  check("business_drafts_claim_token",
+    sql`${t.claimTokenId} IS NULL OR ${t.workEmailState} IN ('pending','verified')`),
+  check("business_drafts_revision",sql`${t.revision} >= 1`)]);
 
 export const applications = sqliteTable("applications",{
   id:text("id").primaryKey(), companyId:text("company_id").notNull().references(()=>companies.id),

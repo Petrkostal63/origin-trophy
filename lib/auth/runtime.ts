@@ -7,6 +7,9 @@ import type {
   EmailVerificationRequestIntent, PasswordResetRequestIntent, ResetRequestScheduler,
   VerificationRequestScheduler,
 } from "./accounts.ts";
+import type {
+  WorkEmailVerificationRequestIntent, WorkEmailVerificationScheduler,
+} from "../business/onboarding.ts";
 
 type QueueBinding={send(message:unknown):Promise<void>};
 
@@ -15,6 +18,7 @@ type AuthEnvironment={
   AUTH_CSRF_SECRET?:string;
   AUTH_RESET_QUEUE?:QueueBinding;
   AUTH_VERIFICATION_QUEUE?:QueueBinding;
+  BUSINESS_WORK_EMAIL_QUEUE?:QueueBinding;
   APP_ENV?:string;
   APP_BASE_URL?:string;
 };
@@ -37,6 +41,10 @@ function resetScheduler(queue:QueueBinding):ResetRequestScheduler {
 
 function verificationScheduler(queue:QueueBinding):VerificationRequestScheduler {
   return {async schedule(intent:EmailVerificationRequestIntent) { await queue.send(intent); }};
+}
+
+function workEmailScheduler(queue:QueueBinding):WorkEmailVerificationScheduler {
+  return {async schedule(intent:WorkEmailVerificationRequestIntent) { await queue.send(intent); }};
 }
 
 /**
@@ -71,6 +79,8 @@ export async function authContext():Promise<AuthContext|null> {
       resetScheduler:config.AUTH_RESET_QUEUE?resetScheduler(config.AUTH_RESET_QUEUE):undefined,
       verificationScheduler:config.AUTH_VERIFICATION_QUEUE
         ?verificationScheduler(config.AUTH_VERIFICATION_QUEUE):undefined,
+      workEmailScheduler:config.BUSINESS_WORK_EMAIL_QUEUE
+        ?workEmailScheduler(config.BUSINESS_WORK_EMAIL_QUEUE):undefined,
     };
   } catch { return null; }
 }
