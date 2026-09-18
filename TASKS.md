@@ -277,6 +277,34 @@ operator overrides in P0.7. Do not widen this exception.
 >    second one. Three regressions cover it, including that no materialisation
 >    helper may take the proved mailbox as an argument.
 >
+> **Review round 2 (PR #14) raised one blocker, fixed on the branch:** the raw
+> privileged statement builders were still public, independently callable
+> mutation paths around the submission boundary. `materialisationStatements` had
+> an OPTIONAL guard and could create a company, a participant, an owner
+> membership, company-scoped standing and a draft application without the exact
+> revision/claim-generation compare-and-swap, without the attested draft, without
+> the disclosure record and without the mark on the draft; `submissionStatements`
+> could advance an application to `submitted` outside any authorization boundary.
+> Both were safe only because the one production caller composed them correctly.
+>
+> Both are now module-private functions inside `lib/business/submission.ts` and
+> are not exported, so no other module can reach them at all.
+> `BusinessSubmissionService.submit` is the single entry point and the class's
+> only public method; its helpers are `#`-private. `CompanyWorkflow` keeps the
+> authorization and review state machine - `companyAccess`, `platformAccess`,
+> `transition`, `setEligibility` - and owns no way to create a company.
+>
+> Beyond reachability, the content is no longer the caller's either: the company
+> INSERT SELECTs its legal name, registration number, public name, domain,
+> country, sector and summary out of the attested draft row inside the
+> transaction, the participant mirrors the company row, the claim is copied from
+> that draft's proved mailbox, and the application's attestation timestamp is the
+> draft's own. The caller supplies identifiers, the derived public slug and the
+> clock. The whole precondition - exact revision, exact claim generation,
+> unsubmitted, attested, verified, every required field present, account enabled
+> - hangs off that one INSERT, and every later statement is conditional on the
+> company row existing.
+>
 > **Slice 2 (submission/materialisation), awaiting re-review.** A complete,
 > attested, work-email-proved application becomes a real claimed business in ONE
 > transaction: `companies`, its canonical `participants` row, the
@@ -331,17 +359,19 @@ operator overrides in P0.7. Do not widen this exception.
 > and there is still no reviewer UI, so `submitted` applications can only be
 > moved on through `CompanyWorkflow.transition`.
 >
-> The local gate on `claude/p03-business-submission` after round 1: 217/217
-> targeted Business/auth/account tests, 259/259 full suite, `npm run check`
+> The local gate on `claude/p03-business-submission` after round 2: 219/219
+> targeted Business/auth/account tests, 261/261 full suite, `npm run check`
 > clean, `npm run lint` 0 errors (3 warnings, all pre-existing in
 > `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
-> `npm run build` complete with `/api/business/application/submit` present. Six
-> mutation checks were run against the new protections - the materialisation
-> guard, the winner gating on the dependents, the claim row, the frozen draft,
-> the durable-proof condition on the company INSERT, and the submitted-state
-> label - and each made exactly the intended tests fail and no others. As before,
-> this repository has no GitHub status checks attached to the SHA, so that gate
-> is local-agent evidence rather than replayed CI.
+> `npm run build` complete with `/api/business/application/submit` present. Nine
+> mutation checks have been run against the protections this slice adds - the
+> materialisation guard, the winner gating on the dependents, the claim row, the
+> frozen draft, the durable-proof condition on the company INSERT, the
+> submitted-state label, the raw builder reachable again on `CompanyWorkflow`,
+> `submissionStatements` exported again, and the company name not taken from the
+> attested draft - and each made exactly the intended tests fail and no others.
+> As before, this repository has no GitHub status checks attached to the SHA, so
+> that gate is local-agent evidence rather than replayed CI.
 >
 > The local gate at `29a8045`: 196/196 targeted Business/auth/account tests,
 > 238/238 full suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings,

@@ -10,7 +10,9 @@ import {
   type WorkEmailVerificationRequestIntent,
 } from "../lib/business/onboarding.ts";
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
-import { CompanyWorkflow, type CompanyApplication } from "../lib/preseason/company-workflow.ts";
+import { CompanyWorkflow } from "../lib/preseason/company-workflow.ts";
+import * as workflowModule from "../lib/preseason/company-workflow.ts";
+import * as submissionModule from "../lib/business/submission.ts";
 import { applicationStateLabels } from "../lib/i18n/flows-en.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
@@ -439,70 +441,131 @@ test("an account disabled while a submission is in flight materialises nothing",
   } finally {sql.close();}
 });
 
-// 12 - review round 1, blocker 2
-test("no materialisation path can mint standing from a mailbox nobody proved",async()=>{
-  const {sql,db,onboarding}=await setup();
+// 12 - review rounds 1 and 2
+test("no exported path can materialise a company outside the submission boundary",async()=>{
+  const {sql,onboarding}=await setup();
   try {
-    const draft=await readyDraft(onboarding,sql);
+    await readyDraft(onboarding,sql);
     // The account-level fact exists: this account HAS proved a work mailbox, on
     // acme-works.test. That fact alone used to be the whole check.
     assert.notEqual(row(sql,"SELECT work_email_verified_at AS v FROM accounts WHERE id='account-1'")?.v,null);
 
-    const workflow=new CompanyWorkflow(db);
-    // The legacy entry point is removed rather than patched. It took the proved
-    // mailbox as an argument, so an account that had proved ANY work mailbox
-    // could manufacture trusted company standing on another domain by passing a
-    // string on it.
-    assert.equal("createDraft" in workflow,false,
-      "no materialisation helper may take the proved mailbox as an argument");
+    // The raw privileged builders are not reachable from anywhere. They wrote a
+    // company, an owner membership and company-scoped standing, and they carried
+    // their invariants in how the caller composed them - so a second caller
+    // composing them differently could create all of that while skipping the
+    // compare-and-swap, the attested draft, the disclosure record and the mark
+    // on the draft, or could advance an application to `submitted` on its own.
+    const forbidden=["materialisationStatements","submissionStatements","createDraft"];
+    for(const name of forbidden) {
+      assert.equal(name in workflowModule,false,`${name} must not be exported`);
+      assert.equal(name in submissionModule,false,`${name} must not be exported`);
+      assert.equal(name in CompanyWorkflow.prototype,false,`${name} must not be callable on CompanyWorkflow`);
+      assert.equal(name in BusinessSubmissionService.prototype,false,
+        `${name} must not be callable on the submission service`);
+    }
+    // ...and the submission service exposes exactly one operation, so there is
+    // no second entry point to compose either.
+    assert.deepEqual(Object.getOwnPropertyNames(BusinessSubmissionService.prototype)
+      .filter(name=>name!=="constructor"),["submit"]);
+    assert.deepEqual(Object.keys(submissionModule).sort(),["BusinessSubmissionService"]);
+    // The shared workflow keeps its authorization and review state machine and
+    // nothing that creates a business.
+    assert.deepEqual(Object.getOwnPropertyNames(CompanyWorkflow.prototype)
+      .filter(name=>name!=="constructor").sort(),
+      ["companyAccess","enabledIdentity","identity","platformAccess","setEligibility","transition"]);
 
-    // Materialising on a domain this account never proved writes nothing at all
-    // - not a claim, and not a company that would exist without one.
-    const elsewhere:CompanyApplication={name:"Somebody Else",legalName:"Somebody Else Ltd",
-      registrationNumber:"X-1",domain:"somebody-else.test",country:"CZ",sector:"Technology",
-      summary:"",slug:"somebody-else"};
-    const ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
-    const results=await db.batch<{id:string}>(
-      workflow.materialisationStatements("account-1",elsewhere,ids,4_000));
-    assert.equal(results[0].results.length,0,"an unproved domain cannot become a company");
+    // Nothing was created by any of that.
+    for(const table of ["companies","participants","memberships","applications",
+      "business_work_email_claims"])
+      assert.equal(count(sql,`SELECT COUNT(*) AS n FROM ${table}`),0,`${table} must be untouched`);
+  } finally {sql.close();}
+});
+
+// 13 - review round 2
+test("a verified but unattested or mismatched draft cannot become a company",async()=>{
+  const {sql,onboarding,submission}=await setup();
+  try {
+    const draft=await readyDraft(onboarding,sql);
+    // Verified, and then the attestation withdrawn: the proof is still durable,
+    // but nobody has stated that these details are accurate.
+    const withdrawn=await onboarding.save("account-1",{attested:false},draft.revision,2_500);
+    assert.equal(withdrawn.status,"saved");
+    assert.deepEqual(await submission.submit("account-1",null,3_000),
+      {status:"rejected",reason:"attestation_required"});
     for(const table of ["companies","participants","memberships","applications",
       "business_work_email_claims"])
       assert.equal(count(sql,`SELECT COUNT(*) AS n FROM ${table}`),0,`${table} must be untouched`);
 
-    // On the proved domain it does materialise, and the claim it writes is
-    // copied from the draft rather than from anything a caller could supply.
-    const proved:CompanyApplication={...elsewhere,name:"Acme Works",legalName:"Acme Works s.r.o.",
-      domain:DOMAIN,slug:"acme-works"};
-    const second={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
-    const ok=await db.batch<{id:string}>(
-      workflow.materialisationStatements("account-1",proved,second,4_100));
-    assert.equal(ok[0].results.length,1);
-    const claim=row(sql,`SELECT work_email AS workEmail,verified_at AS verifiedAt,domain
-      FROM business_work_email_claims WHERE company_id=?`,second.companyId);
-    assert.deepEqual([claim?.workEmail,claim?.verifiedAt,claim?.domain],
-      [draft.workEmail,draft.workEmailVerifiedAt,draft.domain]);
+    // Attested again, and submitted: the company says exactly what the attested
+    // draft said, because the insert reads its values from that row rather than
+    // from anything handed to it.
+    const reattested=await onboarding.save("account-1",{attested:true},
+      (await onboarding.read("account-1"))!.revision,2_600);
+    assert.equal(reattested.status,"saved");
+    const current=(await onboarding.read("account-1"))!;
+    const result=await submission.submit("account-1",current.revision,3_100);
+    assert.equal(result.status,"submitted");
+    if(result.status!=="submitted")throw new Error("unreachable");
+    const company=row(sql,`SELECT name,legal_name AS legalName,registration_number AS registrationNumber,
+      domain,country,sector,summary FROM companies WHERE id=?`,result.companyId);
+    // node:sqlite hands back null-prototype rows, so this is spread into a plain
+    // object before comparing.
+    assert.deepEqual({...company},{name:current.displayName,legalName:current.legalName,
+      registrationNumber:current.registrationNumber,domain:current.domain,country:current.country,
+      sector:current.sector,summary:current.summary});
+    // The participant mirrors that same company row.
+    const participant=row(sql,"SELECT slug,display_name AS displayName,country,category FROM participants WHERE id=?",
+      result.companyId);
+    assert.deepEqual([participant?.displayName,participant?.country,participant?.category],
+      [current.displayName,current.country,current.sector]);
+    // The attestation recorded on the application is the draft's own timestamp.
+    assert.equal(row(sql,"SELECT attested_at AS attestedAt FROM applications WHERE company_id=?",
+      result.companyId)?.attestedAt,current.attestedAt);
   } finally {sql.close();}
 });
 
-// 13 - review round 1, blocker 2
+// 13b - review rounds 1 and 2
 test("a proof that already became a company cannot be spent on a second one",async()=>{
-  const {sql,db,onboarding,submission}=await setup();
+  const {sql,onboarding,submission}=await setup();
   try {
     const draft=await readyDraft(onboarding,sql);
     assert.equal((await submission.submit("account-1",draft.revision,3_000)).status,"submitted");
 
     // The draft is still 'verified' - that is what the frozen record says - but
-    // the proof on it has been spent, so no further materialisation can use it.
-    const workflow=new CompanyWorkflow(db);
-    const again:CompanyApplication={name:"Acme Works Two",legalName:"Acme Works Two s.r.o.",
-      registrationNumber:"CZ-2",domain:DOMAIN,country:"CZ",sector:"Manufacturing",
-      summary:"",slug:"acme-works-two"};
-    const ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
-    const results=await db.batch<{id:string}>(
-      workflow.materialisationStatements("account-1",again,ids,4_000));
-    assert.equal(results[0].results.length,0);
+    // the proof on it has been spent, and the only path that could spend it
+    // answers with the submission that already happened.
+    const again=await submission.submit("account-1",null,4_000);
+    assert.equal(again.status,"already_submitted");
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM business_work_email_claims"),1);
+    // ...and the draft cannot be reopened to produce another one.
+    assert.deepEqual(await onboarding.save("account-1",{displayName:"Acme Works Two"},null,4_100),
+      {status:"rejected",reason:"already_submitted"});
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
+  } finally {sql.close();}
+});
+
+// 13c - review round 2
+test("an attestation withdrawn while a submission is in flight materialises nothing",async()=>{
+  const {sql,db,onboarding}=await setup();
+  try {
+    const draft=await readyDraft(onboarding,sql);
+    const held=heldAtTransaction(db);
+    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,3_000);
+    await held.reached;
+
+    // The person unticks the representative statement before the transaction
+    // runs. Nothing may be created from details nobody currently stands behind.
+    const withdrawn=await onboarding.save("account-1",{attested:false},draft.revision,3_050);
+    assert.equal(withdrawn.status,"saved");
+    held.release();
+
+    assert.deepEqual(await slow,{status:"rejected",reason:"revision_conflict"});
+    for(const table of ["companies","participants","memberships","applications",
+      "business_work_email_claims"])
+      assert.equal(count(sql,`SELECT COUNT(*) AS n FROM ${table}`),0,`${table} must be untouched`);
+    assert.equal(row(sql,"SELECT submitted_at AS submittedAt FROM business_application_drafts")?.submittedAt,null);
   } finally {sql.close();}
 });
 
