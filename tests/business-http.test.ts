@@ -9,7 +9,7 @@ import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { handleCsrfToken, handleSignIn } from "../lib/auth/endpoints.ts";
 import {
   handleReadBusinessDraft, handleRequestBusinessManualReview, handleRequestWorkEmailVerification,
-  handleSaveBusinessDraft, handleVerifyWorkEmail,
+  handleSaveBusinessDraft, handleSubmitBusinessApplication, handleVerifyWorkEmail,
 } from "../lib/business/endpoints.ts";
 import { BusinessOnboardingService, type WorkEmailVerificationRequestIntent } from "../lib/business/onboarding.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
@@ -306,5 +306,99 @@ test("the claim request is rate limited per account",async()=>{
       statuses.push((await handleRequestWorkEmailVerification(
         await request("/api/business/application/work-email",{cookies:jar}),context)).status);
     assert.deepEqual(statuses,[202,202,202,202,202,429]);
+  } finally {sql.close();}
+});
+
+/** Signs in with a confirmed account email and drives the form to ready-to-submit. */
+async function readyToSubmit(context:AuthContext,accounts:AccountService,sql:DatabaseSync,
+  clock:{value:number},onboarding:BusinessOnboardingService) {
+  const jar=await authenticate(context,accounts,sql,clock,true);
+  const fields={legalName:"Acme Works s.r.o.",registrationNumber:"CZ-12345678",
+    displayName:"Acme Works",domain:DOMAIN,workEmail:WORK_EMAIL,country:"CZ",
+    sector:"Manufacturing",attested:true};
+  assert.equal((await handleSaveBusinessDraft(await request("/api/business/application",
+    {body:{fields},cookies:jar}),context)).status,200);
+  // The claim itself goes through the reviewed service rather than the route, so
+  // this test stays about the submission boundary.
+  const scheduled:WorkEmailVerificationRequestIntent[]=[];
+  await onboarding.requestWorkEmailVerification("account-1",clock.value,
+    {schedule:async intent=>{scheduled.push(intent);}});
+  await onboarding.prepareWorkEmailVerificationFulfilment(scheduled[0],clock.value,PROTECTOR);
+  const envelope=sql.prepare(`SELECT envelope_version AS version,envelope_key_id AS keyId,
+    envelope_nonce AS nonce,envelope_ciphertext AS ciphertext,request_id AS requestId
+    FROM auth_mail_outbox WHERE purpose='work_email_verification' ORDER BY created_at DESC LIMIT 1`)
+    .get() as {version:string;keyId:string;nonce:string;ciphertext:string;requestId:string};
+  const opened=await PROTECTOR.open(envelope,envelope.requestId);
+  assert.ok(opened);
+  const claim=BusinessOnboardingService.readSealedClaim(opened);
+  assert.ok(claim);
+  assert.equal((await onboarding.verifyWorkEmail(claim.token,clock.value)).status,"verified");
+  return jar;
+}
+
+// 9
+test("submitting is gated, creates the business once, and freezes the form",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts,onboarding}=setup(clock);
+  try {
+    // Anonymous, and then signed in without a confirmed account email: the same
+    // two gates as every other route here, applied before any company exists.
+    const anonymous=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+    assert.equal((await handleSubmitBusinessApplication(
+      await request("/api/business/application/submit",{cookies:anonymous}),context)).status,401);
+
+    const jar=await readyToSubmit(context,accounts,sql,clock,onboarding);
+    const submitted=await handleSubmitBusinessApplication(
+      await request("/api/business/application/submit",{cookies:jar}),context);
+    assert.equal(submitted.status,201);
+    const body=await submitted.json() as {status:string;companyId:string;draft:{submitted:boolean}};
+    assert.equal(body.status,"submitted");
+    assert.equal(body.draft.submitted,true);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM companies").get() as {n:number}).n,1);
+
+    // A retry is answered with the submission that already happened.
+    const again=await handleSubmitBusinessApplication(
+      await request("/api/business/application/submit",{cookies:jar}),context);
+    assert.equal(again.status,200);
+    assert.equal((await again.json() as {companyId:string}).companyId,body.companyId);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM companies").get() as {n:number}).n,1);
+
+    // ...and the form is closed, with a status the client can act on.
+    const frozen=await handleSaveBusinessDraft(await request("/api/business/application",
+      {body:{fields:{legalName:"Something Else s.r.o."}},cookies:jar}),context);
+    assert.equal(frozen.status,409);
+    assert.deepEqual(await frozen.json(),{error:"already_submitted"});
+  } finally {sql.close();}
+});
+
+// 10
+test("the submit route keeps the reviewed mutation envelope and refuses an unready form",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts}=setup(clock);
+  try {
+    const jar=await authenticate(context,accounts,sql,clock,true);
+    // Cross-origin and a bad CSRF token are refused before anything is read.
+    assert.equal((await handleSubmitBusinessApplication(await request(
+      "/api/business/application/submit",{cookies:jar,origin:HOSTILE}),context)).status,403);
+    assert.equal((await handleSubmitBusinessApplication(await request(
+      "/api/business/application/submit",{cookies:jar,csrf:"not-a-token"}),context)).status,403);
+    assert.equal((await handleSubmitBusinessApplication(await request(
+      "/api/business/application/submit",{cookies:jar,method:"GET"}),context)).status,405);
+
+    // No draft at all, then a draft that is not ready: distinct reasons, because
+    // the person can do something different about each.
+    const noDraft=await handleSubmitBusinessApplication(
+      await request("/api/business/application/submit",{cookies:jar}),context);
+    assert.equal(noDraft.status,400);
+    assert.deepEqual(await noDraft.json(),{error:"submission_failed",reason:"no_draft"});
+
+    assert.equal((await handleSaveBusinessDraft(await request("/api/business/application",
+      {body:{fields:{legalName:"Acme Works s.r.o."}},cookies:jar}),context)).status,200);
+    const incomplete=await handleSubmitBusinessApplication(
+      await request("/api/business/application/submit",{cookies:jar}),context);
+    assert.equal(incomplete.status,400);
+    assert.deepEqual(await incomplete.json(),{error:"submission_failed",reason:"incomplete"});
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM companies").get() as {n:number}).n,0);
+    assert.equal(draftCount(sql),1);
   } finally {sql.close();}
 });

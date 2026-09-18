@@ -4,6 +4,7 @@ import {
   guardMutation, guardRate, readField, readJsonBody, type AuthContext,
 } from "../auth/http.ts";
 import { BusinessOnboardingService, BUSINESS_DRAFT_FIELDS, REQUIRED_BUSINESS_DRAFT_FIELDS } from "./onboarding.ts";
+import { BusinessSubmissionService } from "./submission.ts";
 
 /**
  * The Business onboarding HTTP boundary.
@@ -64,9 +65,49 @@ export async function handleSaveBusinessDraft(request:Request,context:AuthContex
     // different remedy from "your input was wrong".
     return authError("revision_conflict",409);
   if(result.reason==="account_unavailable")return authError("unauthorized",403);
+  // 409 as well, and for the same reason: the form is refused because the server
+  // state moved on, not because the input was wrong. Submitted is permanent,
+  // though, so the client says so rather than offering a reload.
+  if(result.reason==="already_submitted")return authError("already_submitted",409);
   if(result.reason==="invalid_field")
     return authResponse({error:"invalid_field",field:result.field},400);
   return authError("invalid_request",400);
+}
+
+/**
+ * Submission. The heaviest write in the flow - it creates a company, a
+ * participant, a membership and an application - so it sits behind the same
+ * envelope as every other mutation plus its own small budget.
+ *
+ * The gate is the same layered one: a live session, a verified ACCOUNT email
+ * here, and the verified WORK email checked by the service against the draft.
+ * Neither email fact ever stands in for the other.
+ */
+export async function handleSubmitBusinessApplication(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const { authorization }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"businessSubmit",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const expected=body.expectedRevision;
+  if(expected!==undefined&&expected!==null&&!Number.isSafeInteger(expected))
+    return authError("invalid_request",400);
+  const result=await new BusinessSubmissionService(context.db)
+    .submit(account.accountId,typeof expected==="number"?expected:null,context.now());
+  if(result.status==="submitted")
+    return authResponse({status:"submitted",companyId:result.companyId,draft:result.draft},201);
+  // Not an error. A retried submission of the same application is that same
+  // application, and the client shows the person what already happened.
+  if(result.status==="already_submitted")
+    return authResponse({status:"already_submitted",companyId:result.companyId,draft:result.draft},200);
+  if(result.reason==="account_unavailable")return authError("unauthorized",403);
+  if(result.reason==="revision_conflict")return authError("revision_conflict",409);
+  return authResponse({error:"submission_failed",reason:result.reason},400);
 }
 
 export async function handleRequestWorkEmailVerification(request:Request,context:AuthContext):Promise<Response> {

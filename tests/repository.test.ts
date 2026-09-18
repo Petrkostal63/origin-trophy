@@ -73,9 +73,21 @@ test("company application persists, enforces verified domains, reviewer separati
     sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','reviewer',1)").run();
     sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','operator',1)").run();
     const data={name:"New Company",legalName:"New Company Ltd",registrationNumber:"TEST-1",domain:"new.test",country:"CZ",sector:"Technology",slug:"new-company"};
-    await assert.rejects(workflow.createDraft("unverified",data));
-    await assert.rejects(workflow.createDraft("owner",{...data,domain:"other.test"}));
-    const {companyId}=await workflow.createDraft("owner",data);
+    // The domain is now proved by the work mailbox that was actually verified
+    // rather than by the account's own address: by founder decision the login
+    // email is the account identity and may be personal. The requirement is
+    // unchanged in strength - the proved mailbox must still be on the claimed
+    // domain - only the address it reads has moved.
+    const workMailbox="owner@new.test";
+    await assert.rejects(workflow.createDraft("unverified",data,workMailbox));
+    await assert.rejects(workflow.createDraft("owner",{...data,domain:"other.test"},workMailbox));
+    await assert.rejects(workflow.createDraft("owner",data,"owner@somewhere-else.test"),
+      "a mailbox proved on another domain is no proof of this company");
+    const {companyId}=await workflow.createDraft("owner",data,workMailbox);
+    // Company access is company-scoped now, and materialisation is what records
+    // it, so the claim has to have been written by the same batch.
+    assert.equal(sql.prepare("SELECT work_email AS workEmail FROM business_work_email_claims WHERE company_id=? AND account_id=?")
+      .get(companyId,"owner")?.workEmail,workMailbox);
     await workflow.transition("owner",companyId,1,"submitted",{attested:true,termsVersion:"test-v1"});
     await assert.rejects(workflow.transition("owner",companyId,2,"accepted",{}));
     await workflow.transition("reviewer",companyId,2,"under_review",{notes:"Review started"});

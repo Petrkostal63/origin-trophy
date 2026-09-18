@@ -346,6 +346,10 @@ export const businessApplicationDrafts = sqliteTable("business_application_draft
   domain:text("domain"), workEmail:text("work_email"),
   country:text("country"), sector:text("sector"),
   website:text("website"), summary:text("summary"),
+  // `companies.registration_number` is NOT NULL, so materialising a company
+  // needs it. Slice 1 did not collect it and CompanyWorkflow.createDraft has
+  // always required it; this is where the two are reconciled.
+  registrationNumber:text("registration_number"),
   attestedAt:integer("attested_at"), attestationVersion:text("attestation_version"),
   // unverified -> pending (a token exists) -> verified, or -> manual_review when
   // the automatic path cannot work. manual_review is a request for a human, not
@@ -364,6 +368,11 @@ export const businessApplicationDrafts = sqliteTable("business_application_draft
   // verify B. Every step of the claim - queueing, minting, and consuming - is
   // conditional on this exact value, so a claim can only ever be proved by a
   // token minted for that same claim.
+  // Set exactly once, when the draft becomes a real company. Both together or
+  // neither: the draft is the form, the company is the record it became, and a
+  // draft that points at no company has not been submitted.
+  submittedAt:integer("submitted_at"),
+  companyId:text("company_id").references(()=>companies.id),
   claimGenerationId:text("claim_generation_id").notNull(),
   // The one token currently outstanding for the generation above, written by the
   // worker and cleared whenever the generation is rolled. Consumption matches on
@@ -393,7 +402,39 @@ export const businessApplicationDrafts = sqliteTable("business_application_draft
   // already proved; it must never survive a reset back to unverified.
   check("business_drafts_claim_token",
     sql`${t.claimTokenId} IS NULL OR ${t.workEmailState} IN ('pending','verified')`),
+  check("business_drafts_submitted",
+    sql`(${t.submittedAt} IS NULL) = (${t.companyId} IS NULL)`),
+  // A draft can only have become a company on the strength of a proved claim.
+  check("business_drafts_submitted_verified",
+    sql`${t.submittedAt} IS NULL OR ${t.workEmailState} = 'verified'`),
   check("business_drafts_revision",sql`${t.revision} >= 1`)]);
+
+// Company-scoped Business standing: the proof that THIS account controls a
+// mailbox on THIS company's domain.
+//
+// `accounts.work_email_verified_at` is one timestamp per account, and slice 1
+// clears it whenever the person changes the claim on their draft. That is safe
+// only while nothing has been materialised - the moment a company exists, an
+// account that goes on to claim a second company would otherwise lose its
+// standing for the first one. So the proof moves here at materialisation, keyed
+// by company and account, and company authorization reads it rather than the
+// account-level timestamp.
+//
+// The account-level column stays as the draft-time fact. It is what says "this
+// account has proved some work mailbox", which is what gates starting a claim;
+// it is no longer what says "this account may act for that company".
+export const businessWorkEmailClaims = sqliteTable("business_work_email_claims",{
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  domain:text("domain").notNull(),
+  workEmail:text("work_email").notNull(),
+  verifiedAt:integer("verified_at").notNull(),
+  createdAt:integer("created_at").notNull(),
+},t=>[primaryKey({columns:[t.companyId,t.accountId]}),
+  index("business_claims_account").on(t.accountId),
+  // The same rule the draft carries: an address only ever stands for the domain
+  // it is on.
+  check("business_claims_domain",sql`${t.workEmail} LIKE '%@' || ${t.domain}`)]);
 
 export const applications = sqliteTable("applications",{
   id:text("id").primaryKey(), companyId:text("company_id").notNull().references(()=>companies.id),

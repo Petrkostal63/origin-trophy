@@ -49,7 +49,7 @@ async function setup() {
   return {sql,db,accounts,onboarding:new BusinessOnboardingService(db)};
 }
 
-const complete={legalName:"Acme Works s.r.o.",displayName:"Acme Works",domain:DOMAIN,
+const complete={legalName:"Acme Works s.r.o.",registrationNumber:"CZ-12345678",displayName:"Acme Works",domain:DOMAIN,
   workEmail:WORK_EMAIL,country:"cz",sector:"Manufacturing"};
 
 const draftRow=(sql:DatabaseSync)=>sql.prepare(
@@ -99,7 +99,8 @@ test("a draft is created on first save and resumed on the next read",async()=>{
     assert.equal(first.draft.legalName,"Acme Works s.r.o.");
     assert.equal(first.draft.revision,1);
     // Everything else is still empty, and the service says exactly what is left.
-    assert.deepEqual(first.draft.missingFields,["displayName","domain","workEmail","country","sector"]);
+    assert.deepEqual(first.draft.missingFields,
+      ["registrationNumber","displayName","domain","workEmail","country","sector"]);
     assert.equal(first.draft.readyToSubmit,false);
 
     // Closing the browser and coming back is just another read.

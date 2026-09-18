@@ -21,8 +21,9 @@ import type { SecretProtector } from "../auth/secret-protector.ts";
  * Nothing here creates a company. `companies`, `participants`, `memberships` and
  * `applications` are the record of a real claimed business and the public board
  * reads from them; a half-typed form must not appear there. The draft
- * materialises into those tables in a later slice, once it is complete and
- * proved.
+ * materialises into those tables in one transaction in `submission.ts`, once it
+ * is complete, attested and proved - and from that moment this module refuses
+ * every write to it, because the record of the business has moved.
  */
 
 /** Per-field validation, applied when a field is saved rather than at the end. */
@@ -35,7 +36,13 @@ const websiteSchema=z.string().trim().max(200).refine(value=>{
 },"Website must be a full http(s) address");
 
 export const businessDraftFieldSchemas={
-  legalName:trimmed(2,200), displayName:trimmed(2,120),
+  legalName:trimmed(2,200),
+  // `companies.registration_number` is NOT NULL and `companyApplicationSchema`
+  // has always required it, so an application that never collected it could not
+  // materialise at all. Same bounds as that schema, so a draft that passes here
+  // cannot fail there.
+  registrationNumber:trimmed(1,100),
+  displayName:trimmed(2,120),
   // The accepted normaliser stays the single authority on what a company domain
   // is, but it signals a bad one by throwing, and a throw inside a zod transform
   // escapes safeParse. Left as it was, a typo in the domain field would surface
@@ -59,17 +66,23 @@ export const BUSINESS_DRAFT_FIELDS=Object.keys(businessDraftFieldSchemas) as Bus
 
 /** The fields a complete application needs before it can ever be submitted. */
 export const REQUIRED_BUSINESS_DRAFT_FIELDS:BusinessDraftField[]=
-  ["legalName","displayName","domain","workEmail","country","sector"];
+  ["legalName","registrationNumber","displayName","domain","workEmail","country","sector"];
 
 export type WorkEmailState="unverified"|"pending"|"verified"|"manual_review";
 
 export type BusinessDraft={
   id:string; accountId:string;
-  legalName:string|null; displayName:string|null; domain:string|null; workEmail:string|null;
+  legalName:string|null; registrationNumber:string|null;
+  displayName:string|null; domain:string|null; workEmail:string|null;
   country:string|null; sector:string|null; website:string|null; summary:string|null;
   attestedAt:number|null; attestationVersion:string|null;
   workEmailState:WorkEmailState; workEmailVerifiedAt:number|null; manualReviewReason:string|null;
   claimGenerationId:string; claimTokenId:string|null;
+  // Set together, exactly once, when the form became a company. They are what
+  // makes the draft read-only from then on: the record of the business lives in
+  // `companies` and its own tables afterwards, and letting the form keep writing
+  // would let somebody edit the legal details a reviewer is looking at.
+  submittedAt:number|null; companyId:string|null;
   revision:number; createdAt:number; updatedAt:number;
 };
 
@@ -79,7 +92,7 @@ export type BusinessDraft={
  * attestation is withdrawn and has to be given again.
  */
 export const ATTESTED_BUSINESS_DRAFT_FIELDS:BusinessDraftField[]=
-  ["legalName","displayName","domain","workEmail","country","sector"];
+  ["legalName","registrationNumber","displayName","domain","workEmail","country","sector"];
 
 /** Changing any of these is a different claim, and invalidates every proof of the old one. */
 export const CLAIM_IDENTITY_FIELDS:BusinessDraftField[]=["domain","workEmail"];
@@ -90,12 +103,13 @@ const newGenerationId=()=>crypto.randomUUID();
 export type BusinessDraftView=BusinessDraft&{
   missingFields:BusinessDraftField[];
   readyToSubmit:boolean;
+  submitted:boolean;
 };
 
 export type SaveDraftResult=
   |{status:"saved";draft:BusinessDraftView}
   |{status:"rejected";reason:"invalid_field";field:string}
-  |{status:"rejected";reason:"revision_conflict"|"invalid_request"|"account_unavailable"};
+  |{status:"rejected";reason:"revision_conflict"|"invalid_request"|"account_unavailable"|"already_submitted"};
 
 /**
  * The queued request carries the claim it is for, not just the account. A queue
@@ -116,6 +130,19 @@ export const MAX_WORK_EMAIL_REQUEST_AGE_MS=15*60*1000;
 
 export const ATTESTATION_VERSION="business-representative-attestation-2026-09";
 
+/**
+ * The version of the in-product submission disclosure the applicant is shown and
+ * acknowledges, recorded on `applications.terms_version`.
+ *
+ * It identifies THIS product copy - what submitting means, that a reviewer
+ * decides, that nothing here buys a ranking position - and nothing else. It is
+ * deliberately not a Terms of Service or any other legal document version:
+ * there is no such document in this repository, and inventing a version string
+ * for one would record an acceptance that never happened. Recording the real
+ * legal documents remains a founder/legal item and stays open in TASKS.
+ */
+export const SUBMISSION_DISCLOSURE_VERSION="business-submission-disclosure-2026-09";
+
 type SealedClaim={token:string;email:string;expiresAt:number};
 
 function readSealedClaim(plaintext:string):SealedClaim|null {
@@ -128,12 +155,14 @@ function readSealedClaim(plaintext:string):SealedClaim|null {
   } catch { return null; }
 }
 
-const DRAFT_COLUMNS=`id,account_id AS accountId,legal_name AS legalName,display_name AS displayName,
+const DRAFT_COLUMNS=`id,account_id AS accountId,legal_name AS legalName,
+  registration_number AS registrationNumber,display_name AS displayName,
   domain,work_email AS workEmail,country,sector,website,summary,
   attested_at AS attestedAt,attestation_version AS attestationVersion,
   work_email_state AS workEmailState,work_email_verified_at AS workEmailVerifiedAt,
   manual_review_reason AS manualReviewReason,
   claim_generation_id AS claimGenerationId,claim_token_id AS claimTokenId,
+  submitted_at AS submittedAt,company_id AS companyId,
   revision,created_at AS createdAt,updated_at AS updatedAt`;
 
 /** Which required fields are still empty. Drives the UI and the submit gate. */
@@ -146,8 +175,9 @@ export function missingBusinessDraftFields(draft:BusinessDraft):BusinessDraftFie
 
 export function viewOf(draft:BusinessDraft):BusinessDraftView {
   const missingFields=missingBusinessDraftFields(draft);
-  return {...draft,missingFields,
-    readyToSubmit:missingFields.length===0&&draft.attestedAt!==null&&draft.workEmailState==="verified"};
+  return {...draft,missingFields,submitted:draft.submittedAt!==null,
+    readyToSubmit:missingFields.length===0&&draft.attestedAt!==null
+      &&draft.workEmailState==="verified"&&draft.submittedAt===null};
 }
 
 export class BusinessOnboardingService {
@@ -214,6 +244,13 @@ export class BusinessOnboardingService {
 
     const existing=await this.db.prepare(`SELECT ${DRAFT_COLUMNS} FROM business_application_drafts WHERE account_id=?`)
       .bind(accountId).first<BusinessDraft>();
+    // A submitted application is the record of a real business under review. The
+    // form must not keep writing to it: the reviewer would be looking at legal
+    // details that changed underneath them, and the proof in
+    // `business_work_email_claims` is bound to the domain as it was submitted.
+    // Refused here for the message, and again in the UPDATE below so a save that
+    // raced a submission cannot slip in between.
+    if(existing?.submittedAt!=null)return {status:"rejected",reason:"already_submitted"};
     if(existing&&expectedRevision!==null&&existing.revision!==expectedRevision)
       return {status:"rejected",reason:"revision_conflict"};
 
@@ -252,12 +289,12 @@ export class BusinessOnboardingService {
     if(!existing) {
       const id=crypto.randomUUID();
       const inserted=await this.db.prepare(`INSERT INTO business_application_drafts(id,account_id,
-        legal_name,display_name,domain,work_email,country,sector,website,summary,
+        legal_name,registration_number,display_name,domain,work_email,country,sector,website,summary,
         attested_at,attestation_version,work_email_state,claim_generation_id,revision,created_at,updated_at)
-        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
+        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
         WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
         RETURNING id`)
-        .bind(id,accountId,after("legalName"),after("displayName"),
+        .bind(id,accountId,after("legalName"),after("registrationNumber"),after("displayName"),
           after("domain"),workEmail,after("country"),after("sector"),
           after("website"),after("summary"),
           attest===true?now:null,attest===true?ATTESTATION_VERSION:null,newGenerationId(),now,now,accountId)
@@ -270,7 +307,8 @@ export class BusinessOnboardingService {
 
     const assignments:string[]=[]; const bindings:unknown[]=[];
     for(const [field,value] of values) {
-      const column={legalName:"legal_name",displayName:"display_name",domain:"domain",workEmail:"work_email",
+      const column={legalName:"legal_name",registrationNumber:"registration_number",
+        displayName:"display_name",domain:"domain",workEmail:"work_email",
         country:"country",sector:"sector",website:"website",summary:"summary"}[field];
       assignments.push(`${column}=?`);
       bindings.push(value);
@@ -315,7 +353,8 @@ export class BusinessOnboardingService {
     const statements:Statement[]=[
       this.db.prepare(`UPDATE business_application_drafts
         SET ${assignments.join(",")},revision=revision+1,updated_at=?
-        WHERE id=? AND revision=? AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
+        WHERE id=? AND revision=? AND submitted_at IS NULL
+          AND EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
         RETURNING id`)
         .bind(...bindings,now,existing.id,existing.revision,accountId),
     ];
@@ -348,7 +387,13 @@ export class BusinessOnboardingService {
         WHERE id=? AND ${won}`).bind(accountId,...wonBindings));
     }
     const results=await this.db.batch<{id:string}>(statements);
-    if((results[0]?.results.length??0)!==1)return {status:"rejected",reason:"revision_conflict"};
+    if((results[0]?.results.length??0)!==1) {
+      // Losing tells the person what to do about it: a submission that got in
+      // first is final and no reload will make the form writable again, while an
+      // ordinary concurrent save is fixed by reloading.
+      const current=await this.read(accountId);
+      return {status:"rejected",reason:current?.submitted?"already_submitted":"revision_conflict"};
+    }
     const draft=await this.read(accountId);
     return draft?{status:"saved",draft}:{status:"rejected",reason:"account_unavailable"};
   }
@@ -365,6 +410,7 @@ export class BusinessOnboardingService {
     Promise<{status:"verification_sent"}|{status:"delivery_unavailable"}|{status:"rejected";reason:string}> {
     const draft=await this.read(accountId);
     if(!draft)return {status:"rejected",reason:"no_draft"};
+    if(draft.submitted)return {status:"rejected",reason:"already_submitted"};
     if(draft.workEmail===null)return {status:"rejected",reason:"work_email_required"};
     if(draft.workEmailState==="verified")return {status:"rejected",reason:"already_verified"};
     if(!scheduler)return {status:"delivery_unavailable"};
@@ -530,6 +576,7 @@ export class BusinessOnboardingService {
       return {status:"rejected",reason:"reason_required"};
     const draft=await this.read(accountId);
     if(!draft)return {status:"rejected",reason:"no_draft"};
+    if(draft.submitted)return {status:"rejected",reason:"already_submitted"};
     if(draft.workEmail===null)return {status:"rejected",reason:"work_email_required"};
     if(draft.workEmailState==="verified")return {status:"rejected",reason:"already_verified"};
     // Falling back to a human rolls the claim generation as well. Otherwise a
