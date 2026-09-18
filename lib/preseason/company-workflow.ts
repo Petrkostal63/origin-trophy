@@ -11,6 +11,36 @@ export const companyApplicationSchema=z.object({
 export type CompanyApplication=z.infer<typeof companyApplicationSchema>;
 
 /**
+ * The reviewer authorization, written as a condition the winning transaction
+ * re-evaluates for itself.
+ *
+ * Checking it before the batch is a time-of-check/time-of-use gap: a reviewer
+ * who is added to the company, disabled, or stripped of the role between the
+ * check and the write would still have their write land. The checks stay where
+ * they are - they are what produces a useful error - and this travels INTO the
+ * update so the row only moves while the authorization still holds.
+ *
+ * It mirrors `platformAccess(_, "reviewer")` exactly: the account exists, is not
+ * disabled, has proved a work mailbox, and holds the reviewer role; plus the
+ * rule this service has always had, that a reviewer may not act on a company
+ * they belong to.
+ *
+ * It can only ever NARROW an update - there is no way to compose it that
+ * permits a write that was not already permitted - which is why it is safe to
+ * export for the two reviewer writers to share. It is parenthesised as a whole
+ * for the same reason: interpolated into a WHERE clause it must be one term, or
+ * AND/OR precedence could let a caller's surrounding condition swallow it.
+ */
+export const REVIEWER_MAY_ACT=`(EXISTS (SELECT 1 FROM platform_roles pr
+    JOIN accounts a ON a.id=pr.account_id
+    WHERE pr.account_id=? AND pr.role='reviewer'
+      AND a.disabled_at IS NULL AND a.work_email_verified_at IS NOT NULL)
+  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.account_id=? AND m.company_id=?))`;
+
+export const reviewerMayActBindings=(reviewerId:string,companyId:string):string[]=>
+  [reviewerId,reviewerId,companyId];
+
+/**
  * This service takes an account ID resolved by a trusted identity adapter, never
  * a browser field.
  *
@@ -101,9 +131,14 @@ export class CompanyWorkflow {
     if(!options.notes?.trim()||options.notes.length>2000)throw new Error("Review notes required");
     if(to==="accepted"&&(!options.checks?.legalEntity||!options.checks.domain||!options.checks.authority))throw new Error("All company checks must be confirmed");
     const mutationId=crypto.randomUUID();
+    const authorized=reviewerMayActBindings(accountId,companyId);
     const statements=[
-      this.db.prepare("UPDATE applications SET state=?,revision=revision+1,mutation_id=?,updated_at=? WHERE id=? AND revision=? RETURNING id")
-        .bind(to,mutationId,now,application.id,expectedRevision),
+      // The authorization travels into the update rather than only preceding it,
+      // so a reviewer who joins the company or loses the role while this request
+      // is in flight writes nothing.
+      this.db.prepare(`UPDATE applications SET state=?,revision=revision+1,mutation_id=?,updated_at=?
+        WHERE id=? AND revision=? AND ${REVIEWER_MAY_ACT} RETURNING id`)
+        .bind(to,mutationId,now,application.id,expectedRevision,...authorized),
       this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) SELECT ?,?,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?")
         .bind(mutationId,accountId,JSON.stringify({from:application.state,to,notes:options.notes??null,checks:options.checks??null}),now,application.id,mutationId),
     ];
@@ -113,9 +148,29 @@ export class CompanyWorkflow {
         .bind(now,companyId,application.id,mutationId));
     }
     const result=await this.db.batch<{id:string}>(statements);
-    if(result[0].results.length!==1)throw new Error("Application changed; reload before saving");
+    if(result[0].results.length!==1)await this.#explainLostTransition(accountId,companyId);
     return {state:to,revision:expectedRevision+1};
   }
+  /**
+   * Why a guarded reviewer transition wrote nothing. Always throws.
+   *
+   * The condition in the update covers both staleness and authorization, so the
+   * reason is re-derived here rather than guessed: telling somebody to reload
+   * when what actually happened is that they joined the company would be a
+   * misleading answer to a security refusal.
+   */
+  // ECMAScript-private, so it stays off the prototype: the accepted structural
+  // regression asserts this class's public surface is exactly its authorization
+  // and review methods, and an explanation helper is neither.
+  async #explainLostTransition(accountId:string,companyId:string):Promise<never> {
+    const own=await this.db.prepare("SELECT 1 FROM memberships WHERE account_id=? AND company_id=?")
+      .bind(accountId,companyId).first();
+    if(own)throw new Error("Reviewer cannot review their own company");
+    try { await this.platformAccess(accountId,"reviewer"); }
+    catch { throw new Error("Platform access denied"); }
+    throw new Error("Application changed; reload before saving");
+  }
+
   async setEligibility(accountId:string,companyId:string,eligible:boolean,reason:string,now=Date.now()) {
     await this.platformAccess(accountId,"operator");
     if(!reason.trim()||reason.length>2000)throw new Error("Reason required");

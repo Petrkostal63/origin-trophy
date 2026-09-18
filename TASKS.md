@@ -251,7 +251,47 @@ operator overrides in P0.7. Do not widen this exception.
 > terms/disclosure record, roles and ownership transfer, and the payment unlock
 > are all still ahead. The block is checked only when all of P0.3 is accepted.
 >
-> **Slice 3 (reviewer change-requests and resubmission), awaiting review.** The
+> **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
+> fixed on the branch:**
+>
+> 1. **The "Send back for review" button was a no-op.** The click handler began
+>    `if(submitting||submitted)return;`, and `submitted` is derived from
+>    `submitted_at`, which is true forever for a reopened application - so the
+>    resubmit control posted nothing. The service and HTTP tests missed it
+>    because they call the endpoint directly. The predicate is now exported as
+>    `canSubmitDraft` and used by BOTH the button's `disabled` and the handler's
+>    guard, so the control and its guard cannot drift again, and it is tested
+>    against real reopened drafts and tied to the endpoint in the HTTP test.
+> 2. **Reviewer authorization was time-of-check/time-of-use.** Both reviewer
+>    mutations authorized before the batch and then guarded the UPDATE only on
+>    revision/state, so a reviewer added to the company - or disabled, or
+>    stripped of the role - between check and write still had their write land.
+>    `REVIEWER_MAY_ACT` now travels INTO both winning updates
+>    (`CompanyWorkflow.transition` and `BusinessReviewService.requestChanges`):
+>    the row moves only while the account still exists, is enabled, has proved a
+>    work mailbox, holds the reviewer role, and is not a member of that company.
+>    A lost update re-derives which of those failed, so a security refusal is
+>    never reported as "reload and try again".
+> 3. **Every resubmission constraint failure was reported as
+>    `domain_already_claimed`.** The explanation asked
+>    `SELECT 1 FROM companies WHERE domain=?`, which a company being corrected
+>    always satisfies about itself. Both collision checks now exclude the company
+>    being corrected, so a display name colliding with somebody else's is
+>    reported as `display_name_unavailable`; unknown failures are still rethrown.
+> 4. **UI honesty:** the reopened screen said the domain and work email could not
+>    be changed while still rendering them as editable inputs that returned
+>    `claim_locked` on save, and the copy pointed at a reply field this slice
+>    does not have. Those inputs are now rendered disabled, from the server's own
+>    `CLAIM_IDENTITY_FIELDS` rather than a second copy of the list, each with a
+>    "fixed after submission" note, and the copy says only what the person can
+>    actually do.
+>
+> A fifth thing came out of the mutation checks rather than the review:
+> `REVIEWER_MAY_ACT` is now parenthesised as a whole, because interpolated into a
+> WHERE clause it has to be one term or AND/OR precedence could let a caller's
+> surrounding condition swallow it.
+>
+> **Slice 3 (reviewer change-requests and resubmission), awaiting re-review.** The
 > round trip that makes `submitted` lead anywhere: a reviewer picks an
 > application up, sends it back with what needs changing, the applicant reads
 > exactly that, corrects it and sends it back.
@@ -306,6 +346,13 @@ operator overrides in P0.7. Do not widen this exception.
 > listed and refused). The admin workspace is later work, so no reviewer UI is
 > added and nothing on the public site links to these.
 >
+> **Non-blocking note carried forward:** the reviewer queue lists
+> `changes_requested` applications, which are waiting on the applicant rather
+> than on the reviewer. Not changed in this pass - it was raised as non-blocking
+> and the distinction belongs with the reviewer UI that does not exist yet - but
+> the eventual queue should separate "waiting on reviewer" from "waiting on
+> applicant" rather than present one undifferentiated list.
+>
 > **Known limitations of slice 3:** a `changes_requested` application can only go
 > back to `submitted` - the accepted state machine has no
 > `changes_requested -> rejected` edge, so a reviewer who wants to reject must do
@@ -313,17 +360,25 @@ operator overrides in P0.7. Do not widen this exception.
 > to the applicant that changes were requested (P0.4 mail); and the change-request
 > history is stored but only the outstanding round is shown.
 >
-> The local gate on `claude/p03-review-changes`: 238/238 targeted
-> Business/auth/account tests, 280/280 full suite, `npm run check` clean,
+> The local gate on `claude/p03-review-changes` after round 1: 242/242 targeted
+> Business/auth/account tests, 284/284 full suite, `npm run check` clean,
 > `npm run lint` 0 errors (3 warnings, all pre-existing in
 > `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
-> `npm run build` complete with all three review routes present. Five mutation
-> checks were run against the new protections - the notes written with the state,
-> the reopening, the claim lock, the resubmission's application-revision
-> compare-and-swap, and the own-company refusal - and each made exactly the
-> intended tests fail and no others. As before, this repository has no GitHub
-> status checks attached to the SHA, so that gate is local-agent evidence rather
-> than replayed CI.
+> `npm run build` complete with all three review routes present. Eight mutation
+> checks have been run against this slice's protections - the notes written with
+> the state, the reopening, the claim lock, the resubmission's
+> application-revision compare-and-swap, the own-company refusal, the submit
+> control staying live for a reopened draft, the reviewer authorization inside
+> the winning update, and the company-aware collision check - and each made
+> exactly the intended tests fail and no others. As before, this repository has
+> no GitHub status checks attached to the SHA, so that gate is local-agent
+> evidence rather than replayed CI.
+>
+> One honest limit: the component guard now delegates to the tested
+> `canSubmitDraft`, but the single line that CALLS it is still not covered -
+> there is no component-test harness in this repository, and adding one would
+> widen the slice. That is exactly the line blocker 1 was about, so it is written
+> down rather than left implied.
 >
 > **Review round 1 (PR #14) raised two blockers, both fixed on the branch:**
 >

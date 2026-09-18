@@ -11,7 +11,9 @@ import {
   handleRequestApplicationChanges, handleReviewQueue, handleSaveBusinessDraft,
   handleStartReview, handleSubmitBusinessApplication,
 } from "../lib/business/endpoints.ts";
-import { BusinessOnboardingService, type WorkEmailVerificationRequestIntent } from "../lib/business/onboarding.ts";
+import {
+  BusinessOnboardingService, canSubmitDraft, type WorkEmailVerificationRequestIntent,
+} from "../lib/business/onboarding.ts";
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
@@ -250,6 +252,14 @@ test("the applicant corrects and resends, and the claim stays locked",async()=>{
 
     await handleSaveBusinessDraft(await request("/api/business/application",
       {body:{fields:{attested:true},expectedRevision:afterEdit.draft.revision},cookies:applicantJar}),context);
+    // The predicate the form's own control is disabled on, checked against the
+    // same draft the endpoint is about to be given: the button being live and
+    // the request being accepted are the same fact.
+    const readyDraft=await onboarding.read("applicant");
+    assert.equal(readyDraft?.submitted,true);
+    assert.equal(readyDraft?.applicationState,"changes_requested");
+    assert.equal(canSubmitDraft(readyDraft),true,
+      "the reopened form's submit control must be live for a resubmittable draft");
     const resent=await handleSubmitBusinessApplication(await request(
       "/api/business/application/submit",{body:{},cookies:applicantJar}),context);
     // 200, not 201: the business already exists and was corrected.

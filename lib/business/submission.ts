@@ -296,7 +296,7 @@ export class BusinessSubmissionService {
     let results;
     try { results=await this.#db.batch<{id:string}>(
       submissionStatements(this.#db,accountId,draft,data.slug,ids,now)); }
-    catch(error) { return this.#explainConstraintFailure(data,error); }
+    catch(error) { return this.#explainConstraintFailure(data,error,null); }
 
     // The company insert carries the whole precondition, so its result is the
     // verdict on whether this request was the one that submitted.
@@ -329,7 +329,10 @@ export class BusinessSubmissionService {
     let results;
     try { results=await this.#db.batch<{id:string}>(resubmissionStatements(
       this.#db,accountId,draft,data.slug,draft.companyId,draft.applicationRevision,now)); }
-    catch(error) { return this.#explainConstraintFailure(data,error); }
+    // The company being corrected necessarily already holds its own domain and
+    // slug, so the collision checks have to exclude it or every failure would be
+    // reported as "that domain is taken" - by this application, from itself.
+    catch(error) { return this.#explainConstraintFailure(data,error,draft.companyId); }
     if((results[0]?.results.length??0)!==1)return this.#explainLoss(accountId);
     const updated=await this.#onboarding.read(accountId);
     if(!updated)return {status:"rejected",reason:"account_unavailable"};
@@ -371,16 +374,26 @@ export class BusinessSubmissionService {
   }
 
   /**
-   * A domain or a public identifier that another company already holds is a real
+   * A domain or a public identifier that ANOTHER company already holds is a real
    * answer, not a server error: the whole transaction rolled back and nothing
-   * was created. Anything this cannot account for is rethrown, because reporting
-   * an unknown failure as an ordinary refusal would hide it.
+   * changed. Anything this cannot account for is rethrown, because reporting an
+   * unknown failure as an ordinary refusal would hide it.
+   *
+   * `companyId` is the company being corrected on a resubmission, and null on a
+   * first submission. It has to be excluded from both checks: a company already
+   * owns its own domain and its own slug, so without that exclusion every
+   * resubmission failure - a display name colliding with somebody else's, say -
+   * came back as `domain_already_claimed`, which is both wrong and unactionable.
    */
-  async #explainConstraintFailure(data:CompanyApplication,error:unknown):Promise<SubmitBusinessResult> {
-    if(await this.#db.prepare("SELECT 1 AS found FROM companies WHERE domain=?").bind(data.domain).first())
+  async #explainConstraintFailure(data:CompanyApplication,error:unknown,
+    companyId:string|null):Promise<SubmitBusinessResult> {
+    const other=companyId??"";
+    if(await this.#db.prepare("SELECT 1 AS found FROM companies WHERE domain=? AND id<>?")
+      .bind(data.domain,other).first())
       return {status:"rejected",reason:"domain_already_claimed"};
-    if(await this.#db.prepare(`SELECT 1 AS found FROM companies WHERE slug=?
-      UNION ALL SELECT 1 FROM participants WHERE slug=?`).bind(data.slug,data.slug).first())
+    if(await this.#db.prepare(`SELECT 1 AS found FROM companies WHERE slug=? AND id<>?
+      UNION ALL SELECT 1 FROM participants WHERE slug=? AND id<>?`)
+      .bind(data.slug,other,data.slug,other).first())
       return {status:"rejected",reason:"display_name_unavailable"};
     throw error;
   }

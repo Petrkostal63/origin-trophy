@@ -208,6 +208,29 @@ export function missingBusinessDraftFields(draft:BusinessDraft):BusinessDraftFie
   });
 }
 
+/**
+ * Whether the submit control may act at all.
+ *
+ * Exported because the form needs it in two places - to disable the button, and
+ * to guard the click handler - and those two had drifted: the handler also
+ * returned early on "this draft was submitted once", which is true forever for
+ * an application a reviewer has reopened, so the resubmit button posted nothing.
+ * One predicate, used by both, is what keeps the control and its guard agreeing.
+ *
+ * `readyToSubmit` already carries every condition, including `editable`, so this
+ * is deliberately nothing more than the null check the caller would write.
+ */
+export function canSubmitDraft(draft:BusinessDraftView|null):boolean {
+  return draft!==null&&draft.readyToSubmit;
+}
+
+/**
+ * The fields a submitted application may no longer move, whatever state it is
+ * in. The claim is proved against the company that exists, so the form shows
+ * them and refuses to edit them rather than pretending they are editable.
+ */
+export const LOCKED_AFTER_SUBMISSION:BusinessDraftField[]=CLAIM_IDENTITY_FIELDS;
+
 export function viewOf(draft:BusinessDraft,application:LinkedApplication|null=null):BusinessDraftView {
   const missingFields=missingBusinessDraftFields(draft);
   // Never submitted, or sent back by a reviewer. Nothing else may be written to.

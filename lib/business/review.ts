@@ -1,5 +1,7 @@
 import type { Database } from "../preseason/repository.ts";
-import { CompanyWorkflow } from "../preseason/company-workflow.ts";
+import {
+  CompanyWorkflow, REVIEWER_MAY_ACT, reviewerMayActBindings,
+} from "../preseason/company-workflow.ts";
 import { transitionApplication, type ApplicationState } from "../preseason/authorization.ts";
 
 /**
@@ -153,11 +155,16 @@ export class BusinessReviewService {
     const mutationId=crypto.randomUUID();
     const won="EXISTS (SELECT 1 FROM applications WHERE id=? AND mutation_id=?)";
     const wonBindings=[application.id,mutationId];
+    const authorized=reviewerMayActBindings(reviewerId,companyId);
     const trimmed=notes.trim();
     const results=await this.#db.batch<{id:string}>([
+      // The authorization is re-evaluated by the update itself, not merely
+      // before it: a reviewer added to this company, disabled, or stripped of
+      // the role while this request is in flight must write nothing.
       this.#db.prepare(`UPDATE applications SET state='changes_requested',revision=revision+1,
-        mutation_id=?,updated_at=? WHERE id=? AND revision=? AND state='under_review' RETURNING id`)
-        .bind(mutationId,now,application.id,expectedRevision),
+        mutation_id=?,updated_at=? WHERE id=? AND revision=? AND state='under_review'
+        AND ${REVIEWER_MAY_ACT} RETURNING id`)
+        .bind(mutationId,now,application.id,expectedRevision,...authorized),
       this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'application.transition',?,?,? WHERE ${won}`)
         .bind(mutationId,reviewerId,application.id,
@@ -168,9 +175,23 @@ export class BusinessReviewService {
         .bind(crypto.randomUUID(),application.id,companyId,reviewerId,trimmed,now,
           expectedRevision+1,...wonBindings),
     ]);
-    if((results[0]?.results.length??0)!==1)return {status:"rejected",reason:"revision_conflict"};
+    if((results[0]?.results.length??0)!==1)return this.#explainLoss(reviewerId,companyId);
     const updated=await this.read(reviewerId,companyId);
     return updated?{status:"changes_requested",application:updated}:{status:"rejected",reason:"not_found"};
+  }
+
+  /**
+   * Why a guarded change request wrote nothing.
+   *
+   * The update's condition covers staleness AND authorization, so the reason is
+   * re-derived rather than assumed: answering "reload and try again" to what was
+   * actually a security refusal would be a misleading answer.
+   */
+  async #explainLoss(reviewerId:string,companyId:string):Promise<ReviewResult> {
+    if(await this.#belongsTo(reviewerId,companyId))return {status:"rejected",reason:"own_company"};
+    try { await this.#requireReviewer(reviewerId); }
+    catch { return {status:"rejected",reason:"forbidden"}; }
+    return {status:"rejected",reason:"revision_conflict"};
   }
 
   #checkNotes(notes:unknown,minimum:number):{status:"rejected";reason:ReviewRejection}|null {

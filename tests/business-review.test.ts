@@ -6,7 +6,7 @@ import { AccountService } from "../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import {
-  BusinessOnboardingService, type WorkEmailVerificationRequestIntent,
+  BusinessOnboardingService, canSubmitDraft, type WorkEmailVerificationRequestIntent,
 } from "../lib/business/onboarding.ts";
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { BusinessReviewService } from "../lib/business/review.ts";
@@ -514,5 +514,158 @@ test("the queue shows what is waiting, oldest first, with the outstanding round"
     // An accepted application is finished, so it leaves the queue.
     sql.prepare("UPDATE applications SET state='accepted' WHERE company_id=?").run(companyId);
     assert.deepEqual(await review.queue("reviewer"),[]);
+  } finally {sql.close();}
+});
+
+// 12 - review round 1, blocker 1
+test("the control the reopened form actually uses lets a resubmission happen",async()=>{
+  const {sql,onboarding,submission,review}=await setup();
+  try {
+    // Before any of it: no draft at all, nothing to submit.
+    assert.equal(canSubmitDraft(null),false);
+
+    const companyId=await submittedApplication(sql,onboarding,submission);
+    // Submitted and closed: the control is inert, which is correct.
+    assert.equal(canSubmitDraft(await onboarding.read("applicant")),false);
+
+    await review.startReview("reviewer",companyId,2,"Picking this up",3_100);
+    await review.requestChanges("reviewer",companyId,3,NOTES,3_200);
+    // Reopened but not corrected yet: the attestation still stands, so it is
+    // ready, and the button must be live.
+    const reopened=(await onboarding.read("applicant"))!;
+    assert.equal(reopened.submitted,true);
+    assert.equal(reopened.editable,true);
+    assert.equal(reopened.applicationState,"changes_requested");
+    assert.equal(canSubmitDraft(reopened),true,
+      "a submitted, editable, changes_requested draft must be resubmittable");
+
+    // A correction withdraws the attestation, so the control goes inert until it
+    // is given again - and comes back after.
+    await onboarding.save("applicant",{legalName:"Acme Works a.s.",attested:true},
+      reopened.revision,3_300);
+    assert.equal(canSubmitDraft(await onboarding.read("applicant")),false);
+    await onboarding.save("applicant",{attested:true},
+      (await onboarding.read("applicant"))!.revision,3_310);
+    const ready=(await onboarding.read("applicant"))!;
+    assert.equal(canSubmitDraft(ready),true);
+
+    // ...and acting on it really does resubmit.
+    assert.equal((await submission.submit("applicant",ready.revision,3_400)).status,"resubmitted");
+    // Closed again, so the control is inert again.
+    assert.equal(canSubmitDraft(await onboarding.read("applicant")),false);
+  } finally {sql.close();}
+});
+
+// 13 - review round 1, blocker 2
+test("a reviewer who joins the company mid-flight writes nothing",async()=>{
+  for(const operation of ["start","changes"] as const) {
+    const {sql,db,onboarding,submission,review}=await setup();
+    try {
+      const companyId=await submittedApplication(sql,onboarding,submission);
+      if(operation==="changes")await review.startReview("reviewer",companyId,2,"Picking this up",3_100);
+      const revision=operation==="start"?2:3;
+      const stateBefore=row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state;
+      const auditBefore=count(sql,
+        "SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'");
+
+      const held=heldAtTransaction(db);
+      const service=new BusinessReviewService(held.db);
+      const slow=operation==="start"
+        ?service.startReview("reviewer",companyId,revision,"Picking this up",3_200)
+        :service.requestChanges("reviewer",companyId,revision,NOTES,3_200);
+      await held.reached;
+      // Authorization was checked before the transaction opened. Between that
+      // check and the write, this reviewer joins the company they are reviewing.
+      sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES (?,'reviewer','viewer',1)")
+        .run(companyId);
+      held.release();
+
+      assert.deepEqual(await slow,{status:"rejected",reason:"own_company"},
+        `${operation} must refuse once the reviewer belongs to the company`);
+      assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state,
+        stateBefore,"no transition may land");
+      assert.equal(count(sql,
+        "SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'"),auditBefore);
+      assert.equal(count(sql,"SELECT COUNT(*) AS n FROM application_change_requests"),0);
+    } finally {sql.close();}
+  }
+});
+
+// 14 - review round 1, blocker 2
+test("a reviewer whose authorization is revoked mid-flight writes nothing",async()=>{
+  for(const revoke of ["role","disabled"] as const) {
+    for(const operation of ["start","changes"] as const) {
+      const {sql,db,onboarding,submission,review}=await setup();
+      try {
+        const companyId=await submittedApplication(sql,onboarding,submission);
+        if(operation==="changes")await review.startReview("reviewer",companyId,2,"Picking this up",3_100);
+        const revision=operation==="start"?2:3;
+        const stateBefore=row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state;
+
+        const held=heldAtTransaction(db);
+        const service=new BusinessReviewService(held.db);
+        const slow=operation==="start"
+          ?service.startReview("reviewer",companyId,revision,"Picking this up",3_200)
+          :service.requestChanges("reviewer",companyId,revision,NOTES,3_200);
+        await held.reached;
+        // The role is taken away, or the account is disabled, after the check
+        // and before the write.
+        if(revoke==="role")sql.prepare("DELETE FROM platform_roles WHERE account_id='reviewer'").run();
+        else sql.prepare("UPDATE accounts SET disabled_at=3150 WHERE id='reviewer'").run();
+        held.release();
+
+        assert.deepEqual(await slow,{status:"rejected",reason:"forbidden"},
+          `${operation} must refuse once the ${revoke} authorization is gone`);
+        assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state,
+          stateBefore,"no privileged write may land");
+        assert.equal(count(sql,"SELECT COUNT(*) AS n FROM application_change_requests"),0);
+      } finally {sql.close();}
+    }
+  }
+});
+
+// 15 - review round 1, blocker 3
+test("a display name that collides is reported as itself, not as the company's own domain",async()=>{
+  const {sql,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await reopenedApplication(sql,onboarding,submission,review);
+    // Somebody else already holds the public identifier this correction wants.
+    sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,created_at)
+      VALUES ('incumbent','acme-works-group','Incumbent','Incumbent','X-1','incumbent.test','CZ','Technology',1)`).run();
+    sql.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,created_at,updated_at)
+      VALUES ('incumbent','business','acme-works-group','Incumbent','CZ','Technology',1,1)`).run();
+
+    await onboarding.save("applicant",{displayName:"Acme Works Group",attested:true},
+      (await onboarding.read("applicant"))!.revision,3_300);
+    await onboarding.save("applicant",{attested:true},
+      (await onboarding.read("applicant"))!.revision,3_310);
+    const ready=(await onboarding.read("applicant"))!;
+    assert.equal(canSubmitDraft(ready),true);
+
+    // The company necessarily owns its own domain, so a naive check would have
+    // answered "that domain is already claimed" - by this application, from
+    // itself - for every constraint failure a resubmission can hit.
+    assert.deepEqual(await submission.submit("applicant",ready.revision,3_400),
+      {status:"rejected",reason:"display_name_unavailable"});
+
+    // The whole transaction rolled back: nothing about the business moved and
+    // the round is still open.
+    const company=row(sql,"SELECT name,slug,domain FROM companies WHERE id=?",companyId);
+    assert.deepEqual([company?.name,company?.slug],["Acme Works","acme-works"]);
+    assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state,
+      "changes_requested");
+    assert.equal(row(sql,"SELECT resolved_at AS resolvedAt FROM application_change_requests")?.resolvedAt,null);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),2);
+
+    // A name nobody holds goes through, which is what makes the refusal above a
+    // refusal about the name rather than about resubmission in general.
+    await onboarding.save("applicant",{displayName:"Acme Works International",attested:true},
+      ready.revision,3_500);
+    await onboarding.save("applicant",{attested:true},
+      (await onboarding.read("applicant"))!.revision,3_510);
+    assert.equal((await submission.submit("applicant",
+      (await onboarding.read("applicant"))!.revision,3_600)).status,"resubmitted");
+    assert.equal(row(sql,"SELECT slug FROM companies WHERE id=?",companyId)?.slug,
+      "acme-works-international");
   } finally {sql.close();}
 });
