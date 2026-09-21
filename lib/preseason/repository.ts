@@ -11,7 +11,7 @@ export interface Database {
 }
 const orderSelect = "SELECT id, company_id AS companyId, campaign_id AS campaignId, mode, kind, amount_minor AS amountMinor, support_minor AS supportMinor, currency FROM payment_orders";
 const eventSelect = "SELECT id, provider_event_id AS providerEventId, order_id AS orderId, sequence, kind, confirmed_minor AS confirmedMinor, reversed_minor AS reversedMinor, occurred_at AS occurredAt, recorded_at AS recordedAt, payload_hash AS payloadHash FROM payment_events";
-const companySelect = "SELECT id, slug, name, country, sector, summary, verification, ranking_eligible AS rankingEligible FROM companies";
+const companySelect = "SELECT id, slug, name, country, sector, summary, website, verification, ranking_eligible AS rankingEligible FROM companies";
 
 export class PreseasonRepository {
   private readonly db:Database;

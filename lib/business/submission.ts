@@ -118,8 +118,8 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
   // application.
   const mutationId=`application-submitted:${ids.applicationId}`;
   return [
-    db.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at)
-      SELECT ?,?,d.display_name,d.legal_name,d.registration_number,d.domain,d.country,d.sector,COALESCE(d.summary,''),?
+    db.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,website,created_at)
+      SELECT ?,?,d.display_name,d.legal_name,d.registration_number,d.domain,d.country,d.sector,COALESCE(d.summary,''),d.website,?
       ${PROVED_DRAFT} RETURNING id`)
       .bind(ids.companyId,slug,now,...proved),
     // The participant mirrors the company row that was just created, so the
@@ -221,9 +221,9 @@ function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraft
     db.prepare(`UPDATE companies SET slug=?,name=${fromDraft("display_name")},
       legal_name=${fromDraft("legal_name")},registration_number=${fromDraft("registration_number")},
       country=${fromDraft("country")},sector=${fromDraft("sector")},
-      summary=${fromDraft("COALESCE(summary,'')")}
+      summary=${fromDraft("COALESCE(summary,'')")},website=${fromDraft("website")}
       WHERE id=? AND ${won}`)
-      .bind(slug,draft.id,draft.id,draft.id,draft.id,draft.id,draft.id,companyId,...wonBindings),
+      .bind(slug,draft.id,draft.id,draft.id,draft.id,draft.id,draft.id,draft.id,companyId,...wonBindings),
     // ...and the participant mirrors the company it belongs to, as before.
     db.prepare(`UPDATE participants SET slug=(SELECT slug FROM companies WHERE id=?),
       display_name=(SELECT name FROM companies WHERE id=?),

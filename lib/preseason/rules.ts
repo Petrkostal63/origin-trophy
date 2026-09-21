@@ -37,7 +37,7 @@ export function quoteEntry(config:unknown, paidCompanyCount:number, now:number) 
 
 export type Order = {id:string;companyId:string;campaignId:string;mode:"test"|"live";kind:"entry"|"topup"|"advertising"|"games";amountMinor:number;supportMinor:number;currency:string};
 export type PaymentEvent = {id:string;providerEventId:string;orderId:string;sequence:number;kind:"confirmed"|"refunded"|"disputed"|"reinstated";confirmedMinor:number;reversedMinor:number;occurredAt:number;recordedAt:number;payloadHash:string};
-export type Company = {id:string;slug:string;name:string;country:string;sector:string;summary:string;verification:string;rankingEligible:boolean};
+export type Company = {id:string;slug:string;name:string;country:string;sector:string;summary:string;website:string|null;verification:string;rankingEligible:boolean};
 export type BoardRow = Company & {rank:number;supportMinor:number;attainedAt:number};
 export function validateEvent(order:Order,event:PaymentEvent) {
   money.positive().parse(order.amountMinor); money.parse(order.supportMinor);
