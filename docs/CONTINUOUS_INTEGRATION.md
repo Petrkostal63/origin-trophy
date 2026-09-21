@@ -31,10 +31,42 @@ fork code with access to repository secrets.
 
 ## Node runtime
 
-Pinned to `22.13.0`, the floor declared by `package.json` `engines`. Local
-development runs a newer Node, so CI deliberately exercises the oldest runtime
-the project claims to support. If that floor is ever raised, change both
-`package.json` `engines` and the workflow's `node-version` together.
+Pinned to `24.11.0`, the exact runtime the gates are run on locally, so a CI
+result and a local result mean the same thing.
+
+CI was first pinned to `22.13.0`, the floor declared by `package.json`
+`engines`, on the theory that CI should exercise the oldest supported runtime.
+That run failed immediately, and the failure is worth recording:
+
+```
+npm error `npm ci` can only install packages when your package.json and
+npm error package-lock.json or npm-shrinkwrap.json are in sync.
+npm error Missing: @emnapi/core@1.10.0 from lock file
+npm error Missing: @emnapi/runtime@1.10.0 from lock file
+```
+
+`@rolldown/binding-wasm32-wasi` (an optional transitive dev dependency) pins
+`@emnapi/core` and `@emnapi/runtime` at exactly `1.10.0`. The committed
+`package-lock.json` carries only the hoisted `1.11.3` and nested entries for
+that package's *other* dependencies, so the subtree is incomplete. npm 11.x —
+bundled with Node 24 and used locally — accepts it. npm 10.9.x — bundled with
+every Node 22 release — rejects it.
+
+**This means `npm ci` cannot install this repository on Node 22 at all, even
+though `engines` claims `>=22.13.0`.** That is a real defect in the dependency
+manifest, not a property of CI. Repairing it means rewriting
+`package-lock.json`, which changes dependency resolution and belongs in its own
+reviewed change rather than in a CI-only PR. Until it is resolved, `engines`
+overstates what the project supports.
+
+Resolving it later means either:
+
+- repairing the lockfile so both npm majors accept it, then lowering
+  `node-version` back to the `engines` floor; or
+- raising `engines` to `>=24` to match what actually installs.
+
+Whichever is chosen, `package.json` `engines` and the workflow's `node-version`
+must move together.
 
 ## Deliberate boundaries
 
