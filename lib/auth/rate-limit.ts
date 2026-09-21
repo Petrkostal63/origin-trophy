@@ -123,4 +123,8 @@ export const AUTH_RATE_RULES={
   // successful submission can only happen once at all; the budget exists to
   // cover honest retries after a refusal or a dropped response.
   businessSubmit:{limit:10,windowMs:60*60*1000},
+  // Reviewer decisions, keyed on the reviewer. A person working a queue makes
+  // many of these in a sitting, so the budget is wide; it exists to bound a
+  // stuck client, not to pace an operator.
+  businessReview:{limit:120,windowMs:60*60*1000},
 } as const satisfies Record<string,RateLimitRule>;

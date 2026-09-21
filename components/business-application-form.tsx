@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
 import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
-import type { BusinessDraftView } from "@/lib/business/onboarding";
+import { canSubmitDraft, LOCKED_AFTER_SUBMISSION, type BusinessDraftView } from "@/lib/business/onboarding";
 
 type Save={kind:"idle"}|{kind:"working"}|{kind:"saved";at:number}
   |{kind:"field";field:string}|{kind:"conflict"}|{kind:"error";message:string};
@@ -24,6 +24,9 @@ const FIELDS=[
 ] as const;
 
 type FieldName=(typeof FIELDS)[number]["name"];
+
+/** The claim identity, straight from the server's own list - never a second copy. */
+const LOCKED=new Set<string>(LOCKED_AFTER_SUBMISSION);
 
 /** Kept in step with ATTESTED_BUSINESS_DRAFT_FIELDS on the server. */
 const ATTESTED_FIELDS=new Set<FieldName>(
@@ -64,6 +67,11 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   const submitting=submit.kind==="working";
   const workEmailState=draft?.workEmailState??"unverified";
   const submitted=draft?.submitted===true;
+  // Whether the form may be written to is a question about the APPLICATION, not
+  // about whether this draft was once submitted: a reviewer who asks for changes
+  // opens it again. The server decides and says so; this only renders it.
+  const editable=draft===null||draft.editable;
+  const changeRequest=draft?.changeRequest??null;
 
   function set(name:FieldName,value:string) {
     setValues(current=>({...current,[name]:value}));
@@ -113,6 +121,9 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     // Submitted is not a conflict a reload fixes - it is final - so it reloads
     // into the submitted view instead of offering to retry the save.
     if(result.error==="already_submitted") { await reload(); return; }
+    // Not a conflict a reload fixes either: the domain and the proved work email
+    // are what the company record was created against.
+    if(result.error==="claim_locked") { setSave({kind:"error",message:t.claimLocked}); return; }
     if(result.status===409) { setSave({kind:"conflict"}); return; }
     if(result.error==="invalid_field"&&result.field) { setSave({kind:"field",field:result.field}); return; }
     if(result.error==="rate_limited") { setSave({kind:"error",message:t.rateLimited}); return; }
@@ -154,7 +165,10 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
    * that already happened rather than a second company.
    */
   async function submitApplication() {
-    if(submitting||submitted)return;
+    // Guarded on what the server says may happen, not on whether this draft was
+    // ever submitted. A reopened application is submitted AND resubmittable, so
+    // the old check made the resubmit button post nothing at all.
+    if(submitting||working||!canSubmitDraft(draft))return;
     setSubmit({kind:"working"});
     const result=await apiPost<{status:string;companyId:string;draft:BusinessDraftView}>(
       "/api/business/application/submit",{expectedRevision:draft?.revision??null});
@@ -180,7 +194,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
    * still change, and an editable-looking form whose every save is refused would
    * be a dead control.
    */
-  if(submitted) {
+  if(submitted&&!editable) {
     // The pill reports the state the application record actually holds. It is
     // NOT derived from "this draft was submitted": submitted and under_review
     // are different states that only a reviewer moves between, and labelling a
@@ -210,19 +224,36 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     {cls:"state-warn",label:t.claimUnverified};
 
   return <>
+    {/* The reviewer's own words, above the fields they are about. A
+        `changes_requested` state with no readable reason would be a dead end. */}
+    {changeRequest&&<section className="flow-panel flow-changes">
+      <h2>{t.changesTitle} <span className="state-pill state-warn">
+        {applicationStateLabels.changes_requested}</span></h2>
+      <p className="flow-note">{t.changesLead}</p>
+      <h3 className="flow-subhead">{t.changesNotesLabel}</h3>
+      <blockquote className="flow-quote">{changeRequest.notes}</blockquote>
+      <p className="flow-note">{t.changesWhatNow}</p>
+      <p className="flow-note">{t.changesLockedFields}</p>
+    </section>}
+
     <form className="flow-form" onSubmit={submitDraft} noValidate>
       {FIELDS.map(field=>{
         const invalid=save.kind==="field"&&save.field===field.name;
+        // Once a company exists, the claim identity is fixed. The field is shown
+        // - it is part of what was submitted and the person should see it - but
+        // it is disabled rather than editable and then refused on save.
+        const locked=submitted&&LOCKED.has(field.name);
+        const disabled=working||locked;
         return <label key={field.name} className={invalid?"flow-field flow-field-invalid":"flow-field"}>
           <span>{field.label}</span>
           {field.type==="textarea"
-            ?<textarea name={field.name} rows={3} value={values[field.name]} disabled={working}
+            ?<textarea name={field.name} rows={3} value={values[field.name]} disabled={disabled}
               onChange={event=>set(field.name,event.target.value)}/>
-            :<input name={field.name} type={field.type} value={values[field.name]} disabled={working}
+            :<input name={field.name} type={field.type} value={values[field.name]} disabled={disabled}
               autoComplete={field.autoComplete} autoCapitalize="none" spellCheck={false}
               inputMode={"inputMode" in field?field.inputMode:undefined}
               onChange={event=>set(field.name,event.target.value)}/>}
-          {field.hint&&<small>{field.hint}</small>}
+          {locked?<small>{t.fieldLocked}</small>:field.hint&&<small>{field.hint}</small>}
           {invalid&&<small className="flow-error" role="alert">{t.fieldInvalid}</small>}
         </label>;
       })}
@@ -293,8 +324,8 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
           reason is always on screen beside it, so this is never a control that
           looks available and does nothing. */}
       <button type="button" className="flow-primary" onClick={submitApplication}
-        disabled={submitting||working||!draft?.readyToSubmit}>
-        {submitting?t.submitting:t.submitCta}
+        disabled={submitting||working||!canSubmitDraft(draft)}>
+        {submitting?t.submitting:(submitted?t.resubmitCta:t.submitCta)}
       </button>
       {draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
     </section>

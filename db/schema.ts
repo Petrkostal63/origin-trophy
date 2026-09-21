@@ -446,6 +446,41 @@ export const applications = sqliteTable("applications",{
 },t=>[uniqueIndex("applications_company").on(t.companyId),
   check("applications_state",sql`${t.state} IN ('draft','submitted','under_review','accepted','rejected','changes_requested')`)]);
 
+// What a reviewer asked the applicant to change, in the reviewer's own words.
+//
+// The notes cannot live only in `audit_events`. That table is an append-only
+// record of what happened, read by operators; this is a message the APPLICANT
+// has to be able to read and act on, and "your application needs changes" with
+// no reason attached is a dead end rather than a review step. It is written in
+// the same transaction as the `changes_requested` transition, so there is no
+// moment in which the state exists without the reason for it.
+//
+// One application can be sent back more than once, so this is a table rather
+// than a column, and the rounds are kept. At most one may be outstanding at a
+// time, which the partial unique index enforces: two open change requests would
+// make "the thing you must fix" ambiguous.
+//
+// `requested_revision` and `resolved_revision` record the application revision
+// at each end, so it is always answerable which submission a round was about.
+export const applicationChangeRequests = sqliteTable("application_change_requests",{
+  id:text("id").primaryKey(),
+  applicationId:text("application_id").notNull().references(()=>applications.id),
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  reviewerId:text("reviewer_id").notNull().references(()=>accounts.id),
+  notes:text("notes").notNull(),
+  requestedAt:integer("requested_at").notNull(),
+  requestedRevision:integer("requested_revision").notNull(),
+  resolvedAt:integer("resolved_at"),
+  resolvedRevision:integer("resolved_revision"),
+},t=>[index("change_requests_application").on(t.applicationId),
+  // At most one outstanding round per application.
+  uniqueIndex("change_requests_outstanding").on(t.applicationId).where(sql`${t.resolvedAt} IS NULL`),
+  // A change request the applicant cannot act on is not a change request. The
+  // service asks for the same minimum; the CHECK is what makes it true of the
+  // stored row rather than of one code path.
+  check("change_requests_notes",sql`length(trim(${t.notes})) >= 20 AND length(${t.notes}) <= 2000`),
+  check("change_requests_resolution",sql`(${t.resolvedAt} IS NULL) = (${t.resolvedRevision} IS NULL)`)]);
+
 export const verificationChecks = sqliteTable("verification_checks",{
   id:text("id").primaryKey(), companyId:text("company_id").notNull().references(()=>companies.id),
   kind:text("kind").notNull(), status:text("status").notNull(), providerReference:text("provider_reference"),

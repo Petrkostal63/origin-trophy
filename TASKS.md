@@ -1,6 +1,6 @@
 # Origin Trophy — Execution Queue
 
-Last updated: 2026-09-16
+Last updated: 2026-09-21
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
@@ -241,16 +241,175 @@ operator overrides in P0.7. Do not widen this exception.
 > HEAD `29a804523cce8a1a4920d594f62ef0a9daf403b0` and merged to `main` as
 > `5ab62a9e71ec5559089610f4ab4935d9474eb3e9`. Slice 2 - submission and
 > materialisation - was independently accepted at exact code HEAD
-> `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` on
-> `claude/p03-business-submission` (PR #14) with no remaining code blockers,
-> after two review rounds. The reviewer merges that reviewed HEAD plus this
-> docs-only finalization commit.**
+> `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` and merged to `main` as
+> `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`. Slice 3 - reviewer change-requests
+> and applicant resubmission - was independently accepted at exact code HEAD
+> `eb9af90b6a34f676b573626c5187a0e0df8bf587` on `claude/p03-review-changes`
+> (PR #15) with no remaining code blockers, after two review rounds. The reviewer
+> merges that reviewed HEAD plus this docs-only finalization commit.**
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Slices 1
-> and 2 are two slices, not the whole of P0.3: reviewer change-requests and
-> resubmission, brand assets, the real terms/disclosure record, roles and
-> ownership transfer, and the payment unlock are all still ahead. The block is
-> checked only when all of P0.3 is accepted.
+> **The P0.3 block stays open and every item below stays unchecked.** Slices 1,
+> 2 and 3 are three slices, not the whole of P0.3: brand assets, the real
+> terms/disclosure record, roles and ownership transfer, and the payment unlock
+> are all still ahead. The block is checked only when all of P0.3 is accepted.
+>
+> **Next narrow P0.3 slice (slice 4), not started: logo/brand-asset submission
+> and approval status** - step 9 of the master plan's `/join` workflow and the
+> next unfinished item in the checklist below that is not waiting on founder or
+> legal input. `brand_assets` already exists from P0.1, unused, with a CHECK that
+> an approved asset must carry a permission version, an approver and an approval
+> time; the slice is the submission path into it, the approval state the
+> applicant can see, and the invariant that only an approved asset renders
+> publicly. It does not start P0.4 and does not touch money, pricing, support or
+> ranking. The real terms/disclosure record is deliberately NOT next: it needs
+> founder/legal input before any version string can be recorded truthfully.
+>
+> **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
+> fixed on the branch:**
+>
+> 1. **The "Send back for review" button was a no-op.** The click handler began
+>    `if(submitting||submitted)return;`, and `submitted` is derived from
+>    `submitted_at`, which is true forever for a reopened application - so the
+>    resubmit control posted nothing. The service and HTTP tests missed it
+>    because they call the endpoint directly. The predicate is now exported as
+>    `canSubmitDraft` and used by BOTH the button's `disabled` and the handler's
+>    guard, so the control and its guard cannot drift again, and it is tested
+>    against real reopened drafts and tied to the endpoint in the HTTP test.
+> 2. **Reviewer authorization was time-of-check/time-of-use.** Both reviewer
+>    mutations authorized before the batch and then guarded the UPDATE only on
+>    revision/state, so a reviewer added to the company - or disabled, or
+>    stripped of the role - between check and write still had their write land.
+>    `REVIEWER_MAY_ACT` now travels INTO both winning updates
+>    (`CompanyWorkflow.transition` and `BusinessReviewService.requestChanges`):
+>    the row moves only while the account still exists, is enabled, has proved a
+>    work mailbox, holds the reviewer role, and is not a member of that company.
+>    A lost update re-derives which of those failed, so a security refusal is
+>    never reported as "reload and try again".
+> 3. **Every resubmission constraint failure was reported as
+>    `domain_already_claimed`.** The explanation asked
+>    `SELECT 1 FROM companies WHERE domain=?`, which a company being corrected
+>    always satisfies about itself. Both collision checks now exclude the company
+>    being corrected, so a display name colliding with somebody else's is
+>    reported as `display_name_unavailable`; unknown failures are still rethrown.
+> 4. **UI honesty:** the reopened screen said the domain and work email could not
+>    be changed while still rendering them as editable inputs that returned
+>    `claim_locked` on save, and the copy pointed at a reply field this slice
+>    does not have. Those inputs are now rendered disabled, from the server's own
+>    `CLAIM_IDENTITY_FIELDS` rather than a second copy of the list, each with a
+>    "fixed after submission" note, and the copy says only what the person can
+>    actually do.
+>
+> **Review round 2 (PR #15) raised one blocker, fixed on the branch:** a save
+> built in one change-request round could land in a LATER one. The reopened-draft
+> UPDATE guarded the draft revision and the application STATE, and state is not
+> an identity: resubmission deliberately leaves the draft revision alone, so a
+> save stalled in round 1 still matched `revision=N` once a reviewer had answered
+> round 1 and opened round 2 - and would have written round-1 intent, attestation
+> included, into a round it never saw. Classic ABA. The write now pins the exact
+> round it was read from: the application revision AND the outstanding change
+> request id, both new in round 2. A reopened draft that cannot name its round is
+> refused rather than written with a pin that matches nothing. Two deterministic
+> regressions cover it - a stale correction carrying `attested:true`, and a stale
+> attestation withdrawal - each cycling round 1 -> resubmitted -> round 2 without
+> the draft revision moving.
+>
+> **UI copy:** the closed panel still said change requests were something "you
+> will be able to respond to once that step is built". That step is this slice,
+> so it now describes what actually happens.
+>
+> A further thing came out of the mutation checks rather than the review:
+> `REVIEWER_MAY_ACT` is now parenthesised as a whole, because interpolated into a
+> WHERE clause it has to be one term or AND/OR precedence could let a caller's
+> surrounding condition swallow it.
+>
+> **Slice 3 (reviewer change-requests and resubmission), accepted.** The
+> round trip that makes `submitted` lead anywhere: a reviewer picks an
+> application up, sends it back with what needs changing, the applicant reads
+> exactly that, corrects it and sends it back.
+>
+> The state and the reason are ONE transaction. A `changes_requested`
+> application whose notes were written separately could be seen without them,
+> which is a dead end rather than a review step, so
+> `application_change_requests` is written in the same batch as the transition
+> and both are gated on the winner marker. `CompanyWorkflow.transition` is
+> narrowed to `ReviewerDecision` (`under_review`, `accepted`, `rejected`), so
+> asking for changes - or submitting - through it is a compile error rather than
+> a convention: each of those has to be written together with something else, and
+> belongs to the service that owns that record.
+>
+> **Reopening is a fact about the application, not about the draft.** The form is
+> writable when the draft was never submitted OR the application is in
+> `changes_requested`, in the service and in the SQL. The reviewed save path then
+> does the rest unchanged: changing a detail the representative attested to
+> withdraws the attestation, so a correction has to be attested again before it
+> can go back.
+>
+> **The claim is locked once a company exists.** Changing the domain or the work
+> address resets the proof to `unverified`, which
+> `business_drafts_submitted_verified` forbids for a draft that has become a
+> company - so the database would answer with a constraint error rather than a
+> reason. It is refused by name (`claim_locked`) before any field-level rule, and
+> the UI says why. Re-proving a claim for a company that already exists is not
+> something this phase can do; a reviewer who believes the domain is wrong
+> rejects the application rather than asking for an edit.
+>
+> **Resubmission corrects the business that exists** rather than creating a
+> second one, in one transaction, with the company and its participant read from
+> the corrected draft exactly as at first submission, and the round closed by the
+> resubmission that answers it. It is revision-safe on both sides: the
+> applicant's draft revision and the application revision the request read are
+> both pinned, so neither a second tab nor a future reviewer action can be
+> written past. `BusinessSubmissionService.submit` stays the single entry point
+> and the service's only public method - which of the two kinds of submission it
+> is, is a fact about durable state rather than something a caller selects.
+>
+> **Nothing commercial moved.** No money, pricing, support or ranking code is
+> touched; the company stays `verification='pending'` and not ranking-eligible
+> and the participant stays private/pending through every step, asserted at each
+> one. Only the accepted path in `CompanyWorkflow.transition`, unchanged by this
+> slice, changes that.
+>
+> **Reviewer surface is API-only and deliberately so:** `GET
+> /api/business/review/queue`, `POST /api/business/review/start`, `POST
+> /api/business/review/changes`, each behind the reviewed mutation envelope with
+> the reviewer role decided server-side and a reviewer never able to act on a
+> company they belong to (such companies are left out of the queue rather than
+> listed and refused). The admin workspace is later work, so no reviewer UI is
+> added and nothing on the public site links to these.
+>
+> **Non-blocking note carried forward:** the reviewer queue lists
+> `changes_requested` applications, which are waiting on the applicant rather
+> than on the reviewer. Not changed in this pass - it was raised as non-blocking
+> and the distinction belongs with the reviewer UI that does not exist yet - but
+> the eventual queue should separate "waiting on reviewer" from "waiting on
+> applicant" rather than present one undifferentiated list.
+>
+> **Known limitations of slice 3:** a `changes_requested` application can only go
+> back to `submitted` - the accepted state machine has no
+> `changes_requested -> rejected` edge, so a reviewer who wants to reject must do
+> it before asking for changes; the reviewer has no UI; there is no notification
+> to the applicant that changes were requested (P0.4 mail); and the change-request
+> history is stored but only the outstanding round is shown.
+>
+> The local gate at the accepted `eb9af90`: 244/244 targeted
+> Business/auth/account tests, 286/286 full suite, `npm run check` clean,
+> `npm run lint` 0 errors (3 warnings, all pre-existing in
+> `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
+> `npm run build` complete with all three review routes present. Nine mutation
+> checks have been run against this slice's protections - the notes written with
+> the state, the reopening, the claim lock, the resubmission's
+> application-revision compare-and-swap, the own-company refusal, the submit
+> control staying live for a reopened draft, the reviewer authorization inside
+> the winning update, the company-aware collision check, and the round pin on a
+> reopened save - and each made exactly the intended tests fail and no others. As before, this repository has
+> no GitHub status checks attached to the SHA, so that gate is local-agent
+> evidence rather than replayed CI.
+>
+> One honest limit: the component guard now delegates to the tested
+> `canSubmitDraft`, but the single line that CALLS it is still not covered -
+> there is no component-test harness in this repository, and adding one would
+> widen the slice. That is exactly the line blocker 1 was about, so it is written
+> down rather than left implied.
 >
 > **Review round 1 (PR #14) raised two blockers, both fixed on the branch:**
 >
@@ -454,14 +613,15 @@ operator overrides in P0.7. Do not widen this exception.
 > `applications` in a later slice, so an unfinished form never appears where the
 > public board looks.
 >
-> **Deferred by slice 1, and where each stands after slice 2:** submission and
-> the company/participant materialisation itself - DONE in slice 2, awaiting
-> review; the registration number - DONE, collected and attested; the
-> terms/disclosure version record - PARTIAL, the in-product submission disclosure
-> version is recorded and the real legal documents are not; reviewer
-> change-requests and resubmission, logo/brand-asset submission, Owner/Admin/
-> Viewer role management beyond the existing helpers, ownership transfer and the
-> payment step - all still deferred.
+> **Deferred by slice 1, and where each stands after slice 3:** submission and
+> the company/participant materialisation itself - DONE, accepted in slice 2; the
+> registration number - DONE, collected and attested; reviewer change-requests
+> and resubmission - DONE, accepted in slice 3; the terms/disclosure version
+> record - PARTIAL, the in-product submission disclosure version is recorded and
+> the real legal documents are not, and finishing it needs founder/legal input;
+> logo/brand-asset submission - still deferred, and it is the next slice;
+> Owner/Admin/Viewer role management beyond the existing helpers, ownership
+> transfer and the payment step - all still deferred.
 >
 > **BLOCKER, founder/provider action — the deployed site cannot use any of this
 > until it is configured.** Every auth route needs `AUTH_CSRF_SECRET`; without it
@@ -1015,7 +1175,7 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-18): **P0.0, P0.1 and the whole of P0.2 are
+Current resume point (2026-09-21): **P0.0, P0.1 and the whole of P0.2 are
 complete, independently accepted and merged to `main`; PR #12 landed as
 `d947b026add0e025d6044e0188c075c688ab0f80`, whose tree is byte-identical to the
 reviewed HEAD `7eb81a7`. P0.3 slice 1 - the usable account and Business claim
@@ -1023,9 +1183,15 @@ journey - was independently accepted at exact HEAD
 `29a804523cce8a1a4920d594f62ef0a9daf403b0` and merged as
 `5ab62a9e71ec5559089610f4ab4935d9474eb3e9`, verified byte-identical to that
 reviewed tree. P0.3 slice 2 - submission and materialisation - was independently
-accepted at exact code HEAD `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` with no
-remaining code blockers, and PR #14 carries that reviewed HEAD plus this
-docs-only finalization commit for the reviewer to merge.**
+accepted at exact code HEAD `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` and
+merged as `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`, verified byte-identical to
+that reviewed tree. P0.3 slice 3 - reviewer change-requests and applicant
+resubmission - was independently accepted at exact code HEAD
+`eb9af90b6a34f676b573626c5187a0e0df8bf587` on `claude/p03-review-changes`
+(PR #15), after two review rounds, with no remaining code blockers. That branch
+is NOT merged: the reviewer merges the accepted code HEAD plus this docs-only
+finalization commit, and nothing on it may be merged by the implementation
+agent.**
 
 Both things the previous resume point told slice 2 to resolve are resolved: the
 registration number is collected by the draft and covered by the attestation,
@@ -1033,37 +1199,54 @@ and Business standing is company-scoped in `business_work_email_claims` rather
 than the single `accounts.work_email_verified_at` timestamp. See the P0.3 status
 block for the detail and the known limitations.
 
-**P0.3 is NOT finished, and the next task is the next narrow P0.3 slice - not
-P0.4 and not any later phase.** The next slice is **reviewer change-requests and
-resubmission**: the applicant-side half of the application state machine, which
-is what makes `submitted` lead anywhere. `CompanyWorkflow.transition` already
-owns `under_review -> changes_requested` and the reviewer authorization; what is
-missing is the applicant being able to see a change request and resubmit against
-it, and a reviewer surface to raise one. It touches `applications` and
-`audit_events` and no money or ranking path.
+**P0.3 is NOT finished. Three slices are accepted; the block is not.** The next
+task is the next narrow P0.3 slice - **not P0.4 and not any later phase.**
 
-After that, still inside P0.3 and still open: the **real terms/disclosure
-record** (slice 2 records only the in-product submission disclosure version and
-deliberately does not fabricate a Terms of Service version - this needs
-founder/legal input), **logo/brand-asset submission and approval**,
-**Owner/Admin/Viewer role management and ownership transfer** beyond the existing
-helpers, and the **payment step unlocked by an approved Business**. The P0.3
-block is checked only when all of that is accepted.
+**Next task (slice 4, not started): logo/brand-asset submission and approval
+status.** It is step 9 of the master plan's `/join` workflow and the next
+unfinished P0.3 item that is not waiting on founder or legal input. `brand_assets`
+exists from P0.1 and has no writer; its CHECK already requires an approved asset
+to carry a permission version, an approver and an approval time. The slice is the
+applicant's submission path into that table, the approval state the applicant can
+see, and the invariant that only an approved asset renders publicly. Nothing
+commercial moves: no money, pricing, support or ranking code is in scope.
 
-It must not start before PR #14 is merged, and nothing on that branch may be
-merged by the implementation agent.
+Still inside P0.3 and still open behind it, in the order the journey needs them:
+the **real terms/disclosure record** (slice 2 records only the in-product
+submission disclosure version and deliberately does not fabricate a Terms of
+Service version - this needs founder/legal input, which is why it is not slice
+4), **Owner/Admin/Viewer role management and ownership transfer** beyond the
+existing helpers, and the **payment step unlocked by an approved Business**. One
+smaller gap is open too: `website` is collected on the draft but has no column on
+`companies`, so it does not reach the public profile. The P0.3 block is checked
+only when all of that is accepted.
 
-**Blockers that survive the merge of PR #14 and still gate founder end-to-end
-acceptance on the public site.** None of these is code work on any branch, and
-neither slice 1 nor slice 2 changes any of them:
+A reviewer UI is also still missing: slice 3 gives the reviewer working,
+authorized HTTP routes but no screen, because the admin workspace is later work.
+Whether that belongs in P0.3 or in the admin phase is a founder call recorded in
+issue #6. Carried with it, non-blocking: the reviewer queue currently lists
+`changes_requested` applications, which are waiting on the applicant rather than
+on the reviewer, so the eventual queue should separate "waiting on reviewer" from
+"waiting on applicant" rather than present one undifferentiated list. Two further
+known limits of slice 3 stay open as well: there is no `changes_requested ->
+rejected` edge, so a reviewer who wants to reject must do it before asking for
+changes, and there is no notification to the applicant that changes were
+requested until P0.4 owns mail.
+
+Nothing on `claude/p03-review-changes` may be merged by the implementation
+agent.
+
+**Blockers that survive the merge of PR #14 and the acceptance of PR #15, and
+still gate founder end-to-end acceptance on the public site.** None of these is
+code work on any branch, and no slice of P0.3 so far changes any of them:
 
 1. **`AUTH_CSRF_SECRET` is not set anywhere.** Without it `authContext()` refuses
    to build and every auth route answers 503, which is why the reviewed P0.2
    endpoints have never worked on the site. 32 random bytes, base64, in the
    deployment secret store. Documented in `.env.example`.
 2. **The deployed D1 `DB` binding needs the migration chain applied**, including
-   `0013` and now `0014`. No script has a migration-apply step; that belongs with
-   production configuration in P0.14.
+   `0013`, `0014` and now `0015`. No script has a migration-apply step; that
+   belongs with production configuration in P0.14.
 3. **Real transactional verification delivery, or an explicitly staging-only
    mechanism.** A new account cannot pass the generic account-email gate while no
    provider exists, and manual work-email review does NOT bypass that earlier
@@ -1073,18 +1256,22 @@ neither slice 1 nor slice 2 changes any of them:
 
 Repository state:
 
-- `main` = `5ab62a9e71ec5559089610f4ab4935d9474eb3e9`, the merge of PR #13
-  (P0.3 slice 1). Its tree is byte-identical to the accepted tip `349c77b`, so
-  the merge introduced nothing that was not reviewed. The previous merge, PR #12
-  (P0.2C slice 2), landed as `d947b026add0e025d6044e0188c075c688ab0f80`.
+- `main` = `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`, the merge of PR #14
+  (P0.3 slice 2). Its tree is byte-identical to the accepted tip `310cfb9`, so
+  the merge introduced nothing that was not reviewed. Before it: PR #13
+  (P0.3 slice 1) landed as `5ab62a9e71ec5559089610f4ab4935d9474eb3e9` and PR #12
+  (P0.2C slice 2) as `d947b026add0e025d6044e0188c075c688ab0f80`.
 - `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, accepted at
   `7eb81a7` and merged as PR #12.
 - `claude/p03-business-onboarding` = P0.3 slice 1, accepted at `29a8045` and
   merged as PR #13 (`5ab62a9`).
 - `claude/p03-business-submission` = P0.3 slice 2 (submission/materialisation),
-  branched from that merge. **PR #14**, code independently accepted at
-  `f41a5d7198fd6ea6bf3f8f9d525ef5db00393ba9` after two review rounds; awaiting
-  the reviewer's merge. Not to be merged by the implementation agent.
+  accepted at `f41a5d7` and merged as PR #14 (`e8d0d5b`).
+- `claude/p03-review-changes` = P0.3 slice 3 (reviewer change-requests and
+  applicant resubmission), branched from that merge. Code independently accepted
+  at `eb9af90` (PR #15); this docs-only finalization commit sits on top of that
+  accepted code HEAD. Not yet merged, and not to be merged by the implementation
+  agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
@@ -1101,12 +1288,12 @@ All branches above are pushed to origin. `git push` works from the repository
 directory; the earlier block was a sandbox policy that applied while the session
 was rooted outside the repository, not a credential problem.
 
-**Standing blocker (partly resolved 2026-09-17):** the `gh` CLI in the
-implementation environment is still not authenticated and the repository is
-private, so the agent cannot open or comment on pull requests from the command
-line. Issue #6 and other GitHub pages ARE readable through the signed-in browser,
-which is how the P0.2C slice 2 reviewer decisions were picked up. `git push`
-works. Opening a PR still needs the founder or an authenticated `gh`.
+**Standing blocker, RESOLVED 2026-09-21:** the `gh` CLI in the implementation
+environment is now authenticated as `Petrkostal63` with `repo` scope, so the
+agent can read this private repository's pull requests and post PR comments
+directly. PR #15's review rounds were read that way rather than relayed by hand.
+`git push` works. Reading and commenting is not approving: merge and review
+acceptance stay with the independent reviewer.
 
 Agreed merge path (reviewer decision, 2026-09-16) — **completed**:
 
@@ -1138,10 +1325,10 @@ Integration-audit findings left open by choice, scheduled rather than fixed:
 
 Open items requiring founder or reviewer action:
 
-- `gh` CLI is not authenticated in this environment, so PR bodies and issue `#6`
-  comments must be posted by the founder rather than by the implementation agent.
-  The repository is private, so the agent also cannot read PR review threads
-  directly; review feedback has to be relayed into the session.
+- Merging and review acceptance stay with the independent reviewer/founder. The
+  `gh` CLI is authenticated here now, so the agent reads PR review threads and
+  posts PR and issue `#6` comments itself, but it does not approve, merge or
+  self-accept its own work.
 - The authoritative primary Google Workspace mailbox is **`petr@origintrophy.com`**.
   This is settled. `lib/email/config.ts` still resolves the company primary
   address to `office@origintrophy.com`; correcting it is a separate P0.4 pull
