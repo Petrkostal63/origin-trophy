@@ -159,8 +159,9 @@ export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initi
           onChange={event=>setPermitted(event.target.checked)}/>
         {/* The exact wording whose version is recorded on the asset. One source,
             so what is shown and what is stored cannot drift. It says what this
-            person confirms about themselves and nothing more: it is not a
-            licence, and it grants Origin Trophy nothing. */}
+            person confirms about themselves and consents to once approved, and
+            nothing more: it is not a licence, and it grants Origin Trophy no
+            broader right. */}
         <span>{BRAND_ASSET_PERMISSION_STATEMENT}</span>
       </label>
       {/* What the product then does with it, from the same source: what a

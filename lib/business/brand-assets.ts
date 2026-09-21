@@ -56,37 +56,51 @@ import { brandAssetStorageKey, type BrandAssetStore } from "./brand-storage.ts";
  *   it may state what the person confirms about THEMSELVES - that they are
  *     authorised to upload this file for this company - exactly as the
  *     representative attestation does;
- *   it may state what the PRODUCT will do with it, which is the disclosure
- *     below, exactly as the submission disclosure does;
+ *   it may state that the person CONSENTS to the one thing this product
+ *     actually does with an approved asset - showing it publicly on this
+ *     company's Origin Trophy surfaces once a reviewer approves it - because
+ *     the founder decided the publication gate must rest on that consent being
+ *     given, not merely disclosed afterward;
+ *   it may state what the PRODUCT will do with it beyond that, which is the
+ *     disclosure below, exactly as the submission disclosure does;
  *   it may NOT warrant that the company owns the mark or holds a licence to it,
- *     and it may NOT grant Origin Trophy rights in it. Those are legal terms.
- *     Writing them here and versioning them would manufacture an acceptance no
- *     founder approved and no counsel drafted, which is the one thing this
- *     slice was told not to do.
+ *     and it may NOT grant Origin Trophy any broader right in it - no trademark
+ *     permission, no Terms of Service acceptance, no exclusivity and no
+ *     perpetual right. Those remain legal terms nobody has drafted. Writing
+ *     them here and versioning them would manufacture an acceptance no founder
+ *     approved and no counsel drafted, which is the one thing this slice was
+ *     told not to do.
  *
- * **Open founder/legal question, recorded in TASKS and issue #6:** the real
- * brand-use permission - what rights the company grants, for how long, with what
- * warranty that they hold them, and what happens on withdrawal - needs founder
- * and counsel input before it can be written down. Until it exists an approved
- * logo rests on this product confirmation alone, which is a weaker basis than a
- * reviewed licence. The column is versioned precisely so the stronger document
+ * **Founder decision, recorded in TASKS and issue #6: the publication gate.**
+ * A logo may become public only after (1) the uploader explicitly confirms
+ * both authorisation to upload it AND consent to its public display on Origin
+ * Trophy once a reviewer approves it, and (2) an independent reviewer approves
+ * the exact submitted asset. Before approval it stays private. That resolves
+ * the narrow question this confirmation exists to answer; it does not resolve
+ * the wider one, which stays open: the full brand-use permission a
+ * participating company grants - which surfaces beyond the ones already shown,
+ * for how long, with what warranty that they hold the rights, and what happens
+ * on withdrawal - still needs founder and counsel input before it can be
+ * written down. The column is versioned precisely so that stronger document
  * arrives later as a NEW version without rewriting what people actually agreed
  * to, and `APPROVABLE_PERMISSION_VERSIONS` is the switch that fails approval
  * closed if the founder decides this basis is not good enough.
  */
-export const BRAND_ASSET_PERMISSION_VERSION="business-brand-asset-confirmation-2026-09";
+export const BRAND_ASSET_PERMISSION_VERSION="business-brand-asset-confirmation-2026-09-21";
 
-/** What the person confirms about themselves. No warranty, no grant. */
+/** What the person confirms about themselves, and consents to once approved. No warranty, no broader grant. */
 export const BRAND_ASSET_PERMISSION_STATEMENT=
-  "I am authorised to upload this file for this company and to ask Origin Trophy to review it as its logo.";
+  "I am authorised to upload this file for this company and to ask Origin Trophy to review it as its "+
+  "logo, and I consent to Origin Trophy publicly displaying it on this company's Origin Trophy surfaces "+
+  "once a reviewer approves it.";
 
 /** What the product then does with it, stated plainly and in full. */
 export const BRAND_ASSET_PERMISSION_DISCLOSURE=
   "Uploading is not approval: a reviewer decides, and nothing is shown publicly before they approve it. "+
   "An approved logo is shown on this company's public Origin Trophy surfaces until it is replaced. "+
-  "This confirmation records what you told us. It is not a licence, a trademark permission or a terms "+
-  "acceptance - Origin Trophy has no brand-use agreement yet, and the wording for one is still with the "+
-  "founder and counsel.";
+  "This confirmation records the authorisation and consent you gave above. It is not a licence, a "+
+  "trademark permission or a terms acceptance - Origin Trophy has no brand-use agreement yet, and the "+
+  "wording for one is still with the founder and counsel.";
 
 /**
  * The confirmation versions an approval is allowed to rest on.

@@ -260,9 +260,10 @@ operator overrides in P0.7. Do not widen this exception.
 > approved asset renders publicly. It does not start P0.4 and does not touch
 > money, pricing, support, ranking or roles. See the slice 4 block further down
 > for what it does, what it deliberately does not claim on the company's behalf,
-> and the one founder/legal question it raises. The real terms/disclosure record
-> is still NOT done: it needs founder/legal input before any version string can
-> be recorded truthfully, and slice 4 follows the same rule rather than inventing
+> the founder's publication-gate decision, and the narrower founder/legal
+> question that stays open behind it. The real terms/disclosure record is still
+> NOT done: it needs founder/legal input before any version string can be
+> recorded truthfully, and slice 4 follows the same rule rather than inventing
 > one.
 >
 > **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
@@ -674,29 +675,39 @@ operator overrides in P0.7. Do not widen this exception.
 > wraps each file in a transaction of its own must strip those two statements
 > rather than nest them. No runner applies this chain yet.
 >
-> **FOUNDER/LEGAL QUESTION, open, and the one thing that may gate final merge.**
-> The uploader confirms an in-product statement - *"I am authorised to upload
-> this file for this company and to ask Origin Trophy to review it as its
-> logo."* - shown with a disclosure of what approval then does. Both are
-> versioned as `business-brand-asset-confirmation-2026-09` and recorded on every
-> asset in the pre-existing `permission_version` column. That wording
-> deliberately does **not** warrant that the company owns the mark or is licensed
-> to use it, and does **not** grant Origin Trophy any right in it: writing either
-> and versioning it would record a legal acceptance no founder approved and no
-> counsel drafted, which is the same rule `SUBMISSION_DISCLOSURE_VERSION` was
-> accepted under. **The exact open question: what brand-use permission does a
-> participating company give Origin Trophy - which surfaces, for how long, with
-> what warranty that they hold the rights, and what happens on withdrawal - and
-> is publishing an approved logo on that in-product confirmation alone
-> acceptable until that document exists?** It is posted to issue #6.
-> `APPROVABLE_PERMISSION_VERSIONS` is the switch: if the answer is that it is not
-> acceptable, removing the string from that list makes every approval fail closed
-> with `permission_unavailable` rather than fabricate an acceptance, and the
-> upload/refusal paths keep working. A regression covers that fail-closed
-> behaviour. **Whether final merge needs founder/legal wording is therefore a
-> founder call, not a code blocker:** the slice is safe to merge as it stands,
-> and the stronger document arrives later as a NEW version without rewriting what
-> anybody agreed to.
+> **FOUNDER DECISION (issue #6), 2026-09-21: the publication gate.** A logo may
+> become public only after (1) the uploader explicitly confirms an in-product
+> statement covering both authorisation to upload it AND consent to its public
+> display on Origin Trophy once a reviewer approves it, and (2) an independent
+> reviewer approves the exact submitted asset. Before approval it stays
+> private. The uploader now confirms - *"I am authorised to upload this file
+> for this company and to ask Origin Trophy to review it as its logo, and I
+> consent to Origin Trophy publicly displaying it on this company's Origin
+> Trophy surfaces once a reviewer approves it."* - shown with a disclosure of
+> what approval then does. Both are versioned as
+> `business-brand-asset-confirmation-2026-09-21`, superseding the prior
+> `business-brand-asset-confirmation-2026-09` (removed from
+> `APPROVABLE_PERMISSION_VERSIONS`, so no asset can be approved under it), and
+> recorded on every asset in the pre-existing `permission_version` column. That
+> wording deliberately still does **not** warrant that the company owns the mark
+> or is licensed to use it, and still does **not** grant Origin Trophy a
+> trademark permission, a Terms of Service acceptance, exclusivity or any
+> perpetual right: writing any of those and versioning it would record a legal
+> acceptance no founder approved and no counsel drafted, which is the same rule
+> `SUBMISSION_DISCLOSURE_VERSION` was accepted under.
+>
+> **What remains open, still posted to issue #6: the full brand-use
+> permission.** What rights a participating company grants beyond consenting to
+> display - which surfaces beyond the ones already shown, for how long, with
+> what warranty that they hold the rights, and what happens on withdrawal -
+> still needs founder and counsel input before it can be written down.
+> `APPROVABLE_PERMISSION_VERSIONS` is the switch: if the founder or counsel
+> decides even this resolved consent basis is not enough, removing the string
+> from that list makes every approval fail closed with `permission_unavailable`
+> rather than fabricate an acceptance, and the upload/refusal paths keep
+> working. A regression covers that fail-closed behaviour. The stronger
+> document arrives later as a NEW version without rewriting what anybody agreed
+> to.
 >
 > **Known limits of slice 4.** There is no reviewer UI - the brand review routes
 > are API surface nothing links to, exactly as slice 3's are, because the admin
@@ -1293,10 +1304,11 @@ branch's exact HEAD.** It is step 9 of the master plan's `/join` workflow: the
 applicant's submission path into `brand_assets`, the approval state the
 applicant can see, and the invariant that only an approved asset renders
 publicly. Nothing commercial moved: no money, pricing, support, ranking or role
-code is in scope. The detail, including the fail-closed approval switch and the
-single founder/legal question it raises, is in the slice 4 block of the P0.3
-status section above; that question is posted to issue #6 and does not block
-review of the code.
+code is in scope. The detail, including the fail-closed approval switch, the
+founder's publication-gate decision (2026-09-21) and the narrower founder/legal
+question still open behind it, is in the slice 4 block of the P0.3 status
+section above; that question is posted to issue #6 and does not block review
+of the code.
 
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
