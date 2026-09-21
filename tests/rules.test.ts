@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calculateBoard, quoteEntry, launchPricing, podiumChanged, type Company, type Order, type PaymentEvent } from "../lib/preseason/rules.ts";
-import { authorizeCompany, transitionApplication, normalizeCompanyDomain } from "../lib/preseason/authorization.ts";
+import { authorizeCompany, canWriteAsRole, transitionApplication, normalizeCompanyDomain, WRITE_ROLES, type Role } from "../lib/preseason/authorization.ts";
 const scope={campaignId:"preseason",mode:"test" as const,currency:"EUR"};
 const companies:Company[]=["a","b","c","d"].map(id=>({id,slug:id,name:id,country:"CZ",sector:"Technology",summary:"",verification:"verified",rankingEligible:true}));
 function order(id:string,companyId:string,amountMinor:number,kind:Order["kind"]="entry"):Order {
@@ -79,4 +79,42 @@ test("verified membership gates writes and company review transitions",()=>{
   assert.equal(transitionApplication("under_review","accepted","reviewer",true),"accepted");
   assert.equal(normalizeCompanyDomain(" EXAMPLE.COM "),"example.com");
   assert.throws(()=>normalizeCompanyDomain("https://evil.com/path"));
+});
+test("the write-role list is exactly owner and admin, and nothing else can write",()=>{
+  assert.deepEqual([...WRITE_ROLES].sort(),["admin","owner"]);
+  assert.equal(canWriteAsRole("owner"),true);
+  assert.equal(canWriteAsRole("admin"),true);
+  assert.equal(canWriteAsRole("viewer"),false);
+});
+test("a viewer may inspect company data but never write it, and a stranger reads nothing",()=>{
+  const identity={accountId:"member",workEmailVerifiedAt:1,disabledAt:null};
+  const claim={companyId:"a",accountId:"member",verifiedAt:1};
+  for(const role of ["owner","admin","viewer"] as Role[]) {
+    const member={accountId:"member",companyId:"a",role};
+    // Read access (write=false) is open to every membership role, including
+    // viewer: inspecting company data is not a write.
+    assert.equal(authorizeCompany(identity,member,"a",false,claim).accountId,"member");
+    // Write access is open to owner/admin only.
+    if(canWriteAsRole(role))
+      assert.equal(authorizeCompany(identity,member,"a",true,claim).accountId,"member");
+    else
+      assert.throws(()=>authorizeCompany(identity,member,"a",true,claim),
+        `role ${role} must not be able to write`);
+  }
+  // No membership at all is no access, read or write.
+  assert.throws(()=>authorizeCompany(identity,null,"a",false,claim));
+  assert.throws(()=>authorizeCompany(identity,null,"a",true,claim));
+  // A membership for a different company is not standing for this one, on
+  // either path.
+  const elsewhere={accountId:"member",companyId:"b",role:"owner" as const};
+  assert.throws(()=>authorizeCompany(identity,elsewhere,"a",false,claim));
+  assert.throws(()=>authorizeCompany(identity,elsewhere,"a",true,claim));
+  // A disabled account is refused on the read path too - "may inspect" never
+  // means an account that is not usable at all.
+  const viewer={accountId:"member",companyId:"a",role:"viewer" as const};
+  assert.throws(()=>authorizeCompany({...identity,disabledAt:9},viewer,"a",false,claim));
+  // The company-scoped claim is required for reads as well as writes: company
+  // access is one boundary, not a stricter write check layered on an open read.
+  assert.throws(()=>authorizeCompany(identity,viewer,"a",false,null));
+  assert.throws(()=>authorizeCompany(identity,viewer,"a",false,{...claim,companyId:"b"}));
 });

@@ -245,16 +245,25 @@ operator overrides in P0.7. Do not widen this exception.
 > `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`. Slice 3 - reviewer change-requests
 > and applicant resubmission - was independently accepted at exact code HEAD
 > `eb9af90b6a34f676b573626c5187a0e0df8bf587` on `claude/p03-review-changes`
-> (PR #15) with no remaining code blockers, after two review rounds. The reviewer
-> merges that reviewed HEAD plus this docs-only finalization commit.**
+> (PR #15) with no remaining code blockers, after two review rounds, and merged
+> to `main` as `ba2abec` (PR #15). Slice 4 - logo/brand-asset submission and
+> approval status - was independently accepted at exact code HEAD
+> `f0f8098fb468d5fdd0cce75276f7127bf812c587` on `claude/p03-brand-assets`
+> (PR #17) and merged to `main` as `cf873b923621e4142973cfc8e59dcbd0252fef91`,
+> with post-merge CI passing. A fifth slice - consolidating the Owner/Admin/
+> Viewer role/capability boundary - is IMPLEMENTED and pushed on
+> `claude/p03-company-roles`, awaiting independent review.**
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Slices 1,
-> 2 and 3 are three slices, not the whole of P0.3: brand assets, the real
-> terms/disclosure record, roles and ownership transfer, and the payment unlock
-> are all still ahead. The block is checked only when all of P0.3 is accepted.
+> **The P0.3 block stays open and every item below stays unchecked.** Five
+> slices are not the whole of P0.3: the real terms/disclosure record and
+> ownership transfer (design recorded, not implemented) and the payment unlock
+> are still ahead. The block is checked only when all of P0.3 is accepted.
 >
-> **Slice 4 - logo/brand-asset submission and approval status - is IMPLEMENTED
-> on `claude/p03-brand-assets` and awaiting independent review.** It is step 9 of
+> **Slice 4 - logo/brand-asset submission and approval status - was
+> independently accepted at exact code HEAD
+> `f0f8098fb468d5fdd0cce75276f7127bf812c587` on `claude/p03-brand-assets`
+> (PR #17) and merged to `main` as `cf873b923621e4142973cfc8e59dcbd0252fef91`,
+> with post-merge CI (`test / check / lint / build`) passing.** It is step 9 of
 > the master plan's `/join` workflow: the submission path into `brand_assets`,
 > the approval state the applicant can see, and the invariant that only an
 > approved asset renders publicly. It does not start P0.4 and does not touch
@@ -264,7 +273,10 @@ operator overrides in P0.7. Do not widen this exception.
 > question that stays open behind it. The real terms/disclosure record is still
 > NOT done: it needs founder/legal input before any version string can be
 > recorded truthfully, and slice 4 follows the same rule rather than inventing
-> one.
+> one. The Owner/Admin/Viewer role/capability boundary is consolidated by the
+> P0.3 roles slice below, IMPLEMENTED and pushed on `claude/p03-company-roles`,
+> awaiting independent review; ownership transfer remains a documented design
+> only, not an implementation.
 >
 > **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
 > fixed on the branch:**
@@ -621,13 +633,17 @@ operator overrides in P0.7. Do not widen this exception.
 > and resubmission - DONE, accepted in slice 3; the terms/disclosure version
 > record - PARTIAL, the in-product submission disclosure version is recorded and
 > the real legal documents are not, and finishing it needs founder/legal input;
-> logo/brand-asset submission - IMPLEMENTED in slice 4 and awaiting independent
-> review on `claude/p03-brand-assets`; Owner/Admin/Viewer role management beyond
-> the existing helpers, ownership transfer and the payment step - all still
-> deferred.
+> logo/brand-asset submission - DONE, accepted in slice 4 (PR #17) and merged to
+> `main`; the Owner/Admin/Viewer role/capability boundary - IMPLEMENTED and
+> pushed on `claude/p03-company-roles`, awaiting independent review (see the
+> roles-slice block below); ownership transfer and the payment step - both
+> still deferred, the former to a documented design note only (see below), not
+> an implementation.
 >
-> **Slice 4 (logo/brand-asset submission and approval), IMPLEMENTED, NOT YET
-> ACCEPTED.** Step 9 of the master plan's `/join` workflow: an applicant uploads
+> **Slice 4 (logo/brand-asset submission and approval), independently accepted
+> at exact code HEAD `f0f8098fb468d5fdd0cce75276f7127bf812c587` (PR #17) and
+> merged to `main` as `cf873b923621e4142973cfc8e59dcbd0252fef91`, with
+> post-merge CI passing.** Step 9 of the master plan's `/join` workflow: an applicant uploads
 > a logo, a reviewer decides on it, and only an APPROVED asset renders publicly.
 > Nothing commercial moves - no money, pricing, support, ranking or role code is
 > touched.
@@ -750,6 +766,123 @@ operator overrides in P0.7. Do not widen this exception.
 > representative attestation, with no native reviewer. They live in
 > `lib/i18n/flows-en.ts`, outside that enforced contract, so the public marketing
 > surface keeps its full localisation.
+>
+> **P0.3 roles slice (Owner/Admin/Viewer consolidation), IMPLEMENTED, NOT YET
+> ACCEPTED.** This slice does not add a new capability - every P0.3 slice since
+> slice 1 has authorized Business writes against `memberships.role` - it
+> consolidates the already-approved minimum roles into one canonical
+> server-side role/capability boundary so later slices (payments, ranking
+> eligibility, the admin workspace) have one place to import from instead of
+> reimplementing the role check.
+>
+> **What changed, and what deliberately did not.** `lib/preseason/authorization.ts`
+> now exports `WRITE_ROLES` (`["owner","admin"]`) and `canWriteAsRole`, and
+> `authorizeCompany`'s write check reads that list instead of comparing against
+> the literal `"viewer"`. `lib/preseason/company-workflow.ts`'s
+> `COMPANY_MAY_WRITE_BRAND` - the SQL TOCTOU write guard the brand-asset slice
+> introduced - now builds its `role IN (...)` clause from the same `WRITE_ROLES`
+> array, so the in-memory check and the SQL guard cannot drift apart; a doc
+> comment on the export says plainly that despite its brand-scoped name the
+> fragment names no brand-asset table and is the canonical company-write guard
+> future company-scoped writes should reuse. No behavior changed: `'owner','admin'`
+> is exactly what the hand-written SQL said before, and every existing caller
+> (`BrandAssetService`, `BrandAssetReviewService`, `CompanyWorkflow`) is
+> untouched. The invariant this slice makes explicit and directly tested,
+> rather than only incidentally exercised through brand-asset submission:
+> persisted membership is authoritative; owner and admin may write; viewer may
+> read but not write; a non-member, a member of a different company, a
+> disabled/non-active account and a membership with no company-scoped
+> `business_work_email_claims` row all fail closed, on both the read and the
+> write path; and nothing here ever reads a role or identity from anything the
+> browser sends - `accountId` is resolved server-side by the existing P0.2
+> session boundary before any of this runs, exactly as every other P0.3 slice
+> already requires.
+>
+> **Tests.** `tests/rules.test.ts` gains a `WRITE_ROLES`/`canWriteAsRole`
+> consistency check and a read/write matrix over all three roles - owner, admin
+> and viewer may all read (`write=false`); only owner and admin may write - plus
+> the negative cases: no membership, a membership for a different company, a
+> disabled account and a missing/mismatched claim, each refused on the read path
+> exactly as they already were on the write path. `tests/company-roles.test.ts`
+> is new and exercises `COMPANY_MAY_WRITE_BRAND` directly against a plain
+> `companies` write, independent of `brand_assets`, to prove the guard is
+> genuinely reusable rather than incidentally correct for the one feature that
+> currently calls it: owner/admin write, viewer/stranger/other-company-owner
+> refused, a withdrawn claim refused, and a disabled or non-active account
+> refused. Two TOCTOU-conscious tests hold a service-shaped write - a real
+> `authorizeCompany` pre-check followed by the guarded UPDATE, the same shape
+> every writer in this codebase uses - at its transaction boundary and demote
+> the role, respectively disable the account, in the gap between the check and
+> the commit; both prove the guarded write affects zero rows, matching the
+> TOCTOU protection already proven for brand-asset submission. Full local gate:
+> 135/135 targeted Business/auth/rules/roles/repository tests, 326/326 full
+> suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings, all
+> pre-existing in `tests/auth-http.test.ts` and
+> `tests/auth-http-capabilities.test.ts`), `npm run build` complete. This exact
+> SHA (`63126642b85afd9608b25b59c74c39c5e6dd7f0a`)
+> has a GitHub Actions status check attached: run
+> [35640762499](https://github.com/Petrkostal63/origin-trophy/actions/runs/35640762499)
+> succeeded, covering `test`, `check`, `lint` and `build`. That is replayed CI
+> evidence, in addition to, not instead of, the local gate above.
+>
+> **Explicitly out of scope, by instruction, not oversight:** invitation,
+> member-management (adding/removing/changing a member's role), ownership
+> transfer, any HTTP/UI surface, and payment/payout/live-provider behavior. No
+> new route, page or component is added. `BusinessSubmissionService.submit`
+> remains the only way a `memberships` row is created (the owner row written at
+> materialisation), so there is still no way to reach `admin` or a second
+> membership on a company at all in this codebase - that is member-management,
+> deliberately deferred below.
+>
+> **Ownership/admin-transfer design note (not implemented).** The master plan
+> requires supporting owner/admin transfer "without direct DB edits"
+> (§6, Business) and lists it under account/participant lifecycle (§15). No
+> transfer semantics are invented here; these are the invariants a future
+> transfer slice must satisfy, recorded now so that slice does not have to
+> re-derive them under review pressure:
+>
+> 1. **Atomic.** The old owner's demotion (or removal) and the new owner's
+>    promotion happen in one transaction. A crash or a lost race must never
+>    leave a company with the old state on one row and the new state on
+>    another - exactly the winner-marker pattern `BusinessSubmissionService`
+>    and `CompanyWorkflow.transition` already use for their own atomic writes.
+> 2. **At least one effective owner survives every transition.** A company
+>    with zero `role='owner'` memberships is unrecoverable through any
+>    self-service path this codebase has, so the write that would produce that
+>    state must be refused by the transaction itself (a CHECK-shaped condition
+>    or an equivalent guard evaluated inside the write), not only by
+>    application code that a second caller could bypass.
+> 3. **Authenticated, server-side authorization, with audit.** Only the
+>    current owner (or a platform operator, for the recovery path) may
+>    initiate a transfer, decided the same way every other privileged write in
+>    this codebase is decided - server-side, from the session-resolved
+>    `accountId`, never from a client-supplied identity or role - and the
+>    transition writes an `audit_events` row in the same transaction, exactly
+>    like `CompanyWorkflow.transition` and `BrandAssetReviewService.decide`
+>    already do.
+> 4. **Stale concurrent intent is invalidated, not silently honored.** A
+>    transfer initiated, then raced by a second transfer, a demotion, or the
+>    target leaving/losing standing, must use a compare-and-swap the same
+>    shape as the revision/claim-generation pins already proven in
+>    `BusinessSubmissionService` and `CompanyWorkflow.transition` - the write
+>    is gated on the exact state it was decided against, not merely on the
+>    resulting state, so a lost race writes nothing rather than an
+>    unauthorized or ABA-reachable result. See the P0.2C reactivation
+>    ABA fix and the P0.3 slice 3 round-pin fix referenced above in this file
+>    for the two concrete shapes that class of bug already took here.
+> 5. **Never silently strand a Business.** A transfer target who is later
+>    disabled, removed from the company, or never had a company-scoped
+>    `business_work_email_claims` row must not be able to complete a transfer
+>    that leaves the company owned by an account that cannot pass
+>    `authorizeCompany` - the same claim requirement this slice's tests cover
+>    for ordinary reads and writes applies to whoever ends up as owner.
+> 6. **Founder decision genuinely needed, not yet asked:** whether a transfer
+>    requires the incoming owner's acceptance (an invitation/accept step) or
+>    takes effect unilaterally once the current owner authorizes it, and
+>    whether an account may hold `owner` on more than one company
+>    simultaneously - today's schema and `business_work_email_claims` model
+>    does not forbid it, but no product decision has approved it either. Post
+>    to issue #6 before implementing, not decided by this note.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -1296,13 +1429,15 @@ and Business standing is company-scoped in `business_work_email_claims` rather
 than the single `accounts.work_email_verified_at` timestamp. See the P0.3 status
 block for the detail and the known limitations.
 
-**P0.3 is NOT finished. Three slices are accepted; the block is not.** The next
+**P0.3 is NOT finished. Four slices are accepted; the block is not.** The next
 task is the next narrow P0.3 slice - **not P0.4 and not any later phase.**
 
-**Slice 4 (logo/brand-asset submission and approval status) is IMPLEMENTED and
-pushed on `claude/p03-brand-assets`, awaiting independent review at that
-branch's exact HEAD.** It is step 9 of the master plan's `/join` workflow: the
-applicant's submission path into `brand_assets`, the approval state the
+**Slice 4 (logo/brand-asset submission and approval status) was independently
+accepted at exact code HEAD `f0f8098fb468d5fdd0cce75276f7127bf812c587` on
+`claude/p03-brand-assets` (PR #17) and merged to `main` as
+`cf873b923621e4142973cfc8e59dcbd0252fef91`, with post-merge CI (`test / check /
+lint / build`) passing.** It is step 9 of the master plan's `/join` workflow:
+the applicant's submission path into `brand_assets`, the approval state the
 applicant can see, and the invariant that only an approved asset renders
 publicly. Nothing commercial moved: no money, pricing, support, ranking or role
 code is in scope. The detail, including the fail-closed approval switch, the
@@ -1311,13 +1446,21 @@ question still open behind it, is in the slice 4 block of the P0.3 status
 section above; that question is posted to issue #6 and does not block review
 of the code.
 
+**The Owner/Admin/Viewer role/capability boundary - consolidating the
+already-approved minimum roles into one canonical server-side boundary - is
+IMPLEMENTED and pushed on `claude/p03-company-roles`, awaiting independent
+review.** It does not add invitation, member-management, ownership-transfer,
+HTTP UI, payment, payout or live-provider behavior; see the roles-slice block
+of the P0.3 status section above for what it does, and the ownership-transfer
+design/invariant note recorded there for what it deliberately defers.
+
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
 submission disclosure version and deliberately does not fabricate a Terms of
 Service version - this needs founder/legal input, which is why it is not slice
-4), **Owner/Admin/Viewer role management and ownership transfer** beyond the
-existing helpers, and the **payment step unlocked by an approved Business**. One
-smaller gap is open too: `website` is collected on the draft but has no column on
+4), **ownership transfer** (design/invariants recorded, not implemented - see
+above), and the **payment step unlocked by an approved Business**. One smaller
+gap is open too: `website` is collected on the draft but has no column on
 `companies`, so it does not reach the public profile. The P0.3 block is checked
 only when all of that is accepted.
 
@@ -1361,11 +1504,13 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
 
 Repository state:
 
-- `main` = `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`, the merge of PR #14
-  (P0.3 slice 2). Its tree is byte-identical to the accepted tip `310cfb9`, so
-  the merge introduced nothing that was not reviewed. Before it: PR #13
-  (P0.3 slice 1) landed as `5ab62a9e71ec5559089610f4ab4935d9474eb3e9` and PR #12
-  (P0.2C slice 2) as `d947b026add0e025d6044e0188c075c688ab0f80`.
+- `main` = `cf873b923621e4142973cfc8e59dcbd0252fef91`, the merge of PR #17
+  (P0.3 slice 4, accepted at `f0f8098`). Before it: PR #16 (CI quality gates) as
+  `8ca0197`, PR #15 (P0.3 slice 3, accepted at `eb9af90`) as `ba2abec`, PR #14
+  (P0.3 slice 2, accepted at `f41a5d7`) as `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`,
+  PR #13 (P0.3 slice 1, accepted at `29a8045`) as
+  `5ab62a9e71ec5559089610f4ab4935d9474eb3e9`, and PR #12 (P0.2C slice 2) as
+  `d947b026add0e025d6044e0188c075c688ab0f80`.
 - `claude/p02c-account-lifecycle-notifications` = P0.2C slice 2, accepted at
   `7eb81a7` and merged as PR #12.
 - `claude/p03-business-onboarding` = P0.3 slice 1, accepted at `29a8045` and
@@ -1378,8 +1523,12 @@ Repository state:
   accepted code HEAD. Merged as PR #15.
 - `claude/p03-brand-assets` = P0.3 slice 4 (logo/brand-asset submission and
   approval), branched from `main` at `8ca0197` (the merge of PR #16, the CI
-  quality gates). Implemented, pushed and open as a draft pull request awaiting
-  independent review; not to be merged by the implementation agent.
+  quality gates). Code independently accepted at `f0f8098` (PR #17); merged as
+  PR #17 (`cf873b9`).
+- `claude/p03-company-roles` = P0.3 roles slice (Owner/Admin/Viewer
+  consolidation), branched from `main` at `cf873b923621e4142973cfc8e59dcbd0252fef91`
+  (the merge of PR #17). Implemented, pushed and open as a draft pull request
+  awaiting independent review; not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

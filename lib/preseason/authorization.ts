@@ -1,5 +1,22 @@
 export type Identity={accountId:string;workEmailVerifiedAt:number|null;disabledAt:number|null};
 export type Role="owner"|"admin"|"viewer";
+
+/**
+ * The minimum Business membership roles, and the single list of which of them
+ * may write company-scoped state. Owner and admin may mutate; viewer may only
+ * read. This is the canonical role/capability boundary: `authorizeCompany`
+ * below enforces it in memory, and the SQL TOCTOU write guards in
+ * `lib/preseason/company-workflow.ts` build their `role IN (...)` clause from
+ * this exact array, so neither copy can drift from the other. Any future
+ * company-scoped write (payments, ranking-eligibility toggles, admin
+ * overrides) should read this list rather than hand-copy a role check.
+ */
+export const WRITE_ROLES:readonly Role[]=["owner","admin"];
+
+/** Whether a membership role may write company-scoped state. */
+export function canWriteAsRole(role:Role):boolean {
+  return (WRITE_ROLES as readonly string[]).includes(role);
+}
 /**
  * The account-level work-email fact: this account has proved SOME company
  * mailbox. It is what gates starting and submitting a claim.
@@ -42,7 +59,7 @@ export function authorizeCompany(identity:Identity|null,membership:{accountId:st
   companyId:string,write:boolean,claim:CompanyWorkEmailClaim|null) {
   const account=requireEnabledIdentity(identity);
   if(!membership||membership.accountId!==account.accountId||membership.companyId!==companyId||
-    (write&&membership.role==="viewer"))throw new Error("Company access denied");
+    (write&&!canWriteAsRole(membership.role)))throw new Error("Company access denied");
   if(!claim||claim.companyId!==companyId||claim.accountId!==account.accountId)
     throw new Error("Company access denied");
   return account;
