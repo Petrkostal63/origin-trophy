@@ -49,6 +49,25 @@ function toBase64(bytes:Uint8Array):string {
   return btoa(binary);
 }
 
+/**
+ * What the panel's own state becomes after the server accepts an upload.
+ *
+ * When nothing had been submitted before, there is no prior `BrandAssetStatus`
+ * to spread - one has to be built from the same exported constants the rest of
+ * the panel already renders from, so what is shown after the first submission
+ * is exactly as truthful as what is shown after a replacement.
+ */
+export function afterUpload(companyId:string,prior:BrandAssetStatus|null,asset:BrandAssetView):BrandAssetStatus {
+  if(prior===null)return {
+    companyId, current:asset, approved:null,
+    permissionVersion:BRAND_ASSET_PERMISSION_VERSION,
+    permissionStatement:BRAND_ASSET_PERMISSION_STATEMENT,
+    permissionDisclosure:BRAND_ASSET_PERMISSION_DISCLOSURE,
+    limits:BRAND_ASSET_LIMITS,
+  };
+  return {...prior,current:asset};
+}
+
 function AssetSummary({asset}:{asset:BrandAssetView}) {
   return <div className="brand-preview">
     {/* eslint-disable-next-line @next/next/no-img-element --
@@ -74,6 +93,7 @@ export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initi
     <p className="flow-note">{t.brandNotYet}</p>
   </section>;
 
+  const confirmedCompanyId=companyId;
   const current=brand?.current??null;
   const approved=brand?.approved??null;
   const working=upload.kind==="working";
@@ -92,7 +112,7 @@ export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initi
     const result=await apiPost<{asset:BrandAssetView}>("/api/business/brand-asset",
       {companyId,data,permissionAccepted:true,permissionVersion:BRAND_ASSET_PERMISSION_VERSION});
     if(result.ok) {
-      setBrand(state=>state===null?state:{...state,current:result.data.asset});
+      setBrand(state=>afterUpload(confirmedCompanyId,state,result.data.asset));
       setFile(null);setPermitted(false);setUpload({kind:"done"});
       return;
     }
