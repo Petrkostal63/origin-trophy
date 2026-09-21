@@ -41,6 +41,32 @@ export const reviewerMayActBindings=(reviewerId:string,companyId:string):string[
   [reviewerId,reviewerId,companyId];
 
 /**
+ * The company side of the same idea: "this account may still write for this
+ * company", as a condition the winning transaction re-evaluates for itself.
+ *
+ * It mirrors `authorizeCompany` exactly - an enabled account, a membership for
+ * THIS company whose role is not the read-only one, and the company-scoped
+ * work-email claim that is what Business standing means since submission - and
+ * it exists for the same reason `REVIEWER_MAY_ACT` does: authorizing before a
+ * batch and writing after it is a time-of-check/time-of-use gap, so an owner
+ * disabled, demoted to viewer or removed from the company between the check and
+ * the write would still have their write land.
+ *
+ * Like its reviewer counterpart it can only ever NARROW a statement, and it is
+ * parenthesised as a whole so that AND/OR precedence in a caller's surrounding
+ * condition cannot swallow it.
+ */
+export const COMPANY_MAY_WRITE_BRAND=`(EXISTS (SELECT 1 FROM memberships m
+    JOIN accounts a ON a.id=m.account_id
+    WHERE m.account_id=? AND m.company_id=? AND m.role IN ('owner','admin')
+      AND a.disabled_at IS NULL AND a.lifecycle_state='active')
+  AND EXISTS (SELECT 1 FROM business_work_email_claims c
+    WHERE c.account_id=? AND c.company_id=?))`;
+
+export const companyMayWriteBrandBindings=(accountId:string,companyId:string):string[]=>
+  [accountId,companyId,accountId,companyId];
+
+/**
  * This service takes an account ID resolved by a trusted identity adapter, never
  * a browser field.
  *

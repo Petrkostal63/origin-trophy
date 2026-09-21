@@ -113,6 +113,13 @@
       "when": 1789749767547,
       "tag": "0015_application_change_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1789993800071,
+      "tag": "0016_business_brand_assets",
+      "breakpoints": true
     }
   ]
 }

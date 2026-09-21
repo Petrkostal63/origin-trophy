@@ -123,6 +123,10 @@ export const AUTH_RATE_RULES={
   // successful submission can only happen once at all; the budget exists to
   // cover honest retries after a refusal or a dropped response.
   businessSubmit:{limit:10,windowMs:60*60*1000},
+  // Uploading a logo, keyed on the account. Each attempt stores up to 256 KiB
+  // and supersedes the previous pending submission, so the budget is small: it
+  // covers getting the picture right, not a loop.
+  brandAssetSubmit:{limit:20,windowMs:60*60*1000},
   // Reviewer decisions, keyed on the reviewer. A person working a queue makes
   // many of these in a sitting, so the budget is wide; it exists to bound a
   // stuck client, not to pace an operator.

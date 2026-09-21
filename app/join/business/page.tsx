@@ -2,8 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
-import { readDraftFor } from "@/lib/business/server";
+import { readBrandAssetFor, readDraftFor } from "@/lib/business/server";
 import { BusinessApplicationForm } from "@/components/business-application-form";
+import { BrandAssetPanel } from "@/components/brand-asset-panel";
 export const dynamic="force-dynamic";
 
 /**
@@ -19,6 +20,12 @@ export default async function BusinessApplicationPage() {
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
   const draft=await readDraftFor(viewer.accountId);
+  // The logo belongs to the company record, which only exists after submission,
+  // so before that the panel says so rather than offering an upload with nothing
+  // to attach it to.
+  const brand=draft?.companyId
+    ?await readBrandAssetFor(viewer.accountId,draft.companyId)
+    :null;
 
   // A submitted application is no longer a form, so the page stops describing
   // itself as one rather than inviting somebody to come back and keep editing -
@@ -34,6 +41,8 @@ export default async function BusinessApplicationPage() {
     {draft&&!submitted&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
 
     <BusinessApplicationForm initialDraft={draft}/>
+
+    <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
 
     {/* The payment step exists in the journey but not in this slice. It is
         shown as a future step rather than as a control that would do nothing. */}

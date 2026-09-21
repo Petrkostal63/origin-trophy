@@ -1,4 +1,9 @@
 # Brand/PWA state
+
+This file is about Origin Trophy's OWN mark, icons and PWA assets. A
+participating company's logo is a different thing entirely: it is uploaded,
+reviewed and published through `lib/business/brand-assets.ts` and the
+`brand_assets` table, and only an approved one renders publicly.
 The final handwritten Origin Trophy signature is still awaiting custom artwork/approval. Existing earlier local design work remains in the original checkout.
 public/brand/ot-mark.svg is a clean vector interpretation of the founder's third supplied OT reference: tapered circular O, serif T and origin dot, with a restrained champagne-metal gradient. It is a presentation asset, not a claim of final trademark clearance or final artwork approval. A tracked uppercase wordmark replaces the temporary italic serif signature; bespoke calligraphy remains future work.
 scripts/generate-icons.mjs produces 192/512 standard and maskable icons plus 180 Apple touch icon from that master. The mask-safe-zone test checks every foreground pixel against the central 80%-diameter circle.

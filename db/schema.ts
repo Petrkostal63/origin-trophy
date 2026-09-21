@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { blob, check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // `email_verified_at` and `work_email_verified_at` are deliberately distinct
 // facts and must never be conflated. The work one asserts that the mailbox was
@@ -582,13 +582,158 @@ export const foundingEntries=sqliteTable("founding_entries",{
 },t=>[primaryKey({columns:[t.companyId,t.campaignId,t.mode]}),
   uniqueIndex("founding_ordinal").on(t.campaignId,t.mode,t.ordinal),check("founding_positive",sql`${t.ordinal}>0`)]);
 
+/**
+ * The company's logo, and the decision about whether it may be shown.
+ *
+ * The table is from P0.1 and had no writer until this slice. It kept four facts
+ * - the company, an opaque storage key, the mime type and an approval state
+ * guarded by `assets_approval` - and everything a submission and a review
+ * actually need was missing, so the columns below are added by a rebuild rather
+ * than by a writer inventing them. `assets_approval` itself is carried over
+ * unchanged: it is the reviewed constraint that says an approved asset always
+ * names the permission it was approved under, who approved it and when.
+ *
+ * The facts a submission carries are NULLABLE columns with a state CHECK rather
+ * than NOT NULL columns, and that is the whole difference between a migration
+ * that is safe to run twice on a database somebody else's hand touched and one
+ * that is safe only on an empty table. A row that predates this slice has no
+ * digest, no dimensions, no submitter and no moment of submission, and there is
+ * no honest value to write into those columns for it - inventing one would
+ * fabricate the provenance of something that might then be shown publicly.
+ * `assets_submission_facts` therefore demands every one of them from any row in
+ * a state a person can act on, and permits their absence only in `superseded`,
+ * which is where migration 0016 parks the legacy rows: kept, never public, never
+ * reviewable, never approvable.
+ *
+ * `storage_key` is derived by the server from the company and the asset id and
+ * is unique. It is never a value a caller supplies: a caller-chosen key is a
+ * caller-chosen path into the object store, which is how one company overwrites
+ * another company's logo.
+ *
+ * The bytes are not here. They live behind the storage port in
+ * `lib/business/brand-storage.ts`, keyed by `storage_key`; `checksum`,
+ * `byte_size`, `width` and `height` are the facts about them that a decision has
+ * to be made against, and `checksum` is the asset identity a reviewer's approval
+ * is pinned to, so a replacement uploaded between reading and deciding cannot be
+ * approved unseen.
+ *
+ * Four states, and the two partial unique indexes are the point of them:
+ *
+ *   pending     - submitted, waiting for a reviewer. At most one per company:
+ *                 two would make "the logo you are being asked about" ambiguous.
+ *   approved    - may be rendered publicly. At most one per company, because the
+ *                 public surface asks for "the" logo.
+ *   rejected    - refused, with the reviewer's reason attached, so the applicant
+ *                 is not left guessing.
+ *   superseded  - replaced by a newer submission, or by a newer approval, and
+ *                 the one state legacy history is allowed to sit in. Kept rather
+ *                 than deleted: an approved asset was published under a recorded
+ *                 permission, and that record has to survive the replacement.
+ */
 export const brandAssets=sqliteTable("brand_assets",{
   id:text("id").primaryKey(),companyId:text("company_id").notNull().references(()=>companies.id),
+  kind:text("kind").notNull().default("logo"),
   storageKey:text("storage_key").notNull(),mimeType:text("mime_type").notNull(),
-  state:text("state").notNull().default("pending"),permissionVersion:text("permission_version"),
+  // Nullable in the column, required by `assets_submission_facts` in every state
+  // a person can act on. See the note above: the alternative is a migration that
+  // can only run on an empty table.
+  byteSize:integer("byte_size"),checksum:text("checksum"),
+  width:integer("width"),height:integer("height"),
+  state:text("state").notNull().default("pending"),
+  // Every asset this service writes records the version of the in-product
+  // confirmation its uploader gave, so an asset nobody confirmed anything about
+  // cannot be pending, rejected or approved. It is not a legal document version
+  // - see BRAND_ASSET_PERMISSION_VERSION.
+  permissionVersion:text("permission_version"),
+  submittedBy:text("submitted_by").references(()=>accounts.id),
+  submittedAt:integer("submitted_at"),
+  // The decision, whichever way it went. `approved_by`/`approved_at` stay the
+  // approval fact the P0.1 CHECK is written against and are tied to the decision
+  // below, so the two can never describe different people or different moments.
+  reviewedBy:text("reviewed_by").references(()=>accounts.id),
+  reviewedAt:integer("reviewed_at"),reviewNotes:text("review_notes"),
   approvedBy:text("approved_by").references(()=>accounts.id),approvedAt:integer("approved_at"),
+  revision:integer("revision").notNull().default(1),
+  // Written by whichever attempt actually wins the decision update, exactly as
+  // on `applications`: the audit row and the supersession of the previous
+  // approved asset are gated on "THIS attempt won", never on the resulting
+  // state, which a loser would find already true.
+  mutationId:text("mutation_id"),
 },t=>[index("assets_company").on(t.companyId),
-  check("assets_approval",sql`${t.state} != 'approved' OR (${t.permissionVersion} IS NOT NULL AND ${t.approvedBy} IS NOT NULL AND ${t.approvedAt} IS NOT NULL)`)]);
+  // Unique over every row this codebase writes. Legacy rows are excluded rather
+  // than trusted: their keys were never minted by `brandAssetStorageKey`, and a
+  // duplicate among them would otherwise make the migration fail on data it did
+  // not create.
+  uniqueIndex("assets_storage_key").on(t.storageKey).where(sql`${t.checksum} IS NOT NULL`),
+  uniqueIndex("assets_company_pending").on(t.companyId).where(sql`${t.state} = 'pending'`),
+  uniqueIndex("assets_company_approved").on(t.companyId).where(sql`${t.state} = 'approved'`),
+  check("assets_approval",sql`${t.state} != 'approved' OR (${t.permissionVersion} IS NOT NULL AND ${t.approvedBy} IS NOT NULL AND ${t.approvedAt} IS NOT NULL)`),
+  // Everything a submission is made of, demanded by the state rather than by the
+  // column, so preserved history may lack it and nothing actionable may.
+  check("assets_submission_facts",
+    sql`${t.state} = 'superseded' OR (${t.byteSize} IS NOT NULL AND ${t.checksum} IS NOT NULL
+      AND ${t.width} IS NOT NULL AND ${t.height} IS NOT NULL
+      AND ${t.permissionVersion} IS NOT NULL AND ${t.submittedBy} IS NOT NULL
+      AND ${t.submittedAt} IS NOT NULL)`),
+  check("assets_kind",sql`${t.kind} IN ('logo')`),
+  check("assets_state",sql`${t.state} IN ('pending','approved','rejected','superseded')`),
+  // The renderable types, pinned in the database as well as in the sniffer. SVG
+  // is deliberately absent: it is a script-bearing document, not a picture, and
+  // serving one from our own origin would be stored cross-site scripting.
+  //
+  // `submitted_at IS NULL` is the marker for preserved P0.1 history throughout
+  // the three CHECKs below. The P0.1 table constrained none of this, so a
+  // legacy row can be any shape at all; holding it to rules it was never
+  // written under would make the migration abort on data it did not create,
+  // which is the same trap as assuming the table is empty. Preserved rows are
+  // held to being superseded - never public, never reviewable, never approvable
+  // - and every row this service writes is held to all of it.
+  check("assets_mime",
+    sql`${t.submittedAt} IS NULL OR ${t.mimeType} IN ('image/png','image/jpeg','image/webp')`),
+  check("assets_bytes",sql`${t.byteSize} > 0 AND ${t.byteSize} <= 262144`),
+  check("assets_checksum",sql`length(${t.checksum}) = 64`),
+  check("assets_pixels",sql`${t.width} > 0 AND ${t.height} > 0`),
+  check("assets_review_record",sql`(${t.reviewedBy} IS NULL) = (${t.reviewedAt} IS NULL)`),
+  check("assets_approval_record",
+    sql`${t.submittedAt} IS NULL OR (${t.approvedBy} IS NULL) = (${t.approvedAt} IS NULL)`),
+  // An approval IS a review decision, so it cannot name a different reviewer or
+  // a different moment than the decision it belongs to.
+  check("assets_approval_decision",
+    sql`${t.submittedAt} IS NULL OR ${t.approvedAt} IS NULL
+      OR (${t.approvedBy} = ${t.reviewedBy} AND ${t.approvedAt} = ${t.reviewedAt})`),
+  // A refusal the applicant cannot read is not a refusal.
+  check("assets_rejection",
+    sql`${t.state} <> 'rejected' OR (${t.reviewedBy} IS NOT NULL AND ${t.reviewNotes} IS NOT NULL)`),
+  // ...and a pending asset is one nobody has decided on yet.
+  check("assets_pending_undecided",sql`${t.state} <> 'pending' OR ${t.reviewedAt} IS NULL`),
+  check("assets_revision",sql`${t.revision} >= 1`)]);
+
+/**
+ * The stored bytes, behind the storage port rather than in front of it.
+ *
+ * The master plan puts approved/queued assets in provider-neutral object
+ * storage. No object-storage provider is onboarded in this phase and onboarding
+ * one is not this slice's work, so the port's first adapter keeps the bytes in
+ * the same database, which is what makes the object and the `brand_assets` row
+ * commit together instead of leaving a row pointing at bytes that were never
+ * written. An external adapter implements the same port later and keeps the same
+ * server-derived key.
+ *
+ * `checksum` and `byte_size` are stored beside the bytes as well as on the asset
+ * row on purpose: the row says what was reviewed, the object says what is
+ * actually stored, and the read path refuses to serve bytes whose digest does
+ * not match the asset that was approved.
+ */
+export const brandAssetObjects=sqliteTable("brand_asset_objects",{
+  storageKey:text("storage_key").primaryKey(),
+  contentType:text("content_type").notNull(),
+  byteSize:integer("byte_size").notNull(),
+  checksum:text("checksum").notNull(),
+  bytes:blob("bytes").notNull(),
+  createdAt:integer("created_at").notNull(),
+},t=>[check("brand_objects_type",sql`${t.contentType} IN ('image/png','image/jpeg','image/webp')`),
+  check("brand_objects_bytes",sql`${t.byteSize} > 0 AND ${t.byteSize} <= 262144`),
+  check("brand_objects_checksum",sql`length(${t.checksum}) = 64`)]);
 
 export const adPlacements=sqliteTable("ad_placements",{
   id:text("id").primaryKey(),name:text("name").notNull(),surface:text("surface").notNull(),
