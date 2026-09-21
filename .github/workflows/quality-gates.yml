@@ -1,0 +1,55 @@
+name: Quality gates
+
+# Replays the four gates AGENTS.md requires after every slice, so a commit SHA
+# carries independent CI evidence instead of only local-agent evidence.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only. This workflow never deploys, never touches production secrets or a
+# real database, and never writes back to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gates-${{ github.ref }}
+  # Supersede stale pull-request runs; let every push to main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gates:
+    name: test / check / lint / build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the commit under review
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The floor declared by package.json "engines". Local gates run on a newer
+      # Node, so CI checks the version the project actually promises to support.
+      - name: Use the minimum supported Node runtime
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      # The repository's own clean install: npm ci from the committed lockfile,
+      # plus a check that the local vinext executable really landed.
+      - name: Install dependencies
+        run: npm run install:ci
+
+      - name: npm test
+        run: npm test
+
+      - name: npm run check
+        run: npm run check
+
+      - name: npm run lint
+        run: npm run lint
+
+      - name: npm run build
+        run: npm run build
