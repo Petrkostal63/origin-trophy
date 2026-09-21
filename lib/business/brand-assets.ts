@@ -63,11 +63,12 @@ import { brandAssetStorageKey, type BrandAssetStore } from "./brand-storage.ts";
  *     given, not merely disclosed afterward;
  *   it may state what the PRODUCT will do with it beyond that, which is the
  *     disclosure below, exactly as the submission disclosure does;
- *   it may NOT warrant that the company owns the mark or holds a licence to it,
- *     and it may NOT grant Origin Trophy any broader right in it - no trademark
- *     permission, no Terms of Service acceptance, no exclusivity and no
- *     perpetual right. Those remain legal terms nobody has drafted. Writing
- *     them here and versioning them would manufacture an acceptance no founder
+ *   it may NOT grant Origin Trophy anything beyond that one narrow display
+ *     consent - no broader trademark licence, no warranty that the company
+ *     owns the mark or holds rights to it, no Terms of Service acceptance, no
+ *     exclusivity, no perpetual right and no permission for any use other than
+ *     that display. Those remain legal terms nobody has drafted. Writing them
+ *     here and versioning them would manufacture an acceptance no founder
  *     approved and no counsel drafted, which is the one thing this slice was
  *     told not to do.
  *
@@ -98,9 +99,12 @@ export const BRAND_ASSET_PERMISSION_STATEMENT=
 export const BRAND_ASSET_PERMISSION_DISCLOSURE=
   "Uploading is not approval: a reviewer decides, and nothing is shown publicly before they approve it. "+
   "An approved logo is shown on this company's public Origin Trophy surfaces until it is replaced. "+
-  "This confirmation records the authorisation and consent you gave above. It is not a licence, a "+
-  "trademark permission or a terms acceptance - Origin Trophy has no brand-use agreement yet, and the "+
-  "wording for one is still with the founder and counsel.";
+  "This confirmation records only the authorisation and consent you gave above - authorisation to "+
+  "upload, and consent to that public display once approved - and grants nothing beyond it: not a "+
+  "broader trademark licence, not a warranty that the company owns or is licensed to use the mark, not "+
+  "a Terms of Service acceptance, not exclusivity, not a perpetual right, and not permission for any "+
+  "other use. Origin Trophy has no brand-use agreement yet, and the wording for one is still with the "+
+  "founder and counsel.";
 
 /**
  * The confirmation versions an approval is allowed to rest on.

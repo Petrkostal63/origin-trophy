@@ -689,12 +689,13 @@ operator overrides in P0.7. Do not widen this exception.
 > `business-brand-asset-confirmation-2026-09` (removed from
 > `APPROVABLE_PERMISSION_VERSIONS`, so no asset can be approved under it), and
 > recorded on every asset in the pre-existing `permission_version` column. That
-> wording deliberately still does **not** warrant that the company owns the mark
-> or is licensed to use it, and still does **not** grant Origin Trophy a
-> trademark permission, a Terms of Service acceptance, exclusivity or any
-> perpetual right: writing any of those and versioning it would record a legal
-> acceptance no founder approved and no counsel drafted, which is the same rule
-> `SUBMISSION_DISCLOSURE_VERSION` was accepted under.
+> wording deliberately grants nothing beyond that one narrow display consent: it
+> does **not** warrant that the company owns the mark or is licensed to use it,
+> and it does **not** grant Origin Trophy a broader trademark licence, a Terms
+> of Service acceptance, exclusivity or any perpetual right: writing any of
+> those and versioning it would record a legal acceptance no founder approved
+> and no counsel drafted, which is the same rule `SUBMISSION_DISCLOSURE_VERSION`
+> was accepted under.
 >
 > **What remains open, still posted to issue #6: the full brand-use
 > permission.** What rights a participating company grants beyond consenting to

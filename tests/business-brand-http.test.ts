@@ -410,3 +410,23 @@ test("the reviewer routes decide the role server-side, and never for one's own c
     assert.equal(status.approved,null);
   } finally {sql.close();}
 });
+
+// 6
+test("the disclosure disclaims a broader grant without contradicting the consent it just recorded",()=>{
+  // The statement grants one narrow thing - consent to public display once
+  // approved - which is itself a permission. The disclosure must disclaim
+  // anything BROADER than that, not deny a permission was given at all: a bare
+  // "not a licence, a trademark permission" reads as though the consent just
+  // given was retracted. Regression for the wording the founder-approved
+  // publication gate was found to contradict itself on.
+  assert.match(BRAND_ASSET_PERMISSION_STATEMENT,/consent to Origin Trophy publicly displaying it/);
+  assert.doesNotMatch(BRAND_ASSET_PERMISSION_DISCLOSURE,/trademark permission/);
+  assert.match(BRAND_ASSET_PERMISSION_DISCLOSURE,/broader trademark licence/);
+  assert.match(BRAND_ASSET_PERMISSION_DISCLOSURE,
+    /records only the authorisation and consent you gave above/);
+  for(const carveOut of [
+    "not a warranty that the company owns or is licensed to use the mark",
+    "not a Terms of Service acceptance","not exclusivity","not a perpetual right",
+    "not permission for any other use",
+  ])assert.ok(BRAND_ASSET_PERMISSION_DISCLOSURE.includes(carveOut),carveOut);
+});
