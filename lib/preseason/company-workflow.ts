@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Database } from "./repository.ts";
-import { requireVerifiedIdentity, requireEnabledIdentity, authorizeCompany, normalizeCompanyDomain, transitionApplication, type ApplicationState, type CompanyWorkEmailClaim, type Identity, type ReviewerDecision, type Role } from "./authorization.ts";
+import { requireVerifiedIdentity, requireEnabledIdentity, authorizeCompany, normalizeCompanyDomain, transitionApplication, WRITE_ROLES, type ApplicationState, type CompanyWorkEmailClaim, type Identity, type ReviewerDecision, type Role } from "./authorization.ts";
 
 export const companyApplicationSchema=z.object({
   name:z.string().trim().min(2).max(120),legalName:z.string().trim().min(2).max(200),
@@ -55,10 +55,18 @@ export const reviewerMayActBindings=(reviewerId:string,companyId:string):string[
  * Like its reviewer counterpart it can only ever NARROW a statement, and it is
  * parenthesised as a whole so that AND/OR precedence in a caller's surrounding
  * condition cannot swallow it.
+ *
+ * Despite the name it was introduced under, the check itself is generic - it
+ * names no brand-asset table - so it is the canonical company-scoped write
+ * guard, not a brand-specific one, and the `role IN (...)` clause is built
+ * from `WRITE_ROLES` so it cannot list a role `authorizeCompany` would not
+ * also accept for a write. Future company-scoped writes should reuse this
+ * fragment rather than hand-copy the role list.
  */
+const WRITE_ROLES_SQL=WRITE_ROLES.map(role=>`'${role}'`).join(",");
 export const COMPANY_MAY_WRITE_BRAND=`(EXISTS (SELECT 1 FROM memberships m
     JOIN accounts a ON a.id=m.account_id
-    WHERE m.account_id=? AND m.company_id=? AND m.role IN ('owner','admin')
+    WHERE m.account_id=? AND m.company_id=? AND m.role IN (${WRITE_ROLES_SQL})
       AND a.disabled_at IS NULL AND a.lifecycle_state='active')
   AND EXISTS (SELECT 1 FROM business_work_email_claims c
     WHERE c.account_id=? AND c.company_id=?))`;
