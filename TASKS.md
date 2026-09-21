@@ -932,8 +932,9 @@ operator overrides in P0.7. Do not widen this exception.
 > brand assets it could not honestly backfill.
 >
 > **Materialisation and resubmission.** `submissionStatements` in
-> `lib/business/submission.ts` now selects `d.website` into the company INSERT
-> alongside every other attested draft column, inside the same one-or-nothing
+> `lib/business/submission.ts` now selects `d.website` - the submitted website
+> from the same submission-guarded draft row - into the company INSERT
+> alongside the draft's other persisted columns, inside the same one-or-nothing
 > transaction slice 2 already proved. `website` is not a claim-identity field
 > (`CLAIM_IDENTITY_FIELDS` stays `["domain","workEmail"]`) and not an attested
 > field (`ATTESTED_BUSINESS_DRAFT_FIELDS` stays unchanged) - changing it never
@@ -979,7 +980,7 @@ operator overrides in P0.7. Do not widen this exception.
 > migration preserves existing company rows with `website = NULL` and that
 > `PRAGMA foreign_key_check`/`integrity_check` stay clean, following the same
 > pattern as the 0014 migration tests. `tests/business-website.test.ts`
-> (6 tests) covers: the attested website reaching the company on first
+> (6 tests) covers: the submitted website reaching the company on first
 > materialisation; a draft that never set one materialising `website = NULL`
 > rather than an invented value; an invalid address (no `http`/`https`
 > protocol) refused at draft-save time before anything is written; a

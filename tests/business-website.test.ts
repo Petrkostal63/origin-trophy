@@ -92,7 +92,7 @@ async function setup() {
 }
 
 // 1
-test("the attested website is persisted onto the company at first materialisation",async()=>{
+test("the submitted website is persisted onto the company at first materialisation",async()=>{
   const {sql,accounts,onboarding,submission}=await setup();
   try {
     await accounts.signUp({email:"founder@personal.test",password:PASSWORD},1_000,"account-1");
