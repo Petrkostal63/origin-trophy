@@ -818,9 +818,12 @@ operator overrides in P0.7. Do not widen this exception.
 > 135/135 targeted Business/auth/rules/roles/repository tests, 326/326 full
 > suite, `npm run check` clean, `npm run lint` 0 errors (3 warnings, all
 > pre-existing in `tests/auth-http.test.ts` and
-> `tests/auth-http-capabilities.test.ts`), `npm run build` complete. As with
-> every slice before it, this repository has no GitHub status checks attached to
-> the SHA, so this is local-agent evidence rather than replayed CI.
+> `tests/auth-http-capabilities.test.ts`), `npm run build` complete. Unlike
+> every slice before it, this exact SHA (`63126642b85afd9608b25b59c74c39c5e6dd7f0a`)
+> has a GitHub Actions status check attached: run
+> [35640762499](https://github.com/Petrkostal63/origin-trophy/actions/runs/35640762499)
+> succeeded, covering `test`, `check`, `lint` and `build`. That is replayed CI
+> evidence, in addition to, not instead of, the local gate above.
 >
 > **Explicitly out of scope, by instruction, not oversight:** invitation,
 > member-management (adding/removing/changing a member's role), ownership
