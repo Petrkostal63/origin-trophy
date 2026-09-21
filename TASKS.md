@@ -253,16 +253,17 @@ operator overrides in P0.7. Do not widen this exception.
 > terms/disclosure record, roles and ownership transfer, and the payment unlock
 > are all still ahead. The block is checked only when all of P0.3 is accepted.
 >
-> **Next narrow P0.3 slice (slice 4), not started: logo/brand-asset submission
-> and approval status** - step 9 of the master plan's `/join` workflow and the
-> next unfinished item in the checklist below that is not waiting on founder or
-> legal input. `brand_assets` already exists from P0.1, unused, with a CHECK that
-> an approved asset must carry a permission version, an approver and an approval
-> time; the slice is the submission path into it, the approval state the
-> applicant can see, and the invariant that only an approved asset renders
-> publicly. It does not start P0.4 and does not touch money, pricing, support or
-> ranking. The real terms/disclosure record is deliberately NOT next: it needs
-> founder/legal input before any version string can be recorded truthfully.
+> **Slice 4 - logo/brand-asset submission and approval status - is IMPLEMENTED
+> on `claude/p03-brand-assets` and awaiting independent review.** It is step 9 of
+> the master plan's `/join` workflow: the submission path into `brand_assets`,
+> the approval state the applicant can see, and the invariant that only an
+> approved asset renders publicly. It does not start P0.4 and does not touch
+> money, pricing, support, ranking or roles. See the slice 4 block further down
+> for what it does, what it deliberately does not claim on the company's behalf,
+> and the one founder/legal question it raises. The real terms/disclosure record
+> is still NOT done: it needs founder/legal input before any version string can
+> be recorded truthfully, and slice 4 follows the same rule rather than inventing
+> one.
 >
 > **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
 > fixed on the branch:**
@@ -619,9 +620,93 @@ operator overrides in P0.7. Do not widen this exception.
 > and resubmission - DONE, accepted in slice 3; the terms/disclosure version
 > record - PARTIAL, the in-product submission disclosure version is recorded and
 > the real legal documents are not, and finishing it needs founder/legal input;
-> logo/brand-asset submission - still deferred, and it is the next slice;
-> Owner/Admin/Viewer role management beyond the existing helpers, ownership
-> transfer and the payment step - all still deferred.
+> logo/brand-asset submission - IMPLEMENTED in slice 4 and awaiting independent
+> review on `claude/p03-brand-assets`; Owner/Admin/Viewer role management beyond
+> the existing helpers, ownership transfer and the payment step - all still
+> deferred.
+>
+> **Slice 4 (logo/brand-asset submission and approval), IMPLEMENTED, NOT YET
+> ACCEPTED.** Step 9 of the master plan's `/join` workflow: an applicant uploads
+> a logo, a reviewer decides on it, and only an APPROVED asset renders publicly.
+> Nothing commercial moves - no money, pricing, support, ranking or role code is
+> touched.
+>
+> **What may be stored is decided from the bytes.** `inspectBrandImage` sniffs
+> the magic bytes and reads the dimensions out of the format's own header; the
+> declared content type, the file name and the extension are not inputs at all.
+> SVG is permanently absent from the allow-list: it is a scriptable document, so
+> serving one from our origin would be stored XSS. Nothing in these modules
+> fetches, and there is no field that names a remote image, so there is no
+> request-forgery surface - a test asserts the absence of `fetch(` and `new URL(`
+> across all four modules.
+>
+> **An upload is one transaction, bytes included.** The storage port hands the
+> service a STATEMENT rather than performing a write, so the object lands in the
+> same transaction as the row that names it, guarded on that row existing.
+> Authorization (`COMPANY_MAY_WRITE_BRAND`) travels into the winning INSERT, so
+> an owner demoted, disabled or removed mid-upload writes nothing - and "nothing"
+> now includes the picture. Writing the bytes first would have left an image
+> nobody approved in the object store on every refused or lost attempt, with no
+> row to explain it and no cleanup path a crash could not skip.
+>
+> **What is served is re-hashed before it is served.** `content()` recomputes the
+> SHA-256 of the bytes the store actually returned and refuses unless it equals
+> the digest the approval was pinned to. Comparing the store's own metadata is
+> not enough: bytes swapped underneath intact metadata is exactly the shape a
+> compromised or buggy store produces, and it would have served an unapproved
+> image from an approved asset's URL.
+>
+> **Migration 0016 preserves whatever it finds.** The rebuild adds columns no
+> legacy row can supply, so they are NULLABLE and the completeness is enforced by
+> a state CHECK (`assets_submission_facts`) instead: any row a person can act on
+> carries all of them, and only `superseded` may lack them. Pre-existing rows are
+> kept - not deleted, not fabricated a provenance for - and parked as superseded
+> history: not public, not in the reviewer queue, not the company's current
+> logo, not approvable, and still pointed at by any `ad_campaigns.asset_id`. The
+> whole rebuild runs inside an explicit transaction, so a failure part way
+> through leaves the schema exactly as it was; a regression starts from a
+> pre-0016 database holding legacy pending, approved and malformed rows and
+> proves all of it.
+>
+> **Migration-runner requirement, for P0.14.** 0016 contains its own
+> `BEGIN`/`COMMIT`, and `PRAGMA foreign_keys=OFF/ON` outside them, as SQLite's
+> table-rebuild procedure prescribes and as 0005 already does. A runner that
+> wraps each file in a transaction of its own must strip those two statements
+> rather than nest them. No runner applies this chain yet.
+>
+> **FOUNDER/LEGAL QUESTION, open, and the one thing that may gate final merge.**
+> The uploader confirms an in-product statement - *"I am authorised to upload
+> this file for this company and to ask Origin Trophy to review it as its
+> logo."* - shown with a disclosure of what approval then does. Both are
+> versioned as `business-brand-asset-confirmation-2026-09` and recorded on every
+> asset in the pre-existing `permission_version` column. That wording
+> deliberately does **not** warrant that the company owns the mark or is licensed
+> to use it, and does **not** grant Origin Trophy any right in it: writing either
+> and versioning it would record a legal acceptance no founder approved and no
+> counsel drafted, which is the same rule `SUBMISSION_DISCLOSURE_VERSION` was
+> accepted under. **The exact open question: what brand-use permission does a
+> participating company give Origin Trophy - which surfaces, for how long, with
+> what warranty that they hold the rights, and what happens on withdrawal - and
+> is publishing an approved logo on that in-product confirmation alone
+> acceptable until that document exists?** It is posted to issue #6.
+> `APPROVABLE_PERMISSION_VERSIONS` is the switch: if the answer is that it is not
+> acceptable, removing the string from that list makes every approval fail closed
+> with `permission_unavailable` rather than fabricate an acceptance, and the
+> upload/refusal paths keep working. A regression covers that fail-closed
+> behaviour. **Whether final merge needs founder/legal wording is therefore a
+> founder call, not a code blocker:** the slice is safe to merge as it stands,
+> and the stronger document arrives later as a NEW version without rewriting what
+> anybody agreed to.
+>
+> **Known limits of slice 4.** There is no reviewer UI - the brand review routes
+> are API surface nothing links to, exactly as slice 3's are, because the admin
+> workspace is P0.7. The bytes live in the database behind the storage port
+> (`DatabaseBrandAssetStore`), not in object storage; the port is deliberately
+> transactional-only, so an external store needs its own reviewed two-phase
+> design before it can implement it. An approved asset is never taken down - only
+> replaced by a newer approved one - so there is no withdrawal path yet, which is
+> part of the founder/legal question above. Objects belonging to superseded
+> assets are kept rather than swept.
 >
 > **BLOCKER, founder/provider action — the deployed site cannot use any of this
 > until it is configured.** Every auth route needs `AUTH_CSRF_SECRET`; without it
@@ -1202,14 +1287,16 @@ block for the detail and the known limitations.
 **P0.3 is NOT finished. Three slices are accepted; the block is not.** The next
 task is the next narrow P0.3 slice - **not P0.4 and not any later phase.**
 
-**Next task (slice 4, not started): logo/brand-asset submission and approval
-status.** It is step 9 of the master plan's `/join` workflow and the next
-unfinished P0.3 item that is not waiting on founder or legal input. `brand_assets`
-exists from P0.1 and has no writer; its CHECK already requires an approved asset
-to carry a permission version, an approver and an approval time. The slice is the
-applicant's submission path into that table, the approval state the applicant can
-see, and the invariant that only an approved asset renders publicly. Nothing
-commercial moves: no money, pricing, support or ranking code is in scope.
+**Slice 4 (logo/brand-asset submission and approval status) is IMPLEMENTED and
+pushed on `claude/p03-brand-assets`, awaiting independent review at that
+branch's exact HEAD.** It is step 9 of the master plan's `/join` workflow: the
+applicant's submission path into `brand_assets`, the approval state the
+applicant can see, and the invariant that only an approved asset renders
+publicly. Nothing commercial moved: no money, pricing, support, ranking or role
+code is in scope. The detail, including the fail-closed approval switch and the
+single founder/legal question it raises, is in the slice 4 block of the P0.3
+status section above; that question is posted to issue #6 and does not block
+review of the code.
 
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
@@ -1221,8 +1308,9 @@ smaller gap is open too: `website` is collected on the draft but has no column o
 `companies`, so it does not reach the public profile. The P0.3 block is checked
 only when all of that is accepted.
 
-A reviewer UI is also still missing: slice 3 gives the reviewer working,
-authorized HTTP routes but no screen, because the admin workspace is later work.
+A reviewer UI is also still missing: slices 3 and 4 give the reviewer working,
+authorized HTTP routes - application review and now brand-asset review - but no
+screen, because the admin workspace is later work.
 Whether that belongs in P0.3 or in the admin phase is a founder call recorded in
 issue #6. Carried with it, non-blocking: the reviewer queue currently lists
 `changes_requested` applications, which are waiting on the applicant rather than
@@ -1245,8 +1333,12 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
    endpoints have never worked on the site. 32 random bytes, base64, in the
    deployment secret store. Documented in `.env.example`.
 2. **The deployed D1 `DB` binding needs the migration chain applied**, including
-   `0013`, `0014` and now `0015`. No script has a migration-apply step; that
-   belongs with production configuration in P0.14.
+   `0013`, `0014`, `0015` and now `0016`. No script has a migration-apply step;
+   that belongs with production configuration in P0.14. When it is written it
+   must apply each file as a script: `0016` carries its own `BEGIN`/`COMMIT` and
+   `0005` and `0016` both toggle `PRAGMA foreign_keys` around a table rebuild, so
+   a runner that wraps files in its own transaction has to strip those
+   statements rather than nest them.
 3. **Real transactional verification delivery, or an explicitly staging-only
    mechanism.** A new account cannot pass the generic account-email gate while no
    provider exists, and manual work-email review does NOT bypass that earlier
@@ -1270,8 +1362,11 @@ Repository state:
 - `claude/p03-review-changes` = P0.3 slice 3 (reviewer change-requests and
   applicant resubmission), branched from that merge. Code independently accepted
   at `eb9af90` (PR #15); this docs-only finalization commit sits on top of that
-  accepted code HEAD. Not yet merged, and not to be merged by the implementation
-  agent.
+  accepted code HEAD. Merged as PR #15.
+- `claude/p03-brand-assets` = P0.3 slice 4 (logo/brand-asset submission and
+  approval), branched from `main` at `8ca0197` (the merge of PR #16, the CI
+  quality gates). Implemented, pushed and open as a draft pull request awaiting
+  independent review; not to be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

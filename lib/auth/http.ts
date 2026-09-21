@@ -74,17 +74,24 @@ export function readCookie(request:Request,name:string):string|null {
  * Parses a JSON body without letting a caller choose how much memory we spend.
  * Returns null for a wrong method, a wrong content type, an oversized body or
  * anything unparseable, so malformed input fails before it reaches a service.
+ *
+ * `maxBytes` is the one thing a route may raise, and only a route that genuinely
+ * carries more than a form's worth of fields does: a brand asset is an image, so
+ * its route allows its own explicit ceiling rather than every auth route
+ * inheriting one. The limit is applied to the DECLARED length first and then to
+ * what actually arrived, so a lying Content-Length buys nothing.
  */
-export async function readJsonBody(request:Request):Promise<Record<string,unknown>|null> {
+export async function readJsonBody(request:Request,
+  maxBytes:number=MAX_AUTH_BODY_BYTES):Promise<Record<string,unknown>|null> {
   if(request.method!=="POST")return null;
   const contentType=request.headers.get("content-type")??"";
   if(!contentType.toLowerCase().startsWith("application/json"))return null;
   const declared=Number(request.headers.get("content-length")??"0");
-  if(Number.isFinite(declared)&&declared>MAX_AUTH_BODY_BYTES)return null;
+  if(Number.isFinite(declared)&&declared>maxBytes)return null;
   let text:string;
   try {
     const raw=await request.arrayBuffer();
-    if(raw.byteLength>MAX_AUTH_BODY_BYTES)return null;
+    if(raw.byteLength>maxBytes)return null;
     text=new TextDecoder("utf-8",{fatal:true}).decode(raw);
   } catch { return null; }
   try {
