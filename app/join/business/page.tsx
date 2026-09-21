@@ -2,9 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
-import { readBrandAssetFor, readDraftFor } from "@/lib/business/server";
+import { readBrandAssetFor, readDraftFor, readPaymentStepFor } from "@/lib/business/server";
 import { BusinessApplicationForm } from "@/components/business-application-form";
 import { BrandAssetPanel } from "@/components/brand-asset-panel";
+import { PaymentStepPanel } from "@/components/payment-step-panel";
 export const dynamic="force-dynamic";
 
 /**
@@ -26,6 +27,13 @@ export default async function BusinessApplicationPage() {
   const brand=draft?.companyId
     ?await readBrandAssetFor(viewer.accountId,draft.companyId)
     :null;
+  // The payment step is the same shape: it belongs to the company record, and
+  // whether it is unlocked is decided by the server from the accepted
+  // application, the verified company and the live Business participant - never
+  // inferred here from what the draft happens to say.
+  const payment=draft?.companyId
+    ?await readPaymentStepFor(viewer.accountId,draft.companyId)
+    :null;
 
   // A submitted application is no longer a form, so the page stops describing
   // itself as one rather than inviting somebody to come back and keep editing -
@@ -44,12 +52,11 @@ export default async function BusinessApplicationPage() {
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
 
-    {/* The payment step exists in the journey but not in this slice. It is
-        shown as a future step rather than as a control that would do nothing. */}
-    <section className="flow-panel flow-future">
-      <h2>{t.paymentLater}</h2>
-      <p className="flow-note">{t.paymentLaterDesc}</p>
-    </section>
+    {/* The payment step, reported from the server's own unlock decision. There
+        is still no checkout in it: what this closes is the boundary, not P0.5,
+        and the panel says exactly what is still missing rather than offering a
+        control that would do nothing. */}
+    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment}/>
 
     <p className="flow-note"><Link href="/join">{t.joinTitleNew}</Link></p>
   </main>;

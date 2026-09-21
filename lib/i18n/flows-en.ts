@@ -164,8 +164,40 @@ export const flows={
   brandConflict:"This company's logo changed somewhere else. Reload before uploading again.",
   brandStorageDown:"Logo storage is not available at this moment. Nothing was saved; try again shortly.",
 
-  paymentLater:"Payment step",
-  paymentLaterDesc:"Opens once the application is approved. Not available yet.",
+  paymentTitle:"Payment step",
+  // `/join` has no company in hand - the person may not even be signed in - so
+  // this is the static, honest version of the same two facts the panel reports
+  // from real state: the step unlocks on approval, and payment itself is still
+  // closed on our side.
+  paymentJoinNote:"Payment is not open. An approved Business sees its payment step unlock on the application page, but checkout has not been built and the payment, refund and cancellation terms are not final, so no payment can be started and nothing on this site collects card details.",
+  // Before an application has been submitted there is no company record for a
+  // payment step to belong to, so the screen says that rather than describing a
+  // lock it has not actually evaluated.
+  paymentNotYet:"The payment step belongs to the company record, so this opens once the application has been submitted and a reviewer has approved it.",
+  paymentStateLocked:"Locked",
+  paymentStateUnlocked:"Unlocked",
+  paymentLockedIntro:"This is where the Business entry payment will happen once a reviewer approves the application. It is not open yet.",
+  paymentUnlockedIntro:"A reviewer approved this Business, so the payment step is unlocked for this company.",
+  paymentLockedWhy:"What is still needed",
+  // One line per server-derived blocker. Each states the durable fact that is
+  // missing, never a promise about when it will be there.
+  paymentBlockerApplicationMissing:"This company has no application record. Contact support.",
+  paymentBlockerNotAccepted:"A reviewer has not approved this application yet.",
+  paymentBlockerCompanyNotVerified:"This company is not in a verified state.",
+  paymentBlockerParticipantMissing:"This company has no participant record. Contact support.",
+  paymentBlockerNotBusiness:"This company's participant record is not a Business participant.",
+  paymentBlockerParticipantNotActive:"This company's participant record is not active and verified.",
+  paymentBlockerUnknown:"The server has not unlocked the payment step for this company.",
+  // The honest part. The company-side unlock and the platform-side gaps are
+  // different things and are reported separately, so an approved company is not
+  // told its own approval is missing when what is missing is ours.
+  paymentGapsTitle:"Why payment still cannot be completed",
+  paymentGapCheckout:"Checkout is not built yet. No payment can be started, no card details are collected anywhere, and nothing on this page takes money.",
+  paymentGapTerms:"The payment, refund and cancellation terms have not been finalised. Origin Trophy will not charge a company before they exist and you have accepted them.",
+  paymentNoAmount:"No price is shown here on purpose: the entry tier is calculated by the server when checkout is built, and quoting an amount before then would not be binding.",
+  paymentRoleReadOnly:"Your role on this company is Viewer, which is read-only. When the payment step opens, only an Owner or an Admin will be able to start it.",
+  paymentRoleMayPay:"Your role on this company will let you start the payment once checkout exists.",
+  paymentNothingCreated:"Nothing has been ordered, charged or reserved, and no ranking position has been created or promised by this page.",
   unauthorized:"You need to be signed in to do that.",
   emailUnverifiedGate:"Confirm your account email first.",
 } as const;
