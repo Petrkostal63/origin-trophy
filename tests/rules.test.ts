@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { calculateBoard, quoteEntry, launchPricing, podiumChanged, type Company, type Order, type PaymentEvent } from "../lib/preseason/rules.ts";
 import { authorizeCompany, canWriteAsRole, transitionApplication, normalizeCompanyDomain, WRITE_ROLES, type Role } from "../lib/preseason/authorization.ts";
 const scope={campaignId:"preseason",mode:"test" as const,currency:"EUR"};
-const companies:Company[]=["a","b","c","d"].map(id=>({id,slug:id,name:id,country:"CZ",sector:"Technology",summary:"",verification:"verified",rankingEligible:true}));
+const companies:Company[]=["a","b","c","d"].map(id=>({id,slug:id,name:id,country:"CZ",sector:"Technology",summary:"",website:null,verification:"verified",rankingEligible:true}));
 function order(id:string,companyId:string,amountMinor:number,kind:Order["kind"]="entry"):Order {
   return {id,companyId,amountMinor,supportMinor:kind==="advertising"?0:amountMinor,kind,...scope};
 }

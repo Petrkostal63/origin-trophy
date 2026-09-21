@@ -251,10 +251,17 @@ operator overrides in P0.7. Do not widen this exception.
 > `f0f8098fb468d5fdd0cce75276f7127bf812c587` on `claude/p03-brand-assets`
 > (PR #17) and merged to `main` as `cf873b923621e4142973cfc8e59dcbd0252fef91`,
 > with post-merge CI passing. A fifth slice - consolidating the Owner/Admin/
-> Viewer role/capability boundary - is IMPLEMENTED and pushed on
-> `claude/p03-company-roles`, awaiting independent review.**
+> Viewer role/capability boundary - was independently accepted at exact code
+> HEAD `62288a9db01213626636314767a9947573564d50` on `claude/p03-company-roles`
+> (PR #18) and merged to `main` as `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`,
+> with post-merge CI run
+> [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
+> passing (`test / check / lint / build`, 0 errors, the same 3 pre-existing
+> warnings). A sixth slice - the canonical `companies.website` column - is
+> IMPLEMENTED and pushed on `claude/p03-business-website`, awaiting independent
+> review.**
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Five
+> **The P0.3 block stays open and every item below stays unchecked.** Six
 > slices are not the whole of P0.3: the real terms/disclosure record and
 > ownership transfer (design recorded, not implemented) and the payment unlock
 > are still ahead. The block is checked only when all of P0.3 is accepted.
@@ -274,9 +281,14 @@ operator overrides in P0.7. Do not widen this exception.
 > NOT done: it needs founder/legal input before any version string can be
 > recorded truthfully, and slice 4 follows the same rule rather than inventing
 > one. The Owner/Admin/Viewer role/capability boundary is consolidated by the
-> P0.3 roles slice below, IMPLEMENTED and pushed on `claude/p03-company-roles`,
-> awaiting independent review; ownership transfer remains a documented design
-> only, not an implementation.
+> P0.3 roles slice below, DONE, accepted at exact code HEAD
+> `62288a9db01213626636314767a9947573564d50` (PR #18) and merged to `main` as
+> `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, with post-merge CI run
+> [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
+> passing; ownership transfer remains a documented design only, not an
+> implementation. The canonical Business website column is IMPLEMENTED and
+> pushed on `claude/p03-business-website`, awaiting independent review (see the
+> website slice block further down).
 >
 > **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
 > fixed on the branch:**
@@ -531,9 +543,11 @@ operator overrides in P0.7. Do not widen this exception.
 > submitting - the form is frozen and there is no "start another" path yet; a
 > domain or a public display name another company already holds is a clean
 > refusal with no contest or transfer path; `website` is collected on the draft
-> but has no column on `companies` yet, so it does not reach the public profile;
-> and there is still no reviewer UI, so `submitted` applications can only be
-> moved on through `CompanyWorkflow.transition`.
+> but has no column on `companies` yet, so it does not reach the public profile
+> (closed by the P0.3 website slice below, pushed on
+> `claude/p03-business-website`, awaiting independent review); and there is
+> still no reviewer UI, so `submitted` applications can only be moved on
+> through `CompanyWorkflow.transition`.
 >
 > The local gate at the accepted `f41a5d7`: 219/219
 > targeted Business/auth/account tests, 261/261 full suite, `npm run check`
@@ -634,9 +648,11 @@ operator overrides in P0.7. Do not widen this exception.
 > record - PARTIAL, the in-product submission disclosure version is recorded and
 > the real legal documents are not, and finishing it needs founder/legal input;
 > logo/brand-asset submission - DONE, accepted in slice 4 (PR #17) and merged to
-> `main`; the Owner/Admin/Viewer role/capability boundary - IMPLEMENTED and
-> pushed on `claude/p03-company-roles`, awaiting independent review (see the
-> roles-slice block below); ownership transfer and the payment step - both
+> `main`; the Owner/Admin/Viewer role/capability boundary - DONE, accepted in
+> the roles slice (PR #18) and merged to `main` (see the roles-slice block
+> below); the canonical `companies.website` column - IMPLEMENTED and pushed on
+> `claude/p03-business-website`, awaiting independent review (see the website
+> slice block below); ownership transfer and the payment step - both
 > still deferred, the former to a documented design note only (see below), not
 > an implementation.
 >
@@ -767,8 +783,16 @@ operator overrides in P0.7. Do not widen this exception.
 > `lib/i18n/flows-en.ts`, outside that enforced contract, so the public marketing
 > surface keeps its full localisation.
 >
-> **P0.3 roles slice (Owner/Admin/Viewer consolidation), IMPLEMENTED, NOT YET
-> ACCEPTED.** This slice does not add a new capability - every P0.3 slice since
+> **P0.3 roles slice (Owner/Admin/Viewer consolidation), independently accepted
+> at exact code HEAD `62288a9db01213626636314767a9947573564d50` on
+> `claude/p03-company-roles` (PR #18) and merged to `main` as
+> `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, with post-merge CI run
+> [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
+> succeeded, covering `test`, `check`, `lint` and `build`.** The two commits
+> between the accepted implementation (`6312664`) and this accepted HEAD are
+> docs-only TASKS.md corrections (`dfcba0f`, `62288a9`) that fixed a stale claim
+> about this slice's own SHA and CI status; no code changed between them. This
+> slice does not add a new capability - every P0.3 slice since
 > slice 1 has authorized Business writes against `memberships.role` - it
 > consolidates the already-approved minimum roles into one canonical
 > server-side role/capability boundary so later slices (payments, ranking
@@ -883,6 +907,95 @@ operator overrides in P0.7. Do not widen this exception.
 >    simultaneously - today's schema and `business_work_email_claims` model
 >    does not forbid it, but no product decision has approved it either. Post
 >    to issue #6 before implementing, not decided by this note.
+
+> **P0.3 website slice (canonical `companies.website` column), IMPLEMENTED,
+> NOT YET ACCEPTED, pushed on `claude/p03-business-website`.** `website` has
+> been collected and validated on the Business draft since slice 1
+> (`websiteSchema` in `lib/business/onboarding.ts`: a full `http://` or
+> `https://` address), but `companies` had no column for it, so the value was
+> discarded the moment a draft materialised into a real business - recorded as
+> a known limitation of slice 2 and again in slice 4's summary of where each
+> P0.3 item stands. This slice closes exactly that gap and nothing else: no
+> payments, ranking, support, email, ownership transfer, member management,
+> legal terms, payouts or provider setup are touched.
+>
+> **Schema.** Migration `0017_company_website.sql` adds one nullable column,
+> `companies.website text` - a plain `ALTER TABLE ... ADD COLUMN`, drizzle-kit
+> generated rather than hand-written, because a nullable column with no CHECK
+> needs no table rebuild and has none of the traps 0013/0014/0016 record. It
+> carries no CHECK of its own, deliberately mirroring the sibling
+> `business_application_drafts.website` column, which has never had one either:
+> validation is the application layer's job (`websiteSchema`), consistent with
+> how every other free-form draft field (`summary`, `sector`) is already
+> handled. A company that existed before this column has `website = NULL` -
+> never a fabricated value - exactly the same rule 0016 already applied to
+> brand assets it could not honestly backfill.
+>
+> **Materialisation and resubmission.** `submissionStatements` in
+> `lib/business/submission.ts` now selects `d.website` - the submitted website
+> from the same submission-guarded draft row - into the company INSERT
+> alongside the draft's other persisted columns, inside the same one-or-nothing
+> transaction slice 2 already proved. `website` is not a claim-identity field
+> (`CLAIM_IDENTITY_FIELDS` stays `["domain","workEmail"]`) and not an attested
+> field (`ATTESTED_BUSINESS_DRAFT_FIELDS` stays unchanged) - changing it never
+> locks the claim and never withdraws the representative attestation, exactly
+> like `summary` already works. `resubmissionStatements`' company UPDATE now
+> also sets `website` from the reopened draft, so a reviewer-requested
+> correction can fix a wrong address the same way it already fixes `summary`.
+> Nothing else about the resubmission guard - the revision/claim-generation
+> compare-and-swap, the application-revision pin - changes.
+>
+> **Read exposure.** `lib/preseason/repository.ts`'s `companySelect` (the query
+> behind `PreseasonRepository.board()`, which `lib/preseason/runtime.ts`'s
+> `publicBoard()` calls and `app/companies/[slug]/page.tsx` already renders
+> today, not merely a future hook) now selects `website`, and
+> `lib/preseason/rules.ts`'s `Company`/`BoardRow` types carry it. This is the
+> one canonical read `companies.website` reaches: `calculateBoard` already
+> filters to `verification='verified' AND rankingEligible AND supportMinor>0`,
+> so the value only ever reaches that response for a company that is genuinely
+> approved, ranking-eligible and paid - never an unapproved draft or a
+> `pending`/`rejected` company. A regression test confirms two companies'
+> websites cannot cross onto each other's row through this read.
+>
+> **Deliberately not done: rendering it.** `app/companies/[slug]/page.tsx` is
+> NOT changed. The master plan lists `website` among the fields the Business
+> draft collects (§7) but, unlike the logo (which has its own explicit
+> submission/approval/publication-consent workflow, accepted in slice 4), it
+> names no public-profile or podium field called "website" anywhere in §2.7 or
+> §10, and there is no reviewer decision analogous to brand-asset approval that
+> says a website address may be shown to the public as-is, turned into a
+> clickable outbound link, or treated as evidence of anything (domain
+> ownership, safety, endorsement). Rendering it without that decision would be
+> inventing public behavior the master plan does not authorize, which the
+> operating rules forbid. **FOUNDER DECISION NEEDED, posted to issue #6:**
+> whether/how `companies.website` should ever render on the public profile or
+> podium - plain text, a clickable link (and if so with what `rel`
+> attributes), or not at all until a moderation/reporting path exists for
+> outbound links - and whether any additional validation (beyond the http(s)
+> protocol check already enforced) is required before then. Until answered,
+> the value is persisted and reachable only through the canonical service
+> response above, exactly as this task requires.
+>
+> **Tests.** `tests/business-website-migration.test.ts` (2 tests) proves the
+> migration preserves existing company rows with `website = NULL` and that
+> `PRAGMA foreign_key_check`/`integrity_check` stay clean, following the same
+> pattern as the 0014 migration tests. `tests/business-website.test.ts`
+> (6 tests) covers: the submitted website reaching the company on first
+> materialisation; a draft that never set one materialising `website = NULL`
+> rather than an invented value; an invalid address (no `http`/`https`
+> protocol) refused at draft-save time before anything is written; a
+> reviewer-requested resubmission correcting the company's website exactly as
+> it already corrects `summary`, without disturbing an existing attestation;
+> a legacy company row exposing `website = NULL` rather than fabricating one;
+> and two companies' websites never leaking onto each other's row, checked
+> both by direct read and through the canonical public
+> `PreseasonRepository.board()` response after both companies are approved,
+> made ranking-eligible and paid. `tests/rules.test.ts` and `tests/share.test.ts`
+> were updated for the widened `Company`/`BoardRow` type. Full local gate:
+> 8/8 targeted website tests, 334/334 full suite, `npm run check` clean,
+> `npm run lint` 0 errors (3 warnings, all pre-existing in
+> `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
+> `npm run build` complete.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -1447,22 +1560,31 @@ section above; that question is posted to issue #6 and does not block review
 of the code.
 
 **The Owner/Admin/Viewer role/capability boundary - consolidating the
-already-approved minimum roles into one canonical server-side boundary - is
-IMPLEMENTED and pushed on `claude/p03-company-roles`, awaiting independent
-review.** It does not add invitation, member-management, ownership-transfer,
+already-approved minimum roles into one canonical server-side boundary - was
+independently accepted at exact code HEAD
+`62288a9db01213626636314767a9947573564d50` (PR #18) and merged to `main` as
+`d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, with post-merge CI run
+[35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
+passing.** It does not add invitation, member-management, ownership-transfer,
 HTTP UI, payment, payout or live-provider behavior; see the roles-slice block
 of the P0.3 status section above for what it does, and the ownership-transfer
 design/invariant note recorded there for what it deliberately defers.
+
+**The canonical `companies.website` column - closing the gap where the
+already-validated draft website was discarded at materialisation - is
+IMPLEMENTED and pushed on `claude/p03-business-website`, awaiting independent
+review.** See the website-slice block of the P0.3 status section above for the
+schema, materialisation/resubmission and read-exposure detail, and the
+founder decision posted to issue #6 on whether/how it should ever render
+publicly.
 
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
 submission disclosure version and deliberately does not fabricate a Terms of
 Service version - this needs founder/legal input, which is why it is not slice
 4), **ownership transfer** (design/invariants recorded, not implemented - see
-above), and the **payment step unlocked by an approved Business**. One smaller
-gap is open too: `website` is collected on the draft but has no column on
-`companies`, so it does not reach the public profile. The P0.3 block is checked
-only when all of that is accepted.
+above), and the **payment step unlocked by an approved Business**. The P0.3
+block is checked only when all of that is accepted.
 
 A reviewer UI is also still missing: slices 3 and 4 give the reviewer working,
 authorized HTTP routes - application review and now brand-asset review - but no
@@ -1489,7 +1611,8 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
    endpoints have never worked on the site. 32 random bytes, base64, in the
    deployment secret store. Documented in `.env.example`.
 2. **The deployed D1 `DB` binding needs the migration chain applied**, including
-   `0013`, `0014`, `0015` and now `0016`. No script has a migration-apply step;
+   `0013`, `0014`, `0015`, `0016` and now `0017`. No script has a migration-apply
+   step;
    that belongs with production configuration in P0.14. When it is written it
    must apply each file as a script: `0016` carries its own `BEGIN`/`COMMIT` and
    `0005` and `0016` both toggle `PRAGMA foreign_keys` around a table rebuild, so
@@ -1504,8 +1627,12 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
 
 Repository state:
 
-- `main` = `cf873b923621e4142973cfc8e59dcbd0252fef91`, the merge of PR #17
-  (P0.3 slice 4, accepted at `f0f8098`). Before it: PR #16 (CI quality gates) as
+- `main` = `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, the merge of PR #18
+  (P0.3 roles slice, accepted at `62288a9db01213626636314767a9947573564d50`),
+  with post-merge CI run
+  [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
+  passing. Before it: PR #17 (P0.3 slice 4, accepted at `f0f8098`) as
+  `cf873b923621e4142973cfc8e59dcbd0252fef91`, PR #16 (CI quality gates) as
   `8ca0197`, PR #15 (P0.3 slice 3, accepted at `eb9af90`) as `ba2abec`, PR #14
   (P0.3 slice 2, accepted at `f41a5d7`) as `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`,
   PR #13 (P0.3 slice 1, accepted at `29a8045`) as
@@ -1527,8 +1654,14 @@ Repository state:
   PR #17 (`cf873b9`).
 - `claude/p03-company-roles` = P0.3 roles slice (Owner/Admin/Viewer
   consolidation), branched from `main` at `cf873b923621e4142973cfc8e59dcbd0252fef91`
-  (the merge of PR #17). Implemented, pushed and open as a draft pull request
-  awaiting independent review; not to be merged by the implementation agent.
+  (the merge of PR #17). Code independently accepted at
+  `62288a9db01213626636314767a9947573564d50` (PR #18); merged as PR #18
+  (`d6ed357`).
+- `claude/p03-business-website` = P0.3 website slice (canonical
+  `companies.website` column), branched from `main` at
+  `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d` (the merge of PR #18). Implemented,
+  pushed and open as a draft pull request awaiting independent review; not to
+  be merged by the implementation agent.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

@@ -253,6 +253,14 @@ export const companies = sqliteTable("companies", {
   legalName: text("legal_name").notNull(), registrationNumber: text("registration_number").notNull(),
   domain: text("domain").notNull(), country: text("country").notNull(), sector: text("sector").notNull(),
   summary: text("summary").notNull().default(""),
+  // Nullable, unlike the columns above: it was never collected before this
+  // column existed, and there is no honest value to backfill for a row that
+  // never recorded one. Validated as a full http(s) address at draft-save time
+  // (`websiteSchema` in lib/business/onboarding.ts) before it is ever copied
+  // here, the same division of labor the sibling `website` column on
+  // `business_application_drafts` already uses - so, like that column, this one
+  // carries no CHECK of its own.
+  website: text("website"),
   verification: text("verification", {enum:["pending","verified","rejected","suspended"]}).notNull().default("pending"),
   rankingEligible: integer("ranking_eligible", {mode:"boolean"}).notNull().default(false),
   createdAt: integer("created_at").notNull(),
