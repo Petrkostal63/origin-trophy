@@ -10,7 +10,9 @@ that gap and nothing else.
 
 ## What it runs
 
-On `ubuntu-latest`, in order, failing the job at the first failure:
+On `ubuntu-latest`, after checkout and after the pinned Node and npm are in
+place (see *Runtime and package manager*), in order, failing the job at the
+first failure:
 
 1. `npm run install:ci` — the repository's own clean install (`npm ci` from the
    committed `package-lock.json`, then a check that the local `vinext`
@@ -29,14 +31,23 @@ On `ubuntu-latest`, in order, failing the job at the first failure:
 There is no `pull_request_target`. The workflow therefore never runs untrusted
 fork code with access to repository secrets.
 
-## Node runtime
+## Runtime and package manager
 
-Pinned to `24.11.0`, the exact runtime the gates are run on locally, so a CI
-result and a local result mean the same thing.
+These are two separate pins, and the workflow sets them separately.
 
-CI was first pinned to `22.13.0`, the floor declared by `package.json`
-`engines`, on the theory that CI should exercise the oldest supported runtime.
-That run failed immediately, and the failure is worth recording:
+- **Node** is pinned to `22.13.0` — the floor `package.json` `engines` declares.
+  CI exercises the oldest runtime the project claims to support, so the claim is
+  tested rather than assumed.
+- **npm** is pinned to `11.6.1`, installed over the runtime's bundled npm by
+  `npm install --global npm@11.6.1` before any install step. It is an exact
+  version, not `latest`, so the toolchain does not drift underneath a green
+  check.
+
+### Why npm is pinned separately
+
+Each Node release bundles an npm, and the bundled npm is not the one this
+lockfile was written by. The first CI run pinned Node `22.13.0` and used its
+bundled npm `10.9.2`. `npm ci` failed before any gate ran:
 
 ```
 npm error `npm ci` can only install packages when your package.json and
@@ -48,25 +59,28 @@ npm error Missing: @emnapi/runtime@1.10.0 from lock file
 `@rolldown/binding-wasm32-wasi` (an optional transitive dev dependency) pins
 `@emnapi/core` and `@emnapi/runtime` at exactly `1.10.0`. The committed
 `package-lock.json` carries only the hoisted `1.11.3` and nested entries for
-that package's *other* dependencies, so the subtree is incomplete. npm 11.x —
-bundled with Node 24 and used locally — accepts it. npm 10.9.x — bundled with
-every Node 22 release — rejects it.
+that package's *other* dependencies, so the subtree is incomplete as npm 10
+reads it.
 
-**This means `npm ci` cannot install this repository on Node 22 at all, even
-though `engines` claims `>=22.13.0`.** That is a real defect in the dependency
-manifest, not a property of CI. Repairing it means rewriting
-`package-lock.json`, which changes dependency resolution and belongs in its own
-reviewed change rather than in a CI-only PR. Until it is resolved, `engines`
-overstates what the project supports.
+What the evidence shows, precisely: **npm `10.9.2` rejects this lockfile and npm
+`11.6.1` accepts it.** It is a package-manager compatibility issue. It says
+nothing about the Node runtime — Node 22.13.0 installs and runs this project
+fine once npm 11 is doing the installing, which is what the workflow now proves.
+An earlier revision of this document read the failure as "Node 22 cannot install
+this repository"; that conflated the runtime with its bundled npm and was wrong.
 
-Resolving it later means either:
+The incomplete subtree is still a real weakness in the dependency manifest:
+`package.json` declares no `packageManager` field, so a contributor on Node 22
+with the stock npm hits the same wall CI did. Repairing it means rewriting
+`package-lock.json` — that changes dependency resolution and belongs in its own
+reviewed change, not in a CI-only PR. Options, for whoever takes it:
 
-- repairing the lockfile so both npm majors accept it, then lowering
-  `node-version` back to the `engines` floor; or
-- raising `engines` to `>=24` to match what actually installs.
+- repair the lockfile so npm 10 accepts it too; or
+- declare the requirement in `package.json` (a `packageManager` field, or an
+  `engines.npm` floor) so the constraint is enforced at the source instead of
+  only in CI.
 
-Whichever is chosen, `package.json` `engines` and the workflow's `node-version`
-must move together.
+Either way, `package.json` and the workflow's two pins must move together.
 
 ## Deliberate boundaries
 
@@ -83,8 +97,14 @@ review:
 the git config, and third-party actions are pinned to full commit SHAs with the
 version in a trailing comment.
 
-`concurrency` cancels superseded runs for the same pull-request ref only; pushes
-to `main` always run to completion.
+`concurrency` groups a pull request's runs under `quality-gates-pr-<number>`
+with `cancel-in-progress: true`, so pushing again to a PR cancels the run it
+superseded. Every other event — a push to `main`, a manual dispatch — is grouped
+under `quality-gates-<run id>`, which is unique per run. A unique group is
+necessary and not merely tidy: GitHub also replaces an older *pending* run when
+a newer one enters the same group, so `cancel-in-progress: false` alone would
+not have guaranteed that every push to `main` completes. Under distinct groups,
+no main or manual run can cancel or displace another.
 
 `timeout-minutes: 20` bounds a hung job. The full local gate sequence takes a
 few minutes, so this is headroom, not a target.

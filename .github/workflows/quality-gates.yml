@@ -14,9 +14,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-gates-${{ github.ref }}
-  # Supersede stale pull-request runs; let every push to main finish.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # One group per pull request, so pushing again supersedes the run it replaced.
+  # Every other event gets a group of its own — github.run_id is unique per run —
+  # so a push to main or a manual run can never be cancelled, nor dropped from
+  # the queue as a stale pending entry, by a later one.
+  group: quality-gates-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   gates:
@@ -29,16 +32,27 @@ jobs:
         with:
           persist-credentials: false
 
-      # Matches the runtime local gates are run on, and therefore the npm major
-      # (11.x) that produced the committed package-lock.json. The declared
-      # engines floor, 22.13.0, was tried first and cannot install this lockfile
-      # at all: its bundled npm 10.9.x rejects it as out of sync. See
-      # docs/CONTINUOUS_INTEGRATION.md — that is a real defect, not a CI choice.
+      # 22.13.0 is the floor package.json engines declares, so that is the
+      # runtime the gates must prove. Node 22 ships npm 10.9.x, which rejects
+      # this lockfile; the next step replaces it. See
+      # docs/CONTINUOUS_INTEGRATION.md.
       - name: Use the project's Node runtime
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 24.11.0
+          node-version: 22.13.0
           cache: npm
+
+      # The package manager is pinned separately from the runtime. 11.6.1 is the
+      # exact npm the committed package-lock.json was written by and the exact
+      # npm local gates run; npm 10.9.x cannot install this lock. Pinned to a
+      # version, never to a floating tag.
+      - name: Use the npm the lockfile was written by
+        run: npm install --global npm@11.6.1
+
+      - name: Record the toolchain under test
+        run: |
+          echo "node $(node --version)"
+          echo "npm  v$(npm --version)"
 
       # The repository's own clean install: npm ci from the committed lockfile,
       # plus a check that the local vinext executable really landed.
