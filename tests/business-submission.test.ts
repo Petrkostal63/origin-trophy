@@ -6,8 +6,7 @@ import { AccountService } from "../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import {
-  BusinessOnboardingService, SUBMISSION_DISCLOSURE_VERSION,
-  type WorkEmailVerificationRequestIntent,
+  BusinessOnboardingService, type WorkEmailVerificationRequestIntent,
 } from "../lib/business/onboarding.ts";
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { CompanyWorkflow } from "../lib/preseason/company-workflow.ts";
@@ -15,6 +14,8 @@ import * as workflowModule from "../lib/preseason/company-workflow.ts";
 import * as submissionModule from "../lib/business/submission.ts";
 import { applicationStateLabels } from "../lib/i18n/flows-en.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
+import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
+
 
 /**
  * Submission: the moment the resumable form becomes a real claimed business.
@@ -37,6 +38,9 @@ function migratedDatabase() {
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
 }
+
+/** Exactly what the server requires of every submission: literal true, current version. */
+const ACCEPTED_TERMS={accepted:true,version:BUSINESS_PARTICIPATION_TERMS_VERSION};
 
 function adapter(sql:DatabaseSync):Database {
   function prepare(query:string,values:SQLInputValue[]=[]):Statement {
@@ -128,7 +132,7 @@ test("a complete, attested and proved application becomes exactly one business",
   const {sql,onboarding,submission}=await setup();
   try {
     const draft=await readyDraft(onboarding,sql);
-    const result=await submission.submit("account-1",draft.revision,3_000);
+    const result=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(result.status,"submitted");
     if(result.status!=="submitted")throw new Error("unreachable");
     const {companyId}=result;
@@ -170,7 +174,7 @@ test("a complete, attested and proved application becomes exactly one business",
       terms_version AS termsVersion,applicant_id AS applicantId FROM applications WHERE company_id=?`,companyId);
     assert.equal(application?.state,"submitted");
     assert.equal(application?.attestedAt,draft.attestedAt);
-    assert.equal(application?.termsVersion,SUBMISSION_DISCLOSURE_VERSION);
+    assert.equal(application?.termsVersion,BUSINESS_PARTICIPATION_TERMS_VERSION);
     assert.equal(application?.applicantId,"account-1");
     assert.equal(application?.id,result.applicationId);
 
@@ -207,7 +211,7 @@ test("an application that is not complete, attested and proved cannot be submitt
       }
       const draft=await onboarding.read("account-1");
       assert.equal(draft?.readyToSubmit,false);
-      assert.deepEqual(await submission.submit("account-1",draft!.revision,3_000),
+      assert.deepEqual(await submission.submit("account-1",draft!.revision,ACCEPTED_TERMS,3_000),
         {status:"rejected",reason:scenario});
       // A refusal writes nothing at all.
       for(const table of ["companies","participants","business_participants","memberships",
@@ -222,14 +226,14 @@ test("an application that is not complete, attested and proved cannot be submitt
 test("submitting without a draft, and submitting on a stale revision, are refused",async()=>{
   const {sql,onboarding,submission}=await setup();
   try {
-    assert.deepEqual(await submission.submit("account-1",null,3_000),
+    assert.deepEqual(await submission.submit("account-1",null,ACCEPTED_TERMS,3_000),
       {status:"rejected",reason:"no_draft"});
     const draft=await readyDraft(onboarding,sql);
-    assert.deepEqual(await submission.submit("account-1",draft.revision+7,3_000),
+    assert.deepEqual(await submission.submit("account-1",draft.revision+7,ACCEPTED_TERMS,3_000),
       {status:"rejected",reason:"revision_conflict"});
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),0);
     // The right revision still works, so the refusal was about staleness.
-    assert.equal((await submission.submit("account-1",draft.revision,3_100)).status,"submitted");
+    assert.equal((await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_100)).status,"submitted");
   } finally {sql.close();}
 });
 
@@ -238,17 +242,17 @@ test("submitting twice is the same submission, never a second company",async()=>
   const {sql,onboarding,submission}=await setup();
   try {
     const draft=await readyDraft(onboarding,sql);
-    const first=await submission.submit("account-1",draft.revision,3_000);
+    const first=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(first.status,"submitted");
     if(first.status!=="submitted")throw new Error("unreachable");
 
     // The response was lost and the person pressed the button again.
-    const again=await submission.submit("account-1",null,3_500);
+    const again=await submission.submit("account-1",null,ACCEPTED_TERMS,3_500);
     assert.equal(again.status,"already_submitted");
     if(again.status!=="already_submitted")throw new Error("unreachable");
     assert.equal(again.companyId,first.companyId);
     // ...and again with the revision they happen to be holding.
-    const third=await submission.submit("account-1",draft.revision,3_600);
+    const third=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_600);
     assert.equal(third.status,"already_submitted");
 
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
@@ -265,7 +269,7 @@ test("a submitted application is frozen: no save, no new claim, no manual review
   const {sql,onboarding,submission}=await setup();
   try {
     const draft=await readyDraft(onboarding,sql);
-    const submitted=await submission.submit("account-1",draft.revision,3_000);
+    const submitted=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(submitted.status,"submitted");
     const before=row(sql,`SELECT legal_name AS legalName,domain,work_email AS workEmail,revision
       FROM business_application_drafts WHERE account_id='account-1'`);
@@ -296,7 +300,7 @@ test("company standing is the claim, so it survives what clears the account time
   const {sql,db,onboarding,submission}=await setup();
   try {
     const draft=await readyDraft(onboarding,sql);
-    const result=await submission.submit("account-1",draft.revision,3_000);
+    const result=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(result.status,"submitted");
     if(result.status!=="submitted")throw new Error("unreachable");
     const workflow=new CompanyWorkflow(db);
@@ -339,7 +343,7 @@ test("a domain or a public name another company already holds is refused, not cr
           VALUES ('incumbent','business','acme-works','Incumbent','CZ','Technology',1,1)`).run();
 
       const draft=await readyDraft(onboarding,sql);
-      assert.deepEqual(await submission.submit("account-1",draft.revision,3_000),
+      assert.deepEqual(await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000),
         {status:"rejected",reason:clash==="domain"?"domain_already_claimed":"display_name_unavailable"});
       // The whole transaction rolled back: no half-created company survives.
       assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
@@ -358,7 +362,7 @@ test("a display name with no usable public identifier is refused before anything
     // Saved through the same service the form uses, so this is a name somebody
     // can really end up with rather than a value forced into the row.
     const draft=await readyDraft(onboarding,sql,{displayName:"‼️ ‼️"});
-    assert.deepEqual(await submission.submit("account-1",draft.revision,3_000),
+    assert.deepEqual(await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000),
       {status:"rejected",reason:"display_name_unavailable"});
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),0);
   } finally {sql.close();}
@@ -371,11 +375,11 @@ test("two submissions of the same application create exactly one company",async(
     const draft=await readyDraft(onboarding,sql);
     const held=heldAtTransaction(db);
     // The first request reaches its transaction and stops there.
-    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,3_000);
+    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     await held.reached;
     // The second one runs to completion in the meantime - the same draft, the
     // same revision, a different tab.
-    const fast=await new BusinessSubmissionService(db).submit("account-1",draft.revision,3_100);
+    const fast=await new BusinessSubmissionService(db).submit("account-1",draft.revision,ACCEPTED_TERMS,3_100);
     assert.equal(fast.status,"submitted");
     held.release();
     const late=await slow;
@@ -401,7 +405,7 @@ test("a submission cannot materialise a claim that changed after it was read",as
   try {
     const draft=await readyDraft(onboarding,sql);
     const held=heldAtTransaction(db);
-    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,3_000);
+    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     await held.reached;
 
     // While it waits, the applicant changes the company being claimed. That
@@ -430,7 +434,7 @@ test("an account disabled while a submission is in flight materialises nothing",
   try {
     const draft=await readyDraft(onboarding,sql);
     const held=heldAtTransaction(db);
-    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,3_000);
+    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     await held.reached;
     sql.prepare("UPDATE accounts SET disabled_at=3050 WHERE id='account-1'").run();
     held.release();
@@ -491,7 +495,7 @@ test("a verified but unattested or mismatched draft cannot become a company",asy
     // but nobody has stated that these details are accurate.
     const withdrawn=await onboarding.save("account-1",{attested:false},draft.revision,2_500);
     assert.equal(withdrawn.status,"saved");
-    assert.deepEqual(await submission.submit("account-1",null,3_000),
+    assert.deepEqual(await submission.submit("account-1",null,ACCEPTED_TERMS,3_000),
       {status:"rejected",reason:"attestation_required"});
     for(const table of ["companies","participants","memberships","applications",
       "business_work_email_claims"])
@@ -504,7 +508,7 @@ test("a verified but unattested or mismatched draft cannot become a company",asy
       (await onboarding.read("account-1"))!.revision,2_600);
     assert.equal(reattested.status,"saved");
     const current=(await onboarding.read("account-1"))!;
-    const result=await submission.submit("account-1",current.revision,3_100);
+    const result=await submission.submit("account-1",current.revision,ACCEPTED_TERMS,3_100);
     assert.equal(result.status,"submitted");
     if(result.status!=="submitted")throw new Error("unreachable");
     const company=row(sql,`SELECT name,legal_name AS legalName,registration_number AS registrationNumber,
@@ -530,12 +534,12 @@ test("a proof that already became a company cannot be spent on a second one",asy
   const {sql,onboarding,submission}=await setup();
   try {
     const draft=await readyDraft(onboarding,sql);
-    assert.equal((await submission.submit("account-1",draft.revision,3_000)).status,"submitted");
+    assert.equal((await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000)).status,"submitted");
 
     // The draft is still 'verified' - that is what the frozen record says - but
     // the proof on it has been spent, and the only path that could spend it
     // answers with the submission that already happened.
-    const again=await submission.submit("account-1",null,4_000);
+    const again=await submission.submit("account-1",null,ACCEPTED_TERMS,4_000);
     assert.equal(again.status,"already_submitted");
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM business_work_email_claims"),1);
@@ -552,7 +556,7 @@ test("an attestation withdrawn while a submission is in flight materialises noth
   try {
     const draft=await readyDraft(onboarding,sql);
     const held=heldAtTransaction(db);
-    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,3_000);
+    const slow=new BusinessSubmissionService(held.db).submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     await held.reached;
 
     // The person unticks the representative statement before the transaction
@@ -574,7 +578,7 @@ test("a submitted application is not called under review until a reviewer starts
   const {sql,db,onboarding,submission}=await setup();
   try {
     const draft=await readyDraft(onboarding,sql);
-    const result=await submission.submit("account-1",draft.revision,3_000);
+    const result=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(result.status,"submitted");
     if(result.status!=="submitted")throw new Error("unreachable");
 

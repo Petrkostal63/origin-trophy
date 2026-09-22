@@ -489,6 +489,50 @@ export const applicationChangeRequests = sqliteTable("application_change_request
   check("change_requests_notes",sql`length(trim(${t.notes})) >= 20 AND length(${t.notes}) <= 2000`),
   check("change_requests_resolution",sql`(${t.resolvedAt} IS NULL) = (${t.resolvedRevision} IS NULL)`)]);
 
+// The explicit, versioned acceptance of the Business participation terms, one
+// row per submission round.
+//
+// Append-only, and a table rather than a column, for the same reason
+// `application_change_requests` is: a single overwritten timestamp on
+// `applications` cannot answer "which version did they accept when they sent
+// this back for review the second time?". Every submission and every
+// resubmission records its own row, so each round is evidenced on its own.
+// `applications.terms_version` is kept in step with the latest of them - it is
+// written by the same statement, from the same constant - so anything already
+// reading that column keeps working and cannot disagree with the rows here.
+//
+// `mutation_id` is the identity of the winning submission mutation. The row is
+// INSERTed conditionally on an `applications` row carrying exactly that value,
+// inside the submission's own transaction, so an acceptance exists only where a
+// submission actually happened, and a losing, stale or replayed attempt records
+// nothing. The unique index on it is that invariant stated in the database
+// rather than in the service.
+//
+// `application_revision` is the revision the winning submission produced, and
+// the unique index over (application, revision) is what makes "one acceptance
+// per round" true of the stored rows.
+//
+// Nothing here is a secret: a version string, a timestamp, and the identifiers
+// of the application and the account that accepted it.
+export const applicationTermsAcceptances = sqliteTable("application_terms_acceptances",{
+  id:text("id").primaryKey(),
+  applicationId:text("application_id").notNull().references(()=>applications.id),
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  // The authenticated account that accepted, taken from the session server-side
+  // and never from the request body.
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  termsVersion:text("terms_version").notNull(),
+  applicationRevision:integer("application_revision").notNull(),
+  acceptedAt:integer("accepted_at").notNull(),
+  mutationId:text("mutation_id").notNull(),
+},t=>[index("terms_acceptances_application").on(t.applicationId,t.acceptedAt),
+  uniqueIndex("terms_acceptances_round").on(t.applicationId,t.applicationRevision),
+  uniqueIndex("terms_acceptances_mutation").on(t.mutationId),
+  // An acceptance of nothing is not an acceptance. Same bound the submission
+  // service checks, made true of the row rather than of one code path.
+  check("terms_acceptances_version",
+    sql`length(trim(${t.termsVersion})) > 0 AND length(${t.termsVersion}) <= 100`)]);
+
 export const verificationChecks = sqliteTable("verification_checks",{
   id:text("id").primaryKey(), companyId:text("company_id").notNull().references(()=>companies.id),
   kind:text("kind").notNull(), status:text("status").notNull(), providerReference:text("provider_reference"),

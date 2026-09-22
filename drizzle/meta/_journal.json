@@ -127,6 +127,13 @@
       "when": 1790017501852,
       "tag": "0017_company_website",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1790086559833,
+      "tag": "0018_business_participation_terms",
+      "breakpoints": true
     }
   ]
 }

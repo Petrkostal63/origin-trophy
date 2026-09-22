@@ -13,13 +13,13 @@ English, Czech, German, French, Spanish, Portuguese, Italian, Polish, Ukrainian,
 - Registered names and company-supplied country/sector/summary records are not automatically rewritten or represented as professionally translated. Downloadable company share assets retain their existing English template pending the separate share-template milestone. There are no approved live company records yet.
 - Google notranslate metadata discourages double translation; the site does not rely on DOM rewriting or a third-party translation service.
 - Cookie locale pages are dynamic/no-store. Do not introduce shared HTML caching without locale separation.
-- Message catalogs are authored translations, not professionally certified translations. Legal surfaces remain visibly pre-launch drafts; native-speaker editorial review and legal review are required before accepting payments.
+- Message catalogs are authored translations, not professionally certified translations. Business participation terms are published in English; the other policy pages remain visibly pre-launch drafts. Native-speaker editorial review and legal review are required before accepting payments.
 
 ## Editing and checks
 
 en.ts defines the complete key set. Every locale must provide all keys; parseCatalog rejects missing, unknown or duplicate entries. Keep paid placement, tied-total ordering, refunds, future competition separation and closed registration consistent.
 
-Run npm run test/check/lint/build. Run node --experimental-strip-types scripts/check-localization.mjs http://localhost:5174 against a running preview: 240 HTTP page checks cover 20 locales × 12 routes plus saved-language override. This is SSR/integration verification, not browser/device visual QA.
+Run npm run test/check/lint/build. Run node --experimental-strip-types scripts/check-localization.mjs http://localhost:5174 against a running preview: 240 HTTP page checks cover 20 locales × 12 routes plus saved-language override. The English-only canonical Business participation terms are checked in every locale; the surrounding page retains the selected locale. This is SSR/integration verification, not browser/device visual QA.
 
 ## Intro revision
 

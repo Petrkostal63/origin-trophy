@@ -12,6 +12,8 @@ import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { BusinessReviewService } from "../lib/business/review.ts";
 import { CompanyWorkflow } from "../lib/preseason/company-workflow.ts";
 import { PreseasonRepository, type Database, type Statement } from "../lib/preseason/repository.ts";
+import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
+
 import { launchPricing } from "../lib/preseason/rules.ts";
 
 /**
@@ -35,6 +37,9 @@ function migratedDatabase() {
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
 }
+
+/** Exactly what the server requires of every submission: literal true, current version. */
+const ACCEPTED_TERMS={accepted:true,version:BUSINESS_PARTICIPATION_TERMS_VERSION};
 
 function adapter(sql:DatabaseSync):Database {
   function prepare(query:string,values:SQLInputValue[]=[]):Statement {
@@ -104,7 +109,7 @@ test("the submitted website is persisted onto the company at first materialisati
     assert.ok(draft);
     assert.equal(draft.readyToSubmit,true);
 
-    const result=await submission.submit("account-1",draft.revision,3_000);
+    const result=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(result.status,"submitted");
     if(result.status!=="submitted")throw new Error("unreachable");
 
@@ -127,7 +132,7 @@ test("a draft that never set a website materialises the company with website NUL
     assert.equal(draft.website,null);
     assert.equal(draft.readyToSubmit,true,"website is optional, not a submission blocker");
 
-    const result=await submission.submit("account-1",draft.revision,3_000);
+    const result=await submission.submit("account-1",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(result.status,"submitted");
     if(result.status!=="submitted")throw new Error("unreachable");
 
@@ -165,7 +170,7 @@ test("resubmission corrects the company's website exactly as it corrects summary
     await proveWorkEmail(onboarding,sql,"applicant",2_100);
     const draft=await onboarding.read("applicant");
     assert.ok(draft);
-    const submitted=await submission.submit("applicant",draft.revision,3_000);
+    const submitted=await submission.submit("applicant",draft.revision,ACCEPTED_TERMS,3_000);
     assert.equal(submitted.status,"submitted");
     if(submitted.status!=="submitted")throw new Error("unreachable");
     const companyId=submitted.companyId;
@@ -187,7 +192,7 @@ test("resubmission corrects the company's website exactly as it corrects summary
 
     const ready=(await onboarding.read("applicant"))!;
     assert.equal(ready.readyToSubmit,true);
-    const result=await submission.submit("applicant",ready.revision,3_400);
+    const result=await submission.submit("applicant",ready.revision,ACCEPTED_TERMS,3_400);
     assert.equal(result.status,"resubmitted");
 
     assert.equal(row(sql,"SELECT website FROM companies WHERE id=?",companyId)?.website,
@@ -224,7 +229,7 @@ test("one company's website can never leak onto another's row, including on the 
       await proveWorkEmail(onboarding,sql,accountId,2_100);
       const draft=await onboarding.read(accountId);
       assert.ok(draft);
-      const result=await submission.submit(accountId,draft.revision,3_000);
+      const result=await submission.submit(accountId,draft.revision,ACCEPTED_TERMS,3_000);
       assert.equal(result.status,"submitted");
       if(result.status!=="submitted")throw new Error("unreachable");
       return result.companyId;

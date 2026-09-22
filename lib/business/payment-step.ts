@@ -141,15 +141,16 @@ export type PaymentStepBlocker=
  *     of truth and the support-ledger posting. None of it exists, so there is no
  *     control here that would take money, and the screen says so instead of
  *     offering a button that cannot work.
- *   `payment_terms_not_recorded` - `applications.terms_version` records
- *     `SUBMISSION_DISCLOSURE_VERSION`, which identifies the in-product
- *     submission disclosure and is deliberately not a Terms of Service,
- *     refund/cancellation policy or any other legal document: none of those
- *     exists in this repository yet, and both P0.3 ("record acceptance of
- *     current terms/disclosures") and P0.11 (the refund/cancellation page) are
- *     still open founder/legal items. Charging a company before they exist would
- *     be taking money under terms nobody wrote, so it is named here rather than
- *     discovered at checkout.
+ *   `payment_terms_not_recorded` - `applications.terms_version` now records
+ *     `BUSINESS_PARTICIPATION_TERMS_VERSION`, the Business participation terms
+ *     the applicant explicitly accepted at submission. Those terms say in so
+ *     many words that they are NOT payment terms: no payment is taken by
+ *     submitting, and a price plus separate payment, refund and cancellation
+ *     terms must be shown and accepted before anything is charged. Those
+ *     separate terms do not exist - the refund/cancellation page is still an
+ *     open P0.11 founder/legal item - so this gap is exactly as true as it was,
+ *     and charging a company now would still be taking money under terms nobody
+ *     wrote. It is named here rather than discovered at checkout.
  */
 export const PAYMENT_PLATFORM_GAPS=["checkout_not_implemented","payment_terms_not_recorded"] as const;
 export type PaymentPlatformGap=typeof PAYMENT_PLATFORM_GAPS[number];

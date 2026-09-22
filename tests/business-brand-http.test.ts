@@ -22,6 +22,8 @@ import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
+import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
+
 
 /**
  * The HTTP boundary of the company logo.
@@ -40,6 +42,9 @@ function migratedDatabase() {
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
 }
+
+/** Exactly what the server requires of every submission: literal true, current version. */
+const ACCEPTED_TERMS={accepted:true,version:BUSINESS_PARTICIPATION_TERMS_VERSION};
 
 function adapter(sql:DatabaseSync):Database {
   function prepare(query:string,values:SQLInputValue[]=[]):Statement {
@@ -152,7 +157,7 @@ async function submitted(sql:DatabaseSync,onboarding:BusinessOnboardingService,
   assert.ok(claim);
   assert.equal((await onboarding.verifyWorkEmail(claim.token,clock.value)).status,"verified");
   const draft=await onboarding.read("applicant");
-  const result=await submission.submit("applicant",draft!.revision,clock.value);
+  const result=await submission.submit("applicant",draft!.revision,ACCEPTED_TERMS,clock.value);
   assert.equal(result.status,"submitted");
   if(result.status!=="submitted")throw new Error("unreachable");
   return result.companyId;

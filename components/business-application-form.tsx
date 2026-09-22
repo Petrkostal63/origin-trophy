@@ -7,6 +7,11 @@ import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
   type BusinessDraftView,
 } from "@/lib/business/onboarding";
+import {
+  BUSINESS_PARTICIPATION_TERMS,
+  BUSINESS_PARTICIPATION_TERMS_PATH, BUSINESS_PARTICIPATION_TERMS_STATEMENT,
+  BUSINESS_PARTICIPATION_TERMS_VERSION,
+} from "@/lib/business/participation-terms";
 
 type Save={kind:"idle"}|{kind:"working"}|{kind:"saved";at:number}
   |{kind:"field";field:string}|{kind:"conflict"}|{kind:"error";message:string};
@@ -84,6 +89,17 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   const [reason,setReason]=useState("");
   const [manual,setManual]=useState<Save>({kind:"idle"});
   const [submit,setSubmit]=useState<Submit>({kind:"idle"});
+  /**
+   * The participation terms, accepted per submission rather than remembered.
+   *
+   * It starts false and is NEVER seeded from the draft - not on a first
+   * submission and not on a resubmission. An acceptance is evidence about ONE
+   * submission: a box that arrived already ticked because of something the
+   * person did in an earlier round would claim an acceptance they have not given
+   * for this one, and the server records what this request carries. It is reset
+   * to false after every accepted submission for the same reason.
+   */
+  const [termsAccepted,setTermsAccepted]=useState(false);
 
   const working=save.kind==="working";
   const submitting=submit.kind==="working";
@@ -94,6 +110,13 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   // opens it again. The server decides and says so; this only renders it.
   const editable=draft===null||draft.editable;
   const changeRequest=draft?.changeRequest??null;
+
+  // One predicate for the submit button and its own click handler, for the
+  // reason `canSubmitDraft` exists at all: those two had drifted before, and a
+  // control whose guard disagrees with its `disabled` is a control that silently
+  // does nothing. The terms belong in it because a submission without them is a
+  // refusal the person can see coming.
+  const maySubmit=canSubmitDraft(draft)&&termsAccepted;
 
   function set(name:FieldName,value:string) {
     // Functional, so a second field's event queued in the same batch cannot be
@@ -202,14 +225,35 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   async function submitApplication() {
     // Guarded on what the server says may happen, not on whether this draft was
     // ever submitted. A reopened application is submitted AND resubmittable, so
-    // the old check made the resubmit button post nothing at all.
-    if(submitting||working||!canSubmitDraft(draft))return;
+    // the old check made the resubmit button post nothing at all. `maySubmit` is
+    // the one predicate this guard and the button's `disabled` share, for
+    // exactly that reason, and it includes the terms.
+    if(submitting||working||!maySubmit)return;
     setSubmit({kind:"working"});
     const result=await apiPost<{status:string;companyId:string;draft:BusinessDraftView}>(
-      "/api/business/application/submit",{expectedRevision:draft?.revision??null});
-    if(result.ok) { setDraft(result.data.draft); setSubmit({kind:"idle"}); return; }
+      "/api/business/application/submit",
+      // The exact literals the server requires. The version travels with the
+      // acceptance, so a page opened before the terms changed is refused rather
+      // than silently recorded against wording nobody read.
+      {expectedRevision:draft?.revision??null,termsAccepted:true,
+        termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION});
+    if(result.ok) {
+      setDraft(result.data.draft);
+      // A new round needs a new acceptance, so the box goes back to unticked.
+      setTermsAccepted(false);
+      setSubmit({kind:"idle"});
+      return;
+    }
     if(result.status===0) { setSubmit({kind:"error",message:t.offline}); return; }
-    if(result.error==="already_submitted") { await reload(); setSubmit({kind:"idle"}); return; }
+    if(result.error==="already_submitted") {
+      await reload(); setTermsAccepted(false); setSubmit({kind:"idle"}); return;
+    }
+    // Before the generic 409: "the terms changed" has its own remedy - read the
+    // current ones - and "reload before saving again" would not say it.
+    if(result.error==="terms_version_stale") {
+      setTermsAccepted(false);
+      setSubmit({kind:"error",message:t.submitTermsStale}); return;
+    }
     if(result.status===409) { setSubmit({kind:"error",message:t.conflict}); return; }
     if(result.error==="rate_limited") { setSubmit({kind:"error",message:t.rateLimited}); return; }
     if(result.status===401||result.status===403) { setSubmit({kind:"error",message:t.unauthorized}); return; }
@@ -217,6 +261,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       incomplete:t.submitIncomplete, attestation_required:t.submitNeedsAttestation,
       work_email_unverified:t.submitNeedsWorkEmail, domain_already_claimed:t.submitDomainTaken,
       display_name_unavailable:t.submitNameTaken, no_draft:t.submitBlocked,
+      terms_acceptance_required:t.submitNeedsTerms, terms_version_stale:t.submitTermsStale,
     };
     const reason=(result.data as {reason?:unknown})?.reason;
     setSubmit({kind:"error",
@@ -360,16 +405,49 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     <section className="flow-panel">
       <h2>{t.submitTitle}</h2>
       <p className="flow-note">{t.submitIntro}</p>
-      <p className="flow-note">{t.submitDisclosure}</p>
+      <ul className="policy-points">
+        {BUSINESS_PARTICIPATION_TERMS.summary.map((point,index)=><li key={index}>{point}</li>)}
+      </ul>
+
+      {/* The participation terms, immediately before the control they are a
+          condition of. The link names the exact published document, and the
+          version beside it is the one this form posts and the server records -
+          all three read from the same module the policy page renders, so what is
+          read, what is ticked and what is stored cannot drift apart.
+
+          This is a separate act from the representative attestation above.
+          That one is a statement about the person and the company's details and
+          is recorded on the draft; this one is acceptance of the conditions and
+          is recorded per submission. Neither stands in for the other, and
+          neither stands in for the work-email proof or the logo confirmation. */}
+      <h3 className="flow-subhead">{t.termsTitle}</h3>
+      <p className="flow-note">{t.termsLead}</p>
+      <p className="flow-note">
+        {/* A plain external-document anchor opens a second tab so the person can
+            read the full policy without losing unsaved application fields. */}
+        <a href={BUSINESS_PARTICIPATION_TERMS_PATH} target="_blank" rel="noopener noreferrer">
+          {t.termsReadLink}</a>
+        {" · "}{t.termsVersionLabel} {BUSINESS_PARTICIPATION_TERMS_VERSION}
+      </p>
+      <label className="flow-check">
+        <input type="checkbox" name="termsAccepted" checked={termsAccepted}
+          disabled={submitting||working}
+          onChange={event=>setTermsAccepted(event.target.checked)}/>
+        <span>{BUSINESS_PARTICIPATION_TERMS_STATEMENT}</span>
+      </label>
+
       {submit.kind==="error"&&<p className="flow-message flow-error" role="alert">{submit.message}</p>}
-      {/* Disabled until the server itself says the application is ready, and the
-          reason is always on screen beside it, so this is never a control that
-          looks available and does nothing. */}
+      {/* Disabled until the server itself says the application is ready AND the
+          terms have been accepted for this submission, and the reason is always
+          on screen beside it, so this is never a control that looks available
+          and does nothing. */}
       <button type="button" className="flow-primary" onClick={submitApplication}
-        disabled={submitting||working||!canSubmitDraft(draft)}>
+        disabled={submitting||working||!maySubmit}>
         {submitting?t.submitting:(submitted?t.resubmitCta:t.submitCta)}
       </button>
       {draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
+      {draft?.readyToSubmit===true&&!termsAccepted&&
+        <p className="flow-note">{t.termsRequired}</p>}
     </section>
   </>;
 }
