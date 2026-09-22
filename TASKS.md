@@ -261,10 +261,16 @@ operator overrides in P0.7. Do not widen this exception.
 > independently accepted at exact implementation HEAD
 > `7f0181eba9a61c095bd4eab6dade8c85590531c1` on `claude/p03-business-website`
 > (PR #19) and merged to `main` as
-> `2b06653aed049a1868e726eb4db901c4655889a4`, which is the current `main` and
-> the base of this branch. A seventh slice - the server-side payment-step
-> boundary, which closes master-plan step 16 - is IMPLEMENTED on
-> `claude/p03-payment-unlock` and NOT YET REVIEWED.**
+> `2b06653aed049a1868e726eb4db901c4655889a4`. A seventh slice - the server-side
+> payment-step boundary, which closes master-plan step 16 - was independently
+> accepted at exact implementation HEAD
+> `3d6e3928c53b827555e40cc8168829c71d3c84d2` on `claude/p03-payment-unlock`
+> (PR #20), with exact-SHA PR CI run
+> [35688054932](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688054932)
+> passing 357 tests plus `check / lint / build`, and merged to `main` as
+> `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, with post-merge `main` CI run
+> [35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
+> passing. That merge is the current `main` and the base of this branch.**
 >
 > **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
 > an independent acceptance of the exact implementation HEAD
@@ -306,8 +312,10 @@ operator overrides in P0.7. Do not widen this exception.
 > implementation. The canonical Business website column is accepted at
 > `7f0181eb` and merged to `main` as `2b06653` (PR #19; see the website slice
 > block further down). The
-> server-side payment-step boundary is IMPLEMENTED and NOT YET REVIEWED on
-> `claude/p03-payment-unlock` (see the payment-step slice block further down).
+> server-side payment-step boundary is DONE: independently accepted at exact
+> implementation HEAD `3d6e392` on `claude/p03-payment-unlock` (PR #20) and
+> merged to `main` as `c1cbfec` (see the payment-step slice block further down).
+> The checkout that boundary unlocks is still P0.5 and does not exist.
 >
 > **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
 > fixed on the branch:**
@@ -671,8 +679,9 @@ operator overrides in P0.7. Do not widen this exception.
 > the roles slice (PR #18) and merged to `main` (see the roles-slice block
 > below); the canonical `companies.website` column - DONE, merged to `main` as
 > `2b06653` (PR #19; see the website slice block below); the payment step -
-> PARTIAL, its server-side unlock BOUNDARY is implemented by the payment-step
-> slice below (not yet reviewed) and the checkout itself remains P0.5;
+> PARTIAL, its server-side unlock BOUNDARY is DONE, accepted at `3d6e392`
+> (PR #20) and merged to `main` as `c1cbfec`, while the checkout itself remains
+> P0.5;
 > ownership transfer - still deferred to a documented design note only (see
 > below), not an implementation.
 >
@@ -1027,8 +1036,16 @@ operator overrides in P0.7. Do not widen this exception.
 > `npm run build` complete.
 
 > **P0.3 payment-step slice (master-plan step 16, "approved business unlocks
-> payment step"), IMPLEMENTED, NOT YET REVIEWED, on `claude/p03-payment-unlock`
-> branched from `main` at `2b06653`.** Step 16 is the last step of the master
+> payment step"), DONE. Independently accepted at exact implementation HEAD
+> `3d6e3928c53b827555e40cc8168829c71d3c84d2` on `claude/p03-payment-unlock`
+> (PR #20) - the implementation `13218e7` plus the review-round-1 panel fix
+> `3d6e392` - branched from `main` at `2b06653`, with exact-SHA PR CI run
+> [35688054932](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688054932)
+> passing 357 tests plus `check / lint / build`. Merged to `main` as
+> `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, whose tree is byte-identical to
+> the accepted HEAD, with post-merge `main` CI run
+> [35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
+> passing.** Step 16 is the last step of the master
 > plan's `/join` workflow (§7) and the only one nothing in this repository had
 > ever evaluated: `/join/business` carried a static "Payment step - opens once
 > the application is approved. Not available yet." panel that asked the server
@@ -1169,18 +1186,23 @@ operator overrides in P0.7. Do not widen this exception.
 >    line likewise now states that being an Owner would not be enough either. A
 >    test asserts all three.
 >
-> **Local gate at this slice's commit:** 23/23 targeted payment-step tests
+> **Local gate at the accepted `3d6e392`:** 23/23 targeted payment-step tests
 > (13 service/guard/TOCTOU + 4 HTTP + 6 panel), 357/357 full suite,
 > `npm run check` clean, `npm run lint` 0 errors (3 warnings, all pre-existing
 > in `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
-> `npm run build` complete with `/api/business/payment-step` present. No CI run
-> is attached to this branch's HEAD yet - the branch has not been pushed - so
-> this is local evidence only and is not a replayed CI result.
+> `npm run build` complete with `/api/business/payment-step` present. Unlike the
+> earlier slices, this gate is not local-agent evidence only: PR CI run
+> [35688054932](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688054932)
+> ran against that exact SHA and passed 357 tests plus `check / lint / build`,
+> and post-merge `main` CI run
+> [35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
+> passed on `c1cbfec`.
 >
-> **This does NOT let the checklist item "Ensure approved Business unlocks
-> correct payment step" be checked.** The unlock boundary is implemented and
-> tested, but the payment step it unlocks does not exist until P0.5, and no
-> P0.3 item is checked before the whole block is independently accepted.
+> **Acceptance of this slice does NOT let the checklist item "Ensure approved
+> Business unlocks correct payment step" be checked.** The unlock boundary is
+> implemented, tested and now independently accepted and merged, but the payment
+> step it unlocks does not exist until P0.5, and no P0.3 item is checked before
+> the whole block is independently accepted.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -1703,7 +1725,7 @@ When a Codex run stops because of usage/context limits, update this section with
 - exact next unchecked task;
 - blockers requiring founder/provider action.
 
-Current resume point (2026-09-21): **P0.0, P0.1 and the whole of P0.2 are
+Current resume point (2026-09-22): **P0.0, P0.1 and the whole of P0.2 are
 complete, independently accepted and merged to `main`; PR #12 landed as
 `d947b026add0e025d6044e0188c075c688ab0f80`, whose tree is byte-identical to the
 reviewed HEAD `7eb81a7`. P0.3 slice 1 - the usable account and Business claim
@@ -1716,10 +1738,8 @@ merged as `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`, verified byte-identical to
 that reviewed tree. P0.3 slice 3 - reviewer change-requests and applicant
 resubmission - was independently accepted at exact code HEAD
 `eb9af90b6a34f676b573626c5187a0e0df8bf587` on `claude/p03-review-changes`
-(PR #15), after two review rounds, with no remaining code blockers. That branch
-is NOT merged: the reviewer merges the accepted code HEAD plus this docs-only
-finalization commit, and nothing on it may be merged by the implementation
-agent.**
+(PR #15), after two review rounds, with no remaining code blockers, and merged
+to `main` as `ba2abec`.**
 
 Both things the previous resume point told slice 2 to resolve are resolved: the
 registration number is collected by the draft and covered by the attestation,
@@ -1727,8 +1747,9 @@ and Business standing is company-scoped in `business_work_email_claims` rather
 than the single `accounts.work_email_verified_at` timestamp. See the P0.3 status
 block for the detail and the known limitations.
 
-**P0.3 is NOT finished. Four slices are accepted; the block is not.** The next
-task is the next narrow P0.3 slice - **not P0.4 and not any later phase.**
+**P0.3 is NOT finished. Seven slices are accepted and merged; the block is
+not.** The next task is the next narrow P0.3 slice - **not P0.4 and not any
+later phase.**
 
 **Slice 4 (logo/brand-asset submission and approval status) was independently
 accepted at exact code HEAD `f0f8098fb468d5fdd0cce75276f7127bf812c587` on
@@ -1763,20 +1784,28 @@ detail, and the founder decision posted to issue #6 on whether/how it should
 ever render publicly.
 
 **The server-side payment-step boundary - master-plan step 16, "approved
-business unlocks payment step" - is IMPLEMENTED and NOT YET REVIEWED on
-`claude/p03-payment-unlock`, branched from `main` at `2b06653`.** It makes the
-unlock a server-derived state with a reusable SQL guard and an honest
-`/join/business` panel; it builds no checkout and creates no payment order,
-support record, rank credit, Founding Ten status or provider event. See the
-payment-step slice block of the P0.3 status section above.
+business unlocks payment step" - was independently accepted at exact
+implementation HEAD `3d6e3928c53b827555e40cc8168829c71d3c84d2` on
+`claude/p03-payment-unlock` (PR #20), with exact-SHA PR CI run
+[35688054932](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688054932)
+passing 357 tests plus `check / lint / build`, and merged to `main` as
+`c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, with post-merge `main` CI run
+[35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
+passing.** It makes the unlock a server-derived state with a reusable SQL guard
+and an honest `/join/business` panel; it builds no checkout and creates no
+payment order, support record, rank credit, Founding Ten status or provider
+event. See the payment-step slice block of the P0.3 status section above.
 
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
 submission disclosure version and deliberately does not fabricate a Terms of
-Service version - this needs founder/legal input, which is why it is not slice
-4), **ownership transfer** (design/invariants recorded, not implemented - see
-above), and the **payment step unlocked by an approved Business**. The P0.3
-block is checked only when all of that is accepted.
+Service version - this is blocked on founder/counsel input and no wording may be
+written until it arrives), and **ownership transfer** (design/invariants
+recorded, not implemented, and still waiting on the founder decisions named in
+the design note above - see it and issue `#6`). The **actual checkout and
+payment** is not a P0.3 item at all: P0.3 owns only the unlock boundary, which
+is now accepted, and taking money remains P0.5. The P0.3 block is checked only
+when all of that is accepted.
 
 A reviewer UI is also still missing: slices 3 and 4 give the reviewer working,
 authorized HTTP routes - application review and now brand-asset review - but no
@@ -1819,11 +1848,14 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
 
 Repository state:
 
-- `main` = `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, the merge of PR #18
-  (P0.3 roles slice, accepted at `62288a9db01213626636314767a9947573564d50`),
-  with post-merge CI run
-  [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
-  passing. Before it: PR #17 (P0.3 slice 4, accepted at `f0f8098`) as
+- `main` = `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, the merge of PR #20
+  (P0.3 payment-step boundary slice, accepted at
+  `3d6e3928c53b827555e40cc8168829c71d3c84d2`), with post-merge CI run
+  [35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
+  passing. Before it: PR #19 (P0.3 website slice, accepted at `7f0181eb`) as
+  `2b06653aed049a1868e726eb4db901c4655889a4`, PR #18 (P0.3 roles slice, accepted
+  at `62288a9db01213626636314767a9947573564d50`) as
+  `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, PR #17 (P0.3 slice 4, accepted at `f0f8098`) as
   `cf873b923621e4142973cfc8e59dcbd0252fef91`, PR #16 (CI quality gates) as
   `8ca0197`, PR #15 (P0.3 slice 3, accepted at `eb9af90`) as `ba2abec`, PR #14
   (P0.3 slice 2, accepted at `f41a5d7`) as `e8d0d5bdb0b5cd9b57d64be4275377ec9c27b0a0`,
@@ -1855,10 +1887,17 @@ Repository state:
   `main` as `2b06653aed049a1868e726eb4db901c4655889a4` (PR #19).
 - `claude/p03-payment-unlock` = P0.3 payment-step boundary slice (master-plan
   step 16), branched from `main` at
-  `2b06653aed049a1868e726eb4db901c4655889a4` (the merge of PR #19).
-  Implemented and committed locally; NOT pushed, NOT opened as a pull request
-  and NOT merged by the implementation agent, and not yet independently
-  reviewed.
+  `2b06653aed049a1868e726eb4db901c4655889a4` (the merge of PR #19). Code
+  independently accepted at `3d6e3928c53b827555e40cc8168829c71d3c84d2` (PR #20),
+  with exact-SHA PR CI run
+  [35688054932](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688054932)
+  passing 357 tests plus `check / lint / build`; merged as PR #20
+  (`c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`).
+- `claude/p03-payment-handoff` = this docs-only review branch, branched from
+  `main` at `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727` (the merge of PR #20). It
+  records the PR #20 acceptance/CI facts in this file and changes no code, test,
+  schema or product rule. It is pushed to origin and opened as a pull request so
+  the documentation change itself goes through independent review.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
