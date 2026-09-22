@@ -1,6 +1,6 @@
 # Origin Trophy — Execution Queue
 
-Last updated: 2026-09-21
+Last updated: 2026-09-22
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
@@ -257,14 +257,31 @@ operator overrides in P0.7. Do not widen this exception.
 > with post-merge CI run
 > [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
 > passing (`test / check / lint / build`, 0 errors, the same 3 pre-existing
-> warnings). A sixth slice - the canonical `companies.website` column - is
-> IMPLEMENTED and pushed on `claude/p03-business-website`, awaiting independent
-> review.**
+> warnings). A sixth slice - the canonical `companies.website` column - was
+> independently accepted at exact implementation HEAD
+> `7f0181eba9a61c095bd4eab6dade8c85590531c1` on `claude/p03-business-website`
+> (PR #19) and merged to `main` as
+> `2b06653aed049a1868e726eb4db901c4655889a4`, which is the current `main` and
+> the base of this branch. A seventh slice - the server-side payment-step
+> boundary, which closes master-plan step 16 - is IMPLEMENTED on
+> `claude/p03-payment-unlock` and NOT YET REVIEWED.**
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Six
+> **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
+> an independent acceptance of the exact implementation HEAD
+> `7f0181eba9a61c095bd4eab6dade8c85590531c1` (implementation `e9dc5f2` plus the
+> wording correction `7f0181e`), not of an approximate or later state. CI run
+> [35644904169](https://github.com/Petrkostal63/origin-trophy/actions/runs/35644904169)
+> ran against that exact SHA and passed `test / check / lint / build` with
+> 334 tests. The merge commit on `main` is
+> `2b06653aed049a1868e726eb4db901c4655889a4`, and post-merge `main` CI run
+> [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
+> passed as well.
+>
+> **The P0.3 block stays open and every item below stays unchecked.** Seven
 > slices are not the whole of P0.3: the real terms/disclosure record and
-> ownership transfer (design recorded, not implemented) and the payment unlock
-> are still ahead. The block is checked only when all of P0.3 is accepted.
+> ownership transfer (design recorded, not implemented) are still ahead, and the
+> payment step itself is P0.5 - this seventh slice builds only the boundary that
+> unlocks it. The block is checked only when all of P0.3 is accepted.
 >
 > **Slice 4 - logo/brand-asset submission and approval status - was
 > independently accepted at exact code HEAD
@@ -286,9 +303,11 @@ operator overrides in P0.7. Do not widen this exception.
 > `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, with post-merge CI run
 > [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
 > passing; ownership transfer remains a documented design only, not an
-> implementation. The canonical Business website column is IMPLEMENTED and
-> pushed on `claude/p03-business-website`, awaiting independent review (see the
-> website slice block further down).
+> implementation. The canonical Business website column is accepted at
+> `7f0181eb` and merged to `main` as `2b06653` (PR #19; see the website slice
+> block further down). The
+> server-side payment-step boundary is IMPLEMENTED and NOT YET REVIEWED on
+> `claude/p03-payment-unlock` (see the payment-step slice block further down).
 >
 > **Review round 1 (PR #15) raised three blockers and one UI honesty note, all
 > fixed on the branch:**
@@ -544,8 +563,8 @@ operator overrides in P0.7. Do not widen this exception.
 > domain or a public display name another company already holds is a clean
 > refusal with no contest or transfer path; `website` is collected on the draft
 > but has no column on `companies` yet, so it does not reach the public profile
-> (closed by the P0.3 website slice below, pushed on
-> `claude/p03-business-website`, awaiting independent review); and there is
+> (closed by the P0.3 website slice below, merged to `main` as `2b06653`,
+> PR #19); and there is
 > still no reviewer UI, so `submitted` applications can only be moved on
 > through `CompanyWorkflow.transition`.
 >
@@ -650,11 +669,12 @@ operator overrides in P0.7. Do not widen this exception.
 > logo/brand-asset submission - DONE, accepted in slice 4 (PR #17) and merged to
 > `main`; the Owner/Admin/Viewer role/capability boundary - DONE, accepted in
 > the roles slice (PR #18) and merged to `main` (see the roles-slice block
-> below); the canonical `companies.website` column - IMPLEMENTED and pushed on
-> `claude/p03-business-website`, awaiting independent review (see the website
-> slice block below); ownership transfer and the payment step - both
-> still deferred, the former to a documented design note only (see below), not
-> an implementation.
+> below); the canonical `companies.website` column - DONE, merged to `main` as
+> `2b06653` (PR #19; see the website slice block below); the payment step -
+> PARTIAL, its server-side unlock BOUNDARY is implemented by the payment-step
+> slice below (not yet reviewed) and the checkout itself remains P0.5;
+> ownership transfer - still deferred to a documented design note only (see
+> below), not an implementation.
 >
 > **Slice 4 (logo/brand-asset submission and approval), independently accepted
 > at exact code HEAD `f0f8098fb468d5fdd0cce75276f7127bf812c587` (PR #17) and
@@ -908,8 +928,17 @@ operator overrides in P0.7. Do not widen this exception.
 >    does not forbid it, but no product decision has approved it either. Post
 >    to issue #6 before implementing, not decided by this note.
 
-> **P0.3 website slice (canonical `companies.website` column), IMPLEMENTED,
-> NOT YET ACCEPTED, pushed on `claude/p03-business-website`.** `website` has
+> **P0.3 website slice (canonical `companies.website` column), DONE.
+> Independently accepted at exact implementation HEAD
+> `7f0181eba9a61c095bd4eab6dade8c85590531c1` on `claude/p03-business-website`
+> (PR #19) - implementation `e9dc5f2` plus the wording correction `7f0181e` -
+> with CI run
+> [35644904169](https://github.com/Petrkostal63/origin-trophy/actions/runs/35644904169)
+> against that exact SHA passing `test / check / lint / build` at 334 tests.
+> Merged to `main` as `2b06653aed049a1868e726eb4db901c4655889a4`, with
+> post-merge `main` CI run
+> [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
+> passing.** `website` has
 > been collected and validated on the Business draft since slice 1
 > (`websiteSchema` in `lib/business/onboarding.ts`: a full `http://` or
 > `https://` address), but `companies` had no column for it, so the value was
@@ -996,6 +1025,162 @@ operator overrides in P0.7. Do not widen this exception.
 > `npm run lint` 0 errors (3 warnings, all pre-existing in
 > `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
 > `npm run build` complete.
+
+> **P0.3 payment-step slice (master-plan step 16, "approved business unlocks
+> payment step"), IMPLEMENTED, NOT YET REVIEWED, on `claude/p03-payment-unlock`
+> branched from `main` at `2b06653`.** Step 16 is the last step of the master
+> plan's `/join` workflow (§7) and the only one nothing in this repository had
+> ever evaluated: `/join/business` carried a static "Payment step - opens once
+> the application is approved. Not available yet." panel that asked the server
+> nothing, so an approved Business and a rejected one were shown the same
+> sentence.
+>
+> **This slice builds the BOUNDARY, not the payment.** It creates no payment
+> order, no support record, no ledger entry, no rank credit, no Founding Ten
+> status and no provider event; it introduces no pricing rule, changes none of
+> the accepted P0.1 pricing config, adds no provider integration, shows no
+> amount and adds no checkout control of any kind. There is no POST route in
+> it. All of that is P0.5 and is deliberately left there.
+>
+> **One rule, in two forms that cannot drift.** `lib/business/payment-step.ts`
+> exports `PAYMENT_STEP_UNLOCKED`, the rule as a SQL predicate, and
+> `BusinessPaymentStepService.readiness`, the same rule read back for a screen
+> together with the reasons it is shut. The service does not re-derive the
+> unlock in TypeScript and hope the two agree: it EVALUATES the predicate and
+> takes the SQL answer, narrowing it with the explanatory reasons and never
+> widening it, and a regression walks the whole 6x4x4x4 state cross product
+> asserting the two never disagree.
+>
+> **What opens it, and only what opens it:** the application is genuinely
+> `accepted` (written only by `CompanyWorkflow.transition` under the platform
+> reviewer role, so `submitted`, `under_review`, `changes_requested`,
+> `rejected` and a missing application are all shut); the company is
+> `verification='verified'`, so a later revocation shuts it again; and the
+> canonical participant behind the company is a live Business -
+> `type='business'`, lifecycle `active`, verification `verified`, moderation
+> `clear`. That last clause is what makes **"no Person participant can reach the
+> Business payment step"** a property of the query rather than of a convention:
+> the only join in is `business_participants`, and the type is checked on the
+> participant row the join lands on.
+>
+> **Deliberately NOT part of the rule.** `ranking_eligible` is excluded:
+> eligibility is an operator decision about appearing on the board and comes
+> after payment in the master plan's flow, so requiring it would make payment
+> depend on what payment leads to. `publication_state` is excluded because it is
+> about public visibility, not about whether an approved Business may pay.
+>
+> **TOCTOU, for the checkout that does not exist yet.**
+> `COMPANY_MAY_START_PAYMENT` composes the canonical company-write guard
+> `COMPANY_MAY_WRITE_BRAND` (consolidated by the roles slice, so the
+> Owner/Admin write boundary and Viewer's read-only status come from
+> `WRITE_ROLES` and not from a second copy) with `PAYMENT_STEP_UNLOCKED`.
+> Nothing in this slice writes through it - it exists so the P0.5 checkout
+> cannot be written without it, and so the property is provable now. Eight
+> TOCTOU cases hold a service-shaped write at its transaction boundary, with a
+> real `authorizeCompany` pre-check and a real readiness read in front of it,
+> and then in the gap demote the owner to viewer, disable the account, withdraw
+> the company-scoped `business_work_email_claims` row, remove the membership,
+> send the application back for changes, revoke the company's verification,
+> retire the participant and retype the participant as a Person. Each leaves the
+> guarded write affecting zero rows.
+>
+> **Authorization is server-side and fails closed.** The read path of the
+> reviewed company gate decides who may even ask: an enabled account whose
+> lifecycle is `active`, a membership on THIS company, and the company-scoped
+> work-email claim. A stranger, another company's owner, an unknown company, a
+> withdrawn claim, a membership that moved to another company and a
+> disabled/deactivated/deletion-requested account all get the same `forbidden`,
+> so the route cannot be used to discover which companies were approved.
+> `accountId` is resolved by the reviewed P0.2 session boundary before any of
+> this runs; the HTTP route derives the company from the account's own
+> application and the service authorizes it anyway, and an HTTP regression
+> proves a `companyId` in the query string, in a header and in the body changes
+> nothing.
+>
+> **Role reporting is separate from the unlock, on purpose.** `unlocked` is a
+> fact about the COMPANY, so a Viewer-role member sees it truthfully;
+> `roleMayPay` is a fact about the PERSON and is false for Viewer, so the panel
+> tells a Viewer they are read-only instead of showing them a step they could
+> never use.
+>
+> **The UI stays honest about what is still missing, including for an approved
+> company.** `components/payment-step-panel.tsx` is a plain server component
+> with no control on it. Alongside the company's own unlock it always reports
+> `PAYMENT_PLATFORM_GAPS`, which are OUR gaps and not the applicant's:
+> `checkout_not_implemented` (P0.5 owns the provider adapter, server-side
+> checkout, the webhook that is the confirmation source of truth and the
+> support-ledger posting - none of it exists, so no control here takes money)
+> and `payment_terms_not_recorded` (`applications.terms_version` records
+> `SUBMISSION_DISCLOSURE_VERSION`, which is deliberately not a Terms of
+> Service, and the refund/cancellation terms are still a P0.11 founder/legal
+> item, so charging anybody now would be taking money under terms nobody
+> wrote). The panel also says plainly that no price is shown on purpose, and
+> that nothing has been ordered, charged or reserved. `/join`, which has no
+> company in hand, gets the static version of the same two facts.
+>
+> **Known limits of this slice, written down rather than implied.** The HTTP
+> read derives the company from the account's own application draft, exactly as
+> the brand-asset read does, so a member who is not the original applicant has
+> no route to it - member management does not exist yet, so no such member can
+> exist either, and the service already takes a company id for when it does. No
+> entry tier, amount or currency is calculated or displayed; that is the P0.5
+> item "calculate configured Business entry tier server-side", and quoting a
+> figure before checkout exists would not be binding.
+>
+> **Review round 1 (Codex, on this branch) raised three corrections, all fixed
+> here:**
+>
+> 1. **The panel collapsed "no company yet" and "could not read the payment
+>    step" into one screen.** `companyId===null` and `payment===null` were a
+>    single branch rendering "this opens once the application has been submitted
+>    and a reviewer has approved it" - but `readPaymentStepFor` returns null for
+>    a transient failure too (the `DB` binding missing, the query throwing, the
+>    gate refusing an account disabled mid-session), so a company that HAD been
+>    submitted, and possibly approved, was told about its own record something
+>    that was false. The two are now separate states behind an exported pure
+>    function, `paymentPanelState`, which returns `pre_submission`, `unavailable`
+>    or `resolved`. The `unavailable` rendering says the step could not be read
+>    and to reload, and deliberately renders nothing else: no Locked/Unlocked
+>    pill, no blocker list, no platform gaps and no role line, because the panel
+>    received no decision and may not invent one in either direction.
+>    `tests/payment-step-panel.test.ts` (6 tests) covers the pure boundary and
+>    the real rendered component - bundled with esbuild exactly as
+>    `tests/brand-asset-panel.test.ts` already does - and asserts the negative
+>    cases against HTML-escaped copy so an apostrophe cannot make them pass for
+>    the wrong reason. Restoring the collapsed branch fails two of them.
+> 2. **TASKS.md understated the PR #19 evidence.** It said the merge was read
+>    from git history and that the review verdict and status checks were not
+>    replayed because the worktree had no authenticated GitHub access. That was
+>    wrong: PR #19 was independently accepted at exact implementation HEAD
+>    `7f0181eba9a61c095bd4eab6dade8c85590531c1`, exact-SHA CI run
+>    [35644904169](https://github.com/Petrkostal63/origin-trophy/actions/runs/35644904169)
+>    passed 334 tests plus check/lint/build, the merge is
+>    `2b06653aed049a1868e726eb4db901c4655889a4`, and post-merge `main` CI run
+>    [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
+>    passed. Both the P0.3 status block and the website slice block now record
+>    that, and the false unavailability statements are gone.
+> 3. **The Owner/Admin line let a role sound sufficient.** "Your role on this
+>    company will let you start the payment once checkout exists" reads as though
+>    the role is the operative condition. It is necessary and never sufficient,
+>    so the line is now split by `unlocked`: while the company is locked it says
+>    the role does not unlock anything by itself and the step stays shut for
+>    every role until a reviewer approves it; once unlocked it says the approval
+>    is only one of the conditions and the remaining ones are ours. The Viewer
+>    line likewise now states that being an Owner would not be enough either. A
+>    test asserts all three.
+>
+> **Local gate at this slice's commit:** 23/23 targeted payment-step tests
+> (13 service/guard/TOCTOU + 4 HTTP + 6 panel), 357/357 full suite,
+> `npm run check` clean, `npm run lint` 0 errors (3 warnings, all pre-existing
+> in `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
+> `npm run build` complete with `/api/business/payment-step` present. No CI run
+> is attached to this branch's HEAD yet - the branch has not been pushed - so
+> this is local evidence only and is not a replayed CI result.
+>
+> **This does NOT let the checklist item "Ensure approved Business unlocks
+> correct payment step" be checked.** The unlock boundary is implemented and
+> tested, but the payment step it unlocks does not exist until P0.5, and no
+> P0.3 item is checked before the whole block is independently accepted.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -1571,12 +1756,19 @@ of the P0.3 status section above for what it does, and the ownership-transfer
 design/invariant note recorded there for what it deliberately defers.
 
 **The canonical `companies.website` column - closing the gap where the
-already-validated draft website was discarded at materialisation - is
-IMPLEMENTED and pushed on `claude/p03-business-website`, awaiting independent
-review.** See the website-slice block of the P0.3 status section above for the
-schema, materialisation/resubmission and read-exposure detail, and the
-founder decision posted to issue #6 on whether/how it should ever render
-publicly.
+already-validated draft website was discarded at materialisation - is merged to
+`main` as `2b06653` (PR #19).** See the website-slice block of the P0.3 status
+section above for the schema, materialisation/resubmission and read-exposure
+detail, and the founder decision posted to issue #6 on whether/how it should
+ever render publicly.
+
+**The server-side payment-step boundary - master-plan step 16, "approved
+business unlocks payment step" - is IMPLEMENTED and NOT YET REVIEWED on
+`claude/p03-payment-unlock`, branched from `main` at `2b06653`.** It makes the
+unlock a server-derived state with a reusable SQL guard and an honest
+`/join/business` panel; it builds no checkout and creates no payment order,
+support record, rank credit, Founding Ten status or provider event. See the
+payment-step slice block of the P0.3 status section above.
 
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
@@ -1659,9 +1851,14 @@ Repository state:
   (`d6ed357`).
 - `claude/p03-business-website` = P0.3 website slice (canonical
   `companies.website` column), branched from `main` at
-  `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d` (the merge of PR #18). Implemented,
-  pushed and open as a draft pull request awaiting independent review; not to
-  be merged by the implementation agent.
+  `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d` (the merge of PR #18). Merged to
+  `main` as `2b06653aed049a1868e726eb4db901c4655889a4` (PR #19).
+- `claude/p03-payment-unlock` = P0.3 payment-step boundary slice (master-plan
+  step 16), branched from `main` at
+  `2b06653aed049a1868e726eb4db901c4655889a4` (the merge of PR #19).
+  Implemented and committed locally; NOT pushed, NOT opened as a pull request
+  and NOT merged by the implementation agent, and not yet independently
+  reviewed.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

@@ -1,0 +1,293 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { AccountService } from "../lib/auth/accounts.ts";
+import { CsrfProtection, CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../lib/auth/csrf.ts";
+import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
+import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
+import { handleCsrfToken, handleSignIn } from "../lib/auth/endpoints.ts";
+import { handleReadPaymentStep } from "../lib/business/endpoints.ts";
+import {
+  BusinessOnboardingService, type WorkEmailVerificationRequestIntent,
+} from "../lib/business/onboarding.ts";
+import { BusinessSubmissionService } from "../lib/business/submission.ts";
+import { CompanyWorkflow } from "../lib/preseason/company-workflow.ts";
+import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
+import type { PaymentStepView } from "../lib/business/payment-step.ts";
+import type { AuthContext } from "../lib/auth/http.ts";
+import type { Database, Statement } from "../lib/preseason/repository.ts";
+
+/**
+ * The HTTP boundary of the payment step.
+ *
+ * The service suite proves what the unlock rule is; this proves the route
+ * applies it, which is a different claim, and proves two things only testable
+ * here: that identity comes from the session cookie and from nothing else - no
+ * header, no body field, no query parameter can name a company or a role - and
+ * that this route is a READ. There is no POST to export, because there is no
+ * checkout, and a write verb here would be a money path nobody reviewed.
+ */
+function migratedDatabase() {
+  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
+    sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
+  return sql;
+}
+
+function adapter(sql:DatabaseSync):Database {
+  function prepare(query:string,values:SQLInputValue[]=[]):Statement {
+    return {
+      bind(...args:unknown[]) { return prepare(query,args as SQLInputValue[]); },
+      async first<T>() { return (sql.prepare(query).get(...values)??null) as T|null; },
+      async all<T>() { return {results:sql.prepare(query).all(...values) as T[]}; },
+    };
+  }
+  return {prepare,async batch<T>(statements:Statement[]) {
+    sql.exec("BEGIN");
+    try {const results=[];for(const s of statements)results.push(await s.all<T>());sql.exec("COMMIT");return results;}
+    catch(error){sql.exec("ROLLBACK");throw error;}
+  }};
+}
+
+const ITERATIONS=MINIMUM_ITERATIONS;
+const PASSWORD="correct horse battery staple";
+const DOMAIN="acme-works.test";
+const WORK_EMAIL=`petr@${DOMAIN}`;
+const ORIGIN="https://origintrophy.com";
+const CSRF=await CsrfProtection.fromRawSecret(new Uint8Array(32).fill(3));
+const PROTECTOR=await AesGcmSecretProtector.fromRawKey("test-key-1",new Uint8Array(32).fill(7));
+
+const COMPLETE={legalName:"Acme Works s.r.o.",registrationNumber:"CZ-12345678",
+  displayName:"Acme Works",domain:DOMAIN,workEmail:WORK_EMAIL,country:"CZ",
+  sector:"Manufacturing",attested:true};
+
+function setup(clock={value:10_000}) {
+  const sql=migratedDatabase();
+  const db=adapter(sql);
+  const context:AuthContext={
+    db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
+    appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
+  };
+  return {sql,db,context,clock,accounts:new AccountService(db,ITERATIONS),
+    onboarding:new BusinessOnboardingService(db),submission:new BusinessSubmissionService(db)};
+}
+
+async function request(path:string,options:{body?:unknown;cookies?:Record<string,string>;
+  origin?:string|null;csrf?:string|null;method?:string;headers?:Record<string,string>}={}) {
+  const cookies=options.cookies??{};
+  const headers=new Headers({"Content-Type":"application/json",...options.headers});
+  const cookieHeader=Object.entries(cookies).map(([k,v])=>`${k}=${v}`).join("; ");
+  if(cookieHeader)headers.set("cookie",cookieHeader);
+  if(options.origin!==null)headers.set("origin",options.origin??ORIGIN);
+  if(options.csrf!==null)headers.set(CSRF_HEADER_NAME,options.csrf??cookies[CSRF_COOKIE_NAME]??"");
+  const method=options.method??"POST";
+  const body=method==="GET"?undefined:(options.body===undefined?"{}":JSON.stringify(options.body));
+  return new Request(`${ORIGIN}${path}`,{method,headers,body});
+}
+
+function setCookies(response:Response):Record<string,string> {
+  const jar:Record<string,string>={};
+  for(const value of response.headers.getSetCookie())
+    { const [pair]=value.split(";"); const index=pair.indexOf("=");
+      jar[pair.slice(0,index)]=pair.slice(index+1); }
+  return jar;
+}
+
+async function signIn(context:AuthContext,accounts:AccountService,sql:DatabaseSync,
+  clock:{value:number},accountId:string,email:string) {
+  await accounts.signUp({email,password:PASSWORD},clock.value,accountId);
+  sql.prepare("UPDATE accounts SET email_verified_at=? WHERE id=?").run(clock.value,accountId);
+  const anonymous=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+  const response=await handleSignIn(await request("/api/auth/sign-in",
+    {body:{email,password:PASSWORD},cookies:anonymous}),context);
+  assert.equal(response.status,200);
+  return {...anonymous,...setCookies(response)};
+}
+
+/** A submitted application, driven through the reviewed services, so a company exists. */
+async function submitted(sql:DatabaseSync,onboarding:BusinessOnboardingService,
+  submission:BusinessSubmissionService,clock:{value:number}) {
+  assert.equal((await onboarding.save("applicant",COMPLETE,null,clock.value)).status,"saved");
+  const scheduled:WorkEmailVerificationRequestIntent[]=[];
+  await onboarding.requestWorkEmailVerification("applicant",clock.value,
+    {schedule:async intent=>{scheduled.push(intent);}});
+  await onboarding.prepareWorkEmailVerificationFulfilment(scheduled[0],clock.value,PROTECTOR);
+  const envelope=sql.prepare(`SELECT envelope_version AS version,envelope_key_id AS keyId,
+    envelope_nonce AS nonce,envelope_ciphertext AS ciphertext,request_id AS requestId
+    FROM auth_mail_outbox WHERE purpose='work_email_verification' ORDER BY created_at DESC LIMIT 1`)
+    .get() as {version:string;keyId:string;nonce:string;ciphertext:string;requestId:string};
+  const opened=await PROTECTOR.open(envelope,envelope.requestId);
+  assert.ok(opened);
+  const claim=BusinessOnboardingService.readSealedClaim(opened);
+  assert.ok(claim);
+  assert.equal((await onboarding.verifyWorkEmail(claim.token,clock.value)).status,"verified");
+  const draft=await onboarding.read("applicant");
+  const result=await submission.submit("applicant",draft!.revision,clock.value);
+  assert.equal(result.status,"submitted");
+  if(result.status!=="submitted")throw new Error("unreachable");
+  return result.companyId;
+}
+
+const read=async(context:AuthContext,cookies:Record<string,string>,
+  options:{method?:string;body?:unknown}={})=>
+  handleReadPaymentStep(await request("/api/business/payment-step",
+    {method:options.method??"GET",body:options.body,cookies}),context);
+
+const payload=async(response:Response)=>
+  await response.json() as {companyId:string|null;payment:PaymentStepView|null};
+
+// 1
+test("the payment-step route is a read, and only for a signed-in verified account",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts,onboarding,submission}=setup(clock);
+  try {
+    const jar=await signIn(context,accounts,sql,clock,"applicant","founder@personal.test");
+    await submitted(sql,onboarding,submission,clock);
+    const anonymous=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+
+    // Signed out: whether a company was approved is not public information.
+    assert.equal((await read(context,anonymous)).status,401);
+
+    // Every write verb, refused with the allowed method named. This is the
+    // property that matters most here: there is no checkout, so this route must
+    // not accept one.
+    for(const method of ["POST","PUT","PATCH","DELETE"]) {
+      const response=await read(context,jar,{method,body:{}});
+      assert.equal(response.status,405,method);
+      assert.equal(response.headers.get("Allow"),"GET",method);
+    }
+
+    // A signed-in but UNVERIFIED account is refused by the same generic gate
+    // every other Business route uses.
+    await accounts.signUp({email:"unverified@personal.test",password:PASSWORD},clock.value,"fresh");
+    const csrf=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+    const signedIn=await handleSignIn(await request("/api/auth/sign-in",
+      {body:{email:"unverified@personal.test",password:PASSWORD},cookies:csrf}),context);
+    assert.equal(signedIn.status,200);
+    const unverifiedJar={...csrf,...setCookies(signedIn)};
+    assert.equal((await read(context,unverifiedJar)).status,403);
+  } finally {sql.close();}
+});
+
+// 2
+test("the route reports the company's real unlock, not what the caller claims",async()=>{
+  const clock={value:10_000};
+  const {sql,db,context,accounts,onboarding,submission}=setup(clock);
+  try {
+    const jar=await signIn(context,accounts,sql,clock,"applicant","founder@personal.test");
+
+    // Before there is a company there is nothing to unlock, and that is a state
+    // the screen renders rather than an error.
+    const early=await read(context,jar);
+    assert.equal(early.status,200);
+    assert.deepEqual(await payload(early),{companyId:null,payment:null});
+
+    const companyId=await submitted(sql,onboarding,submission,clock);
+
+    // Submitted is not approved.
+    const pending=await payload(await read(context,jar));
+    assert.equal(pending.companyId,companyId);
+    assert.equal(pending.payment?.unlocked,false);
+    assert.ok(pending.payment?.blockers.includes("application_not_accepted"));
+    assert.equal(pending.payment?.checkoutAvailable,false);
+
+    // A real reviewer accepts it, through the reviewed state machine.
+    sql.prepare(`INSERT INTO accounts(id,provider,subject,email,email_verified_at,
+      work_email_verified_at,created_at) VALUES ('reviewer','password','r@ot.test','r@ot.test',1,1,1)`).run();
+    sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','reviewer',1)").run();
+    const workflow=new CompanyWorkflow(db);
+    const revision=()=>(sql.prepare("SELECT revision FROM applications WHERE company_id=?")
+      .get(companyId) as {revision:number}).revision;
+    await workflow.transition("reviewer",companyId,revision(),"under_review",
+      {notes:"Picking this up."},clock.value);
+    await workflow.transition("reviewer",companyId,revision(),"accepted",
+      {notes:"Legal entity, domain and authority confirmed.",
+        checks:{legalEntity:true,domain:true,authority:true}},clock.value);
+
+    const unlocked=await payload(await read(context,jar));
+    assert.equal(unlocked.payment?.unlocked,true);
+    assert.deepEqual(unlocked.payment?.blockers,[]);
+    assert.equal(unlocked.payment?.role,"owner");
+    assert.equal(unlocked.payment?.roleMayPay,true);
+    // Still honest about our side, in the very response that says unlocked.
+    assert.equal(unlocked.payment?.checkoutAvailable,false);
+    assert.deepEqual(unlocked.payment?.platformGaps,
+      ["checkout_not_implemented","payment_terms_not_recorded"]);
+
+    // Nothing in the response is a price, an order or a provider reference.
+    const serialised=JSON.stringify(unlocked);
+    for(const forbidden of ["amount","minor","currency","tier","checkoutUrl","providerCheckoutId"])
+      assert.ok(!serialised.includes(forbidden),forbidden);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get() as {n:number}).n,0);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM support_records").get() as {n:number}).n,0);
+  } finally {sql.close();}
+});
+
+// 3
+test("the company is taken from the session's own application, never from the request",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts,onboarding,submission}=setup(clock);
+  try {
+    const applicantJar=await signIn(context,accounts,sql,clock,"applicant","founder@personal.test");
+    const companyId=await submitted(sql,onboarding,submission,clock);
+    sql.prepare("UPDATE applications SET state='accepted' WHERE company_id=?").run(companyId);
+    sql.prepare("UPDATE companies SET verification='verified' WHERE id=?").run(companyId);
+    sql.prepare(`UPDATE participants SET verification_state='verified',lifecycle_state='active'
+      WHERE id=?`).run(companyId);
+
+    // A second, entirely unrelated account, with no application of its own.
+    const outsiderJar=await signIn(context,accounts,sql,clock,"outsider","outsider@personal.test");
+
+    // Naming the approved company in the query string, in a header and in the
+    // body changes nothing: the route reads the account's own application and
+    // the service authorizes against persisted membership.
+    const spoofed=await handleReadPaymentStep(await request(
+      `/api/business/payment-step?companyId=${companyId}`,
+      {method:"GET",cookies:outsiderJar,headers:{"x-company-id":companyId,"x-role":"owner"}}),context);
+    assert.equal(spoofed.status,200);
+    assert.deepEqual(await payload(spoofed),{companyId:null,payment:null});
+
+    // And the applicant still sees their own, so the assertion above is about
+    // the spoof and not about the route being broken.
+    const own=await payload(await read(context,applicantJar));
+    assert.equal(own.companyId,companyId);
+    assert.equal(own.payment?.unlocked,true);
+  } finally {sql.close();}
+});
+
+// 4
+test("a member who loses standing stops seeing the step, by the route's own answer",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts,onboarding,submission}=setup(clock);
+  try {
+    const jar=await signIn(context,accounts,sql,clock,"applicant","founder@personal.test");
+    const companyId=await submitted(sql,onboarding,submission,clock);
+    sql.prepare("UPDATE applications SET state='accepted' WHERE company_id=?").run(companyId);
+    sql.prepare("UPDATE companies SET verification='verified' WHERE id=?").run(companyId);
+    sql.prepare(`UPDATE participants SET verification_state='verified',lifecycle_state='active'
+      WHERE id=?`).run(companyId);
+    assert.equal((await payload(await read(context,jar))).payment?.unlocked,true);
+
+    // The company-scoped claim is what Business standing means after
+    // submission. Without it the route refuses rather than reporting a step.
+    sql.prepare("DELETE FROM business_work_email_claims WHERE account_id='applicant'").run();
+    assert.equal((await read(context,jar)).status,403);
+    sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,
+      verified_at,created_at) VALUES (?,?,?,?,1,1)`).run(companyId,"applicant",DOMAIN,WORK_EMAIL);
+    assert.equal((await read(context,jar)).status,200);
+
+    // A demotion to viewer keeps the read but withdraws the claim that this
+    // person could pay.
+    sql.prepare("UPDATE memberships SET role='viewer' WHERE account_id='applicant'").run();
+    const demoted=await payload(await read(context,jar));
+    assert.equal(demoted.payment?.unlocked,true);
+    assert.equal(demoted.payment?.role,"viewer");
+    assert.equal(demoted.payment?.roleMayPay,false);
+
+    // Losing the membership entirely is a refusal, and so is a disabled
+    // account - the session guard catches the latter before the service does.
+    sql.prepare("DELETE FROM memberships WHERE account_id='applicant'").run();
+    assert.equal((await read(context,jar)).status,403);
+  } finally {sql.close();}
+});

@@ -6,6 +6,7 @@ import {
 import { BusinessOnboardingService, BUSINESS_DRAFT_FIELDS, REQUIRED_BUSINESS_DRAFT_FIELDS } from "./onboarding.ts";
 import { BusinessSubmissionService } from "./submission.ts";
 import { BusinessReviewService } from "./review.ts";
+import { BusinessPaymentStepService } from "./payment-step.ts";
 
 /**
  * The Business onboarding HTTP boundary.
@@ -116,6 +117,35 @@ export async function handleSubmitBusinessApplication(request:Request,context:Au
   if(result.reason==="account_unavailable")return authError("unauthorized",403);
   if(result.reason==="revision_conflict")return authError("revision_conflict",409);
   return authResponse({error:"submission_failed",reason:result.reason},400);
+}
+
+/**
+ * The payment step, as the applicant's own screen reads it.
+ *
+ * GET only, and that is the whole point of this slice: the unlock is a
+ * server-derived state, not an action. There is deliberately no POST here - no
+ * checkout exists, and a route that accepted one would be a control that takes
+ * money through a boundary nobody has reviewed. Anything but GET is 405.
+ *
+ * The company is derived from the account's own application rather than taken
+ * from the request, exactly as the brand-asset read does, and the service then
+ * authorizes that company against real membership anyway - so this is
+ * convenience for the screen and not the thing that protects anything. Before
+ * submission there is no company for a payment step to belong to, which is a
+ * state the screen renders rather than an error.
+ */
+export async function handleReadPaymentStep(request:Request,context:AuthContext):Promise<Response> {
+  if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET"});
+  const { authorization,onboarding }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const companyId=(await onboarding.read(account.accountId))?.companyId??null;
+  if(companyId===null)return authResponse({companyId:null,payment:null},200);
+  const result=await new BusinessPaymentStepService(context.db)
+    .readiness(account.accountId,companyId);
+  if(result.status==="rejected")return authError("forbidden",403);
+  return authResponse({companyId,payment:result.value},200);
 }
 
 export async function handleRequestWorkEmailVerification(request:Request,context:AuthContext):Promise<Response> {

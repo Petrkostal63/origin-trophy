@@ -59,8 +59,8 @@ export default async function JoinPage() {
         copy here would have had the page say both things at once. What is still
         closed is payment, which says so for itself on the application page. */}
     <div className="application-state">
-      <div><strong>{flows.paymentLater}</strong></div>
-      <p>{flows.paymentLaterDesc}</p>
+      <div><strong>{flows.paymentTitle}</strong></div>
+      <p>{flows.paymentJoinNote}</p>
       <Link href="/policies/preseason">{t.preseason} ↗</Link>
     </div>
     <p className="profile-summary">{t.prices}</p>
