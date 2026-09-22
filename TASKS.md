@@ -271,8 +271,16 @@ operator overrides in P0.7. Do not widen this exception.
 > `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, with post-merge `main` CI run
 > [35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
 > passing. PR #21, a docs-only pull request recording that acceptance, then
-> merged on top of it as `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9`, which is
-> the current `main` and the base of this branch.**
+> merged on top of it as `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9`. An eighth
+> slice - the onboarding-UX audit - was independently accepted at exact
+> reviewed HEAD `db1d3e3305d42dc44a3baa3987e3ec8f4eb83d41` on
+> `claude/p03-onboarding-ux-audit` (PR #22), with exact-SHA PR CI run
+> [35692910590](https://github.com/Petrkostal63/origin-trophy/actions/runs/35692910590)
+> passing, and merged to `main` as
+> `4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f`, with post-merge `main` CI run
+> [35708133980](https://github.com/Petrkostal63/origin-trophy/actions/runs/35708133980)
+> passing. That merge is the current `main` and the base of the public-logo
+> rendering branch.**
 >
 > **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
 > an independent acceptance of the exact implementation HEAD
@@ -285,8 +293,8 @@ operator overrides in P0.7. Do not widen this exception.
 > [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
 > passed as well.
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Seven
-> slices are not the whole of P0.3: the real terms/disclosure record and
+> **The P0.3 block stays open and every item below stays unchecked.** Eight
+> accepted slices are not the whole of P0.3: the real terms/disclosure record and
 > ownership transfer (design recorded, not implemented) are still ahead, and the
 > payment step itself is P0.5 - this seventh slice builds only the boundary that
 > unlocks it. The block is checked only when all of P0.3 is accepted.
@@ -1206,8 +1214,15 @@ operator overrides in P0.7. Do not widen this exception.
 > step it unlocks does not exist until P0.5, and no P0.3 item is checked before
 > the whole block is independently accepted.
 
-> **P0.3 onboarding-UX audit slice, IMPLEMENTED, PUSHED FOR INDEPENDENT
-> REVIEW.** Branch `claude/p03-onboarding-ux-audit` from `main` at
+> **P0.3 onboarding-UX audit slice, DONE, independently accepted and merged.**
+> Accepted at exact reviewed HEAD
+> `db1d3e3305d42dc44a3baa3987e3ec8f4eb83d41` on
+> `claude/p03-onboarding-ux-audit` (PR #22), with exact-SHA PR CI run
+> [35692910590](https://github.com/Petrkostal63/origin-trophy/actions/runs/35692910590)
+> passing, and merged to `main` as
+> `4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f`, with post-merge `main` CI run
+> [35708133980](https://github.com/Petrkostal63/origin-trophy/actions/runs/35708133980)
+> passing. It branched from `main` at
 > `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (PR #21's merge). It audits only
 > the existing journey surfaces - shared navigation plus `/join`, `/sign-in`,
 > `/sign-up`, `/verify-email`, `/join/business`, `/join/business/verify` - for
@@ -1249,6 +1264,53 @@ operator overrides in P0.7. Do not widen this exception.
 > warnings), `build` complete. **No P0.3 item is checked**, and nothing here
 > touches what stays open behind P0.3: the real terms/disclosure record and
 > ownership transfer, both founder/legal blocked.
+
+> **P0.3 public-logo rendering slice, IMPLEMENTED, AWAITING INDEPENDENT
+> REVIEW.** Branch `claude/p03-public-logo-rendering` from `main` at
+> `4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f` (PR #22's merge). It is the read
+> side of slice 4's invariant and nothing else: the public company profile at
+> `/companies/<slug>` now renders a company's APPROVED logo, and renders no
+> logo at all in every other case. The founder decision recorded in issue #6 is
+> what it implements - a Business that consented to public display and whose
+> asset a reviewer independently approved has that logo shown publicly; a
+> pending, rejected, superseded, legacy/unproven, missing or unreadable asset
+> is never presented as the company logo.
+>
+> `BrandAssetService.publicLogo(companyId)` is the one public read, and it
+> lives on the class that already owns `content` so that "public" cannot drift
+> from "approved". It answers in two steps and both must say yes. The ROW:
+> `state='approved'` plus the existing `SERVICE_WRITTEN` shape guard, so a
+> legacy P0.1 row migration 0016 preserved cannot surface even if its state
+> were hand-edited, and a pending REPLACEMENT is not special-cased - it is
+> simply not the approved row, so an approved logo stays published while its
+> replacement waits. Then the BYTES, through `content` itself: the object is
+> fetched and re-hashed against the digest the reviewer approved, so a missing,
+> tampered or otherwise unreadable asset produces `null` and the server-rendered
+> profile emits no `<img>` at all, rather than a tag pointing at a URL the
+> server already knows it cannot serve. `content` re-reads the row as it does
+> so, which also closes the gap between the two reads. The cost is deliberate:
+> a profile render reads and hashes an object of at most 256 KiB.
+>
+> It returns `PublicBrandLogo` - content path, width, height - a type that
+> cannot carry a state, a digest, a review note, a storage key or a submitter,
+> so none of those can reach public markup. `readPublicLogoFor` in
+> `lib/business/server.ts` fails to "no logo" rather than taking the profile
+> down. `components/company-logo.tsx` renders an `<img>` pointing at the
+> existing hardened `/api/brand-assets/:assetId` route and nothing else, with
+> `alt=""` because the company name is in the adjacent `<h1>`; that route stays
+> the fetch-time guard behind the render-time one, and the empty alt keeps a
+> failure between the two quiet rather than showing a broken glyph.
+>
+> **Out of scope, deliberately:** the ranking board and podium (P0.6 owns
+> that), the stored `companies.website` (founder decision still open), and any
+> change to product rules, schema, migrations, auth/session/authorization,
+> review decisions, payment/support/ranking semantics, mail, ownership transfer
+> or legal terms. No new i18n key was added: the slice needs none.
+>
+> **Gate:** 14 targeted tests, 388/388 full suite, `check` clean, `lint`
+> 0 errors (the same 3 pre-existing warnings), `build` complete. **No P0.3 item
+> is checked** - "Collect website, description and approved public profile
+> fields" and the logo item stay open until the whole block is accepted.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -1793,7 +1855,7 @@ and Business standing is company-scoped in `business_work_email_claims` rather
 than the single `accounts.work_email_verified_at` timestamp. See the P0.3 status
 block for the detail and the known limitations.
 
-**P0.3 is NOT finished. Seven slices are accepted and merged; the block is
+**P0.3 is NOT finished. Eight slices are accepted and merged; the block is
 not.** The next task is the next narrow P0.3 slice - **not P0.4 and not any
 later phase.**
 
@@ -1842,12 +1904,23 @@ and an honest `/join/business` panel; it builds no checkout and creates no
 payment order, support record, rank credit, Founding Ten status or provider
 event. See the payment-step slice block of the P0.3 status section above.
 
-**The onboarding-UX audit slice is implemented on
-`claude/p03-onboarding-ux-audit`, pushed and opened for independent review.** It
-branched from `main` at `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (the merge of
-PR #21), corrects seven provable defects in how the existing journey surfaces
-present themselves, changes no product rule, and checks off no P0.3 item. See
-the onboarding-UX slice block of the P0.3 status section above.
+**The onboarding-UX audit slice was independently accepted at exact reviewed
+HEAD `db1d3e3305d42dc44a3baa3987e3ec8f4eb83d41` on
+`claude/p03-onboarding-ux-audit` (PR #22), with exact-SHA PR CI run
+[35692910590](https://github.com/Petrkostal63/origin-trophy/actions/runs/35692910590)
+passing, and merged to `main` as
+`4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f`, with post-merge `main` CI run
+[35708133980](https://github.com/Petrkostal63/origin-trophy/actions/runs/35708133980)
+passing.** It corrects seven provable defects in how the existing journey
+surfaces present themselves, changes no product rule, and checks off no P0.3
+item. See the onboarding-UX slice block of the P0.3 status section above.
+
+**The public-logo rendering slice is implemented on
+`claude/p03-public-logo-rendering`, branched from that merge, and is NOT yet
+reviewed.** It renders a company's approved logo on its public profile and
+nothing else - no board or podium logo (P0.6), no stored website, no rule,
+schema, authorization, review, payment, ranking, mail or legal change. See the
+public-logo slice block of the P0.3 status section above.
 
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
