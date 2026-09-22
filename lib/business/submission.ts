@@ -1,9 +1,8 @@
 import type { Database, Statement } from "../preseason/repository.ts";
 import { companyApplicationSchema, type CompanyApplication } from "../preseason/company-workflow.ts";
 import { companySlugFrom, transitionApplication } from "../preseason/authorization.ts";
-import {
-  BusinessOnboardingService, SUBMISSION_DISCLOSURE_VERSION, type BusinessDraftView,
-} from "./onboarding.ts";
+import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
+import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "./participation-terms.ts";
 
 /**
  * Submission: the one moment a Business application stops being a form and
@@ -43,11 +42,33 @@ import {
  * Nothing here decides anything commercial. The application lands in
  * `submitted`, which is a request for review; verification, ranking eligibility
  * and any payment step remain exactly where they already are.
+ *
+ * Acceptance of the Business participation terms is required for every
+ * submission and every resubmission, and it is EVIDENCE rather than a flag the
+ * browser sets. What the request carries is checked first and fails closed -
+ * missing, false, malformed or a version that is not the current one are all
+ * refusals that write nothing. What is then recorded is written by the database
+ * itself, inside the winning transaction, from the winning row: the version, the
+ * time, the application, the application revision and the authenticated account
+ * the session resolved to. A losing, stale or replayed attempt records no
+ * acceptance for the same reason it creates no company - every statement hangs
+ * off the one row that only the winner could have written.
  */
 
 export type SubmitRejection=
   |"no_draft"|"incomplete"|"attestation_required"|"work_email_unverified"
-  |"revision_conflict"|"account_unavailable"|"domain_already_claimed"|"display_name_unavailable";
+  |"revision_conflict"|"account_unavailable"|"domain_already_claimed"|"display_name_unavailable"
+  |"terms_acceptance_required"|"terms_version_stale";
+
+/**
+ * What the request says about the participation terms.
+ *
+ * Deliberately `unknown`: this arrives from a JSON body, and the point of the
+ * two checks in `submit` is that anything other than exactly `true` and exactly
+ * the current version string is refused. Typing it as `boolean`/`string` here
+ * would move that decision to a cast somewhere upstream.
+ */
+export type TermsAcceptance={accepted:unknown;version:unknown};
 
 export type SubmitBusinessResult=
   |{status:"submitted";companyId:string;applicationId:string;draft:BusinessDraftView}
@@ -92,6 +113,57 @@ const provedBindings=(accountId:string,draft:BusinessDraftView)=>
   [draft.id,accountId,draft.revision,draft.claimGenerationId];
 
 /**
+ * The version about to be recorded has to be storable at all.
+ *
+ * Both `applications.terms_version` and `application_terms_acceptances.
+ * terms_version` hold it, and the acceptance row CHECKs it, so an empty or
+ * oversized constant would otherwise surface as a constraint failure at the last
+ * statement of the transaction rather than as what it is. There is no sensible
+ * partial outcome here: an acceptance that cannot be recorded is a submission
+ * that must not happen, so this throws rather than returning a refusal.
+ */
+function requireRecordableTermsVersion():void {
+  const version:string=BUSINESS_PARTICIPATION_TERMS_VERSION;
+  if(typeof version!=="string"||version.trim()===""||version.length>100)
+    throw new Error("Participation terms version is not recordable");
+}
+
+/**
+ * The durable evidence that this round's terms were accepted, plus its audit
+ * event.
+ *
+ * Both hang off the ONE application row the winning mutation wrote, named by a
+ * mutation id nothing else can produce, so they land exactly when the
+ * submission does and never otherwise. Neither takes anything from the caller
+ * except the authenticated account and the clock: the application, the company,
+ * the round's revision and the version are SELECTed out of the winning row
+ * itself, so the acceptance cannot record a version, a round or a company other
+ * than the one that was actually submitted.
+ *
+ * The row is append-only - one per round, which
+ * `terms_acceptances_round` enforces - so a resubmission is evidenced
+ * separately rather than overwriting what was accepted the first time.
+ *
+ * The audit id is derived from the same mutation id, which makes it idempotent
+ * for free: a replay cannot reach this at all, and if it somehow did, the
+ * primary keys are the ones already written. Neither row carries a secret.
+ */
+function acceptanceStatements(db:Database,accountId:string,mutationId:string,
+  winner:{where:string;bindings:unknown[]},now:number):Statement[] {
+  const won=`FROM applications a WHERE ${winner.where}`;
+  return [
+    db.prepare(`INSERT INTO application_terms_acceptances(id,application_id,company_id,account_id,
+      terms_version,application_revision,accepted_at,mutation_id)
+      SELECT ?,a.id,a.company_id,?,a.terms_version,a.revision,?,a.mutation_id ${won}`)
+      .bind(`terms-acceptance:${mutationId}`,accountId,now,...winner.bindings),
+    db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+      SELECT ?,?,'application.terms_accepted',a.id,?,? ${won}`)
+      .bind(`terms-accepted:${mutationId}`,accountId,
+        JSON.stringify({termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION}),now,...winner.bindings),
+  ];
+}
+
+/**
  * Every row a submission writes, in order, as one composable batch.
  *
  * The company row is the winner marker for the whole set: its id is freshly
@@ -110,8 +182,7 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
   // The state machine stays the single authority on whether this transition is
   // legal at all, and on the attestation it requires.
   transitionApplication("draft","submitted","company",draft.attestedAt!==null);
-  if(!SUBMISSION_DISCLOSURE_VERSION||SUBMISSION_DISCLOSURE_VERSION.length>100)
-    throw new Error("Terms acknowledgement required");
+  requireRecordableTermsVersion();
   const proved=provedBindings(accountId,draft);
   const won="FROM companies c WHERE c.id=?";
   // Deterministic, so a replay cannot produce a second audit row for the same
@@ -156,11 +227,13 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
     db.prepare(`UPDATE applications SET state='submitted',revision=revision+1,mutation_id=?,updated_at=?,
       attested_at=(SELECT attested_at FROM business_application_drafts WHERE id=?),terms_version=?
       WHERE id=? AND state='draft' AND EXISTS (SELECT 1 FROM companies WHERE id=?)`)
-      .bind(mutationId,now,draft.id,SUBMISSION_DISCLOSURE_VERSION,ids.applicationId,ids.companyId),
+      .bind(mutationId,now,draft.id,BUSINESS_PARTICIPATION_TERMS_VERSION,ids.applicationId,ids.companyId),
     db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
       SELECT ?,?,'application.transition',?,?,? WHERE EXISTS (SELECT 1 FROM applications WHERE id=? AND mutation_id=?)`)
       .bind(mutationId,accountId,ids.applicationId,
         JSON.stringify({from:"draft",to:"submitted",notes:null,checks:null}),now,ids.applicationId,mutationId),
+    ...acceptanceStatements(db,accountId,mutationId,
+      {where:"a.id=? AND a.mutation_id=?",bindings:[ids.applicationId,mutationId]},now),
     // Conditional on the company this attempt created, and on nothing else. The
     // precondition above already pinned the revision, and no other writer can
     // reach the draft inside this transaction, so within it this mark lands
@@ -198,8 +271,7 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
 function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraftView,
   slug:string,companyId:string,applicationRevision:number,now:number):Statement[] {
   transitionApplication("changes_requested","submitted","company",draft.attestedAt!==null);
-  if(!SUBMISSION_DISCLOSURE_VERSION||SUBMISSION_DISCLOSURE_VERSION.length>100)
-    throw new Error("Terms acknowledgement required");
+  requireRecordableTermsVersion();
   const proved=[...provedBindings(accountId,draft),companyId];
   const mutationId=crypto.randomUUID();
   const won="EXISTS (SELECT 1 FROM applications WHERE company_id=? AND mutation_id=?)";
@@ -210,12 +282,14 @@ function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraft
       attested_at=${fromDraft("attested_at")},terms_version=?
       WHERE company_id=? AND revision=? AND state='changes_requested' AND ${REOPENED_DRAFT}
       RETURNING id`)
-      .bind(mutationId,now,draft.id,SUBMISSION_DISCLOSURE_VERSION,companyId,applicationRevision,...proved),
+      .bind(mutationId,now,draft.id,BUSINESS_PARTICIPATION_TERMS_VERSION,companyId,applicationRevision,...proved),
     db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
       SELECT ?,?,'application.transition',id,?,? FROM applications
       WHERE company_id=? AND mutation_id=?`)
       .bind(mutationId,accountId,
         JSON.stringify({from:"changes_requested",to:"submitted",notes:null,checks:null}),now,...wonBindings),
+    ...acceptanceStatements(db,accountId,mutationId,
+      {where:"a.company_id=? AND a.mutation_id=?",bindings:wonBindings},now),
     // The corrected company details, taken from the draft rather than from
     // anything the caller passed, exactly as at first submission.
     db.prepare(`UPDATE companies SET slug=?,name=${fromDraft("display_name")},
@@ -258,8 +332,23 @@ export class BusinessSubmissionService {
    * Which of the two it is, is a fact about the durable state rather than
    * something the caller selects, so there is no second privileged path to keep
    * honest.
+   *
+   * The participation terms are answered FIRST, before anything is read and
+   * long before anything is written, and they fail closed in both directions:
+   * anything other than exactly `true` is "you have not accepted these terms",
+   * and anything other than exactly the current version - absent, the wrong
+   * type, a made-up string, or a version that WAS current when this page loaded
+   * - is "the terms changed, read them again". The two are reported separately
+   * because the remedy differs, and neither can be satisfied by a stale page:
+   * the constant this compares against is the same one the page and the policy
+   * document render from, so changing the wording invalidates every form that
+   * is already open.
    */
-  async submit(accountId:string,expectedRevision:number|null,now:number):Promise<SubmitBusinessResult> {
+  async submit(accountId:string,expectedRevision:number|null,
+    acceptance:TermsAcceptance,now:number):Promise<SubmitBusinessResult> {
+    if(acceptance?.accepted!==true)return {status:"rejected",reason:"terms_acceptance_required"};
+    if(acceptance.version!==BUSINESS_PARTICIPATION_TERMS_VERSION)
+      return {status:"rejected",reason:"terms_version_stale"};
     const draft=await this.#onboarding.read(accountId);
     if(!draft)return {status:"rejected",reason:"no_draft"};
     // Submitting twice is the same submission, not a second company. A person

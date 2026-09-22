@@ -18,6 +18,8 @@ import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
+import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
+
 
 /**
  * The HTTP boundary of the review round trip.
@@ -33,6 +35,9 @@ function migratedDatabase() {
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
 }
+
+/** Exactly what the server requires of every submission: literal true, current version. */
+const ACCEPTED_TERMS={accepted:true,version:BUSINESS_PARTICIPATION_TERMS_VERSION};
 
 function adapter(sql:DatabaseSync):Database {
   function prepare(query:string,values:SQLInputValue[]=[]):Statement {
@@ -124,7 +129,7 @@ async function submitted(sql:DatabaseSync,onboarding:BusinessOnboardingService,
   assert.ok(claim);
   assert.equal((await onboarding.verifyWorkEmail(claim.token,clock.value)).status,"verified");
   const draft=await onboarding.read("applicant");
-  const result=await submission.submit("applicant",draft!.revision,clock.value);
+  const result=await submission.submit("applicant",draft!.revision,ACCEPTED_TERMS,clock.value);
   assert.equal(result.status,"submitted");
   if(result.status!=="submitted")throw new Error("unreachable");
   return result.companyId;
@@ -246,7 +251,9 @@ test("the applicant corrects and resends, and the claim stays locked",async()=>{
 
     // Sending it back needs the statement given again.
     const tooEarly=await handleSubmitBusinessApplication(await request(
-      "/api/business/application/submit",{body:{},cookies:applicantJar}),context);
+      "/api/business/application/submit",
+      {body:{termsAccepted:true,termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION},
+        cookies:applicantJar}),context);
     assert.equal(tooEarly.status,400);
     assert.deepEqual(await tooEarly.json(),{error:"submission_failed",reason:"attestation_required"});
 
@@ -261,7 +268,9 @@ test("the applicant corrects and resends, and the claim stays locked",async()=>{
     assert.equal(canSubmitDraft(readyDraft),true,
       "the reopened form's submit control must be live for a resubmittable draft");
     const resent=await handleSubmitBusinessApplication(await request(
-      "/api/business/application/submit",{body:{},cookies:applicantJar}),context);
+      "/api/business/application/submit",
+      {body:{termsAccepted:true,termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION},
+        cookies:applicantJar}),context);
     // 200, not 201: the business already exists and was corrected.
     assert.equal(resent.status,200);
     const body=await resent.json() as {status:string;companyId:string;draft:{editable:boolean}};

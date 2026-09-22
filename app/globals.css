@@ -49,6 +49,8 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 5px; }
 .policy-page p { color: #b6b5b0; line-height: 1.75; }
 .policy-page h1 { font-size: clamp(2.5rem,6vw,5rem); line-height: 1.05; }
 .policy-page h2 { font-size: 1.5rem; margin-top: 2rem; }
+.policy-points { margin: .9rem 0 0; padding-left: 1.2rem; list-style: disc; }
+.policy-points li { color: #b6b5b0; line-height: 1.75; margin-bottom: .55rem; }
 .install-strip { padding:2rem 4.5vw; border-top:1px solid var(--border); display:flex; align-items:center; flex-wrap:wrap; gap:1rem 2rem; }
 .install-strip span { font-size:.75rem; letter-spacing:.15em; color:#b6b2a8; }
 .install-strip p { font-size:1rem; color:#aaa9a4; }

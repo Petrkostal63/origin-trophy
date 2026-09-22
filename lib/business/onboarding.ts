@@ -162,19 +162,6 @@ export const MAX_WORK_EMAIL_REQUEST_AGE_MS=15*60*1000;
 
 export const ATTESTATION_VERSION="business-representative-attestation-2026-09";
 
-/**
- * The version of the in-product submission disclosure the applicant is shown and
- * acknowledges, recorded on `applications.terms_version`.
- *
- * It identifies THIS product copy - what submitting means, that a reviewer
- * decides, that nothing here buys a ranking position - and nothing else. It is
- * deliberately not a Terms of Service or any other legal document version:
- * there is no such document in this repository, and inventing a version string
- * for one would record an acceptance that never happened. Recording the real
- * legal documents remains a founder/legal item and stays open in TASKS.
- */
-export const SUBMISSION_DISCLOSURE_VERSION="business-submission-disclosure-2026-09";
-
 type SealedClaim={token:string;email:string;expiresAt:number};
 
 function readSealedClaim(plaintext:string):SealedClaim|null {

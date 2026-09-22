@@ -4,6 +4,10 @@ import {
   guardMutation, guardRate, readField, readJsonBody, type AuthContext,
 } from "../auth/http.ts";
 import { BusinessOnboardingService, BUSINESS_DRAFT_FIELDS, REQUIRED_BUSINESS_DRAFT_FIELDS } from "./onboarding.ts";
+import {
+  BUSINESS_PARTICIPATION_TERMS_PATH, BUSINESS_PARTICIPATION_TERMS_STATEMENT,
+  BUSINESS_PARTICIPATION_TERMS_VERSION,
+} from "./participation-terms.ts";
 import { BusinessSubmissionService } from "./submission.ts";
 import { BusinessReviewService } from "./review.ts";
 import { BusinessPaymentStepService } from "./payment-step.ts";
@@ -32,8 +36,18 @@ const services=(context:AuthContext)=>({
   onboarding:new BusinessOnboardingService(context.db),
 });
 
-/** The shape the client needs to render the form without duplicating the rules. */
-const draftContract={fields:BUSINESS_DRAFT_FIELDS,required:REQUIRED_BUSINESS_DRAFT_FIELDS};
+/**
+ * The shape the client needs to render the form without duplicating the rules.
+ *
+ * The participation terms travel with it - the exact version a submission must
+ * carry, the statement the checkbox is about, and where the full document is
+ * published - so the server states them rather than trusting a client to have
+ * the same copy. The terms module is the one source of all three.
+ */
+const draftContract={fields:BUSINESS_DRAFT_FIELDS,required:REQUIRED_BUSINESS_DRAFT_FIELDS,
+  terms:{version:BUSINESS_PARTICIPATION_TERMS_VERSION,
+    statement:BUSINESS_PARTICIPATION_TERMS_STATEMENT,
+    path:BUSINESS_PARTICIPATION_TERMS_PATH}};
 
 export async function handleReadBusinessDraft(request:Request,context:AuthContext):Promise<Response> {
   if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET, POST"});
@@ -87,6 +101,12 @@ export async function handleSaveBusinessDraft(request:Request,context:AuthContex
  * The gate is the same layered one: a live session, a verified ACCOUNT email
  * here, and the verified WORK email checked by the service against the draft.
  * Neither email fact ever stands in for the other.
+ *
+ * The acceptance of the participation terms is passed through EXACTLY as the
+ * body carried it - no coercion, no default, no `Boolean(...)` - because the
+ * service's whole guard is that only literal `true` and the literal current
+ * version pass. The account it is recorded against is never read from the body:
+ * it is the one the session resolved to, above.
  */
 export async function handleSubmitBusinessApplication(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
@@ -103,7 +123,8 @@ export async function handleSubmitBusinessApplication(request:Request,context:Au
   if(expected!==undefined&&expected!==null&&!Number.isSafeInteger(expected))
     return authError("invalid_request",400);
   const result=await new BusinessSubmissionService(context.db)
-    .submit(account.accountId,typeof expected==="number"?expected:null,context.now());
+    .submit(account.accountId,typeof expected==="number"?expected:null,
+      {accepted:body.termsAccepted,version:body.termsVersion},context.now());
   if(result.status==="submitted")
     return authResponse({status:"submitted",companyId:result.companyId,draft:result.draft},201);
   // 200 rather than 201: a resubmission corrects the business that already
@@ -116,6 +137,12 @@ export async function handleSubmitBusinessApplication(request:Request,context:Au
     return authResponse({status:"already_submitted",companyId:result.companyId,draft:result.draft},200);
   if(result.reason==="account_unavailable")return authError("unauthorized",403);
   if(result.reason==="revision_conflict")return authError("revision_conflict",409);
+  // 409 rather than 400, and the same remedy as any other stale page: the input
+  // was not wrong, the document moved. The body still names the current version
+  // so the client can say which terms have to be read again.
+  if(result.reason==="terms_version_stale")
+    return authResponse({error:"terms_version_stale",reason:result.reason,
+      termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION},409);
   return authResponse({error:"submission_failed",reason:result.reason},400);
 }
 

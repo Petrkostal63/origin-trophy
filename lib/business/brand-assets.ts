@@ -48,8 +48,9 @@ import { brandAssetStorageKey, type BrandAssetStore } from "./brand-storage.ts";
  * a trademark licence, a brand-asset licence or a Terms of Service version: no
  * such document exists in this repository, and minting a version string for one
  * would record a legal acceptance that never happened - the same rule
- * `SUBMISSION_DISCLOSURE_VERSION` and `ATTESTATION_VERSION` were accepted under,
- * and the reason this slice follows their shape rather than inventing a third.
+ * `ATTESTATION_VERSION` and `BUSINESS_PARTICIPATION_TERMS_VERSION` are recorded
+ * under, and the reason this slice follows their shape rather than inventing a
+ * third.
  *
  * What the wording may therefore say is bounded, and the bound is the point:
  *

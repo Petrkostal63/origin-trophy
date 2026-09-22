@@ -12,6 +12,7 @@ import {
   handleSaveBusinessDraft, handleSubmitBusinessApplication, handleVerifyWorkEmail,
 } from "../lib/business/endpoints.ts";
 import { BusinessOnboardingService, type WorkEmailVerificationRequestIntent } from "../lib/business/onboarding.ts";
+import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
@@ -46,6 +47,8 @@ const WORK_EMAIL=`petr@${DOMAIN}`;
 const ORIGIN="https://origintrophy.com";
 const HOSTILE="https://evil.test";
 const CSRF=await CsrfProtection.fromRawSecret(new Uint8Array(32).fill(3));
+/** What a submission body has to carry for the participation terms. */
+const TERMS={termsAccepted:true,termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION};
 const PROTECTOR=await AesGcmSecretProtector.fromRawKey("test-key-1",new Uint8Array(32).fill(7));
 
 function setup(clock={value:10_000},options:{workEmailScheduler?:AuthContext["workEmailScheduler"]}={}) {
@@ -349,7 +352,7 @@ test("submitting is gated, creates the business once, and freezes the form",asyn
 
     const jar=await readyToSubmit(context,accounts,sql,clock,onboarding);
     const submitted=await handleSubmitBusinessApplication(
-      await request("/api/business/application/submit",{cookies:jar}),context);
+      await request("/api/business/application/submit",{body:TERMS,cookies:jar}),context);
     assert.equal(submitted.status,201);
     const body=await submitted.json() as {status:string;companyId:string;draft:{submitted:boolean}};
     assert.equal(body.status,"submitted");
@@ -358,7 +361,7 @@ test("submitting is gated, creates the business once, and freezes the form",asyn
 
     // A retry is answered with the submission that already happened.
     const again=await handleSubmitBusinessApplication(
-      await request("/api/business/application/submit",{cookies:jar}),context);
+      await request("/api/business/application/submit",{body:TERMS,cookies:jar}),context);
     assert.equal(again.status,200);
     assert.equal((await again.json() as {companyId:string}).companyId,body.companyId);
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM companies").get() as {n:number}).n,1);
@@ -388,14 +391,14 @@ test("the submit route keeps the reviewed mutation envelope and refuses an unrea
     // No draft at all, then a draft that is not ready: distinct reasons, because
     // the person can do something different about each.
     const noDraft=await handleSubmitBusinessApplication(
-      await request("/api/business/application/submit",{cookies:jar}),context);
+      await request("/api/business/application/submit",{body:TERMS,cookies:jar}),context);
     assert.equal(noDraft.status,400);
     assert.deepEqual(await noDraft.json(),{error:"submission_failed",reason:"no_draft"});
 
     assert.equal((await handleSaveBusinessDraft(await request("/api/business/application",
       {body:{fields:{legalName:"Acme Works s.r.o."}},cookies:jar}),context)).status,200);
     const incomplete=await handleSubmitBusinessApplication(
-      await request("/api/business/application/submit",{cookies:jar}),context);
+      await request("/api/business/application/submit",{body:TERMS,cookies:jar}),context);
     assert.equal(incomplete.status,400);
     assert.deepEqual(await incomplete.json(),{error:"submission_failed",reason:"incomplete"});
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM companies").get() as {n:number}).n,0);

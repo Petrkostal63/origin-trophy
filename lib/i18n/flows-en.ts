@@ -124,6 +124,17 @@ export const flows={
   manualTooShort:"Please describe the situation in at least 20 characters.",
 
   submitTitle:"Submit for review",
+  // The participation terms, beside the control they are a condition of. The
+  // wording of the terms themselves, and their version, live in
+  // `lib/business/participation-terms.ts` and are never copied here: these are
+  // only the labels around them.
+  termsTitle:"Business participation terms",
+  termsLead:"Submitting an application requires accepting the current Business participation terms. They are short, and they are the only thing you are agreeing to here.",
+  termsReadLink:"Read the Business participation terms",
+  termsVersionLabel:"Version",
+  termsRequired:"Read and accept the Business participation terms before submitting.",
+  submitNeedsTerms:"Accept the Business participation terms before submitting.",
+  submitTermsStale:"The Business participation terms changed while this page was open. Reload the page, read the current version and accept it before submitting.",
   submitIntro:"Submitting sends this application to a reviewer. It creates the company record, makes you its owner, and records the confirmed work email as your proof for this company.",
   submitDisclosure:"Submitting is not approval and buys nothing. Board position reflects total confirmed eligible paid promotional support, not company quality, and no payment can buy a Games result or the annual Trophy.",
   submitCta:"Submit application",

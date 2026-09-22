@@ -11,6 +11,8 @@ import {
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { BusinessReviewService } from "../lib/business/review.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
+import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
+
 
 /**
  * The review round trip: a reviewer picks an application up, sends it back with
@@ -31,6 +33,9 @@ function migratedDatabase() {
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
 }
+
+/** Exactly what the server requires of every submission: literal true, current version. */
+const ACCEPTED_TERMS={accepted:true,version:BUSINESS_PARTICIPATION_TERMS_VERSION};
 
 function adapter(sql:DatabaseSync):Database {
   function prepare(query:string,values:SQLInputValue[]=[]):Statement {
@@ -118,7 +123,7 @@ async function submittedApplication(sql:DatabaseSync,onboarding:BusinessOnboardi
   await proveWorkEmail(onboarding,sql,2_100);
   const draft=await onboarding.read("applicant");
   assert.ok(draft);
-  const result=await submission.submit("applicant",draft.revision,3_000);
+  const result=await submission.submit("applicant",draft.revision,ACCEPTED_TERMS,3_000);
   assert.equal(result.status,"submitted");
   if(result.status!=="submitted")throw new Error("unreachable");
   return result.companyId;
@@ -313,7 +318,7 @@ test("resubmission corrects the business that exists and closes the round",async
 
     const ready=(await onboarding.read("applicant"))!;
     assert.equal(ready.readyToSubmit,true);
-    const result=await submission.submit("applicant",ready.revision,3_400);
+    const result=await submission.submit("applicant",ready.revision,ACCEPTED_TERMS,3_400);
     assert.equal(result.status,"resubmitted");
     if(result.status!=="resubmitted")throw new Error("unreachable");
     assert.equal(result.companyId,companyId);
@@ -361,15 +366,15 @@ test("resubmission refuses an incomplete, unattested or stale correction",async(
     // The attestation was withdrawn by the correction and not given again.
     await onboarding.save("applicant",{legalName:"Acme Works a.s.",attested:true},
       reopened.revision,3_300);
-    assert.deepEqual(await submission.submit("applicant",null,3_350),
+    assert.deepEqual(await submission.submit("applicant",null,ACCEPTED_TERMS,3_350),
       {status:"rejected",reason:"attestation_required"});
     // A required detail cleared.
     await onboarding.save("applicant",{registrationNumber:""},
       (await onboarding.read("applicant"))!.revision,3_360);
-    assert.deepEqual(await submission.submit("applicant",null,3_370),
+    assert.deepEqual(await submission.submit("applicant",null,ACCEPTED_TERMS,3_370),
       {status:"rejected",reason:"incomplete"});
     // A stale draft revision.
-    assert.deepEqual(await submission.submit("applicant",1,3_380),
+    assert.deepEqual(await submission.submit("applicant",1,ACCEPTED_TERMS,3_380),
       {status:"rejected",reason:"revision_conflict"});
 
     // None of that touched the record.
@@ -419,10 +424,10 @@ test("two resubmissions in flight correct the business exactly once",async()=>{
     const ready=(await onboarding.read("applicant"))!;
 
     const held=heldAtTransaction(db);
-    const slow=new BusinessSubmissionService(held.db).submit("applicant",ready.revision,3_400);
+    const slow=new BusinessSubmissionService(held.db).submit("applicant",ready.revision,ACCEPTED_TERMS,3_400);
     await held.reached;
     // The same application sent back from a second tab, on the same revision.
-    const fast=await submission.submit("applicant",ready.revision,3_450);
+    const fast=await submission.submit("applicant",ready.revision,ACCEPTED_TERMS,3_450);
     assert.equal(fast.status,"resubmitted");
     held.release();
 
@@ -455,7 +460,7 @@ test("a resubmission cannot land on an application revision it never read",async
     const ready=(await onboarding.read("applicant"))!;
 
     const held=heldAtTransaction(db);
-    const slow=new BusinessSubmissionService(held.db).submit("applicant",ready.revision,3_400);
+    const slow=new BusinessSubmissionService(held.db).submit("applicant",ready.revision,ACCEPTED_TERMS,3_400);
     await held.reached;
     // Something moves the application without taking it out of
     // `changes_requested`. Nothing in this phase does that - the state machine
@@ -489,7 +494,7 @@ test("a save that races the resubmission it was built on writes nothing",async()
       .save("applicant",{summary:"A late edit nobody reviewed"},ready.revision,3_300);
     await held.reached;
     // The applicant sends it back from another tab first.
-    assert.equal((await submission.submit("applicant",ready.revision,3_350)).status,"resubmitted");
+    assert.equal((await submission.submit("applicant",ready.revision,ACCEPTED_TERMS,3_350)).status,"resubmitted");
     held.release();
 
     const result=await slow;
@@ -550,7 +555,7 @@ test("the control the reopened form actually uses lets a resubmission happen",as
     assert.equal(canSubmitDraft(ready),true);
 
     // ...and acting on it really does resubmit.
-    assert.equal((await submission.submit("applicant",ready.revision,3_400)).status,"resubmitted");
+    assert.equal((await submission.submit("applicant",ready.revision,ACCEPTED_TERMS,3_400)).status,"resubmitted");
     // Closed again, so the control is inert again.
     assert.equal(canSubmitDraft(await onboarding.read("applicant")),false);
   } finally {sql.close();}
@@ -645,7 +650,7 @@ test("a display name that collides is reported as itself, not as the company's o
     // The company necessarily owns its own domain, so a naive check would have
     // answered "that domain is already claimed" - by this application, from
     // itself - for every constraint failure a resubmission can hit.
-    assert.deepEqual(await submission.submit("applicant",ready.revision,3_400),
+    assert.deepEqual(await submission.submit("applicant",ready.revision,ACCEPTED_TERMS,3_400),
       {status:"rejected",reason:"display_name_unavailable"});
 
     // The whole transaction rolled back: nothing about the business moved and
@@ -664,7 +669,7 @@ test("a display name that collides is reported as itself, not as the company's o
     await onboarding.save("applicant",{attested:true},
       (await onboarding.read("applicant"))!.revision,3_510);
     assert.equal((await submission.submit("applicant",
-      (await onboarding.read("applicant"))!.revision,3_600)).status,"resubmitted");
+      (await onboarding.read("applicant"))!.revision,ACCEPTED_TERMS,3_600)).status,"resubmitted");
     assert.equal(row(sql,"SELECT slug FROM companies WHERE id=?",companyId)?.slug,
       "acme-works-international");
   } finally {sql.close();}
@@ -681,7 +686,7 @@ test("a display name that collides is reported as itself, not as the company's o
 async function openSecondRound(sql:DatabaseSync,onboarding:BusinessOnboardingService,
   submission:BusinessSubmissionService,review:BusinessReviewService,companyId:string) {
   const before=(await onboarding.read("applicant"))!;
-  assert.equal((await submission.submit("applicant",before.revision,3_500)).status,"resubmitted");
+  assert.equal((await submission.submit("applicant",before.revision,ACCEPTED_TERMS,3_500)).status,"resubmitted");
   const submitted=(await onboarding.read("applicant"))!;
   await review.startReview("reviewer",companyId,submitted.applicationRevision!,"Second look",3_600);
   const picked=(await onboarding.read("applicant"))!;
