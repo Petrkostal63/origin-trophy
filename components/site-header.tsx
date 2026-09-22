@@ -8,7 +8,13 @@ export async function SiteHeader() {
   const [{locale,t},viewer]=await Promise.all([getLanguage(),readViewer()]);
   return <header className="site-header">
     <Link href="/" className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></Link>
-    <div className="header-controls"><nav aria-label={t.rankings}>
+    {/* Deliberately unlabelled. This is the page's only navigation landmark, so
+        it is announced as "navigation" on its own; the label it used to carry
+        was `t.rankings`, which named one of its four destinations and told a
+        screen-reader user this was a rankings menu. A correct name would have to
+        be a new catalogue key in all twenty languages, and a wrong name is worse
+        than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
+    <div className="header-controls"><nav>
       <Link href="/rankings">{t.rankings}</Link><Link href="/countries">{t.countries}</Link><Link href="/sectors">{t.sectors}</Link><Link href="/join" className="nav-cta">{t.entry}</Link>
     </nav>
     {/* Rendered from the resolved session, so it can never show a sign-in the

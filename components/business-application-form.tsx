@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
 import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
-import { canSubmitDraft, LOCKED_AFTER_SUBMISSION, type BusinessDraftView } from "@/lib/business/onboarding";
+import {
+  ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
+  type BusinessDraftView,
+} from "@/lib/business/onboarding";
 
 type Save={kind:"idle"}|{kind:"working"}|{kind:"saved";at:number}
   |{kind:"field";field:string}|{kind:"conflict"}|{kind:"error";message:string};
@@ -28,9 +31,24 @@ type FieldName=(typeof FIELDS)[number]["name"];
 /** The claim identity, straight from the server's own list - never a second copy. */
 const LOCKED=new Set<string>(LOCKED_AFTER_SUBMISSION);
 
-/** Kept in step with ATTESTED_BUSINESS_DRAFT_FIELDS on the server. */
-const ATTESTED_FIELDS=new Set<FieldName>(
-  ["legalName","registrationNumber","displayName","domain","workEmail","country","sector"]);
+/**
+ * Whether a recorded attestation no longer covers what the form now says.
+ *
+ * The list of covered details comes from the server's own export rather than
+ * from a second copy kept in step by a comment, which is the drift that matters
+ * most here: a covered field this file forgot would leave the box ticked on
+ * screen while the server had already withdrawn the attestation underneath it.
+ *
+ * Exported because it is the product rule - which details the statement is
+ * about - rather than a rendering detail, and because the notice, the checkbox
+ * and the server's own withdrawal all have to agree about it.
+ */
+export function attestationOutOfDate(
+  draft:BusinessDraftView|null,values:Record<string,string>):boolean {
+  if(draft?.attestedAt==null)return false;
+  return ATTESTED_BUSINESS_DRAFT_FIELDS.some(
+    field=>(values[field]??"")!==(draft[field]??""));
+}
 
 const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
   legalName:draft?.legalName??"", registrationNumber:draft?.registrationNumber??"",
@@ -57,6 +75,10 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   const [draft,setDraft]=useState<BusinessDraftView|null>(initialDraft);
   const [values,setValues]=useState(valuesOf(initialDraft));
   const [attested,setAttested]=useState(initialDraft?.attestedAt!=null);
+  // A statement that went away on its own has to say so. The box used to untick
+  // itself silently - the wording for this existed and was never rendered - so
+  // the only way to find out was to try to submit and be refused.
+  const [withdrawn,setWithdrawn]=useState(false);
   const [save,setSave]=useState<Save>({kind:"idle"});
   const [claim,setClaim]=useState<Claim>({kind:"idle"});
   const [reason,setReason]=useState("");
@@ -74,14 +96,22 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   const changeRequest=draft?.changeRequest??null;
 
   function set(name:FieldName,value:string) {
+    // Functional, so a second field's event queued in the same batch cannot be
+    // built on - and overwrite - a snapshot taken before the first one landed.
     setValues(current=>({...current,[name]:value}));
     if(save.kind==="field"&&save.field===name)setSave({kind:"idle"});
-    // Untick as soon as a covered detail is edited, so the person sees the
-    // attestation go rather than discovering it after saving. The server
-    // withdraws it either way and is the authority; this only stops the
+    // Untick as soon as a covered detail is edited, and say so, so the person
+    // sees the attestation go rather than reading about it after saving. The
+    // server withdraws it either way and is the authority; this only stops the
     // checkbox from claiming consent to details it was never given for.
-    if(draft?.attestedAt!=null&&ATTESTED_FIELDS.has(name)&&value!==(draft[name]??""))
-      setAttested(false);
+    //
+    // Judged from this event's own rendered snapshot rather than from the
+    // functional update above: the question is only whether THIS edit moved a
+    // covered detail away from what the draft records, and a covered field can
+    // never move back into agreement by being edited elsewhere.
+    if(attestationOutOfDate(draft,{...values,[name]:value})) {
+      setAttested(false);setWithdrawn(true);
+    }
   }
 
   async function reload() {
@@ -90,6 +120,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       setDraft(result.data.draft);
       setValues(valuesOf(result.data.draft));
       setAttested(result.data.draft.attestedAt!==null);
+      setWithdrawn(false);
       setSave({kind:"idle"});
     }
   }
@@ -112,8 +143,12 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     if(result.ok) {
       setDraft(result.data.draft);
       // Resync from the server: it may have withdrawn the attestation because
-      // this very save changed something the statement covered.
-      setAttested(result.data.draft.attestedAt!=null);
+      // this very save changed something the statement covered. If it did so
+      // while the box was still ticked, that is exactly the case the notice is
+      // for - the server, not the person, took the statement back.
+      const recorded=result.data.draft.attestedAt!=null;
+      setAttested(recorded);
+      setWithdrawn(attested&&!recorded);
       setSave({kind:"saved",at:Date.now()});
       return;
     }
@@ -248,10 +283,12 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
           <span>{field.label}</span>
           {field.type==="textarea"
             ?<textarea name={field.name} rows={3} value={values[field.name]} disabled={disabled}
+              aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}/>
             :<input name={field.name} type={field.type} value={values[field.name]} disabled={disabled}
               autoComplete={field.autoComplete} autoCapitalize="none" spellCheck={false}
               inputMode={"inputMode" in field?field.inputMode:undefined}
+              aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}/>}
           {locked?<small>{t.fieldLocked}</small>:field.hint&&<small>{field.hint}</small>}
           {invalid&&<small className="flow-error" role="alert">{t.fieldInvalid}</small>}
@@ -263,10 +300,11 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
           give it again; a permanently disabled box would hide that. */}
       <label className="flow-check">
         <input type="checkbox" checked={attested} disabled={working}
-          onChange={event=>setAttested(event.target.checked)}/>
+          onChange={event=>{setAttested(event.target.checked);if(event.target.checked)setWithdrawn(false);}}/>
         <span>{t.attestation}</span>
       </label>
-      {draft?.attestedAt!=null&&<p className="flow-note">{t.attestationRecorded}</p>}
+      {withdrawn&&<p className="flow-message flow-warn" role="status">{t.attestationWithdrawn}</p>}
+      {!withdrawn&&draft?.attestedAt!=null&&<p className="flow-note">{t.attestationRecorded}</p>}
       {draft?.attestedAt==null&&attested&&(draft?.missingFields.length??0)>0&&
         <p className="flow-note">{t.attestationNeedsDetails}</p>}
 
@@ -312,6 +350,10 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
         <button type="submit" className="flow-secondary" disabled={manual.kind==="working"||!draft?.workEmail}>
           {manual.kind==="working"?t.submitting:t.manualCta}
         </button>
+        {/* Same rule the rest of this form follows: a control that is shut says
+            why, beside itself. This one was disabled on the work email with the
+            reason only printed in the panel above it. */}
+        {!draft?.workEmail&&<p className="flow-note">{t.claimNeedsEmail}</p>}
       </form>
     </section>}
 

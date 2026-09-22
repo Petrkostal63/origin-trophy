@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiPost, forgetCsrfToken } from "@/lib/client/api";
+import {
+  authErrorMessage, credentialProblem, feedbackAfterEditing, PASSWORD_MIN_LENGTH,
+  type AuthMode, type CredentialProblem,
+} from "@/lib/client/credentials";
 import { flows as t } from "@/lib/i18n/flows-en";
 
-type Mode="sign-in"|"sign-up";
+type Mode=AuthMode;
 type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"done";message:string};
 
 /**
@@ -18,23 +22,48 @@ export function AuthForm({mode}:{mode:Mode}) {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
+  const [problem,setProblem]=useState<CredentialProblem|null>(null);
+  const emailRef=useRef<HTMLInputElement>(null);
+  const passwordRef=useRef<HTMLInputElement>(null);
   const working=state.kind==="working";
+  const errorId=`${mode}-error`;
 
-  const errorFor=(code:string,status:number)=>{
-    if(status===0)return t.offline;
-    if(code==="rate_limited")return t.rateLimited;
-    if(code==="invalid_credentials")return t.invalidCredentials;
-    if(code==="delivery_unavailable")return t.mailDeferred;
-    return t.genericFailure;
-  };
+  /**
+   * Editing a field answers the client-side refusal that named it, so the flag
+   * and the sentence go together - `aria-describedby` must never point at a
+   * message that is no longer there, and the message must never outlive the
+   * flag. A refusal the server sent names no field and is left alone.
+   */
+  function edit(field:"email"|"password",value:string) {
+    if(field==="email")setEmail(value); else setPassword(value);
+    const next=feedbackAfterEditing(
+      {problem,message:state.kind==="error"?state.message:null},field);
+    if(next.problem===problem)return;
+    setProblem(next.problem);
+    setState(next.message===null?{kind:"idle"}:{kind:"error",message:next.message});
+  }
 
   async function submit(event:React.FormEvent) {
     event.preventDefault();
     if(working)return;
+    // The form is `noValidate`, so `required` and `minLength` below are inert
+    // and nothing stopped an empty or too-short credential from being sent and
+    // answered with a message that could not name the field. This says which
+    // field it is and puts the cursor in it.
+    const found=credentialProblem(mode,email,password);
+    setProblem(found);
+    if(found) {
+      setState({kind:"error",message:found.message});
+      (found.field==="email"?emailRef:passwordRef).current?.focus();
+      return;
+    }
     setState({kind:"working"});
     const path=mode==="sign-in"?"/api/auth/sign-in":"/api/auth/sign-up";
     const result=await apiPost<{status?:string}>(path,{email,password});
-    if(!result.ok) { setState({kind:"error",message:errorFor(result.error,result.status)}); return; }
+    if(!result.ok) {
+      setState({kind:"error",message:authErrorMessage(result.error,result.status)});
+      return;
+    }
     // The session identity just changed, so the token bound to the old one is
     // worthless; dropping it now avoids one guaranteed retry on the next action.
     forgetCsrfToken();
@@ -47,19 +76,24 @@ export function AuthForm({mode}:{mode:Mode}) {
   return <form className="flow-form" onSubmit={submit} noValidate>
     <label className="flow-field">
       <span>{t.email}</span>
-      <input name="email" type="email" inputMode="email" autoComplete="email" required
+      <input ref={emailRef} name="email" type="email" inputMode="email" autoComplete="email" required
         autoCapitalize="none" spellCheck={false} value={email} disabled={working}
-        onChange={event=>setEmail(event.target.value)}/>
+        aria-invalid={problem?.field==="email"||undefined}
+        aria-describedby={problem?.field==="email"?errorId:undefined}
+        onChange={event=>edit("email",event.target.value)}/>
     </label>
     <label className="flow-field">
       <span>{t.password}</span>
-      <input name="password" type="password" required minLength={12}
+      <input ref={passwordRef} name="password" type="password" required minLength={PASSWORD_MIN_LENGTH}
         autoComplete={mode==="sign-in"?"current-password":"new-password"}
-        value={password} disabled={working} onChange={event=>setPassword(event.target.value)}/>
+        value={password} disabled={working}
+        aria-invalid={problem?.field==="password"||undefined}
+        aria-describedby={problem?.field==="password"?errorId:undefined}
+        onChange={event=>edit("password",event.target.value)}/>
       {mode==="sign-up"&&<small>{t.passwordHint}</small>}
     </label>
 
-    {state.kind==="error"&&<p className="flow-message flow-error" role="alert">{state.message}</p>}
+    {state.kind==="error"&&<p id={errorId} className="flow-message flow-error" role="alert">{state.message}</p>}
     {state.kind==="done"&&<p className="flow-message flow-success" role="status">{state.message}</p>}
     {mode==="sign-up"&&state.kind==="done"&&<p className="flow-note">{t.signUpNeutral}</p>}
 

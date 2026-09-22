@@ -15,9 +15,17 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"done"}|{kind:"error";message:st
  * failure - malformed, unknown, expired, already used, wrong purpose - comes
  * back from the server as one indistinguishable refusal, and this shows that one
  * message rather than guessing which of them it was.
+ *
+ * The field carries its own `label`. It used to be rendered with `cta`, the
+ * submit button's text, so the input's accessible name was the name of an action
+ * rather than of the thing typed into it - and on the Business work-email page,
+ * where the button reads "Confirm work email", the field still announced itself
+ * as "Confirm email", naming the wrong mailbox on the one screen where the two
+ * are deliberately different proofs.
  */
-export function TokenConsumer({path,initialToken,cta,doneMessage,failedMessage,doneHref,doneCta}:{
-  path:string; initialToken:string; cta:string; doneMessage:string; failedMessage:string;
+export function TokenConsumer({path,initialToken,label,cta,doneMessage,failedMessage,doneHref,doneCta}:{
+  path:string; initialToken:string; label:string; cta:string;
+  doneMessage:string; failedMessage:string;
   doneHref?:string; doneCta?:string;
 }) {
   const [token,setToken]=useState(initialToken);
@@ -40,13 +48,16 @@ export function TokenConsumer({path,initialToken,cta,doneMessage,failedMessage,d
     {doneHref&&doneCta&&<a className="flow-primary-link" href={doneHref}>{doneCta}</a>}
   </div>;
 
+  const failed=state.kind==="error";
+  const errorId="token-error";
   return <form className="flow-form" onSubmit={submit} noValidate>
-    <label className="flow-field">
-      <span>{t.verifyEmailCta}</span>
+    <label className={failed?"flow-field flow-field-invalid":"flow-field"}>
+      <span>{label}</span>
       <input name="token" value={token} disabled={working} autoCapitalize="none" spellCheck={false}
-        onChange={event=>setToken(event.target.value)} required/>
+        aria-invalid={failed||undefined} aria-describedby={failed?errorId:undefined}
+        onChange={event=>{setToken(event.target.value);if(failed)setState({kind:"idle"});}} required/>
     </label>
-    {state.kind==="error"&&<p className="flow-message flow-error" role="alert">{state.message}</p>}
+    {state.kind==="error"&&<p id={errorId} className="flow-message flow-error" role="alert">{state.message}</p>}
     <button type="submit" className="flow-primary" disabled={working||token.trim()===""}>
       {working?t.submitting:cta}
     </button>
