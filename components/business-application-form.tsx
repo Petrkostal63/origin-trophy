@@ -8,6 +8,7 @@ import {
   type BusinessDraftView,
 } from "@/lib/business/onboarding";
 import {
+  BUSINESS_PARTICIPATION_TERMS,
   BUSINESS_PARTICIPATION_TERMS_PATH, BUSINESS_PARTICIPATION_TERMS_STATEMENT,
   BUSINESS_PARTICIPATION_TERMS_VERSION,
 } from "@/lib/business/participation-terms";
@@ -248,6 +249,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     // Before the generic 409: "the terms changed" has its own remedy - read the
     // current ones - and "reload before saving again" would not say it.
     if(result.error==="terms_version_stale") {
+      setTermsAccepted(false);
       setSubmit({kind:"error",message:t.submitTermsStale}); return;
     }
     if(result.status===409) { setSubmit({kind:"error",message:t.conflict}); return; }
@@ -401,7 +403,9 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     <section className="flow-panel">
       <h2>{t.submitTitle}</h2>
       <p className="flow-note">{t.submitIntro}</p>
-      <p className="flow-note">{t.submitDisclosure}</p>
+      <ul className="policy-points">
+        {BUSINESS_PARTICIPATION_TERMS.summary.map((point,index)=><li key={index}>{point}</li>)}
+      </ul>
 
       {/* The participation terms, immediately before the control they are a
           condition of. The link names the exact published document, and the
@@ -417,10 +421,10 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       <h3 className="flow-subhead">{t.termsTitle}</h3>
       <p className="flow-note">{t.termsLead}</p>
       <p className="flow-note">
-        {/* A plain anchor, not `next/link`: this leaves the application form
-            for a static policy page, and a full navigation is the honest
-            behaviour for a document somebody is being asked to read. */}
-        <a href={BUSINESS_PARTICIPATION_TERMS_PATH}>{t.termsReadLink}</a>
+        {/* A plain external-document anchor opens a second tab so the person can
+            read the full policy without losing unsaved application fields. */}
+        <a href={BUSINESS_PARTICIPATION_TERMS_PATH} target="_blank" rel="noopener noreferrer">
+          {t.termsReadLink}</a>
         {" · "}{t.termsVersionLabel} {BUSINESS_PARTICIPATION_TERMS_VERSION}
       </p>
       <label className="flow-check">

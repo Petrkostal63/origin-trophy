@@ -348,6 +348,14 @@ test("a retry after a successful submission records no second acceptance",async(
     assert.equal((await submission.submit("applicant",null,ACCEPTED,3_500)).status,"already_submitted");
     assert.equal((await submission.submit("applicant",draft.revision,ACCEPTED,3_600)).status,
       "already_submitted");
+    // The exact successful operation is still complete if replayed after the
+    // public document has moved on. A stale or absent acceptance must not turn
+    // an idempotent read-back into a demand to accept terms for no new act.
+    assert.equal((await submission.submit("applicant",draft.revision,
+      {accepted:true,version:"business-participation-terms-old"},3_700)).status,
+      "already_submitted");
+    assert.equal((await submission.submit("applicant",draft.revision,
+      {accepted:false,version:undefined},3_800)).status,"already_submitted");
 
     assert.equal(acceptances(sql).length,1);
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
@@ -453,6 +461,53 @@ test("a losing or stale resubmission records no acceptance",async()=>{
     const rows=acceptances(sql);
     assert.equal(rows.length,2,"one acceptance for the first round, one for the winning resubmission");
     assert.deepEqual(rows.map(accepted=>accepted.acceptedAt),[3_000,3_400]);
+  } finally {sql.close();}
+});
+
+test("a resubmission cannot proceed when the application belongs to another account",async()=>{
+  const {sql,accounts,onboarding,submission,review}=await setup();
+  try {
+    const draft=await readyDraft(onboarding,sql);
+    const first=await submission.submit("applicant",draft.revision,ACCEPTED,3_000);
+    if(first.status!=="submitted")throw new Error("unreachable");
+    await review.startReview("reviewer",first.companyId,2,"Picking this up",3_100);
+    await review.requestChanges("reviewer",first.companyId,3,NOTES,3_200);
+
+    // Make the reopened draft contain a correction that would be externally
+    // visible if the resubmission were allowed to win.
+    const reopened=(await onboarding.read("applicant"))!;
+    const edited=await onboarding.save("applicant",{displayName:"Acme Corrected"},
+      reopened.revision,3_250);
+    assert.equal(edited.status,"saved");
+    const afterEdit=(await onboarding.read("applicant"))!;
+    const reattested=await onboarding.save("applicant",{attested:true},afterEdit.revision,3_260);
+    assert.equal(reattested.status,"saved");
+    const ready=(await onboarding.read("applicant"))!;
+
+    await accounts.signUp({email:"other@personal.test",password:PASSWORD},3_270,"other");
+    // Simulate corrupted or incorrectly reassigned durable ownership. The
+    // service must bind the mutation and its evidence to the application owner,
+    // not merely write a zero-row acceptance after changing everything else.
+    sql.prepare("UPDATE applications SET applicant_id='other'").run();
+    const before={
+      company:row(sql,"SELECT name FROM companies")?.name,
+      participant:row(sql,"SELECT display_name AS displayName FROM participants")?.displayName,
+      acceptances:acceptances(sql).length,
+      audits:count(sql,"SELECT COUNT(*) AS n FROM audit_events WHERE action='application.terms_accepted'"),
+      resolved:row(sql,"SELECT resolved_at AS resolvedAt FROM application_change_requests")?.resolvedAt,
+      state:row(sql,"SELECT state FROM applications")?.state,
+    };
+
+    assert.deepEqual(await submission.submit("applicant",ready.revision,ACCEPTED,3_300),
+      {status:"rejected",reason:"revision_conflict"});
+    assert.deepEqual({
+      company:row(sql,"SELECT name FROM companies")?.name,
+      participant:row(sql,"SELECT display_name AS displayName FROM participants")?.displayName,
+      acceptances:acceptances(sql).length,
+      audits:count(sql,"SELECT COUNT(*) AS n FROM audit_events WHERE action='application.terms_accepted'"),
+      resolved:row(sql,"SELECT resolved_at AS resolvedAt FROM application_change_requests")?.resolvedAt,
+      state:row(sql,"SELECT state FROM applications")?.state,
+    },before,"the owner mismatch leaves the entire resubmission round untouched");
   } finally {sql.close();}
 });
 
@@ -577,6 +632,37 @@ test("the submit route fails closed on the terms and says what to do about it",a
   } finally {sql.close();}
 });
 
+test("the submit route keeps completed-request replays idempotent across terms versions",async()=>{
+  const clock={value:20_000};
+  const {sql,context,accounts,onboarding}=httpSetup(clock);
+  try {
+    await accounts.signUp({email:EMAIL,password:PASSWORD},clock.value,"applicant");
+    sql.prepare("UPDATE accounts SET email_verified_at=? WHERE id='applicant'").run(clock.value);
+    const anonymous=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+    const jar={...anonymous,...setCookies(await handleSignIn(
+      await request("/api/auth/sign-in",{body:{email:EMAIL,password:PASSWORD},cookies:anonymous}),context))};
+    assert.equal((await onboarding.save("applicant",{...COMPLETE,attested:true},null,clock.value)).status,
+      "saved");
+    await proveWorkEmail(onboarding,sql,clock.value);
+
+    const first=await handleSubmitBusinessApplication(
+      await request("/api/business/application/submit",{body:TERMS_BODY,cookies:jar}),context);
+    assert.equal(first.status,201);
+
+    for(const body of [{},
+      {termsAccepted:true,termsVersion:"business-participation-terms-old"}]) {
+      const replay=await handleSubmitBusinessApplication(
+        await request("/api/business/application/submit",{body,cookies:jar}),context);
+      assert.equal(replay.status,200);
+      assert.equal((await replay.json() as {status:string}).status,"already_submitted");
+    }
+    assert.equal(acceptances(sql).length,1);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM companies"),1);
+    assert.equal(count(sql,
+      "SELECT COUNT(*) AS n FROM audit_events WHERE action='application.terms_accepted'"),1);
+  } finally {sql.close();}
+});
+
 // 11
 test("the draft contract states the same terms the module publishes",async()=>{
   const clock={value:10_000};
@@ -591,10 +677,12 @@ test("the draft contract states the same terms the module publishes",async()=>{
     const read=await handleReadBusinessDraft(
       await request("/api/business/application",{method:"GET",cookies:jar}),context);
     assert.equal(read.status,200);
-    const body=await read.json() as {contract:{terms:{version:string;statement:string;path:string}}};
+    const body=await read.json() as {contract:{terms:{version:string;statement:string;
+      summary:readonly string[];path:string}}};
     assert.deepEqual(body.contract.terms,{
       version:BUSINESS_PARTICIPATION_TERMS_VERSION,
       statement:BUSINESS_PARTICIPATION_TERMS_STATEMENT,
+      summary:BUSINESS_PARTICIPATION_TERMS.summary,
       path:BUSINESS_PARTICIPATION_TERMS_PATH,
     });
   } finally {sql.close();}
@@ -615,7 +703,7 @@ test("the published document says the things the product actually does",()=>{
     for(const point of section.points)assert.ok(point.trim().length>20,`${section.id}: ${point}`);
   }
   const text=[terms.lead,...terms.sections.flatMap(section=>section.points),
-    ...terms.openPoints].join(" ").toLowerCase();
+    ...terms.outsidePoints].join(" ").toLowerCase();
 
   // The founder-required substance, each checked against the wording rather
   // than assumed from a heading.
@@ -639,9 +727,12 @@ test("the published document says the things the product actually does",()=>{
     "legally binding contract","waive",
   ])assert.ok(!text.includes(forbidden),`the terms must not invent: ${forbidden}`);
 
-  // It does not claim to be finished, and it does not claim to prevent anything.
-  assert.ok(text.includes("have not been reviewed by a lawyer"));
-  assert.ok(text.includes("do not prevent a complaint or a dispute"));
+  // Product conditions contain no implementation or legal-review progress
+  // commentary. Those facts are tracked in TASKS, where they cannot be mistaken
+  // for a term a Business is being asked to accept.
+  for(const progressCopy of ["not been reviewed by a lawyer","not written yet",
+    "this site collects","today","prevent a complaint","prevent a dispute"])
+    assert.ok(!text.includes(progressCopy),`public terms must not contain project state: ${progressCopy}`);
   assert.ok(BUSINESS_PARTICIPATION_TERMS_STATEMENT.toLowerCase().includes("accept"));
 });
 
@@ -654,6 +745,6 @@ test("no payment or checkout is enabled by accepting these terms",()=>{
   assert.ok(PAYMENT_PLATFORM_GAPS.includes("checkout_not_implemented"));
   const text=BUSINESS_PARTICIPATION_TERMS.sections
     .flatMap(section=>section.points).join(" ").toLowerCase();
-  // The document itself has to be the reason that gap is still honest.
-  assert.ok(text.includes("are not written yet"));
+  assert.ok(text.includes("separate from this document"));
+  assert.ok(text.includes("not accepting them"));
 });

@@ -148,17 +148,17 @@ function requireRecordableTermsVersion():void {
  * for free: a replay cannot reach this at all, and if it somehow did, the
  * primary keys are the ones already written. Neither row carries a secret.
  */
-function acceptanceStatements(db:Database,accountId:string,mutationId:string,
+function acceptanceStatements(db:Database,mutationId:string,
   winner:{where:string;bindings:unknown[]},now:number):Statement[] {
   const won=`FROM applications a WHERE ${winner.where}`;
   return [
     db.prepare(`INSERT INTO application_terms_acceptances(id,application_id,company_id,account_id,
       terms_version,application_revision,accepted_at,mutation_id)
-      SELECT ?,a.id,a.company_id,?,a.terms_version,a.revision,?,a.mutation_id ${won}`)
-      .bind(`terms-acceptance:${mutationId}`,accountId,now,...winner.bindings),
+      SELECT ?,a.id,a.company_id,a.applicant_id,a.terms_version,a.revision,?,a.mutation_id ${won}`)
+      .bind(`terms-acceptance:${mutationId}`,now,...winner.bindings),
     db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-      SELECT ?,?,'application.terms_accepted',a.id,?,? ${won}`)
-      .bind(`terms-accepted:${mutationId}`,accountId,
+      SELECT ?,a.applicant_id,'application.terms_accepted',a.id,?,? ${won}`)
+      .bind(`terms-accepted:${mutationId}`,
         JSON.stringify({termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION}),now,...winner.bindings),
   ];
 }
@@ -232,7 +232,7 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
       SELECT ?,?,'application.transition',?,?,? WHERE EXISTS (SELECT 1 FROM applications WHERE id=? AND mutation_id=?)`)
       .bind(mutationId,accountId,ids.applicationId,
         JSON.stringify({from:"draft",to:"submitted",notes:null,checks:null}),now,ids.applicationId,mutationId),
-    ...acceptanceStatements(db,accountId,mutationId,
+    ...acceptanceStatements(db,mutationId,
       {where:"a.id=? AND a.mutation_id=?",bindings:[ids.applicationId,mutationId]},now),
     // Conditional on the company this attempt created, and on nothing else. The
     // precondition above already pinned the revision, and no other writer can
@@ -280,15 +280,17 @@ function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraft
   return [
     db.prepare(`UPDATE applications SET state='submitted',revision=revision+1,mutation_id=?,updated_at=?,
       attested_at=${fromDraft("attested_at")},terms_version=?
-      WHERE company_id=? AND revision=? AND state='changes_requested' AND ${REOPENED_DRAFT}
+      WHERE company_id=? AND revision=? AND applicant_id=? AND state='changes_requested'
+        AND ${REOPENED_DRAFT}
       RETURNING id`)
-      .bind(mutationId,now,draft.id,BUSINESS_PARTICIPATION_TERMS_VERSION,companyId,applicationRevision,...proved),
+      .bind(mutationId,now,draft.id,BUSINESS_PARTICIPATION_TERMS_VERSION,
+        companyId,applicationRevision,accountId,...proved),
     db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
       SELECT ?,?,'application.transition',id,?,? FROM applications
       WHERE company_id=? AND mutation_id=?`)
       .bind(mutationId,accountId,
         JSON.stringify({from:"changes_requested",to:"submitted",notes:null,checks:null}),now,...wonBindings),
-    ...acceptanceStatements(db,accountId,mutationId,
+    ...acceptanceStatements(db,mutationId,
       {where:"a.company_id=? AND a.mutation_id=?",bindings:wonBindings},now),
     // The corrected company details, taken from the draft rather than from
     // anything the caller passed, exactly as at first submission.
@@ -333,8 +335,13 @@ export class BusinessSubmissionService {
    * something the caller selects, so there is no second privileged path to keep
    * honest.
    *
-   * The participation terms are answered FIRST, before anything is read and
-   * long before anything is written, and they fail closed in both directions:
+   * A completed, non-editable submission is answered first. That preserves the
+   * idempotency contract even if the current terms change after the winning
+   * request: replaying that request is still the same completed submission and
+   * must not demand a new acceptance for an operation that will not happen.
+   *
+   * Every request that can actually submit or resubmit then answers the terms,
+   * before any write, and they fail closed in both directions:
    * anything other than exactly `true` is "you have not accepted these terms",
    * and anything other than exactly the current version - absent, the wrong
    * type, a made-up string, or a version that WAS current when this page loaded
@@ -346,9 +353,6 @@ export class BusinessSubmissionService {
    */
   async submit(accountId:string,expectedRevision:number|null,
     acceptance:TermsAcceptance,now:number):Promise<SubmitBusinessResult> {
-    if(acceptance?.accepted!==true)return {status:"rejected",reason:"terms_acceptance_required"};
-    if(acceptance.version!==BUSINESS_PARTICIPATION_TERMS_VERSION)
-      return {status:"rejected",reason:"terms_version_stale"};
     const draft=await this.#onboarding.read(accountId);
     if(!draft)return {status:"rejected",reason:"no_draft"};
     // Submitting twice is the same submission, not a second company. A person
@@ -359,6 +363,9 @@ export class BusinessSubmissionService {
     // submitted again, and `editable` is what says so.
     if(draft.submitted&&draft.companyId!==null&&!draft.editable)
       return {status:"already_submitted",companyId:draft.companyId,draft};
+    if(acceptance?.accepted!==true)return {status:"rejected",reason:"terms_acceptance_required"};
+    if(acceptance.version!==BUSINESS_PARTICIPATION_TERMS_VERSION)
+      return {status:"rejected",reason:"terms_version_stale"};
     if(expectedRevision!==null&&draft.revision!==expectedRevision)
       return {status:"rejected",reason:"revision_conflict"};
 

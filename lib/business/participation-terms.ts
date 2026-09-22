@@ -3,9 +3,10 @@
  * accepts when they submit or resubmit a Business application.
  *
  * This module is the ONLY source of that wording and of its version. The public
- * policy page and the submit panel both render from it, so the text a person
- * reads, the text the checkbox is about and the version recorded against their
- * application cannot drift apart - which is the whole failure this replaces: a
+ * policy page, the short summary beside the acceptance checkbox and the version
+ * recorded against the application all render from it, so the text a person
+ * reads, the text the checkbox is about and the version stored against their
+ * submission cannot drift apart - which is the whole failure this replaces: a
  * version string recorded for a document nobody had written.
  *
  * **What this document is allowed to say, and why the bound matters.** The
@@ -24,12 +25,20 @@
  *   no privacy, data-processing or cookie boilerplate;
  *   no licence or right beyond the publication this product already performs.
  *
- * It also does not claim to prevent a dispute, a complaint or a lawsuit.
- * Accepting it records that a person read these conditions and agreed to them
- * for one application; it decides nothing that a court or an authority decides.
- * Counsel review of the whole legal surface remains a launch gate (P0.11), and
- * the version string exists precisely so a reviewed document can arrive later as
- * a NEW version without rewriting what anybody actually agreed to.
+ * **It also contains no commentary about this project's own state.** It does
+ * not say which documents have or have not been written yet, which reviews have
+ * or have not happened, or what this site does or does not do "today". Those
+ * are internal facts: they belong in `TASKS.md`, they go stale the moment P0.5
+ * or P0.11 moves, and a person accepting conditions should be reading the
+ * conditions rather than a progress report. What the document says instead is
+ * durable - what IS covered, and what is outside it - so the same sentences stay
+ * true after checkout and the payment/refund terms exist. It makes no claim in
+ * either direction about complaints or disputes.
+ *
+ * Counsel review of the whole legal surface remains a launch gate recorded in
+ * `TASKS.md` (P0.11). The version string exists precisely so a reviewed document
+ * can arrive later as a NEW version without rewriting what anybody actually
+ * agreed to.
  *
  * Two other confirmations in this flow stay separate and are never merged into
  * this one, because each answers a different question and has its own record:
@@ -59,9 +68,18 @@ export type ParticipationTermsDocument={
   title:string;
   lead:string;
   sections:readonly ParticipationTermsSection[];
-  /** What this document is NOT, stated on the page rather than left implied. */
-  openHeading:string;
-  openPoints:readonly string[];
+  /**
+   * The short version shown beside the acceptance checkbox.
+   *
+   * Every line here is the SAME string object as a point in `sections` - see
+   * the named constants below - so the summary cannot say something the
+   * document does not, and editing one cannot leave the other behind. It is a
+   * selection, never a paraphrase.
+   */
+  summary:readonly string[];
+  /** What is outside this document, so its edges are stated rather than guessed. */
+  outsideHeading:string;
+  outsidePoints:readonly string[];
 };
 
 /**
@@ -86,6 +104,26 @@ export const BUSINESS_PARTICIPATION_TERMS_PATH="/policies/terms";
 export const BUSINESS_PARTICIPATION_TERMS_STATEMENT=
   "I have read the Business participation terms and I accept them for this application.";
 
+/*
+ * The sentences the summary and the document share.
+ *
+ * Named, and used in both places, so "the short version beside the checkbox"
+ * and "the published document" are one text rather than two that a reviewer has
+ * to compare by eye.
+ */
+const NOT_APPROVAL="Submitting is a request for review. It is not approval.";
+const BUYS_NOTHING=
+  "Submitting buys nothing, and no payment is taken when an application is submitted.";
+const RANKING_RULE=
+  "Origin Trophy publishes a Sponsored Ranking for Business. Position is ordered by the current "+
+  "total of confirmed eligible promotional support: a higher total means a higher position.";
+const COMMERCIAL_VISIBILITY=
+  "A Sponsored Ranking position is paid commercial visibility. It is not a quality score, not an "+
+  "editorial endorsement, not a talent or fame ranking, and not the result of any competition.";
+const CANNOT_BE_BOUGHT=
+  "Paid support can never buy a result in Origin Games or the annual competitive Trophy. Those are "+
+  "separate from the Sponsored Ranking and cannot be bought.";
+
 export const BUSINESS_PARTICIPATION_TERMS:ParticipationTermsDocument={
   version:BUSINESS_PARTICIPATION_TERMS_VERSION,
   title:"Business participation terms",
@@ -99,8 +137,8 @@ export const BUSINESS_PARTICIPATION_TERMS:ParticipationTermsDocument={
       points:[
         "They cover submitting a Business application to Origin Trophy for review, and sending a "+
           "corrected application back for review after a reviewer has asked for changes.",
-        "Submitting is a request for review. It is not approval.",
-        "Submitting buys nothing. No payment is taken by submitting an application.",
+        NOT_APPROVAL,
+        BUYS_NOTHING,
         "Submitting guarantees neither that the company will be published nor any position on any "+
           "Origin Trophy ranking.",
       ],
@@ -134,32 +172,26 @@ export const BUSINESS_PARTICIPATION_TERMS:ParticipationTermsDocument={
       id:"sponsored-ranking",
       heading:"4. Sponsored Ranking",
       points:[
-        "Origin Trophy publishes a Sponsored Ranking for Business. Position is ordered by the "+
-          "current total of confirmed eligible promotional support: a higher total means a higher "+
-          "position.",
+        RANKING_RULE,
         "Refunds, chargebacks, reversals and loss of eligibility remove the affected support from "+
           "that total where required, and the position is recalculated from what remains.",
         "Positions move as other companies' totals move. No position is guaranteed, and no "+
           "position is permanent.",
-        "A Sponsored Ranking position is paid commercial visibility. It is not a quality score, "+
-          "not an editorial endorsement, not a talent or fame ranking, and not the result of any "+
-          "competition.",
+        COMMERCIAL_VISIBILITY,
         "Business and People are separate rankings and are never combined.",
-        "Paid support can never buy a result in Origin Games or the annual competitive Trophy. "+
-          "Those are separate from the Sponsored Ranking and cannot be bought.",
+        CANNOT_BE_BOUGHT,
       ],
     },
     {
       id:"no-payment-terms",
       heading:"5. These are not payment terms",
       points:[
-        "No payment is taken when an application is submitted, and no part of this site collects "+
-          "card details today.",
-        "Before Origin Trophy charges a company for anything, it must show the price that applies "+
-          "and the separate payment, refund and cancellation terms, and those must be accepted "+
+        "Submitting an application takes no payment and collects no payment or card details.",
+        "Before Origin Trophy charges a company for anything, it shows the price that applies and "+
+          "the separate payment, refund and cancellation terms, and those terms must be accepted "+
           "separately.",
-        "Those payment, refund and cancellation terms are not written yet and are not part of this "+
-          "document.",
+        "Those payment, refund and cancellation terms are separate from this document, and "+
+          "accepting this document is not accepting them.",
       ],
     },
     {
@@ -176,13 +208,13 @@ export const BUSINESS_PARTICIPATION_TERMS:ParticipationTermsDocument={
       ],
     },
   ],
-  openHeading:"What this document is not",
-  openPoints:[
-    "These terms have not been reviewed by a lawyer. They describe how this product works and "+
-      "what you are agreeing to when you submit an application. They do not settle any question "+
-      "that a court or an authority would settle, and they do not prevent a complaint or a dispute.",
-    "Operator identity, contact details, contract terms, dispute procedures, privacy terms and "+
-      "payment, refund and cancellation terms are not in this document. Where a separate page for "+
-      "one of those exists on this site, it is still marked as a pre-launch draft.",
+  summary:[NOT_APPROVAL,BUYS_NOTHING,RANKING_RULE,COMMERCIAL_VISIBILITY,CANNOT_BE_BOUGHT],
+  outsideHeading:"What is outside this document",
+  outsidePoints:[
+    "Payment, refund and cancellation terms. They are separate terms, and they have to be shown "+
+      "and accepted before any charge.",
+    "Privacy and data-protection terms.",
+    "Operator identity, contact details and dispute procedures.",
+    "Accepting this document is not accepting any of them, and this document does not set them.",
   ],
 } as const;

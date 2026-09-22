@@ -306,7 +306,8 @@ operator overrides in P0.7. Do not widen this exception.
 > accepted slices are not the whole of P0.3. A tenth - the Business
 > participation terms and their explicit, versioned acceptance at submission and
 > resubmission - is IMPLEMENTED on `claude/p03-business-participation-terms` and
-> is a REVIEW CANDIDATE ONLY: not reviewed, not accepted, not merged, and it
+> is a REVIEW CANDIDATE ONLY: review-round-1 fixes are applied, but it is not
+> re-reviewed, not accepted, not merged, and it
 > checks no item. See its slice block further down. Ownership transfer (design
 > recorded, not implemented) is still ahead, and the payment step itself is
 > P0.5 - the seventh slice builds only the boundary that unlocks it. The block
@@ -1340,7 +1341,8 @@ operator overrides in P0.7. Do not widen this exception.
 > fields" and the logo item stay open until the whole block is accepted.
 
 > **P0.3 Business participation terms slice — IMPLEMENTED ON A BRANCH, REVIEW
-> CANDIDATE ONLY. Not independently reviewed, not accepted, not merged, and no
+> CANDIDATE ONLY. Independent review round 1 changes are applied; re-review is
+> still required. It is not accepted, not merged, and no
 > P0.3 item is checked by it.** Branch
 > `claude/p03-business-participation-terms`, branched from `main` at
 > `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24). It closes
@@ -1351,21 +1353,22 @@ operator overrides in P0.7. Do not widen this exception.
 >
 > **The founder decision this implements.** Short, plain, honest conditions
 > that describe the product as it is. Origin Trophy publishes approved Business
-> profiles and a Sponsored Ranking, and the terms say so in those words. They
-> explicitly do NOT claim that wording prevents a lawsuit, a complaint or a
-> dispute, and they invent none of the following, because none has been
+> profiles and a Sponsored Ranking, and the terms say so in those words. The
+> public document makes no claim about lawsuits, complaints or its own legal
+> review status; those are not product conditions and counsel review remains
+> tracked here as a launch gate. The terms invent none of the following, because none has been
 > drafted, decided or reviewed: operator legal identity, governing law,
 > jurisdiction, arbitration, indemnity, liability waiver or cap, consumer
 > classification, payment/refund/cancellation rules, privacy boilerplate, or
-> any right beyond the publication this product already performs. The document
-> says in so many words that it has not been reviewed by a lawyer.
+> any right beyond the publication this product already performs.
 >
 > **One canonical source, so the visible text and the recorded version cannot
 > drift.** `lib/business/participation-terms.ts` holds the version, the title,
-> the lead, six numbered sections, the "what this document is not" section and
-> the checkbox statement. `/policies/terms` renders that module; the submit
-> panel renders the statement, the version and a link to that page from the
-> same module; the draft contract returns the same three values from the API;
+> the lead, six numbered sections, the outside-scope section, a short summary
+> made from the same sentences and the checkbox statement. `/policies/terms`
+> renders that module; the submit panel renders the canonical summary, statement,
+> version and a safe new-tab link to that page; the draft contract returns those
+> same values from the API;
 > and the version the server records is the same constant. A test asserts that
 > neither the page nor the form contains a second copy of the version string or
 > of the wording.
@@ -1374,9 +1377,9 @@ operator overrides in P0.7. Do not widen this exception.
 > document it publishes now exists and people are asked to accept it. Every
 > other policy page - privacy, commercial disclosure, pre-season rules,
 > refunds/cancellation, verification - still carries the draft banner, and a
-> test holds that, because none of them has been written. The localised
-> `termsText` is still rendered on the terms page, where it belongs: it names
-> what is NOT in this document and has not been published.
+> test holds that, because none of them has been written. The accepted terms
+> page renders only the canonical document and does not append a second localised
+> policy summary.
 >
 > **The acceptance is evidence, not a browser claim.** The request carries only
 > the answer to "did you accept, and to which version", and both fail closed:
@@ -1387,6 +1390,16 @@ operator overrides in P0.7. Do not widen this exception.
 > again). Who accepted comes from the session and never from the body; when,
 > what and for which application are SELECTed out of the winning row inside the
 > transaction.
+>
+> **Independent review corrections.** A replay of an already completed,
+> non-editable submission is answered before current-terms validation, so a
+> later version change cannot turn the same successful operation into a demand
+> for a new acceptance. Every request that can actually submit or resubmit still
+> requires the current version. Acceptance account ids and audit actors are
+> derived from the winning application's `applicant_id`, and a resubmission's
+> winner update requires that applicant to be the authenticated account. A
+> mismatched durable owner therefore leaves the application, company,
+> participant, open change request, acceptance and audit trail untouched.
 >
 > **Schema: migration 0018, one new table, `application_terms_acceptances`.**
 > Append-only, one row per submission ROUND, so a resubmission is evidenced
@@ -1433,7 +1446,8 @@ operator overrides in P0.7. Do not widen this exception.
 > document existed. The participation terms now cover that ground explicitly
 > and are what the applicant actually accepts, so keeping two version strings
 > for the same moment would be the drift this slice exists to remove. The
-> in-product disclosure copy itself is unchanged and still shown. Applications
+> submit panel now shows a short selection of exact sentences from the canonical
+> terms rather than a separately maintained disclosure. Applications
 > submitted before this slice keep the older string and gain no acceptance row,
 > and a test holds that they are never retroactively claimed to have accepted
 > these terms.
@@ -1456,7 +1470,8 @@ operator overrides in P0.7. Do not widen this exception.
 > There is still no reviewer UI, no checkout, and no ownership transfer, and
 > none of those is touched here.
 >
-> **Gate:** 22 targeted tests across the three new files, 410/410 full suite,
+> **Gate after review-round-1 fixes:** 25 targeted tests across the three new
+> files, 413/413 full suite,
 > `npm run check` clean, `npm run lint` 0 errors (the same 3 pre-existing
 > warnings in `tests/auth-http.test.ts` and
 > `tests/auth-http-capabilities.test.ts`), `npm run build` complete, and
@@ -2010,7 +2025,7 @@ block for the detail and the known limitations.
 not.** A tenth - the Business participation terms and their explicit, versioned
 acceptance - is implemented on `claude/p03-business-participation-terms` and is
 a **review candidate only**: not pushed, no pull request, no CI run, not
-reviewed and not accepted. The next task is to get that slice independently
+re-reviewed and not accepted. The next task is to get that slice independently
 reviewed, and then the next narrow P0.3 slice - **not P0.4 and not any later
 phase.**
 
@@ -2248,12 +2263,13 @@ Repository state:
 - `claude/p03-business-participation-terms` = P0.3 Business participation-terms
   slice (tenth slice), branched from `main` at
   `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24). **Not
-  pushed, no pull request, no CI run, not reviewed and not accepted.** It
+  pushed, no pull request, no CI run, review-round-1 fixes applied but not
+  re-reviewed and not accepted.** It
   publishes the canonical Business participation terms, requires an explicit
   unticked acceptance of the current version at submission and resubmission, and
   records it in the new append-only `application_terms_acceptances` table
   (migration `0018`) atomically with the winning submission. Local gate only:
-  410/410 full suite, `check` clean, `lint` 0 errors (the same 3 pre-existing
+  413/413 full suite, `check` clean, `lint` 0 errors (the same 3 pre-existing
   warnings), `build` complete, `db:generate` reporting no schema drift.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part

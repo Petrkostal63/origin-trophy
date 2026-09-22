@@ -43,10 +43,9 @@ export default async function PolicyPage({params}:{params:Promise<{slug:string}>
           {section.points.map((point,index)=><li key={index}>{point}</li>)}
         </ul>
       </section>)}
-      <section id="open">
-        <h2>{terms.openHeading}</h2>
-        {terms.openPoints.map((point,index)=><p key={index}>{point}</p>)}
-        <p>{t.termsText}</p>
+      <section id="outside">
+        <h2>{terms.outsideHeading}</h2>
+        {terms.outsidePoints.map((point,index)=><p key={index}>{point}</p>)}
       </section>
     </main>;
   }

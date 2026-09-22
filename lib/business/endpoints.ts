@@ -5,6 +5,7 @@ import {
 } from "../auth/http.ts";
 import { BusinessOnboardingService, BUSINESS_DRAFT_FIELDS, REQUIRED_BUSINESS_DRAFT_FIELDS } from "./onboarding.ts";
 import {
+  BUSINESS_PARTICIPATION_TERMS,
   BUSINESS_PARTICIPATION_TERMS_PATH, BUSINESS_PARTICIPATION_TERMS_STATEMENT,
   BUSINESS_PARTICIPATION_TERMS_VERSION,
 } from "./participation-terms.ts";
@@ -47,6 +48,7 @@ const services=(context:AuthContext)=>({
 const draftContract={fields:BUSINESS_DRAFT_FIELDS,required:REQUIRED_BUSINESS_DRAFT_FIELDS,
   terms:{version:BUSINESS_PARTICIPATION_TERMS_VERSION,
     statement:BUSINESS_PARTICIPATION_TERMS_STATEMENT,
+    summary:BUSINESS_PARTICIPATION_TERMS.summary,
     path:BUSINESS_PARTICIPATION_TERMS_PATH}};
 
 export async function handleReadBusinessDraft(request:Request,context:AuthContext):Promise<Response> {

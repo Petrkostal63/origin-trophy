@@ -94,7 +94,7 @@ test("the terms page publishes the canonical document, at its exact version",asy
     for(const point of section.points)
       assert.ok(markup.includes(esc(point)),`${section.id}: ${point.slice(0,40)}`);
   }
-  for(const point of BUSINESS_PARTICIPATION_TERMS.openPoints)
+  for(const point of BUSINESS_PARTICIPATION_TERMS.outsidePoints)
     assert.ok(markup.includes(esc(point)),point.slice(0,40));
 });
 
@@ -103,9 +103,8 @@ test("the terms page no longer presents this document as missing or draft",async
   assert.ok(!markup.includes(esc(en.draft)),
     "the pre-launch draft banner must be gone from a document people are asked to accept");
   assert.ok(!markup.includes(esc(en.draftDesc)));
-  // What is genuinely still missing is still said, in the localised wording that
-  // describes it: operator identity, contract terms and dispute procedures.
-  assert.ok(markup.includes(esc(en.termsText)));
+  assert.ok(!markup.includes(esc(en.termsText)),
+    "the accepted document contains only its canonical wording, not a second policy summary");
 });
 
 test("every other policy page is still honestly marked as a pre-launch draft",async()=>{
@@ -191,11 +190,19 @@ test("the form links to the exact published document and names the version it wi
   const markup=await formMarkup(draftOf());
   assert.ok(markup.includes(`href="${BUSINESS_PARTICIPATION_TERMS_PATH}"`),
     "the submit panel links to the terms page");
+  assert.ok(markup.includes('target="_blank"'));
+  assert.ok(markup.includes('rel="noopener noreferrer"'),
+    "reading the terms must not discard unsaved form fields or expose the opener");
   assert.ok(markup.includes(esc(t.termsReadLink)));
+  assert.ok(markup.includes(esc(t.termsLead)));
+  assert.ok(!markup.includes("the only thing you are agreeing to here"),
+    "the terms acceptance must not erase the separate representative and logo confirmations");
   assert.ok(markup.includes(BUSINESS_PARTICIPATION_TERMS_VERSION),
     "and states the version beside it");
   assert.ok(markup.includes(esc(BUSINESS_PARTICIPATION_TERMS_STATEMENT)),
     "the checkbox says exactly what the canonical module says it says");
+  for(const point of BUSINESS_PARTICIPATION_TERMS.summary)
+    assert.ok(markup.includes(esc(point)),"the short disclosure also comes from the canonical terms");
 });
 
 test("the page, the form and the recorded version are one source",async()=>{
@@ -216,4 +223,11 @@ test("the page, the form and the recorded version are one source",async()=>{
     assert.ok(!source.includes(BUSINESS_PARTICIPATION_TERMS.sections[0].points[0]),
       `${file} must not keep a second copy of the wording`);
   }
+});
+
+test("a stale-terms response withdraws the checked client acceptance",()=>{
+  const source=fs.readFileSync(path.join(root,"components/business-application-form.tsx"),"utf8");
+  assert.match(source,
+    /result\.error==="terms_version_stale"[\s\S]{0,120}setTermsAccepted\(false\)/,
+    "a stale version must leave the control unticked before another attempt");
 });
