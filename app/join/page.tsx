@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getLanguage } from "@/lib/i18n/server";
-import { flows } from "@/lib/i18n/flows-en";
+import { businessJoinActions, flows } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 import { readDraftFor } from "@/lib/business/server";
+import { businessJoinStep } from "@/lib/business/onboarding";
 export const dynamic="force-dynamic";
 
 /**
@@ -19,12 +20,12 @@ export default async function JoinPage() {
   const [{t},viewer]=await Promise.all([getLanguage(),readViewer()]);
   const draft=viewer?await readDraftFor(viewer.accountId):null;
 
-  const business=(()=>{
-    if(!viewer)return {href:"/sign-in",label:flows.signIn,note:flows.joinSignInFirst};
-    if(!viewer.emailVerified)return {href:"/account",label:flows.verifyEmailCta,note:flows.joinVerifyFirst};
-    return {href:"/join/business",
-      label:draft?flows.joinBusinessResume:flows.joinBusinessCta,note:null};
-  })();
+  // What the Business card offers is the step the server's own draft view says
+  // this viewer is on. It used to be decided by "does a draft row exist", which
+  // offered to resume an application that had been submitted and closed, and
+  // said nothing to an applicant a reviewer was waiting on.
+  const business=businessJoinActions[businessJoinStep({
+    signedIn:viewer!==null,emailVerified:viewer?.emailVerified===true,draft})];
 
   return <main className="join-page">
     <div className="page-kicker">{t.chapter}</div>
@@ -61,7 +62,9 @@ export default async function JoinPage() {
     <div className="application-state">
       <div><strong>{flows.paymentTitle}</strong></div>
       <p>{flows.paymentJoinNote}</p>
-      <Link href="/policies/preseason">{t.preseason} ↗</Link>
+      {/* The arrow is decoration: leaving it in the accessible name read the
+          policy out as an external link, which it is not. */}
+      <Link href="/policies/preseason">{t.preseason} <span aria-hidden="true">↗</span></Link>
     </div>
     <p className="profile-summary">{t.prices}</p>
   </main>;

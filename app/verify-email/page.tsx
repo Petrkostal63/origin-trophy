@@ -18,6 +18,7 @@ export default async function VerifyEmailPage({searchParams}:{
     <h1>{t.verifyEmailTitle}</h1>
     <p className="flow-intro">{t.verifyEmailIntro}</p>
     <TokenConsumer path="/api/auth/verify-email" initialToken={token}
+      label={t.tokenLabel}
       cta={t.verifyEmailCta} doneMessage={t.verifyEmailDone} failedMessage={t.verifyEmailFailed}
       doneHref="/account" doneCta={t.accountTitle}/>
   </main>;

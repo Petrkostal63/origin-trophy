@@ -231,6 +231,36 @@ export function canSubmitDraft(draft:BusinessDraftView|null):boolean {
  */
 export const LOCKED_AFTER_SUBMISSION:BusinessDraftField[]=CLAIM_IDENTITY_FIELDS;
 
+/**
+ * Where the Business path on `/join` can actually take this viewer next.
+ *
+ * `/join` used to decide this from one fact - whether a draft row exists - and
+ * so offered "Resume your Business application" for an application that had been
+ * submitted and closed, and for one a reviewer had sent back, without ever
+ * saying a reviewer was waiting. Neither is resumable in the sense that label
+ * promises, and the second hides the only thing the applicant still has to do.
+ *
+ * The distinctions are exactly the ones the draft view already carries, so this
+ * derives them rather than inventing a parallel notion of progress. It returns a
+ * step, never copy: the page owns what each step is called, and this module
+ * stays free of UI wording.
+ */
+export type BusinessJoinStep=
+  "sign_in"|"verify_email"|"start"|"resume"|"changes_requested"|"submitted";
+
+export function businessJoinStep(input:{
+  signedIn:boolean; emailVerified:boolean; draft:BusinessDraftView|null;
+}):BusinessJoinStep {
+  if(!input.signedIn)return "sign_in";
+  if(!input.emailVerified)return "verify_email";
+  const draft=input.draft;
+  if(draft===null)return "start";
+  if(!draft.submitted)return "resume";
+  // Submitted AND writable is a reviewer's change request and nothing else -
+  // `viewOf` reopens the form only for `changes_requested`.
+  return draft.editable?"changes_requested":"submitted";
+}
+
 export function viewOf(draft:BusinessDraft,application:LinkedApplication|null=null):BusinessDraftView {
   const missingFields=missingBusinessDraftFields(draft);
   // Never submitted, or sent back by a reviewer. Nothing else may be written to.

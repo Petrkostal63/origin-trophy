@@ -270,7 +270,9 @@ operator overrides in P0.7. Do not widen this exception.
 > passing 357 tests plus `check / lint / build`, and merged to `main` as
 > `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, with post-merge `main` CI run
 > [35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
-> passing. That merge is the current `main` and the base of this branch.**
+> passing. PR #21, a docs-only pull request recording that acceptance, then
+> merged on top of it as `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9`, which is
+> the current `main` and the base of this branch.**
 >
 > **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
 > an independent acceptance of the exact implementation HEAD
@@ -1204,6 +1206,50 @@ operator overrides in P0.7. Do not widen this exception.
 > step it unlocks does not exist until P0.5, and no P0.3 item is checked before
 > the whole block is independently accepted.
 
+> **P0.3 onboarding-UX audit slice, IMPLEMENTED, PUSHED FOR INDEPENDENT
+> REVIEW.** Branch `claude/p03-onboarding-ux-audit` from `main` at
+> `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (PR #21's merge). It audits only
+> the existing journey surfaces - shared navigation plus `/join`, `/sign-in`,
+> `/sign-up`, `/verify-email`, `/join/business`, `/join/business/verify` - for
+> dead or untruthful controls and accessibility basics on them; it is not the
+> P0.9 site audit. It changes no product rule, schema, migration, API route,
+> auth/session/authorization semantics, mail behaviour, payment/P0.5, ranking,
+> People code or production configuration, adds no terms/disclosure or
+> ownership-transfer semantics, and leaves `/join`'s People card
+> non-interactive. Seven defects, each provable from the code as it stood:
+>
+> 1. `/join` chose its Business call to action from whether a draft row existed,
+>    so a submitted, closed application - and one a reviewer had sent back -
+>    both read "Resume". `businessJoinStep` derives the step from the
+>    `submitted`/`editable` facts `viewOf` produces.
+> 2. `/sign-up` showed "Something went wrong. Nothing was saved." for a
+>    credential `handleSignUp` refuses with `invalid_request` - which attempts
+>    the request and rejects the input without persisting anything, not what
+>    that sentence says and nothing to act on. The form now applies the rules it
+>    already displays before posting, names and focuses the offending field, and
+>    maps `invalid_request` to a message naming both candidates; the address
+>    format rule stays solely on the server.
+> 3. The token field wore its submit button's text, so `/join/business/verify`
+>    announced it as "Confirm email" while page and button were about the
+>    company work email. It has its own label now.
+> 4. The attestation checkbox unticked itself visibly but never said why; the
+>    new status explains the withdrawal, and the covered-detail list comes from
+>    the server's `ATTESTED_BUSINESS_DRAFT_FIELDS`, not a second copy.
+> 5. The manual-review button was disabled with its reason in another panel.
+> 6. The header's only navigation landmark was named `t.rankings`, one of its
+>    four destinations; removed, not renamed - a correct name needs a key in all
+>    twenty catalogues.
+> 7. `/join`'s decorative arrow sat inside a link's accessible name, reading an
+>    internal policy link as external; `aria-hidden` now.
+>
+> Plus `aria-invalid` and `aria-describedby` on the credential and token fields,
+> `aria-invalid` only on the draft fields; error states are covered through pure
+> state contracts, there being no DOM harness here. **Gate:** 17 targeted tests,
+> 374/374 full suite, `check` clean, `lint` 0 errors (the same 3 pre-existing
+> warnings), `build` complete. **No P0.3 item is checked**, and nothing here
+> touches what stays open behind P0.3: the real terms/disclosure record and
+> ownership transfer, both founder/legal blocked.
+
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
 - [ ] Collect legal company data and public display name.
@@ -1796,6 +1842,13 @@ and an honest `/join/business` panel; it builds no checkout and creates no
 payment order, support record, rank credit, Founding Ten status or provider
 event. See the payment-step slice block of the P0.3 status section above.
 
+**The onboarding-UX audit slice is implemented on
+`claude/p03-onboarding-ux-audit`, pushed and opened for independent review.** It
+branched from `main` at `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (the merge of
+PR #21), corrects seven provable defects in how the existing journey surfaces
+present themselves, changes no product rule, and checks off no P0.3 item. See
+the onboarding-UX slice block of the P0.3 status section above.
+
 Still inside P0.3 and still open behind it, in the order the journey needs them:
 the **real terms/disclosure record** (slice 2 records only the in-product
 submission disclosure version and deliberately does not fabricate a Terms of
@@ -1848,11 +1901,16 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
 
 Repository state:
 
-- `main` = `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, the merge of PR #20
+- `main` = `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9`, the merge of PR #21
+  (`claude/p03-payment-handoff`, tip `8190a52ba8794a39b855f1f4585afcf2b601405a`),
+  a docs-only pull request that records the PR #20 acceptance and CI facts in
+  this file and touches nothing but `TASKS.md`. It is the base of
+  `claude/p03-onboarding-ux-audit`. Before it: PR #20
   (P0.3 payment-step boundary slice, accepted at
-  `3d6e3928c53b827555e40cc8168829c71d3c84d2`), with post-merge CI run
+  `3d6e3928c53b827555e40cc8168829c71d3c84d2`) as
+  `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, with post-merge CI run
   [35688240255](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688240255)
-  passing. Before it: PR #19 (P0.3 website slice, accepted at `7f0181eb`) as
+  passing, PR #19 (P0.3 website slice, accepted at `7f0181eb`) as
   `2b06653aed049a1868e726eb4db901c4655889a4`, PR #18 (P0.3 roles slice, accepted
   at `62288a9db01213626636314767a9947573564d50`) as
   `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, PR #17 (P0.3 slice 4, accepted at `f0f8098`) as
@@ -1893,11 +1951,17 @@ Repository state:
   [35688054932](https://github.com/Petrkostal63/origin-trophy/actions/runs/35688054932)
   passing 357 tests plus `check / lint / build`; merged as PR #20
   (`c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`).
-- `claude/p03-payment-handoff` = this docs-only review branch, branched from
-  `main` at `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727` (the merge of PR #20). It
-  records the PR #20 acceptance/CI facts in this file and changes no code, test,
-  schema or product rule. It is pushed to origin and opened as a pull request so
-  the documentation change itself goes through independent review.
+- `claude/p03-payment-handoff` = the docs-only review branch for the PR #20
+  acceptance, branched from `main` at
+  `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727` (the merge of PR #20). It records
+  the PR #20 acceptance/CI facts in this file and changes no code, test, schema
+  or product rule. It went through independent review as a pull request and is
+  merged to `main` as `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (PR #21).
+- `claude/p03-onboarding-ux-audit` = P0.3 onboarding-UX audit slice, branched
+  from `main` at `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (the merge of
+  PR #21). It is the review branch for this slice: pushed to origin and opened
+  as a pull request so the diff goes through independent review. Merge and
+  acceptance stay with the independent reviewer.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it

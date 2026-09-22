@@ -13,6 +13,7 @@
  * silently becoming a hole in that enforced contract.
  */
 import type { ApplicationState } from "../preseason/authorization.ts";
+import type { BusinessJoinStep } from "../business/onboarding.ts";
 
 export const flows={
   signIn:"Sign in", signUp:"Create account", signOut:"Sign out", account:"Account",
@@ -29,6 +30,14 @@ export const flows={
   signUpNeutral:"We answer the same way whether or not an address is already registered, so this page cannot be used to discover who has an account.",
   signedOut:"You are signed out.",
   invalidCredentials:"That email and password combination was not accepted.",
+  // The credential rules are stated BEFORE the request, because the server
+  // answers a refused email or password with one indistinguishable
+  // `invalid_request` and nothing was written - so "something went wrong,
+  // nothing was saved" described neither what happened nor what to do.
+  emailRequired:"Enter the email address for your account.",
+  passwordRequired:"Enter your password.",
+  passwordTooShort:"Your password must be at least 12 characters.",
+  credentialsRejected:"That email address or password was not accepted. Use a valid email address and a password of at least 12 characters.",
   genericFailure:"Something went wrong. Nothing was saved.",
   rateLimited:"Too many attempts. Wait a moment and try again.",
   offline:"Could not reach the server. Check your connection and try again.",
@@ -41,6 +50,10 @@ export const flows={
   verifyEmailResend:"Send a new confirmation",
   verifyEmailPending:"Your account email is not confirmed yet.",
   verifyEmailVerified:"Account email confirmed",
+  // The field that holds a single-use code needs a name of its own. It used to
+  // borrow the submit button's label, which named the action rather than the
+  // input - and on the Business work-email page named the wrong thing entirely.
+  tokenLabel:"Confirmation code",
 
   mailDeferred:"Email delivery is not switched on yet, so no message can be sent at this moment. This is scheduled work, not an error on your side.",
 
@@ -59,6 +72,13 @@ export const flows={
   joinPeopleBadge:"Coming later",
   joinSignInFirst:"Sign in to start a Business application.",
   joinVerifyFirst:"Confirm your account email before starting a Business application.",
+  // "Resume" is only true of an application that is still being written. A
+  // submitted one cannot be resumed, and a reopened one is waiting on the
+  // applicant for a named reason, so each state gets its own call to action.
+  joinBusinessChanges:"Finish the changes a reviewer asked for",
+  joinBusinessView:"View your submitted Business application",
+  joinChangesNote:"A reviewer asked for changes before this application can go further.",
+  joinSubmittedNote:"This application has been submitted. Open it to see its current state.",
 
   applicationTitle:"Business application",
   applicationIntro:"Saved as you go. You can close this page and come back to it.",
@@ -236,4 +256,35 @@ export const applicationStateLabels:Record<ApplicationState,string>={
   changes_requested:"Changes requested",
   accepted:"Accepted",
   rejected:"Not accepted",
+} as const;
+
+/**
+ * Where `/join`'s Business call to action goes, and what it says, for each step
+ * the applicant can actually be on.
+ *
+ * Separated from the page for the same reason `applicationStateLabels` is: the
+ * mapping from a state the server derived to the words shown for it is the part
+ * that can quietly go wrong, and it should be assertable on its own. It used to
+ * live inline and knew only two cases - draft or no draft - so an application
+ * that had been submitted, and one a reviewer had sent back, were both offered
+ * as "Resume your Business application".
+ */
+export const businessJoinActions:Record<BusinessJoinStep,
+  {href:string;label:string;note:string|null}>={
+  sign_in:{href:"/sign-in",label:flows.signIn,note:flows.joinSignInFirst},
+  verify_email:{href:"/account",label:flows.verifyEmailCta,note:flows.joinVerifyFirst},
+  start:{href:"/join/business",label:flows.joinBusinessCta,note:null},
+  resume:{href:"/join/business",label:flows.joinBusinessResume,note:null},
+  // Submitted, but reopened: the applicant is the one holding this up, and the
+  // reviewer's own words are on the application page.
+  changes_requested:{href:"/join/business",label:flows.joinBusinessChanges,
+    note:flows.joinChangesNote},
+  // Submitted and closed, in any of its closed states - awaiting review, under
+  // review, accepted or not accepted. There is still somewhere to go, because
+  // the read-back, the logo and the payment step all live there, but nothing to
+  // resume; and the note names no outcome, because this step does not know which
+  // of those four states the application is in. The page itself does, and shows
+  // it.
+  submitted:{href:"/join/business",label:flows.joinBusinessView,
+    note:flows.joinSubmittedNote},
 } as const;
