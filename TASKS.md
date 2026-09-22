@@ -258,18 +258,24 @@ operator overrides in P0.7. Do not widen this exception.
 > [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
 > passing (`test / check / lint / build`, 0 errors, the same 3 pre-existing
 > warnings). A sixth slice - the canonical `companies.website` column - was
-> merged to `main` as `2b06653aed049a1868e726eb4db901c4655889a4` (PR #19), which
-> is the current `main` and the base of this branch. A seventh slice - the
-> server-side payment-step boundary, which closes master-plan step 16 - is
-> IMPLEMENTED on `claude/p03-payment-unlock` and NOT YET REVIEWED.**
+> independently accepted at exact implementation HEAD
+> `7f0181eba9a61c095bd4eab6dade8c85590531c1` on `claude/p03-business-website`
+> (PR #19) and merged to `main` as
+> `2b06653aed049a1868e726eb4db901c4655889a4`, which is the current `main` and
+> the base of this branch. A seventh slice - the server-side payment-step
+> boundary, which closes master-plan step 16 - is IMPLEMENTED on
+> `claude/p03-payment-unlock` and NOT YET REVIEWED.**
 >
-> **Recorded honestly about PR #19:** the merge itself is read from the git
-> history of `main`, where `2b06653` is the merge commit for
-> `claude/p03-business-website` (implementation `e9dc5f2`, wording correction
-> `7f0181e`). The implementation worktree that recorded this has no
-> authenticated GitHub access, so the review verdict and any status checks
-> attached to that PR are on GitHub and are NOT replayed here; nothing below
-> claims otherwise.
+> **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
+> an independent acceptance of the exact implementation HEAD
+> `7f0181eba9a61c095bd4eab6dade8c85590531c1` (implementation `e9dc5f2` plus the
+> wording correction `7f0181e`), not of an approximate or later state. CI run
+> [35644904169](https://github.com/Petrkostal63/origin-trophy/actions/runs/35644904169)
+> ran against that exact SHA and passed `test / check / lint / build` with
+> 334 tests. The merge commit on `main` is
+> `2b06653aed049a1868e726eb4db901c4655889a4`, and post-merge `main` CI run
+> [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
+> passed as well.
 >
 > **The P0.3 block stays open and every item below stays unchecked.** Seven
 > slices are not the whole of P0.3: the real terms/disclosure record and
@@ -297,8 +303,9 @@ operator overrides in P0.7. Do not widen this exception.
 > `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, with post-merge CI run
 > [35641703890](https://github.com/Petrkostal63/origin-trophy/actions/runs/35641703890)
 > passing; ownership transfer remains a documented design only, not an
-> implementation. The canonical Business website column is merged to `main` as
-> `2b06653` (PR #19; see the website slice block further down). The
+> implementation. The canonical Business website column is accepted at
+> `7f0181eb` and merged to `main` as `2b06653` (PR #19; see the website slice
+> block further down). The
 > server-side payment-step boundary is IMPLEMENTED and NOT YET REVIEWED on
 > `claude/p03-payment-unlock` (see the payment-step slice block further down).
 >
@@ -921,11 +928,17 @@ operator overrides in P0.7. Do not widen this exception.
 >    does not forbid it, but no product decision has approved it either. Post
 >    to issue #6 before implementing, not decided by this note.
 
-> **P0.3 website slice (canonical `companies.website` column), merged to `main`
-> as `2b06653aed049a1868e726eb4db901c4655889a4` (PR #19), implementation
-> `e9dc5f2` plus the wording correction `7f0181e`. The merge is recorded from
-> git history; the PR's review verdict and status checks are on GitHub and are
-> not replayed in this file.** `website` has
+> **P0.3 website slice (canonical `companies.website` column), DONE.
+> Independently accepted at exact implementation HEAD
+> `7f0181eba9a61c095bd4eab6dade8c85590531c1` on `claude/p03-business-website`
+> (PR #19) - implementation `e9dc5f2` plus the wording correction `7f0181e` -
+> with CI run
+> [35644904169](https://github.com/Petrkostal63/origin-trophy/actions/runs/35644904169)
+> against that exact SHA passing `test / check / lint / build` at 334 tests.
+> Merged to `main` as `2b06653aed049a1868e726eb4db901c4655889a4`, with
+> post-merge `main` CI run
+> [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
+> passing.** `website` has
 > been collected and validated on the Business draft since slice 1
 > (`websiteSchema` in `lib/business/onboarding.ts`: a full `http://` or
 > `https://` address), but `companies` had no column for it, so the value was
@@ -1112,18 +1125,57 @@ operator overrides in P0.7. Do not widen this exception.
 > exist either, and the service already takes a company id for when it does. No
 > entry tier, amount or currency is calculated or displayed; that is the P0.5
 > item "calculate configured Business entry tier server-side", and quoting a
-> figure before checkout exists would not be binding. The panel has no
-> component-test harness, as with every other component in this repository, so
-> its rendering is covered by the exported constants and the service tests
-> behind it rather than by a DOM assertion.
+> figure before checkout exists would not be binding.
 >
-> **Local gate at this slice's commit:** 17/17 targeted payment-step tests
-> (13 service/guard/TOCTOU + 4 HTTP), 351/351 full suite, `npm run check`
-> clean, `npm run lint` 0 errors (3 warnings, all pre-existing in
-> `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
-> `npm run build` complete with `/api/business/payment-step` present. This
-> worktree has no authenticated GitHub access, so that is local-agent evidence
-> and not replayed CI.
+> **Review round 1 (Codex, on this branch) raised three corrections, all fixed
+> here:**
+>
+> 1. **The panel collapsed "no company yet" and "could not read the payment
+>    step" into one screen.** `companyId===null` and `payment===null` were a
+>    single branch rendering "this opens once the application has been submitted
+>    and a reviewer has approved it" - but `readPaymentStepFor` returns null for
+>    a transient failure too (the `DB` binding missing, the query throwing, the
+>    gate refusing an account disabled mid-session), so a company that HAD been
+>    submitted, and possibly approved, was told about its own record something
+>    that was false. The two are now separate states behind an exported pure
+>    function, `paymentPanelState`, which returns `pre_submission`, `unavailable`
+>    or `resolved`. The `unavailable` rendering says the step could not be read
+>    and to reload, and deliberately renders nothing else: no Locked/Unlocked
+>    pill, no blocker list, no platform gaps and no role line, because the panel
+>    received no decision and may not invent one in either direction.
+>    `tests/payment-step-panel.test.ts` (6 tests) covers the pure boundary and
+>    the real rendered component - bundled with esbuild exactly as
+>    `tests/brand-asset-panel.test.ts` already does - and asserts the negative
+>    cases against HTML-escaped copy so an apostrophe cannot make them pass for
+>    the wrong reason. Restoring the collapsed branch fails two of them.
+> 2. **TASKS.md understated the PR #19 evidence.** It said the merge was read
+>    from git history and that the review verdict and status checks were not
+>    replayed because the worktree had no authenticated GitHub access. That was
+>    wrong: PR #19 was independently accepted at exact implementation HEAD
+>    `7f0181eba9a61c095bd4eab6dade8c85590531c1`, exact-SHA CI run
+>    [35644904169](https://github.com/Petrkostal63/origin-trophy/actions/runs/35644904169)
+>    passed 334 tests plus check/lint/build, the merge is
+>    `2b06653aed049a1868e726eb4db901c4655889a4`, and post-merge `main` CI run
+>    [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
+>    passed. Both the P0.3 status block and the website slice block now record
+>    that, and the false unavailability statements are gone.
+> 3. **The Owner/Admin line let a role sound sufficient.** "Your role on this
+>    company will let you start the payment once checkout exists" reads as though
+>    the role is the operative condition. It is necessary and never sufficient,
+>    so the line is now split by `unlocked`: while the company is locked it says
+>    the role does not unlock anything by itself and the step stays shut for
+>    every role until a reviewer approves it; once unlocked it says the approval
+>    is only one of the conditions and the remaining ones are ours. The Viewer
+>    line likewise now states that being an Owner would not be enough either. A
+>    test asserts all three.
+>
+> **Local gate at this slice's commit:** 23/23 targeted payment-step tests
+> (13 service/guard/TOCTOU + 4 HTTP + 6 panel), 357/357 full suite,
+> `npm run check` clean, `npm run lint` 0 errors (3 warnings, all pre-existing
+> in `tests/auth-http.test.ts` and `tests/auth-http-capabilities.test.ts`),
+> `npm run build` complete with `/api/business/payment-step` present. No CI run
+> is attached to this branch's HEAD yet - the branch has not been pushed - so
+> this is local evidence only and is not a replayed CI result.
 >
 > **This does NOT let the checklist item "Ensure approved Business unlocks
 > correct payment step" be checked.** The unlock boundary is implemented and

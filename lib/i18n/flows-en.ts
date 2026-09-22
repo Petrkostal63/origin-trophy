@@ -174,6 +174,12 @@ export const flows={
   // payment step to belong to, so the screen says that rather than describing a
   // lock it has not actually evaluated.
   paymentNotYet:"The payment step belongs to the company record, so this opens once the application has been submitted and a reviewer has approved it.",
+  // A submitted company whose payment-readiness read failed is NOT the case
+  // above: it has a company record, and this screen simply does not know the
+  // answer. Saying so is the only honest option - claiming the step is shut
+  // would invent a decision, and claiming it is open would invent an approval.
+  paymentStateUnavailable:"Unavailable",
+  paymentUnavailable:"The payment step for this company could not be read just now. This page therefore cannot say whether it is open, what would still be needed, or what your role could do with it. Nothing has been changed, ordered or charged. Reload the page to try again; if it keeps failing, contact support.",
   paymentStateLocked:"Locked",
   paymentStateUnlocked:"Unlocked",
   paymentLockedIntro:"This is where the Business entry payment will happen once a reviewer approves the application. It is not open yet.",
@@ -195,8 +201,14 @@ export const flows={
   paymentGapCheckout:"Checkout is not built yet. No payment can be started, no card details are collected anywhere, and nothing on this page takes money.",
   paymentGapTerms:"The payment, refund and cancellation terms have not been finalised. Origin Trophy will not charge a company before they exist and you have accepted them.",
   paymentNoAmount:"No price is shown here on purpose: the entry tier is calculated by the server when checkout is built, and quoting an amount before then would not be binding.",
-  paymentRoleReadOnly:"Your role on this company is Viewer, which is read-only. When the payment step opens, only an Owner or an Admin will be able to start it.",
-  paymentRoleMayPay:"Your role on this company will let you start the payment once checkout exists.",
+  // A role is a necessary condition, never a sufficient one, and the copy has to
+  // read that way in both states: a locked company is locked for an Owner too,
+  // and an approved one still cannot pay while checkout and the terms are
+  // missing on our side. So the Owner/Admin line is split by `unlocked` rather
+  // than saying one thing that is only true in one of the two cases.
+  paymentRoleReadOnly:"Your role on this company is Viewer, which is read-only. Starting a payment will be limited to an Owner or an Admin - and being one would not be enough on its own either: this company's step has to be unlocked by a reviewer's approval, and payment has to be open on our side.",
+  paymentRoleMayPayLocked:"Your role on this company is Owner or Admin, which is the role a payment will require. It does not unlock anything by itself: the step is shut for this company until a reviewer approves it, and it stays shut for every role until then. Payment also has to be open on our side, and it is not.",
+  paymentRoleMayPayUnlocked:"Your role on this company is Owner or Admin, which is the role a payment will require. That still does not mean a payment can be made: this company's approval is only one of the conditions, and the ones listed above are ours and are not met yet.",
   paymentNothingCreated:"Nothing has been ordered, charged or reserved, and no ranking position has been created or promised by this page.",
   unauthorized:"You need to be signed in to do that.",
   emailUnverifiedGate:"Confirm your account email first.",

@@ -20,6 +20,9 @@ import type { PaymentStepBlocker, PaymentPlatformGap, PaymentStepView } from "@/
  *     visible for an approved company, because what is missing then is ours;
  *   whether THIS member's role could start one - `roleMayPay`, so a Viewer is
  *     told they are read-only rather than shown a step they cannot use.
+ *
+ * And it distinguishes a fourth thing from all of them: not knowing. See
+ * `paymentPanelState`.
  */
 const blockerMessages:Record<PaymentStepBlocker,string>={
   application_missing:t.paymentBlockerApplicationMissing,
@@ -35,16 +38,59 @@ const gapMessages:Record<PaymentPlatformGap,string>={
   payment_terms_not_recorded:t.paymentGapTerms,
 };
 
+/**
+ * Which of three genuinely different situations the panel is in.
+ *
+ * `companyId===null` and `payment===null` are NOT the same thing, and collapsing
+ * them was a real defect: `readPaymentStepFor` returns null for a transient
+ * failure - the binding missing, the query throwing, the gate refusing an
+ * account that was disabled mid-session - and a company that has been submitted
+ * and possibly approved would then have been told "this opens once the
+ * application has been submitted", which is false about its own record.
+ *
+ *   `pre_submission` - there is no company yet, so there is no payment step to
+ *     describe. This is a fact the page knows for itself, not a server answer.
+ *   `unavailable` - there IS a company and the readiness read did not come back.
+ *     The panel knows nothing: not whether the step is unlocked, not what would
+ *     be blocking it, not what this member's role could do. It says exactly that
+ *     and asks for a reload, because any of the other renderings would be a
+ *     decision this page never received.
+ *   `resolved` - the server answered, and the answer is rendered.
+ *
+ * Pure and exported so the distinction is testable without a DOM, and so the
+ * component cannot quietly regrow a branch that treats the two nulls alike.
+ */
+export type PaymentPanelState=
+  |{kind:"pre_submission"}
+  |{kind:"unavailable"}
+  |{kind:"resolved";payment:PaymentStepView};
+
+export function paymentPanelState(companyId:string|null,payment:PaymentStepView|null):PaymentPanelState {
+  if(companyId===null)return {kind:"pre_submission"};
+  if(payment===null)return {kind:"unavailable"};
+  return {kind:"resolved",payment};
+}
+
 export function PaymentStepPanel({companyId,payment}:
   {companyId:string|null;payment:PaymentStepView|null}) {
-  // Before submission there is no company record, and after it a failed read is
-  // not an unlocked step: both say the step is not open rather than guessing.
-  if(companyId===null||payment===null)return <section className="flow-panel flow-future">
+  const state=paymentPanelState(companyId,payment);
+
+  // No company record yet, so no step belongs to anything.
+  if(state.kind==="pre_submission")return <section className="flow-panel flow-future">
     <h2>{t.paymentTitle}</h2>
     <p className="flow-note">{t.paymentNotYet}</p>
   </section>;
 
-  const { unlocked,blockers,roleMayPay,platformGaps }=payment;
+  // A company exists and the answer did not arrive. Nothing below the message
+  // is rendered on purpose: no state pill claiming locked or unlocked, no
+  // blocker list, no platform gaps and no role line - the panel has no server
+  // decision to report, so it reports that instead of inventing one.
+  if(state.kind==="unavailable")return <section className="flow-panel flow-future">
+    <h2>{t.paymentTitle} <span className="state-pill state-warn">{t.paymentStateUnavailable}</span></h2>
+    <p className="flow-note" role="status">{t.paymentUnavailable}</p>
+  </section>;
+
+  const { unlocked,blockers,roleMayPay,platformGaps }=state.payment;
   return <section className={unlocked?"flow-panel":"flow-panel flow-future"}>
     <h2>{t.paymentTitle} <span className={`state-pill ${unlocked?"state-ok":"state-warn"}`}>
       {unlocked?t.paymentStateUnlocked:t.paymentStateLocked}</span></h2>
@@ -69,7 +115,12 @@ export function PaymentStepPanel({companyId,payment}:
       {platformGaps.map(gap=><li key={gap}>{gapMessages[gap]}</li>)}
     </ul>
     <p className="flow-note">{t.paymentNoAmount}</p>
-    <p className="flow-note">{roleMayPay?t.paymentRoleMayPay:t.paymentRoleReadOnly}</p>
+    {/* A role is necessary, never sufficient. The Owner/Admin line is split by
+        `unlocked` so it cannot read as "your role is what opens this" while the
+        company is still shut. */}
+    <p className="flow-note">{roleMayPay
+      ?unlocked?t.paymentRoleMayPayUnlocked:t.paymentRoleMayPayLocked
+      :t.paymentRoleReadOnly}</p>
     <p className="flow-note">{t.paymentNothingCreated}</p>
   </section>;
 }
