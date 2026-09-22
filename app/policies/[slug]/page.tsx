@@ -23,16 +23,16 @@ import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms
  * The participation terms are English-only, deliberately, for the reason the
  * onboarding flow copy is: the twenty-language catalogue is enforced key-for-key
  * and inventing nineteen translations of conditions people are asked to ACCEPT,
- * with no native reviewer, would be worse than one honest language. The
- * localised `termsText` is still rendered underneath, where it belongs: it
- * describes what is NOT in this document and has not been published yet.
+ * with no native reviewer, would be worse than one honest language. The terms
+ * page renders only the canonical document; the old catalog `termsText` is not
+ * a second statement of what applicants accept.
  */
 export default async function PolicyPage({params}:{params:Promise<{slug:string}>}) {
   const [{slug},{t}]=await Promise.all([params,getLanguage()]);
 
   if(slug==="terms") {
     const terms=BUSINESS_PARTICIPATION_TERMS;
-    return <main className="inner-page policy-page">
+    return <main className="inner-page policy-page" lang="en">
       <Link href="/" className="back-link">{t.back} · Origin Trophy</Link>
       <p className="page-kicker">{terms.version}</p>
       <h1>{terms.title}</h1>

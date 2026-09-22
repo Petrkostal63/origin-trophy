@@ -306,8 +306,9 @@ operator overrides in P0.7. Do not widen this exception.
 > accepted slices are not the whole of P0.3. A tenth - the Business
 > participation terms and their explicit, versioned acceptance at submission and
 > resubmission - is IMPLEMENTED on `claude/p03-business-participation-terms` and
-> is a REVIEW CANDIDATE ONLY: review-round-1 fixes are applied, but it is not
-> re-reviewed, not accepted, not merged, and it
+> is a REVIEW CANDIDATE ONLY: review-round-1 fixes were re-reviewed, and the
+> localization and handoff corrections requested in that re-review await another
+> independent review. It is not accepted, not merged, and it
 > checks no item. See its slice block further down. Ownership transfer (design
 > recorded, not implemented) is still ahead, and the payment step itself is
 > P0.5 - the seventh slice builds only the boundary that unlocks it. The block
@@ -1341,8 +1342,8 @@ operator overrides in P0.7. Do not widen this exception.
 > fields" and the logo item stay open until the whole block is accepted.
 
 > **P0.3 Business participation terms slice — IMPLEMENTED ON A BRANCH, REVIEW
-> CANDIDATE ONLY. Independent review round 1 changes are applied; re-review is
-> still required. It is not accepted, not merged, and no
+> CANDIDATE ONLY. Independent re-review found a stale localization check and
+> handoff copy; corrections await another review. It is not accepted, not merged, and no
 > P0.3 item is checked by it.** Branch
 > `claude/p03-business-participation-terms`, branched from `main` at
 > `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24). It closes
@@ -1475,8 +1476,11 @@ operator overrides in P0.7. Do not widen this exception.
 > `npm run check` clean, `npm run lint` 0 errors (the same 3 pre-existing
 > warnings in `tests/auth-http.test.ts` and
 > `tests/auth-http-capabilities.test.ts`), `npm run build` complete, and
-> `npm run db:generate` reporting no schema drift. That is local-agent evidence:
-> the branch has not been pushed and no CI run exists for it yet.
+> `npm run db:generate` reporting no schema drift. The branch was pushed as
+> PR #25, with exact review candidate `dc358fdfcbb881e635d54374a4d7d3695541676f`;
+> exact-SHA CI run [35758702409](https://github.com/Petrkostal63/origin-trophy/actions/runs/35758702409)
+> passed all four gates. Independent re-review found a stale localization check
+> and stale handoff copy; those corrections are being reviewed on this PR.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -2024,8 +2028,10 @@ block for the detail and the known limitations.
 **P0.3 is NOT finished. Nine slices are accepted and merged; the block is
 not.** A tenth - the Business participation terms and their explicit, versioned
 acceptance - is implemented on `claude/p03-business-participation-terms` and is
-a **review candidate only**: not pushed, no pull request, no CI run, not
-re-reviewed and not accepted. The next task is to get that slice independently
+a **review candidate only** on PR #25: branch pushed, exact-SHA CI passed at
+`dc358fdfcbb881e635d54374a4d7d3695541676f`, and independent re-review
+requested two corrections now applied for another review. It is not accepted.
+The next task is to get that slice independently
 reviewed, and then the next narrow P0.3 slice - **not P0.4 and not any later
 phase.**
 
@@ -2262,9 +2268,11 @@ Repository state:
   passing.
 - `claude/p03-business-participation-terms` = P0.3 Business participation-terms
   slice (tenth slice), branched from `main` at
-  `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24). **Not
-  pushed, no pull request, no CI run, review-round-1 fixes applied but not
-  re-reviewed and not accepted.** It
+  `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24). **Pushed
+  as PR #25; exact-SHA CI run 35758702409 passed at
+  `dc358fdfcbb881e635d54374a4d7d3695541676f`. Independent re-review requested
+  localization-check and handoff corrections, now applied for another review.
+  Not accepted or merged.** It
   publishes the canonical Business participation terms, requires an explicit
   unticked acceptance of the current version at submission and resubmission, and
   records it in the new append-only `application_terms_acceptances` table

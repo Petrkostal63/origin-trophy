@@ -245,7 +245,9 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       return;
     }
     if(result.status===0) { setSubmit({kind:"error",message:t.offline}); return; }
-    if(result.error==="already_submitted") { await reload(); setSubmit({kind:"idle"}); return; }
+    if(result.error==="already_submitted") {
+      await reload(); setTermsAccepted(false); setSubmit({kind:"idle"}); return;
+    }
     // Before the generic 409: "the terms changed" has its own remedy - read the
     // current ones - and "reload before saving again" would not say it.
     if(result.error==="terms_version_stale") {

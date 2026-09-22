@@ -11,6 +11,8 @@ import {
 } from "../lib/business/participation-terms.ts";
 import { flows as t } from "../lib/i18n/flows-en.ts";
 import { en } from "../lib/i18n/en.ts";
+import { catalogs } from "../lib/i18n/catalogs.ts";
+import { PAGE_CHECKS, expectedPageText } from "../lib/i18n/page-checks.ts";
 
 /**
  * The two surfaces the participation terms appear on, rendered rather than
@@ -85,6 +87,8 @@ async function policyMarkup(slug:string):Promise<string> {
 
 test("the terms page publishes the canonical document, at its exact version",async()=>{
   const markup=await policyMarkup("terms");
+  assert.match(markup,/<main[^>]*lang="en"/,
+    "the English-only accepted document must declare its language within localized pages");
   assert.ok(markup.includes(esc(BUSINESS_PARTICIPATION_TERMS.title)));
   assert.ok(markup.includes(esc(BUSINESS_PARTICIPATION_TERMS.lead)));
   assert.ok(markup.includes(BUSINESS_PARTICIPATION_TERMS_VERSION),
@@ -96,6 +100,18 @@ test("the terms page publishes the canonical document, at its exact version",asy
   }
   for(const point of BUSINESS_PARTICIPATION_TERMS.outsidePoints)
     assert.ok(markup.includes(esc(point)),point.slice(0,40));
+});
+
+test("the HTTP localization contract checks text each policy page actually renders",async()=>{
+  for(const [route,key] of PAGE_CHECKS.filter(([path])=>path.startsWith("/policies/"))) {
+    const markup=await policyMarkup(route.slice("/policies/".length));
+    assert.ok(markup.includes(esc(expectedPageText("en",key))),route);
+  }
+  const terms=PAGE_CHECKS.find(([route])=>route==="/policies/terms");
+  assert.ok(terms);
+  for(const locale of Object.keys(catalogs) as Array<keyof typeof catalogs>)
+    assert.equal(expectedPageText(locale,terms[1]),BUSINESS_PARTICIPATION_TERMS.title,
+      `${locale}: accepted terms remain the canonical English document`);
 });
 
 test("the terms page no longer presents this document as missing or draft",async()=>{
@@ -230,4 +246,7 @@ test("a stale-terms response withdraws the checked client acceptance",()=>{
   assert.match(source,
     /result\.error==="terms_version_stale"[\s\S]{0,120}setTermsAccepted\(false\)/,
     "a stale version must leave the control unticked before another attempt");
+  assert.match(source,
+    /result\.error==="already_submitted"[\s\S]{0,120}setTermsAccepted\(false\)/,
+    "a replayed completion must not carry an old tick into a later reopened round");
 });
