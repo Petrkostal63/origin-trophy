@@ -173,6 +173,22 @@ export type BrandAssetContentResult=
 
 export const brandAssetContentPath=(assetId:string):string=>`/api/brand-assets/${assetId}`;
 
+/**
+ * Everything a public surface is allowed to know about a company's logo.
+ *
+ * Deliberately NOT a `BrandAssetView`. A public page has no business holding a
+ * review state, a reviewer's note, a decision timestamp, a digest or a storage
+ * key, and a type that cannot carry them cannot leak them into markup, into a
+ * serialized server-component payload or into a future caller's `JSON.stringify`.
+ * What is left is what a browser needs to paint the picture without reflowing
+ * the page around it, plus the path it is about to request anyway.
+ */
+export type PublicBrandLogo={
+  /** The hardened public content route, the only way these bytes are ever read. */
+  contentPath:string;
+  width:number; height:number;
+};
+
 export const BRAND_ASSET_LIMITS:BrandAssetLimits={
   maxBytes:MAX_BRAND_ASSET_BYTES,minPixels:MIN_BRAND_ASSET_PIXELS,
   maxPixels:MAX_BRAND_ASSET_PIXELS,mimeTypes:BRAND_ASSET_MIME_TYPES,
@@ -382,6 +398,72 @@ export class BrandAssetService {
       return {status:"rejected",reason:"unavailable"};
     return {status:"ok",content:{bytes:object.bytes,mimeType:row.mimeType,
       checksum,byteSize,publiclyVisible}};
+  }
+
+  /**
+   * The approved logo of one company as a public profile may render it, or
+   * nothing.
+   *
+   * This is the read side of the master plan's invariant - only approved company
+   * brand assets render publicly - and it lives on this class, beside `content`,
+   * so that "public" cannot drift from "approved" in whichever surface asks
+   * next. It answers in two steps, and BOTH have to say yes.
+   *
+   * First the row. Everything that is not an approved, service-written asset
+   * collapses to `null` here rather than in a page that might forget:
+   *
+   *   pending / rejected / superseded - `state='approved'` is the only door, and
+   *     a pending REPLACEMENT is not special-cased away: it is simply not the
+   *     approved row, so a published logo stays published while its replacement
+   *     waits for a reviewer. That is the same rule `submit` enforces on the
+   *     write side, read back rather than restated.
+   *   legacy P0.1 rows - the ones migration 0016 carried over with no provenance.
+   *     Excluded twice: the migration forced them to `superseded`, and
+   *     `SERVICE_WRITTEN` refuses their shape regardless of what a later
+   *     hand-edit might set the state to.
+   *   no such company, or no asset at all - at most one row comes back, since
+   *     `assets_company_approved` is unique.
+   *
+   * Then the BYTES, through `content` itself rather than through a second
+   * opinion about them. A row is a claim that an approved image exists; it is
+   * not the image. If the object is gone, or its metadata no longer matches, or
+   * what comes back no longer hashes to the digest the reviewer approved, then
+   * this company has no renderable logo and the profile must not say otherwise
+   * by emitting a tag for it. Deciding that from the row alone would put a
+   * broken or unapproved picture on a public page and leave the invariant to be
+   * rescued by a 404/503 the server had already contradicted.
+   *
+   * `content` also re-reads the row, so the state is checked again at the moment
+   * the bytes are taken: an asset superseded between the two reads is refused
+   * there, and `publiclyVisible` is asserted here rather than assumed, so the
+   * only thing this can ever publish is something that boundary itself calls
+   * public.
+   *
+   * The cost is honest and deliberate: a profile render reads the object and
+   * re-hashes it, and the browser then fetches it again through the content
+   * route, which verifies it once more at fetch time. An approved asset is at
+   * most 256 KiB. Rendering an image nobody can prove was approved would be the
+   * cheaper mistake.
+   *
+   * Nothing about a viewer is consulted, because nothing about a viewer matters:
+   * an approved logo is public to everyone, and nothing else is returned to
+   * anyone. A refusal is indistinguishable from "this company has no logo",
+   * which is what keeps this from becoming a way to ask whether a company has
+   * one waiting for review.
+   */
+  async publicLogo(companyId:unknown):Promise<PublicBrandLogo|null> {
+    if(!identifierLike(companyId))return null;
+    const row=await this.#db.prepare(`SELECT b.id,b.width,b.height FROM brand_assets b
+      WHERE b.company_id=? AND b.state='approved' AND ${SERVICE_WRITTEN}`)
+      .bind(companyId).first<{id:string;width:number;height:number}>();
+    if(!row)return null;
+    // Dimensions are rendered as the image's own size, so a row that cannot
+    // state them honestly is not rendered at all rather than at a guessed one.
+    if(!Number.isInteger(row.width)||!Number.isInteger(row.height)
+      ||row.width<=0||row.height<=0)return null;
+    const verified=await this.content(row.id,null);
+    if(verified.status!=="ok"||!verified.content.publiclyVisible)return null;
+    return {contentPath:brandAssetContentPath(row.id),width:row.width,height:row.height};
   }
 
   async #currentFor(companyId:string):Promise<BrandAssetView|null> {

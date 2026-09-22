@@ -153,6 +153,9 @@ footer { display: flex; justify-content: space-between; padding: 2rem 4.5vw; col
 .profile-grid { display: grid; grid-template-columns: 1.4fr .6fr; border-block: 1px solid var(--border); }
 .profile-main { padding: 4rem 4rem 4rem 0; border-right: 1px solid var(--border); }
 .profile-summary { max-width: 720px; margin: 2.5rem 0; color: #a09f99; font-size: clamp(1.05rem, 1.8vw, 1.35rem); line-height: 1.65; }
+/* The approved logo, scaled inside its own aspect ratio; absent entirely when
+   no logo is approved, so the profile simply leads with the company name. */
+.profile-logo { display: block; width: auto; height: auto; max-width: min(240px, 70%); max-height: 96px; margin-bottom: 2rem; object-fit: contain; }
 .profile-status { display: flex; gap: 2rem; padding-top: 2rem; border-top: 1px solid var(--border); }
 .profile-status span, .profile-score > span, .profile-metrics span, .application-state span { color: #777671; font-size: .68rem; letter-spacing: .14em; }
 .profile-status strong { font-size: .85rem; font-weight: 500; }
@@ -230,6 +233,7 @@ footer { display: flex; justify-content: space-between; padding: 2rem 4.5vw; col
   .card-grid { grid-template-columns: 1fr; }
   .standing-card { min-height: 260px; }
   .profile-main { padding-block: 2.5rem; }
+  .profile-logo { max-width: min(180px, 70%); max-height: 72px; margin-bottom: 1.5rem; }
   .profile-score { min-height: 320px; padding: 2rem; }
   .games-hero { min-height: 500px; padding: 3rem 1.5rem; }
   .games-hero > div { font-size: 22rem; }

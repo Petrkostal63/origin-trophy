@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
-import { BrandAssetService, type BrandAssetStatus } from "./brand-assets.ts";
+import { BrandAssetService, type BrandAssetStatus, type PublicBrandLogo } from "./brand-assets.ts";
 import { DatabaseBrandAssetStore } from "./brand-storage.ts";
 import { BusinessPaymentStepService, type PaymentStepView } from "./payment-step.ts";
 
@@ -61,4 +61,29 @@ export async function readPaymentStepFor(accountId:string,companyId:string):Prom
       .readiness(accountId,companyId);
     return result.status==="ok"?result.value:null;
   } catch { return null; }
+}
+
+/**
+ * The public profile's read of a company's logo.
+ *
+ * Unlike the three reads above it takes no account id, because it answers the
+ * same for everybody: `publicLogo` returns the APPROVED asset, with its bytes
+ * verified through the same boundary the content route uses, or nothing. There
+ * is no viewer whose identity could widen or narrow it, and no pending,
+ * rejected, superseded or legacy asset it can return to anyone.
+ *
+ * It fails to "no logo" rather than to an error page. A company profile is a
+ * real page about a real company whose name, country, sector and sponsored
+ * position are already on screen; a database or object store that cannot answer
+ * a question about its logo must not take that page down, and must not guess
+ * either. Every failure - no binding, a query that threw, bytes that are gone
+ * or no longer hash to what was approved - lands on the same honest answer: no
+ * logo is shown.
+ */
+export async function readPublicLogoFor(companyId:string):Promise<PublicBrandLogo|null> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return null;
+  const db=config.DB as unknown as Database;
+  try { return await new BrandAssetService(db,new DatabaseBrandAssetStore(db)).publicLogo(companyId); }
+  catch { console.error("public_brand_logo_unavailable");return null; }
 }
