@@ -279,8 +279,17 @@ operator overrides in P0.7. Do not widen this exception.
 > passing, and merged to `main` as
 > `4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f`, with post-merge `main` CI run
 > [35708133980](https://github.com/Petrkostal63/origin-trophy/actions/runs/35708133980)
-> passing. That merge is the current `main` and the base of the public-logo
-> rendering branch.**
+> passing. A ninth slice - public-logo rendering, the read side of slice 4's
+> approval invariant - was independently accepted at exact reviewed HEAD
+> `bbb990c79516a4d2311ec1792208bdb63c87c860` on
+> `claude/p03-public-logo-rendering` (PR #23), with exact-SHA PR CI run
+> [35711654811](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711654811)
+> passing and independent approval recorded at
+> https://github.com/Petrkostal63/origin-trophy/pull/23#issuecomment-5774342314,
+> and merged to `main` as `1e89ace38a4daa55f8cf1f43be4ca8f0558be3c1`, with
+> post-merge `main` CI run
+> [35711961035](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711961035)
+> passing. That merge is the current `main`.**
 >
 > **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
 > an independent acceptance of the exact implementation HEAD
@@ -293,7 +302,7 @@ operator overrides in P0.7. Do not widen this exception.
 > [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
 > passed as well.
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Eight
+> **The P0.3 block stays open and every item below stays unchecked.** Nine
 > accepted slices are not the whole of P0.3: the real terms/disclosure record and
 > ownership transfer (design recorded, not implemented) are still ahead, and the
 > payment step itself is P0.5 - this seventh slice builds only the boundary that
@@ -1265,8 +1274,17 @@ operator overrides in P0.7. Do not widen this exception.
 > touches what stays open behind P0.3: the real terms/disclosure record and
 > ownership transfer, both founder/legal blocked.
 
-> **P0.3 public-logo rendering slice, IMPLEMENTED, AWAITING INDEPENDENT
-> REVIEW.** Branch `claude/p03-public-logo-rendering` from `main` at
+> **P0.3 public-logo rendering slice, DONE, independently accepted and
+> merged.** Accepted at exact reviewed HEAD
+> `bbb990c79516a4d2311ec1792208bdb63c87c860` on
+> `claude/p03-public-logo-rendering` (PR #23), with exact-SHA PR CI run
+> [35711654811](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711654811)
+> passing and independent approval recorded at
+> https://github.com/Petrkostal63/origin-trophy/pull/23#issuecomment-5774342314,
+> and merged to `main` as `1e89ace38a4daa55f8cf1f43be4ca8f0558be3c1`, with
+> post-merge `main` CI run
+> [35711961035](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711961035)
+> passing. It branched from `main` at
 > `4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f` (PR #22's merge). It is the read
 > side of slice 4's invariant and nothing else: the public company profile at
 > `/companies/<slug>` now renders a company's APPROVED logo, and renders no
@@ -1855,7 +1873,7 @@ and Business standing is company-scoped in `business_work_email_claims` rather
 than the single `accounts.work_email_verified_at` timestamp. See the P0.3 status
 block for the detail and the known limitations.
 
-**P0.3 is NOT finished. Eight slices are accepted and merged; the block is
+**P0.3 is NOT finished. Nine slices are accepted and merged; the block is
 not.** The next task is the next narrow P0.3 slice - **not P0.4 and not any
 later phase.**
 
@@ -1915,9 +1933,16 @@ passing.** It corrects seven provable defects in how the existing journey
 surfaces present themselves, changes no product rule, and checks off no P0.3
 item. See the onboarding-UX slice block of the P0.3 status section above.
 
-**The public-logo rendering slice is implemented on
-`claude/p03-public-logo-rendering`, branched from that merge, and is NOT yet
-reviewed.** It renders a company's approved logo on its public profile and
+**The public-logo rendering slice was independently accepted at exact reviewed
+HEAD `bbb990c79516a4d2311ec1792208bdb63c87c860` on
+`claude/p03-public-logo-rendering` (PR #23), with exact-SHA PR CI run
+[35711654811](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711654811)
+passing and independent approval recorded at
+https://github.com/Petrkostal63/origin-trophy/pull/23#issuecomment-5774342314,
+and merged to `main` as `1e89ace38a4daa55f8cf1f43be4ca8f0558be3c1`, with
+post-merge `main` CI run
+[35711961035](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711961035)
+passing.** It renders a company's approved logo on its public profile and
 nothing else - no board or podium logo (P0.6), no stored website, no rule,
 schema, authorization, review, payment, ranking, mail or legal change. See the
 public-logo slice block of the P0.3 status section above.
@@ -1974,11 +1999,26 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
 
 Repository state:
 
-- `main` = `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9`, the merge of PR #21
-  (`claude/p03-payment-handoff`, tip `8190a52ba8794a39b855f1f4585afcf2b601405a`),
-  a docs-only pull request that records the PR #20 acceptance and CI facts in
-  this file and touches nothing but `TASKS.md`. It is the base of
-  `claude/p03-onboarding-ux-audit`. Before it: PR #20
+- `main` = `1e89ace38a4daa55f8cf1f43be4ca8f0558be3c1`, the merge of PR #23
+  (`claude/p03-public-logo-rendering`, P0.3 public-logo rendering slice,
+  accepted at exact reviewed HEAD
+  `bbb990c79516a4d2311ec1792208bdb63c87c860`, with exact-SHA PR CI run
+  [35711654811](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711654811)
+  passing and independent approval recorded at
+  https://github.com/Petrkostal63/origin-trophy/pull/23#issuecomment-5774342314),
+  with post-merge `main` CI run
+  [35711961035](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711961035)
+  passing. Before it: PR #22 (`claude/p03-onboarding-ux-audit`, P0.3
+  onboarding-UX audit slice, accepted at exact reviewed HEAD
+  `db1d3e3305d42dc44a3baa3987e3ec8f4eb83d41`, with exact-SHA PR CI run
+  [35692910590](https://github.com/Petrkostal63/origin-trophy/actions/runs/35692910590)
+  passing) as `4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f`, with post-merge
+  `main` CI run
+  [35708133980](https://github.com/Petrkostal63/origin-trophy/actions/runs/35708133980)
+  passing, PR #21 (`claude/p03-payment-handoff`, tip
+  `8190a52ba8794a39b855f1f4585afcf2b601405a`, a docs-only pull request that
+  records the PR #20 acceptance and CI facts in this file and touches nothing
+  but `TASKS.md`) as `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9`, PR #20
   (P0.3 payment-step boundary slice, accepted at
   `3d6e3928c53b827555e40cc8168829c71d3c84d2`) as
   `c1cbfec7cdd3a5bf98c46fe563f9eea1d2cf7727`, with post-merge CI run
@@ -2032,9 +2072,27 @@ Repository state:
   merged to `main` as `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (PR #21).
 - `claude/p03-onboarding-ux-audit` = P0.3 onboarding-UX audit slice, branched
   from `main` at `c8d87fd64de9f2f25f2b075bedcc67d26cb163c9` (the merge of
-  PR #21). It is the review branch for this slice: pushed to origin and opened
-  as a pull request so the diff goes through independent review. Merge and
-  acceptance stay with the independent reviewer.
+  PR #21). Code independently accepted at exact reviewed HEAD
+  `db1d3e3305d42dc44a3baa3987e3ec8f4eb83d41` (PR #22), with exact-SHA PR CI
+  run
+  [35692910590](https://github.com/Petrkostal63/origin-trophy/actions/runs/35692910590)
+  passing; merged as PR #22 (`4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f`), with
+  post-merge `main` CI run
+  [35708133980](https://github.com/Petrkostal63/origin-trophy/actions/runs/35708133980)
+  passing.
+- `claude/p03-public-logo-rendering` = P0.3 public-logo rendering slice (ninth
+  slice), branched from `main` at
+  `4b5feda6ad08a85ef3c15d28a93db8dc2f789c3f` (the merge of PR #22). Code
+  independently accepted at exact reviewed HEAD
+  `bbb990c79516a4d2311ec1792208bdb63c87c860` (PR #23), with exact-SHA PR CI
+  run
+  [35711654811](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711654811)
+  passing and independent approval recorded at
+  https://github.com/Petrkostal63/origin-trophy/pull/23#issuecomment-5774342314;
+  merged as PR #23 (`1e89ace38a4daa55f8cf1f43be4ca8f0558be3c1`), with
+  post-merge `main` CI run
+  [35711961035](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711961035)
+  passing.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
