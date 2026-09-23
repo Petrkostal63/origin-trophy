@@ -1508,8 +1508,7 @@ operator overrides in P0.7. Do not widen this exception.
 > [35774652638](https://github.com/Petrkostal63/origin-trophy/actions/runs/35774652638).
 > Final independent review accepted that exact HEAD.
 
-> **P0.3 native-navigation compatibility mitigation — implemented, awaiting
-> independent review.** On a built local Worker
+> **P0.3 native-navigation compatibility mitigation.** On a built local Worker
 > preview of `main`, clicking the homepage `next/link` to `/join` left the URL
 > at `/` and the vinext `1.0.0-beta.5` link chunk logged
 > `TypeError: e is not a function`, while a direct `GET /join` returned 200.
