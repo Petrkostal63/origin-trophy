@@ -1691,6 +1691,32 @@ operator overrides in P0.7. Do not widen this exception.
 - [ ] Perform full manual click-through audit on desktop and mobile.
 - [ ] Run check/lint/build and commit.
 
+> **Homepage visual pass (2026-09-23), founder-requested; no box above is
+> checked by it.** The empty board now shows an empty podium: places 01–03 in
+> the visitor's own digits, in the brand mark's champagne metal, with each place
+> visibly vacant. It is an illustration hidden from assistive technology, and a
+> test pins that it names no company, shows no amount, links nowhere and does
+> not animate. A founding-entry section repeats the three steps `/join` already
+> shows, in the same catalog words. The Games strip adds the existing motto and
+> the rule that support cannot buy Games results. No new copy was written: every
+> string is already translated in all twenty catalogs. The one stale sentence
+> this surfaced was removed: Czech `joinDesc` still said registration was being
+> prepared, and a regression now guards it. Checked at 1440 px (Czech and
+> Arabic/RTL) and with phone emulation at 390 px.
+>
+> **Motion, at the founder's request (same day).** The founder asked for a site
+> that feels alive and makes visitors want to be on it. In the hero, every country
+> border pulses in gold and one light sweeps across all of them. The border
+> layer is `world-borders.svg`, the same Natural Earth boundaries as
+> `world-map.svg`, written by the same generator. On the podium, the light over
+> place 01 breathes and 01's empty frame glows. The hero entry button catches
+> a light. This is ambience only: nothing marks a country, a company or an
+> event, and nothing counts. That is the master plan's "no fake live
+> activity" rule and the line between atmosphere and misleading social proof.
+> Every animation sits in a `prefers-reduced-motion: no-preference` block, and
+> tests pin that, the borders file's identity with the map, and that it is
+> only ever used as a mask.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.
