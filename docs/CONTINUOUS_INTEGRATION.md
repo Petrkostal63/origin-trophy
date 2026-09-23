@@ -1,8 +1,13 @@
 # Origin Trophy — continuous integration
 
-One workflow exists: `.github/workflows/quality-gates.yml`. It replays the four
+This document covers `.github/workflows/quality-gates.yml`. It replays the four
 gates `AGENTS.md` requires after every coherent slice, so that a commit SHA
 carries independent CI evidence rather than only a local agent's report.
+
+The only other workflow, `.github/workflows/deploy-cloudflare.yml`, deploys to
+production. It is started by hand and is described in `docs/DEPLOYMENT.md`. It
+runs the same gates with the same pinned runtime and package manager before it
+touches anything.
 
 Reviews of P0.2C and P0.3 both recorded that a slice's gate results were
 "local-agent evidence rather than replayed CI evidence". This workflow closes

@@ -1759,6 +1759,23 @@ External founder/provider tasks may block only final production enablement, not 
 - [ ] Onboard first real Business participant with monitoring.
 - [ ] Verify first real application/payment/rank/email/support path end-to-end.
 
+> **Phase 0 of the Cloudflare move: deployment prepared, nothing executed
+> (2026-09-23).** Production is one Worker and one D1 database on the founder's
+> account. `deploy/cloudflare.production.json` holds the production facts;
+> `npm run cf:config` overlays them onto the build's generated Wrangler config
+> and fails closed while the database id is a placeholder, a variable looks like
+> a secret, or `APP_BASE_URL` is not exactly an https origin. The Worker has no
+> public address (`workers_dev` and preview URLs off, no routes) until an Access
+> application protects the domain. `.github/workflows/deploy-cloudflare.yml`
+> deploys `main` only, only when started by hand, and only once the repository
+> variable `CLOUDFLARE_DEPLOY_ENABLED` is `true`. It reruns the gates, refuses to
+> ship a Worker without `AUTH_CSRF_SECRET`, logs a D1 Time Travel restore point,
+> migrates, then deploys, and it gives the API token to the Wrangler steps only;
+> tests pin all of that. The runbook, including the founder-only steps, is
+> `docs/DEPLOYMENT.md`. No box above is checked by it: the database does not
+> exist yet, and the setup starts with the founder's Workers Paid purchase and
+> Wrangler login.
+
 ---
 
 # P1 — People foundation, identity, trust and discovery
