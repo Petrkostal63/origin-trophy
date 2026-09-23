@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
 import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms";
@@ -38,7 +38,7 @@ export default async function PolicyPage({params}:{params:Promise<{slug:string}>
   if(slug==="terms") {
     const terms=BUSINESS_PARTICIPATION_TERMS;
     return <main className="inner-page policy-page">
-      <Link href="/" className="back-link">{t.back} · Origin Trophy</Link>
+      <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
       <div lang="en" dir="ltr">
         <p className="page-kicker">{terms.version}</p>
         <h1>{terms.title}</h1>
@@ -65,5 +65,5 @@ export default async function PolicyPage({params}:{params:Promise<{slug:string}>
     verification:{title:t.verification,text:[t.verificationText]},
   };
   const policy=documents[slug];if(!policy)notFound();
-  return <main className="inner-page policy-page"><Link href="/" className="back-link">{t.back} · Origin Trophy</Link><p className="page-kicker">{t.draft}</p><h1>{policy.title}</h1><p>{t.draftDesc}</p>{policy.text.map((text,i)=><p key={i}>{text}</p>)}</main>;
+  return <main className="inner-page policy-page"><SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink><p className="page-kicker">{t.draft}</p><h1>{policy.title}</h1><p>{t.draftDesc}</p>{policy.text.map((text,i)=><p key={i}>{text}</p>)}</main>;
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "@/components/site-link";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { BrandIntro } from "@/components/brand-intro";
 import { publicBoard } from "@/lib/preseason/runtime";
@@ -16,20 +16,20 @@ export default async function Home() {
         <p className="eyebrow">{t.chapter}</p>
         <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
         <p className="lede">{t.hero}</p>
-        <Link href="/join" className="nav-cta hero-entry">{t.discover}<span aria-hidden="true">↗</span></Link>
+        <SiteLink href="/join" className="nav-cta hero-entry">{t.discover}<span aria-hidden="true">↗</span></SiteLink>
         <p className="hero-note">{t.preparing}</p>
       </div>
-      <Link href="/countries" className="world-stage" aria-label={t.countries}>
+      <SiteLink href="/countries" className="world-stage" aria-label={t.countries}>
         <div className="world-backdrop" aria-hidden="true"/>
         <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>
-      </Link>
+      </SiteLink>
       </div>
       <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{t.explore} ↓</a></div>
     </section>
     <section className="ranking-section" id="founding-board">
-      <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><Link href="/rankings">{t.all} ↗</Link></div>
+      <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>
       <SponsoredBoard rows={board.rows.slice(0,5)} state={board.state} podium/><SponsoredDisclosure/>
     </section>
-    <section className="games-strip"><div><span>{t.next}</span><h2><Link href="/games" translate="no">Origin Games</Link></h2></div><p>{t.gamesDesc}</p></section>
+    <section className="games-strip"><div><span>{t.next}</span><h2><SiteLink href="/games" translate="no">Origin Games</SiteLink></h2></div><p>{t.gamesDesc}</p></section>
   </main>;
 }

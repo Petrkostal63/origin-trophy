@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SiteLink } from "@/components/site-link";
 import { useRef, useState } from "react";
 import { apiPost, forgetCsrfToken } from "@/lib/client/api";
 import {
@@ -103,8 +103,8 @@ export function AuthForm({mode}:{mode:Mode}) {
 
     <p className="flow-note">
       {mode==="sign-in"
-        ?<>{t.noAccount} <Link href="/sign-up">{t.signUp}</Link></>
-        :<>{t.haveAccount} <Link href="/sign-in">{t.signIn}</Link></>}
+        ?<>{t.noAccount} <SiteLink href="/sign-up">{t.signUp}</SiteLink></>
+        :<>{t.haveAccount} <SiteLink href="/sign-in">{t.signIn}</SiteLink></>}
     </p>
   </form>;
 }

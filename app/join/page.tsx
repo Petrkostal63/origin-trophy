@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "@/components/site-link";
 import { getLanguage } from "@/lib/i18n/server";
 import { businessJoinActions, flows } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
@@ -38,7 +38,7 @@ export default async function JoinPage() {
       <section className="vertical-card vertical-open">
         <h2>{flows.joinBusiness}</h2>
         <p>{flows.joinBusinessDesc}</p>
-        <Link href={business.href} className="flow-primary-link">{business.label}</Link>
+        <SiteLink href={business.href} className="flow-primary-link">{business.label}</SiteLink>
         {business.note&&<p className="flow-note">{business.note}</p>}
       </section>
 
@@ -64,7 +64,7 @@ export default async function JoinPage() {
       <p>{flows.paymentJoinNote}</p>
       {/* The arrow is decoration: leaving it in the accessible name read the
           policy out as an external link, which it is not. */}
-      <Link href="/policies/preseason">{t.preseason} <span aria-hidden="true">↗</span></Link>
+      <SiteLink href="/policies/preseason">{t.preseason} <span aria-hidden="true">↗</span></SiteLink>
     </div>
     <p className="profile-summary">{t.prices}</p>
   </main>;

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
@@ -58,6 +58,6 @@ export default async function BusinessApplicationPage() {
         control that would do nothing. */}
     <PaymentStepPanel companyId={draft?.companyId??null} payment={payment}/>
 
-    <p className="flow-note"><Link href="/join">{t.joinTitleNew}</Link></p>
+    <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
   </main>;
 }

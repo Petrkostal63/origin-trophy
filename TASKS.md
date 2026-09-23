@@ -1508,6 +1508,26 @@ operator overrides in P0.7. Do not widen this exception.
 > [35774652638](https://github.com/Petrkostal63/origin-trophy/actions/runs/35774652638).
 > Final independent review accepted that exact HEAD.
 
+> **P0.3 native-navigation compatibility mitigation.** On a built local Worker
+> preview of `main`, clicking the homepage `next/link` to `/join` left the URL
+> at `/` and the vinext `1.0.0-beta.5` link chunk logged
+> `TypeError: e is not a function`, while a direct `GET /join` returned 200.
+> The upstream cause is not established here. Every first-party link now
+> renders through `components/site-link.tsx` (`SiteLink`), a plain `<a>` the
+> browser navigates by itself; all 14 former `next/link` files are migrated with
+> href, label, class, aria, title and `translate` unchanged (company-row hrefs
+> now `encodeURIComponent` the slug, which is identical for every valid slug).
+> `SiteLink` accepts only same-origin root-relative paths, by type and again at
+> render. ESLint `no-restricted-imports` rejects `next/link`, and
+> `tests/site-link.test.ts` holds the anchor markup, the href guard and that
+> lint rule. Real-browser clicks on the branch's built local Worker preview
+> reached `/join`, `/sign-in`, `/sign-up`, `/policies/terms`, and `/rankings`
+> without link-chunk errors. Trade-off: navigation is a full document load, with no client-side
+> transition or prefetch, until `next/link` is re-verified with real clicks on a
+> Worker preview. No product copy, auth, payment, ranking, schema or provider
+> change. No P0.3 checklist item changes; the block stays open on the
+> ownership-transfer and public-website-display founder decisions.
+
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
 - [ ] Collect legal company data and public display name.
