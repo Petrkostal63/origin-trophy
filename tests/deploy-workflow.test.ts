@@ -93,6 +93,22 @@ test("it deploys the production config, and migrates before it deploys",()=>{
   assert.match(all[index("Apply pending D1 migrations")].text,/d1 migrations apply DB --remote /);
 });
 
+test("it deploys the production phase only, never the founder preview",()=>{
+  // The preview answers on workers.dev with its own APP_BASE_URL. The workflow
+  // must never be the way that address, or that origin, reaches the Worker.
+  const config=steps().find(step=>step.name==="Write the production Wrangler config");
+  assert.ok(config);
+  assert.match(code(config.text),/\n {8}run: npm run cf:config\n/);
+  for(const forbidden of ["cf:preview","wrangler.preview.json","cloudflare.preview.json","--target","workers.dev"])
+    assert.ok(!code(WORKFLOW).includes(forbidden),`${forbidden} must not appear in the production workflow`);
+  const scripts=JSON.parse(readFileSync("package.json","utf8")).scripts as Record<string,string>;
+  assert.match(scripts["cf:config"],/ --target production$/);
+  for(const name of ["cf:migrate","cf:deploy"])
+    assert.match(scripts[name],/^npm run cf:config && wrangler .* --config dist\/server\/wrangler\.production\.json$/,name);
+  assert.match(scripts["cf:preview:deploy"],
+    /^npm run cf:preview:config && wrangler deploy --config dist\/server\/wrangler\.preview\.json$/);
+});
+
 test("third-party actions are pinned to a commit, and the checkout keeps no credentials",()=>{
   const uses=code(WORKFLOW).split("\n").filter(line=>/^\s+(?:- )?uses: /.test(line));
   assert.ok(uses.length>=2);

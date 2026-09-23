@@ -1809,21 +1809,29 @@ External founder/provider tasks may block only final production enablement, not 
 - [ ] Verify first real application/payment/rank/email/support path end-to-end.
 
 > **Phase 0 of the Cloudflare move: deployment prepared, nothing executed
-> (2026-09-23).** Production is one Worker and one D1 database on the founder's
-> account. `deploy/cloudflare.production.json` holds the production facts;
-> `npm run cf:config` overlays them onto the build's generated Wrangler config
-> and fails closed while the database id is a placeholder, a variable looks like
-> a secret, or `APP_BASE_URL` is not exactly an https origin. The Worker has no
-> public address (`workers_dev` and preview URLs off, no routes) until an Access
-> application protects the domain. `.github/workflows/deploy-cloudflare.yml`
-> deploys `main` only, only when started by hand, and only once the repository
-> variable `CLOUDFLARE_DEPLOY_ENABLED` is `true`. It reruns the gates, refuses to
-> ship a Worker without `AUTH_CSRF_SECRET`, logs a D1 Time Travel restore point,
-> migrates, then deploys, and it gives the API token to the Wrangler steps only;
-> tests pin all of that. The runbook, including the founder-only steps, is
+> (2026-09-23; revised after the independent review of PR #33).** One Worker and
+> one D1 database on the founder's account, deployed in two phases, each with a
+> committed descriptor: a founder-only **preview** on the Worker's own
+> `https://origin-trophy.petrko63.workers.dev` (`deploy/cloudflare.preview.json`,
+> `npm run cf:preview:deploy`) and **production** on `https://origintrophy.com`
+> (`deploy/cloudflare.production.json`, no workers.dev address). Each phase's
+> `APP_BASE_URL` is exactly the origin it is served on; the overlay fails closed
+> on a placeholder database id, a secret-like variable, a descriptor for the
+> other phase, a preview address that is not this Worker's workers.dev origin, or
+> a production address on workers.dev. Order: Zero Trust, then Access for all
+> Workers (All traffic, founder-only policy) before any Worker exists, then an
+> unreachable bootstrap deploy, then `AUTH_CSRF_SECRET` at once, then the preview,
+> checked from outside with `npm run cf:verify-gate` (only a redirect into Access
+> passes). DNS, nameservers and the domain wait until the founder has accepted
+> the preview. `.github/workflows/deploy-cloudflare.yml` deploys the production
+> phase of `main` only, only when started by hand, only once
+> `CLOUDFLARE_DEPLOY_ENABLED` is `true` (set in the domain phase), reruns the
+> gates, refuses to ship without `AUTH_CSRF_SECRET`, logs a D1 Time Travel
+> restore point, migrates, then deploys, and gives the API token to the Wrangler
+> steps only; tests pin all of that. The runbook, with the founder-only steps, is
 > `docs/DEPLOYMENT.md`. No box above is checked by it: the database does not
-> exist yet, and the setup starts with the founder's Workers Paid purchase and
-> Wrangler login.
+> exist yet, and the setup starts with the founder's Workers Paid purchase, Zero
+> Trust and Wrangler login.
 
 ---
 

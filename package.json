@@ -16,9 +16,12 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "check": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "cf:config": "node --experimental-strip-types scripts/cloudflare-production-config.ts",
+    "cf:config": "node --experimental-strip-types scripts/cloudflare-production-config.ts --target production",
     "cf:migrate": "npm run cf:config && wrangler d1 migrations apply DB --remote --config dist/server/wrangler.production.json",
-    "cf:deploy": "npm run cf:config && wrangler deploy --config dist/server/wrangler.production.json"
+    "cf:deploy": "npm run cf:config && wrangler deploy --config dist/server/wrangler.production.json",
+    "cf:preview:config": "node --experimental-strip-types scripts/cloudflare-production-config.ts --target preview",
+    "cf:preview:deploy": "npm run cf:preview:config && wrangler deploy --config dist/server/wrangler.preview.json",
+    "cf:verify-gate": "node --experimental-strip-types scripts/verify-access-gate.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

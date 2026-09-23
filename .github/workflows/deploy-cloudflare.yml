@@ -5,10 +5,15 @@ name: Deploy to Cloudflare (production)
 # migrations, then the Worker. The runbook is docs/DEPLOYMENT.md.
 #
 # It runs only when started by hand, only from main, and only once the
-# repository variable CLOUDFLARE_DEPLOY_ENABLED is exactly "true". The founder
-# sets that after the one-time setup in docs/DEPLOYMENT.md (the database exists,
-# its id is committed, the runtime secret is set). Until then every run is
-# skipped before a runner starts, having touched nothing.
+# repository variable CLOUDFLARE_DEPLOY_ENABLED is exactly "true". Until then
+# every run is skipped before a runner starts, having touched nothing.
+#
+# It deploys the production phase only (deploy/cloudflare.production.json: no
+# workers.dev address, APP_BASE_URL https://origintrophy.com), never the
+# founder-only preview. While the preview is in use, deployments are run by hand
+# (npm run cf:preview:deploy) and this stays switched off, because running it
+# would replace the preview and take its address down. The founder switches it
+# on in the domain phase of docs/DEPLOYMENT.md.
 on:
   workflow_dispatch:
 

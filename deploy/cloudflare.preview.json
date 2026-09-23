@@ -1,0 +1,13 @@
+{
+  "target": "preview",
+  "workerName": "origin-trophy",
+  "d1": {
+    "binding": "DB",
+    "databaseName": "origin-trophy-production",
+    "databaseId": "PENDING-PHASE-1"
+  },
+  "vars": {
+    "APP_BASE_URL": "https://origin-trophy.petrko63.workers.dev",
+    "APP_ENV": "production"
+  }
+}
