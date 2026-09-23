@@ -1741,6 +1741,19 @@ operator overrides in P0.7. Do not widen this exception.
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.
 
+> **Status (2026-09-23): hosting investigated, migration planned, nothing
+> executed.** The live site is ChatGPT Sites version 5 from 2026-09-15 (commit
+> `05914fe`), eight days and more than twenty merged pull requests behind
+> `main`. Sites can deploy only through a ChatGPT conversation that consumes the
+> plan's usage limit, and exposes no Cloudflare Queues, which the reviewed mail
+> design needs. The founder chose to move to their own Cloudflare account. The
+> verified inventory - hosting, the eight DNS records, the finding that no
+> `@origintrophy.com` address receives mail today, the empty Cloudflare account,
+> and the measurement that makes Workers Paid mandatory (PBKDF2 at 600,000
+> iterations costs ~370 ms CPU against the Free plan's 10 ms) - and the
+> phase-by-phase plan with every founder-approval point are in
+> `docs/HOSTING_MIGRATION_CLOUDFLARE.md`. No box below is checked by it.
+
 - [ ] Choose production DB provider/runtime.
 - [ ] Choose final hosting: current managed deployment or later VPS/friend server.
 - [ ] Configure production secret store.
