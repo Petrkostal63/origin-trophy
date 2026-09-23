@@ -10,7 +10,7 @@ titleA: Dünya sahnesinde
 titleB: sizin yeriniz.
 hero: İddialı şirketler için küresel bir sahne. Önce sponsorlu görünürlük. Ardından rekabet.
 discover: Kurucu katılımını keşfedin
-preparing: Sezon öncesi hazırlanıyor · Kayıt daha sonra açılacak
+preparing: Sezon öncesi hazırlanıyor
 ambition: TEK DÜNYA. ÖZGÜN HEDEFLER.
 explore: Sıralamayı keşfedin
 board: Sponsorlu Kurucular Sıralaması

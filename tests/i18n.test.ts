@@ -34,3 +34,21 @@ test("explicit preference wins; negotiation respects supported regions, quality 
   assert.throws(()=>parseCatalog("bad","language: Test"));
   assert.throws(()=>parseCatalog("bad","language: Test\nlanguage: Duplicate"));
 });
+test("homepage launch note no longer claims registration opens later in any catalog",()=>{
+  // Account sign-up and Business applications are open; only payment remains closed.
+  const staleClauses:Record<string,string>={
+    en:"Registration and payments are not open", cs:"Registrace ani platby zatím nejsou otevřené",
+    de:"Anmeldung öffnet später", fr:"Inscriptions à venir", es:"Inscripciones próximamente",
+    pt:"Inscrições em breve", it:"Iscrizioni prossimamente", nl:"Registratie opent later",
+    pl:"Rejestracja otworzy się później", uk:"Реєстрація відкриється пізніше", ru:"Регистрация откроется позже",
+    tr:"Kayıt daha sonra açılacak", id:"Pendaftaran dibuka nanti", vi:"Đăng ký sẽ mở sau",
+    zh:"注册稍后开放", ja:"登録は後日開始", ko:"등록은 추후 시작",
+    ar:"التسجيل يفتح لاحقاً", hi:"पंजीकरण बाद में खुलेगा", bn:"নিবন্ধন পরে খুলবে",
+  };
+  assert.deepEqual(Object.keys(staleClauses).sort(),locales.map(([locale])=>locale).sort());
+  for(const [locale] of locales){
+    const note=catalogs[locale].preparing;
+    assert.ok(!note.includes(staleClauses[locale]),locale);
+    assert.ok(!note.includes("·"),locale+": hero note should be a single launch-preparation clause");
+  }
+});

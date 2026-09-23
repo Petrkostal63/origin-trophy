@@ -10,7 +10,7 @@ titleA: Ihr Platz auf der
 titleB: Weltbühne.
 hero: Eine globale Bühne für ambitionierte Unternehmen. Zuerst gesponserte Sichtbarkeit. Später der Wettbewerb.
 discover: Gründungsteilnahme entdecken
-preparing: Vorsaison in Vorbereitung · Anmeldung öffnet später
+preparing: Vorsaison in Vorbereitung
 ambition: EINE WELT. EIGENE AMBITIONEN.
 explore: Rangliste entdecken
 board: Gesponserte Gründer-Rangliste

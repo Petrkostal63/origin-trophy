@@ -10,7 +10,7 @@ titleA: Tu lugar en el
 titleB: escenario mundial.
 hero: Un escenario global para empresas ambiciosas. Primero, visibilidad patrocinada. Después, competición.
 discover: Descubre la participación fundadora
-preparing: Pretemporada en preparación · Inscripciones próximamente
+preparing: Pretemporada en preparación
 ambition: UN MUNDO. AMBICIÓN PROPIA.
 explore: Explorar la clasificación
 board: Clasificación patrocinada de fundadores

@@ -10,7 +10,7 @@ titleA: 在世界舞台上
 titleB: 占据一席之地。
 hero: 为有抱负的企业打造全球舞台。先获得赞助展示机会，随后参与竞技。
 discover: 了解创始参与计划
-preparing: 季前阶段筹备中 · 注册稍后开放
+preparing: 季前阶段筹备中
 ambition: 同一个世界，独一无二的抱负。
 explore: 浏览排行榜
 board: 创始企业赞助排行榜

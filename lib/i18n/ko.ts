@@ -10,7 +10,7 @@ titleA: 세계 무대 위,
 titleB: 당신의 자리.
 hero: 포부 있는 기업을 위한 글로벌 무대. 먼저 후원 노출, 그다음 경쟁.
 discover: 창립 기업 참여 알아보기
-preparing: 프리시즌 준비 중 · 등록은 추후 시작
+preparing: 프리시즌 준비 중
 ambition: 하나의 세계. 고유한 포부.
 explore: 순위 살펴보기
 board: 창립 기업 후원 순위

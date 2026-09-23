@@ -3,7 +3,7 @@ export const cs: Messages = {
 language:"Jazyk", rankings:"Žebříček", countries:"Země", sectors:"Obory", entry:"Zakládající firmy",
 chapter:"ZAKLÁDAJÍCÍ KAPITOLA", titleA:"Vaše místo na", titleB:"světové scéně.",
 hero:"Představte svou firmu světu. Připravujeme žebříček podle placené podpory a později soutěže, ve kterých rozhodnou schopnosti.",
-discover:"Jak se zapojit", preparing:"Připravujeme spuštění · Registrace ani platby zatím nejsou otevřené",
+discover:"Jak se zapojit", preparing:"Připravujeme spuštění",
 ambition:"JEDEN SVĚT. VLASTNÍ AMBICE.", explore:"Prohlédnout žebříček",
 board:"Sponzorovaný žebříček firem", boardDesc:"Pořadí schválených firem podle celkové potvrzené podpory, která se započítává do žebříčku.",
 all:"Všechny firmy", empty:"Tady začne příběh prvních firem.", emptyDesc:"Po spuštění zde uvidíte schválené firmy s potvrzenou platbou. Zatím neuvádíme žádné ukázkové firmy ani smyšlené pořadí.",

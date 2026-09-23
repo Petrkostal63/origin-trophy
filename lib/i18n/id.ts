@@ -10,7 +10,7 @@ titleA: Tempat Anda di
 titleB: panggung dunia.
 hero: Panggung global untuk perusahaan ambisius. Visibilitas bersponsor lebih dahulu. Kompetisi menyusul.
 discover: Kenali partisipasi pendiri
-preparing: Pramusim sedang disiapkan · Pendaftaran dibuka nanti
+preparing: Pramusim sedang disiapkan
 ambition: SATU DUNIA. AMBISI SENDIRI.
 explore: Jelajahi peringkat
 board: Peringkat Pendiri Bersponsor

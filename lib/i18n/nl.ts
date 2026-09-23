@@ -10,7 +10,7 @@ titleA: Uw plek op het
 titleB: wereldtoneel.
 hero: Een wereldwijd podium voor ambitieuze bedrijven. Eerst gesponsorde zichtbaarheid. Daarna competitie.
 discover: Ontdek oprichtingsdeelname
-preparing: Voorseizoen in voorbereiding · Registratie opent later
+preparing: Voorseizoen in voorbereiding
 ambition: ÉÉN WERELD. EIGEN AMBITIE.
 explore: Bekijk de ranglijst
 board: Gesponsorde oprichtersranglijst
