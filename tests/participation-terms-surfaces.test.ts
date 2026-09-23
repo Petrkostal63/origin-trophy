@@ -33,7 +33,9 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 /**
  * Next's own modules and the localisation server helper are replaced with the
  * smallest honest stand-ins, so a server component can be rendered in a plain
- * Node test. Nothing about the document under test is stubbed.
+ * Node test. Nothing about the document under test is stubbed. The helper reads
+ * the real catalogs, in the locale a test sets, so a page can be rendered for a
+ * visitor who is not reading English.
  */
 const stubs:Record<string,string>={
   "next/link":`import {createElement} from "react";
@@ -41,8 +43,10 @@ const stubs:Record<string,string>={
       return createElement("a",{href,...rest},children);}`,
   "next/navigation":`export function notFound(){throw new Error("NEXT_NOT_FOUND");}
     export function redirect(){throw new Error("NEXT_REDIRECT");}`,
-  "@/lib/i18n/server":`import {en} from "./lib/i18n/en.ts";
-    export async function getLanguage(){return {locale:"en",t:en,dir:"ltr"};}`,
+  "@/lib/i18n/server":`import {catalogs} from "./lib/i18n/catalogs.ts";
+    export async function getLanguage(){
+      const locale=globalThis.__termsSurfaceLocale??"en";
+      return {locale,t:catalogs[locale],dir:locale==="ar"?"rtl":"ltr"};}`,
 };
 
 async function load(entry:string) {
@@ -80,15 +84,38 @@ const esc=(value:string):string=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;"
 /* The public document                                                 */
 /* ------------------------------------------------------------------ */
 
-async function policyMarkup(slug:string):Promise<string> {
+type Locale=keyof typeof catalogs;
+const localeHolder=globalThis as {__termsSurfaceLocale?:Locale};
+
+async function policyMarkup(slug:string,locale:Locale="en"):Promise<string> {
   const {default:PolicyPage}=await load("app/policies/[slug]/page.tsx");
-  return render(await PolicyPage({params:Promise.resolve({slug})}));
+  localeHolder.__termsSurfaceLocale=locale;
+  try { return render(await PolicyPage({params:Promise.resolve({slug})})); }
+  finally { delete localeHolder.__termsSurfaceLocale; }
+}
+
+const ENGLISH_TERMS_OPEN='<div lang="en" dir="ltr">';
+
+/**
+ * Splits the terms page at the one element that declares the document English
+ * and left-to-right: what comes before it (the page's own chrome), what is
+ * inside it (the accepted document) and what follows it.
+ */
+function termsBoundary(markup:string) {
+  const open=markup.indexOf(ENGLISH_TERMS_OPEN);
+  assert.ok(open>=0,"the canonical terms sit inside one English, left-to-right wrapper");
+  assert.equal(markup.indexOf(ENGLISH_TERMS_OPEN,open+1),-1,"and only one");
+  const bodyStart=open+ENGLISH_TERMS_OPEN.length;
+  const close=markup.indexOf("</div>",bodyStart);
+  assert.ok(close>bodyStart);
+  const inside=markup.slice(bodyStart,close);
+  assert.ok(!inside.includes("<div"),"no nested div can hide where the wrapper really closes");
+  return {before:markup.slice(0,open),inside,after:markup.slice(close+"</div>".length)};
 }
 
 test("the terms page publishes the canonical document, at its exact version",async()=>{
   const markup=await policyMarkup("terms");
-  assert.match(markup,/<main[^>]*lang="en"/,
-    "the English-only accepted document must declare its language within localized pages");
+  assert.ok(termsBoundary(markup).inside.includes(esc(BUSINESS_PARTICIPATION_TERMS.title)));
   assert.ok(markup.includes(esc(BUSINESS_PARTICIPATION_TERMS.title)));
   assert.ok(markup.includes(esc(BUSINESS_PARTICIPATION_TERMS.lead)));
   assert.ok(markup.includes(BUSINESS_PARTICIPATION_TERMS_VERSION),
@@ -100,6 +127,34 @@ test("the terms page publishes the canonical document, at its exact version",asy
   }
   for(const point of BUSINESS_PARTICIPATION_TERMS.outsidePoints)
     assert.ok(markup.includes(esc(point)),point.slice(0,40));
+});
+
+test("only the English terms are marked English and LTR; the localized page chrome is not",async()=>{
+  // Arabic is the case that matters most: the layout makes the whole page
+  // right-to-left, so the English document has to turn itself back, and the
+  // Arabic back link must not be announced to a screen reader as English.
+  assert.notEqual(catalogs.ar.back,en.back,"the check needs a visibly localized link");
+  for(const locale of ["en","ar"] as const) {
+    const markup=await policyMarkup("terms",locale);
+    const {before,inside,after}=termsBoundary(markup);
+    const mainTag=before.match(/<main[^>]*>/);
+    assert.ok(mainTag,locale);
+    assert.ok(!/\slang=/.test(mainTag[0]),`${locale}: main keeps the page locale from the layout`);
+    assert.ok(!/\sdir=/.test(mainTag[0]),`${locale}: main keeps the page direction from the layout`);
+
+    const backLink=`<a href="/" class="back-link">${esc(catalogs[locale].back)} · Origin Trophy</a>`;
+    assert.ok(before.includes(backLink),`${locale}: the localized back link sits outside the English wrapper`);
+    assert.ok(!inside.includes("back-link"),`${locale}: and not inside it`);
+    assert.equal(after,"</main>",`${locale}: nothing localized trails inside the wrapper's scope either`);
+
+    assert.ok(inside.includes(BUSINESS_PARTICIPATION_TERMS_VERSION),`${locale}: version`);
+    for(const text of [BUSINESS_PARTICIPATION_TERMS.title,BUSINESS_PARTICIPATION_TERMS.lead,
+      BUSINESS_PARTICIPATION_TERMS.outsideHeading,...BUSINESS_PARTICIPATION_TERMS.outsidePoints,
+      ...BUSINESS_PARTICIPATION_TERMS.sections.flatMap(section=>[section.heading,...section.points])])
+      assert.ok(inside.includes(esc(text)),`${locale}: ${text.slice(0,40)} is inside the English wrapper`);
+    assert.ok(!before.includes(esc(BUSINESS_PARTICIPATION_TERMS.title)),
+      `${locale}: no part of the English document leaks above the wrapper`);
+  }
 });
 
 test("the HTTP localization contract checks text each policy page actually renders",async()=>{
