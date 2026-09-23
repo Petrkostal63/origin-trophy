@@ -10,12 +10,12 @@ export async function SiteHeader() {
     <SiteLink href="/" className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></SiteLink>
     {/* Deliberately unlabelled. This is the page's only navigation landmark, so
         it is announced as "navigation" on its own; the label it used to carry
-        was `t.rankings`, which named one of its four destinations and told a
+        was `t.rankings`, which named one of its destinations and told a
         screen-reader user this was a rankings menu. A correct name would have to
         be a new catalogue key in all twenty languages, and a wrong name is worse
         than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
     <div className="header-controls"><nav>
-      <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{t.entry}</SiteLink>
+      <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{t.entry}</SiteLink>
     </nav>
     {/* Rendered from the resolved session, so it can never show a sign-in the
         server would not honour, and never shows an action the API would refuse. */}

@@ -69,4 +69,18 @@ installed: Origin Trophy wird Ihrem Gerät hinzugefügt.
 installLater: Origin Trophy lässt sich über das Browsermenü hinzufügen.
 skip: Intro überspringen
 replay: Intro erneut abspielen
+chooseTitle: Wer sind Sie?
+chooseBusiness: Ein Unternehmen
+chooseBusinessDesc: Unternehmen, Marken und Organisationen
+choosePerson: Eine Einzelperson
+choosePersonDesc: Menschen, Kreative, Sportler und mehr
+chooseLater: Nur umsehen
+peopleNav: Einzelpersonen
+peopleHero: Stellen Sie sich der Welt vor. Eine Rangliste von Einzelpersonen nach bezahlter Unterstützung, getrennt von Unternehmen.
+peopleBoard: Gesponserte Rangliste der Einzelpersonen
+peopleEmpty: Die ersten Plätze sind noch frei.
+peopleEmptyDesc: Einzelpersonen haben eine eigene Rangliste, nie vermischt mit Unternehmen. Noch ist niemand gelistet, und wir zeigen keine Beispielprofile.
+peopleOpening: Profile für Einzelpersonen öffnen bald. Ihr Konto können Sie schon jetzt anlegen.
+peopleCta: Konto erstellen
+peopleDisclosure: Die Position richtet sich nach der gesamten bestätigten anrechenbaren Werbeunterstützung, nicht nach Wert, Talent oder Beliebtheit einer Person. Mehr Unterstützung bedeutet eine höhere Position. Bei Gleichstand zählt der frühere Bestätigungszeitpunkt des aktuellen Gesamtbetrags, danach die Profil-ID. Erstattungen und Rückbuchungen reduzieren die anrechenbare Unterstützung. Zahlungen kaufen weder künftige Games-Ergebnisse noch die Jahrestrophäe.
 `);

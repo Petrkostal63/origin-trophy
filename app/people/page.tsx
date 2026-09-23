@@ -1,0 +1,40 @@
+import { SiteLink } from "@/components/site-link";
+import { EmptyPodium } from "@/components/empty-podium";
+import { getLanguage } from "@/lib/i18n/server";
+import { readViewer } from "@/lib/auth/viewer";
+export const dynamic="force-dynamic";
+
+/**
+ * The individuals' world, exactly as far as it exists today.
+ *
+ * The founder opened this world for launch on 2026-09-23. Individuals rank on
+ * a board of their own that is never mixed with companies (MASTER_PLAN §2.2).
+ * Profiles for individuals are the next slice, so this page offers the one real
+ * step there is - an account - and says plainly that profiles follow. The board
+ * is shown empty because it is empty: no sample people, no placeholder names,
+ * and a disclosure that says what a sponsored position does and does not mean
+ * for a person.
+ */
+export default async function PeoplePage() {
+  const [{t,locale},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  return <main className="people-page">
+    <section className="preseason-hero people-hero">
+      <div className="hero-content">
+        <p className="eyebrow entry-eyebrow">{t.peopleNav}</p>
+        <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
+        <p className="lede">{t.peopleHero}</p>
+        {/* Signed-in visitors already have the only thing there is to create. */}
+        {!viewer&&<SiteLink href="/sign-up" className="nav-cta hero-entry">{t.peopleCta}<span aria-hidden="true">↗</span></SiteLink>}
+        <p className="hero-note">{t.peopleOpening}</p>
+      </div>
+    </section>
+    <section className="ranking-section" id="people-board">
+      <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.peopleBoard}</h2></div></div>
+      <div className="board-empty board-empty-stage">
+        <EmptyPodium locale={locale}/>
+        <div className="board-empty-copy"><p className="eyebrow">{t.chapter}</p><h2>{t.peopleEmpty}</h2><p>{t.peopleEmptyDesc}</p></div>
+      </div>
+      <aside className="method-note"><span>{t.sponsored}</span><p>{t.peopleDisclosure}</p></aside>
+    </section>
+  </main>;
+}

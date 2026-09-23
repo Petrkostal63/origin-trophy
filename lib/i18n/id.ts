@@ -69,4 +69,18 @@ installed: Origin Trophy sedang ditambahkan ke perangkat Anda.
 installLater: Anda dapat menambahkan Origin Trophy melalui menu browser.
 skip: Lewati pembuka
 replay: Putar ulang pembuka
+chooseTitle: Siapa Anda?
+chooseBusiness: Perusahaan
+chooseBusinessDesc: Perusahaan, merek, dan organisasi
+choosePerson: Individu
+choosePersonDesc: Orang, kreator, atlet, dan lainnya
+chooseLater: Hanya melihat-lihat
+peopleNav: Individu
+peopleHero: Perkenalkan diri Anda kepada dunia. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
+peopleBoard: Peringkat bersponsor individu
+peopleEmpty: Tempat-tempat pertama masih kosong.
+peopleEmptyDesc: Individu memiliki peringkat sendiri, tidak pernah dicampur dengan perusahaan. Belum ada yang terdaftar, dan kami tidak menampilkan profil contoh.
+peopleOpening: Profil individu segera dibuka. Anda sudah bisa membuat akun sekarang.
+peopleCta: Buat akun
+peopleDisclosure: Posisi mencerminkan total dukungan promosi berbayar yang memenuhi syarat dan terkonfirmasi, bukan nilai, bakat, atau popularitas seseorang. Dukungan lebih besar memberi posisi lebih tinggi. Jika sama, waktu konfirmasi total saat ini yang lebih awal diutamakan, lalu ID profil. Pengembalian dana dan sanggahan pembayaran menghapus dukungan yang tidak memenuhi syarat. Pembayaran tidak membeli hasil Games atau trofi tahunan.
 `);

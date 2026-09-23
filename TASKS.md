@@ -1547,6 +1547,35 @@ operator overrides in P0.7. Do not widen this exception.
 - [ ] Do not implement bespoke ID-document storage unless explicitly approved.
 - [ ] Run check/lint/build and commit.
 
+## P0.3P — People at launch (founder decision, 2026-09-23)
+
+The founder moved People into the launch (MASTER_PLAN §4, decision note).
+After the intro a visitor chooses company or individual, both worlds are open,
+and anyone who pays can be listed on their own world's board. P1's People
+safeguards (§2.9, §14.2, §14.3) come with it; only the timing moved. The data
+model already carries both participant types and separate ranking universes.
+
+- [ ] Entry choice after the intro: company, individual or "just looking",
+  remembered per visitor; a real dialog; no new account or right is created.
+  In review (branch `claude/p0-entry-choice`).
+- [ ] People landing page `/people`: its own board shown empty and honest,
+  a People-specific disclosure (position is not a person's worth, talent or
+  popularity), account creation as the one real step, "Individuals" in the
+  header. In review (same branch).
+- [ ] **Founder confirmation pending:** Business minimum EUR 100 versus the
+  §2.4 Founding tiers (EUR 25 for the first 10, EUR 50 for 11–50); People
+  minimum EUR 10; People adults only (18+); real name or nickname, no
+  impersonation, famous names only after verification.
+- [ ] People profile onboarding (critical: new tables and authorization):
+  `person_profiles` kept separate from company tables (§2.1); display name,
+  country, category; 18+ and self-representation attestations; moderated
+  portrait on the brand-asset pattern; report/claim path for impersonation.
+- [ ] People board data path (person ranking universe) and public person profile.
+- [ ] Payments for both universes with configurable minimums (with P0.5).
+- [ ] Retention mechanics from §2.7/§2.8: rank history, distance to overtake,
+  overtaken/new-#1 events and notifications (with P0.4), share cards,
+  profile showcase, badges.
+
 ## P0.4 — Production email system
 
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.

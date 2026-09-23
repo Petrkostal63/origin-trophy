@@ -3,7 +3,7 @@ import { catalogs } from "./catalogs.ts";
 
 /** Text the HTTP localization check expects each route to publish. */
 export const PAGE_CHECKS = [
-  ["/", "titleA"], ["/join", "chapter"], ["/rankings", "board"],
+  ["/", "titleA"], ["/join", "chapter"], ["/rankings", "board"], ["/people", "peopleBoard"],
   ["/countries", "countriesDesc"], ["/sectors", "sectorsDesc"],
   ["/games", "gamesTitle"], ["/policies/terms", "canonicalTerms"],
   ["/policies/privacy", "privacyText"],

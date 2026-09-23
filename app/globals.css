@@ -358,7 +358,7 @@ html[lang="zh"] em,html[lang="ja"] em,html[lang="ko"] em,html[lang="hi"] em,html
 }
 @media(max-width:700px) {
   .header-controls { display:contents; }
-  .header-controls nav { order:3; display:flex; width:100%; gap:1.25rem; overflow-x:auto; padding:.5rem 0 .25rem; }
+  .header-controls nav { order:3; display:flex; flex-wrap:wrap; width:100%; gap:.45rem 1.1rem; padding:.5rem 0 .25rem; }
   .header-controls nav a:not(.nav-cta) { display:inline-flex; align-items:center; font-size:.875rem; white-space:nowrap; }
   .header-controls nav .nav-cta { border:0; padding:0; font-size:.875rem; white-space:nowrap; }
   .language-picker { margin-inline-start:auto; }
@@ -551,3 +551,26 @@ body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-borders-glow { opac
 @keyframes podium-seat { 0%, 100% { stroke: #6d6b65; } 50% { stroke: #f2e5c9; } }
 @keyframes podium-top { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 3.5; } }
 @keyframes cta-sheen { 0% { transform: translateX(0) skewX(-18deg); } 35%, 100% { transform: translateX(520%) skewX(-18deg); } }
+
+/* The first-visit question after the intro: a company or an individual. The
+   overlay stays up instead of fading out, and the question rises in once the
+   mark has drawn itself. */
+.brand-intro-choice { animation: none; pointer-events: auto; overflow-y: auto; padding-block: 2rem; }
+.brand-intro-choice .intro-mark { width: clamp(130px, 20vw, 220px); }
+.intro-choice { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1.3rem;
+  width: min(760px, 100%); margin-top: 2.2rem; padding-inline: 20px; opacity: 0; animation: intro-choice-in .8s 1.9s ease forwards; }
+.intro-choice h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+  font-weight: 400; letter-spacing: -.02em; color: var(--foreground); outline: none; text-align: center; }
+html[dir="rtl"] .intro-choice h2 { font-family: Tahoma, Arial, sans-serif; letter-spacing: 0; }
+.intro-choice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: 100%; }
+.intro-choice-options button { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; padding: 1.6rem 1.5rem;
+  border: 1px solid #5b5a56; background: #0d0d0c; color: var(--foreground); font: inherit; text-align: start; cursor: pointer;
+  transition: border-color .2s, background .2s; }
+.intro-choice-options button:hover, .intro-choice-options button:focus-visible { border-color: var(--gold); background: #16140f; }
+.intro-choice-options strong { font-size: 1.35rem; font-weight: 500; }
+.brand-intro .intro-choice-options span { padding: 0; font-size: .9rem; letter-spacing: 0; line-height: 1.5; color: #aaa9a4; }
+.intro-choice-later { border: 0; background: none; color: #aaa69e; font: inherit; font-size: .875rem; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 4px; }
+@keyframes intro-choice-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .intro-choice { animation: none; opacity: 1; } }
+@media (max-width: 600px) { .intro-choice-options { grid-template-columns: 1fr; } .intro-choice-options button { padding: 1.2rem; } }

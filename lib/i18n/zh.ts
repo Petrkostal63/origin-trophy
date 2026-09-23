@@ -69,4 +69,18 @@ installed: 正在将 Origin Trophy 添加到您的设备。
 installLater: 您可以通过浏览器菜单添加 Origin Trophy。
 skip: 跳过开场
 replay: 重播开场
+chooseTitle: 请选择身份
+chooseBusiness: 企业
+chooseBusinessDesc: 企业、品牌和机构
+choosePerson: 个人
+choosePersonDesc: 普通人、创作者、运动员等
+chooseLater: 随便看看
+peopleNav: 个人
+peopleHero: 向世界介绍自己。按付费支持排序的个人榜单，与企业榜单分开。
+peopleBoard: 个人赞助榜
+peopleEmpty: 前几名仍然空缺。
+peopleEmptyDesc: 个人有独立榜单，从不与企业混排。目前还没有人上榜，我们也不展示示例资料。
+peopleOpening: 个人资料即将开放。您现在就可以创建账户。
+peopleCta: 创建账户
+peopleDisclosure: 排名反映已确认且符合条件的付费推广支持总额，而非个人的价值、才华或人气。支持越多，赞助位置越高。金额相同时，先比较达到当前总额的确认时间，再比较资料 ID。退款和拒付会扣除不符合条件的支持。付款不能购买未来 Games 的结果或年度奖杯。
 `);

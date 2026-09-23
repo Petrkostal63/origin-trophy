@@ -3,12 +3,17 @@ import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-boar
 import { BrandIntro } from "@/components/brand-intro";
 import { publicBoard } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
+import { cookies } from "next/headers";
 export const dynamic="force-dynamic";
 export default async function Home() {
-  const [board,{t,locale}]=await Promise.all([publicBoard(),getLanguage()]);
+  const [board,{t,locale},jar]=await Promise.all([publicBoard(),getLanguage(),cookies()]);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
+  // Only a visitor who has not yet said whether they are a company or an
+  // individual is asked, after the intro. See BrandIntro.
+  const asking=!jar.get("ot-world");
   return <main>
-    <BrandIntro skip={t.skip} replay={t.replay}/>
+    <BrandIntro skip={t.skip} replay={t.replay} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
+      businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
       <div className="hero-stage">
       <div className="hero-content">

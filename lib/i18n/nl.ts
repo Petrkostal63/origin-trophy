@@ -69,4 +69,18 @@ installed: Origin Trophy wordt aan uw apparaat toegevoegd.
 installLater: U kunt Origin Trophy via het browsermenu toevoegen.
 skip: Intro overslaan
 replay: Intro opnieuw afspelen
+chooseTitle: Wie bent u?
+chooseBusiness: Een bedrijf
+chooseBusinessDesc: Bedrijven, merken en organisaties
+choosePerson: Een persoon
+choosePersonDesc: Mensen, makers, sporters en meer
+chooseLater: Alleen rondkijken
+peopleNav: Personen
+peopleHero: Stel uzelf voor aan de wereld. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
+peopleBoard: Gesponsorde ranglijst van personen
+peopleEmpty: De eerste plaatsen zijn nog vrij.
+peopleEmptyDesc: Personen hebben een eigen ranglijst, nooit gemengd met bedrijven. Er staat nog niemand op en we tonen geen voorbeeldprofielen.
+peopleOpening: Profielen voor personen openen binnenkort. U kunt nu al een account aanmaken.
+peopleCta: Account aanmaken
+peopleDisclosure: De positie weerspiegelt bevestigde meetellende betaalde promotionele steun, niet de waarde, het talent of de populariteit van een persoon. Meer steun betekent een hogere positie. Bij gelijke bedragen telt de vroegste bevestiging van het huidige totaal, daarna het profiel-ID. Terugbetalingen en terugboekingen verwijderen niet-meetellende steun. Betaling koopt geen Games-resultaat of jaarlijkse trofee.
 `);

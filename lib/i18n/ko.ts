@@ -69,4 +69,18 @@ installed: Origin Trophy를 기기에 추가하고 있습니다.
 installLater: 브라우저 메뉴에서 Origin Trophy를 추가할 수 있습니다.
 skip: 소개 건너뛰기
 replay: 소개 다시 보기
+chooseTitle: 어느 쪽이신가요?
+chooseBusiness: 기업
+chooseBusinessDesc: 기업, 브랜드, 단체
+choosePerson: 개인
+choosePersonDesc: 개인, 크리에이터, 운동선수 등
+chooseLater: 둘러보기만
+peopleNav: 개인
+peopleHero: 세상에 자신을 소개하세요. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
+peopleBoard: 개인 후원 순위
+peopleEmpty: 첫 자리들은 아직 비어 있습니다.
+peopleEmptyDesc: 개인은 기업과 섞이지 않는 별도의 순위표를 가집니다. 아직 등록된 사람이 없으며 예시 프로필도 보여주지 않습니다.
+peopleOpening: 개인 프로필이 곧 열립니다. 계정은 지금 바로 만들 수 있습니다.
+peopleCta: 계정 만들기
+peopleDisclosure: 순위는 개인의 가치, 재능, 인기가 아닌 확인된 적격 유료 홍보 지원금 총액을 반영합니다. 지원금이 많을수록 후원 순위가 높습니다. 금액이 같으면 현재 총액이 먼저 확인된 시각, 그다음 프로필 ID를 적용합니다. 환불 및 지불 거절은 부적격 지원금을 차감합니다. 결제로 향후 Games 결과나 연간 트로피를 살 수 없습니다.
 `);
