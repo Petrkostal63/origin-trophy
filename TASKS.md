@@ -1827,6 +1827,18 @@ configuration. See MASTER_PLAN §2.11.
   social feed for every rank change.
 - [ ] Build channel-neutral content renderer (copy, media payload, disclosure,
   alt text, canonical profile/Spotlight link) from persisted snapshots only.
+- [ ] Add **AI-assisted short-video renderer** for Daily Newcomers and Spotlight.
+  Initial format: 9:16 vertical social video, with configurable duration and
+  template. Facts and participant assets must come only from the immutable
+  source snapshot; AI may animate/style them but may not invent names, ranks,
+  achievements or endorsements.
+- [ ] Keep AI video generation provider-neutral. Runway is the first candidate;
+  retain a deterministic motion-graphics/static-card fallback. Persist the
+  prompt/config version, source snapshot id, input asset ids, output metadata
+  and review/moderation outcome for auditability.
+- [ ] Start AI video in founder-approval mode. Allow unattended generation only
+  after templates, moderation checks, cost limits, retries and E2E publishing
+  are verified.
 - [ ] Add provider-neutral social publishing adapters. First targets:
   Instagram/Facebook through Meta and TikTok. Provider credentials live only in
   secret storage and are never passed into unrelated build/test code.
