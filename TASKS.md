@@ -776,16 +776,39 @@ operator overrides in P0.7. Do not widen this exception.
 > kept - not deleted, not fabricated a provenance for - and parked as superseded
 > history: not public, not in the reviewer queue, not the company's current
 > logo, not approvable, and still pointed at by any `ad_campaigns.asset_id`. The
-> whole rebuild runs inside an explicit transaction, so a failure part way
-> through leaves the schema exactly as it was; a regression starts from a
-> pre-0016 database holding legacy pending, approved and malformed rows and
-> proves all of it.
+> whole rebuild is one transaction - D1 applies each migration file as one - so
+> a failure at any statement leaves the schema exactly as it was; a regression
+> starts from a pre-0016 database holding legacy pending, approved and malformed
+> rows and proves all of it.
 >
-> **Migration-runner requirement, for P0.14.** 0016 contains its own
-> `BEGIN`/`COMMIT`, and `PRAGMA foreign_keys=OFF/ON` outside them, as SQLite's
-> table-rebuild procedure prescribes and as 0005 already does. A runner that
-> wraps each file in a transaction of its own must strip those two statements
-> rather than nest them. No runner applies this chain yet.
+> **0016 is written for D1, the runner that applies it (2026-09-23).** As first
+> merged it carried its own `BEGIN`/`COMMIT` inside `PRAGMA foreign_keys=OFF/ON`,
+> SQLite's textbook rebuild. The first real apply (`wrangler d1 migrations apply
+> --local`, preparing P0.14) rejected it: D1 runs each migration file as one
+> transaction and refuses transaction control inside it. Removing the two
+> statements was not enough, because D1 cannot switch foreign keys off inside
+> that transaction either, so the textbook DROP of `brand_assets` aborts as soon
+> as one campaign references a legacy asset. 0016 now carries no transaction
+> control, defers the foreign-key check (`PRAGMA defer_foreign_keys=ON`) and
+> orders the rebuild - hold the rows, drop, create under the final name, insert -
+> so that it balances before the commit, which still checks it. It never
+> switches deferral back off: that discards outstanding violations instead of
+> checking them, and D1's documented recipe does exactly that, letting a lossy
+> rebuild orphan a campaign. The final schema is identical to the reviewed one.
+> The migration tests now apply files the way D1 does (one transaction per file,
+> foreign keys enforced), a check refuses transaction control in any migration,
+> and the whole chain is applied to a fresh database that way. Every variant of
+> the rebuild was also run against a real local D1, and the harness reached the
+> same verdict on each.
+>
+> **Rule for later migrations.** drizzle-kit generates rebuilds in the textbook
+> shape (`PRAGMA foreign_keys=OFF`, `__new_` table, DROP, RENAME). On D1 that
+> only works while no row references the table being rebuilt, so a rebuild of a
+> referenced table must be hand-corrected into 0016's shape before it may run
+> against a database holding data. 0005's `payment_orders` rebuild is textbook:
+> it applies to a fresh database, where nothing references the empty table, but
+> where rows reference `payment_orders` it would fail - atomically, changing
+> nothing - rather than rebuild.
 >
 > **FOUNDER DECISION (issue #6), 2026-09-21: the publication gate.** A logo may
 > become public only after (1) the uploader explicitly confirms an in-product
@@ -1668,6 +1691,32 @@ operator overrides in P0.7. Do not widen this exception.
 - [ ] Perform full manual click-through audit on desktop and mobile.
 - [ ] Run check/lint/build and commit.
 
+> **Homepage visual pass (2026-09-23), founder-requested; no box above is
+> checked by it.** The empty board now shows an empty podium: places 01–03 in
+> the visitor's own digits, in the brand mark's champagne metal, with each place
+> visibly vacant. It is an illustration hidden from assistive technology, and a
+> test pins that it names no company, shows no amount, links nowhere and does
+> not animate. A founding-entry section repeats the three steps `/join` already
+> shows, in the same catalog words. The Games strip adds the existing motto and
+> the rule that support cannot buy Games results. No new copy was written: every
+> string is already translated in all twenty catalogs. The one stale sentence
+> this surfaced was removed: Czech `joinDesc` still said registration was being
+> prepared, and a regression now guards it. Checked at 1440 px (Czech and
+> Arabic/RTL) and with phone emulation at 390 px.
+>
+> **Motion, at the founder's request (same day).** The founder asked for a site
+> that feels alive and makes visitors want to be on it. In the hero, every country
+> border pulses in gold and one light sweeps across all of them. The border
+> layer is `world-borders.svg`, the same Natural Earth boundaries as
+> `world-map.svg`, written by the same generator. On the podium, the light over
+> place 01 breathes and 01's empty frame glows. The hero entry button catches
+> a light. This is ambience only: nothing marks a country, a company or an
+> event, and nothing counts. That is the master plan's "no fake live
+> activity" rule and the line between atmosphere and misleading social proof.
+> Every animation sits in a `prefers-reduced-motion: no-preference` block, and
+> tests pin that, the borders file's identity with the map, and that it is
+> only ever used as a mask.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.
@@ -2226,13 +2275,12 @@ code work on any branch, and no slice of P0.3 so far changes any of them:
    endpoints have never worked on the site. 32 random bytes, base64, in the
    deployment secret store. Documented in `.env.example`.
 2. **The deployed D1 `DB` binding needs the migration chain applied**, including
-   `0013`, `0014`, `0015`, `0016` and now `0017`. No script has a migration-apply
-   step;
-   that belongs with production configuration in P0.14. When it is written it
-   must apply each file as a script: `0016` carries its own `BEGIN`/`COMMIT` and
-   `0005` and `0016` both toggle `PRAGMA foreign_keys` around a table rebuild, so
-   a runner that wraps files in its own transaction has to strip those
-   statements rather than nest them.
+   `0013` to `0018`. No script has a migration-apply step yet; that belongs with
+   production configuration in P0.14, and the runner is D1 itself
+   (`wrangler d1 migrations apply`), which applies each file as one transaction.
+   `0016` has been corrected for it - it carried its own `BEGIN`/`COMMIT`, which
+   D1 refuses - and the whole chain `0000`-`0018` now applies to a fresh local
+   D1. See the 0016 notes in P0.3.
 3. **Real transactional verification delivery, or an explicitly staging-only
    mechanism.** A new account cannot pass the generic account-email gate while no
    provider exists, and manual work-email review does NOT bypass that earlier

@@ -12,7 +12,7 @@ disclosure:"Pořadí odpovídá celkové potvrzené způsobilé placené propaga
 next:"DALŠÍ KAPITOLA · VE VÝVOJI", gamesTitle:"Inteligence. Strategie. Dovednost.",
 gamesDesc:"Origin Games propojí ověřené firmy v soutěžních výzvách. Hry vyvíjíme; žádné zápasy ani výsledky zatím nejsou živé. Hraní a vyzývání dalších firem bude vyžadovat registraci a ověřené členství ve firmě.",
 gamesRule:"Předsezónní sponzorská podpora kupuje viditelnost. Nemůže koupit výsledek Games ani výroční trofej.",
-joinTitle:"Buďte u toho od začátku.", joinDesc:"Zakládající firmy pomohou rozjet Origin Trophy a získají prostor ve sponzorovaném žebříčku. Níže najdete plánovaný postup; registraci teprve připravujeme.",
+joinTitle:"Buďte u toho od začátku.", joinDesc:"Zakládající firmy pomohou rozjet Origin Trophy a získají prostor ve sponzorovaném žebříčku.",
 step1:"Ověřte svou firmu", step1Desc:"Ověření pracovního e-mailu, údajů firmy a oprávnění firmu zastupovat.",
 step2:"Zvolte svou podporu", step2Desc:"Před platbou si projděte minimální vstupní částku, podmínky a vliv dodatečné podpory na pořadí.",
 step3:"Vstupte do sponzorovaného žebříčku", step3Desc:"Schválené firmy se zobrazí po potvrzení způsobilé platby.",
