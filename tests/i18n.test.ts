@@ -52,3 +52,11 @@ test("homepage launch note no longer claims registration opens later in any cata
     assert.ok(!note.includes("·"),locale+": hero note should be a single launch-preparation clause");
   }
 });
+test("the founding-entry description no longer says registration is still being prepared",()=>{
+  // The homepage now shows joinDesc. Only the Czech copy ever carried the claim;
+  // every other catalog was already a single sentence about sponsored visibility.
+  assert.ok(!catalogs.cs.joinDesc.includes("registraci teprve připravujeme"));
+  assert.ok(!catalogs.cs.joinDesc.includes("Níže najdete plánovaný postup"));
+  for(const [locale] of locales)
+    assert.ok(!/regist/i.test(catalogs[locale].joinDesc),locale+": joinDesc must not describe registration status");
+});
