@@ -1,6 +1,6 @@
 # Origin Trophy — Execution Queue
 
-Last updated: 2026-09-22
+Last updated: 2026-09-23
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
@@ -2127,6 +2127,12 @@ The real terms/disclosure record is accepted and merged in PR #25: a canonical
 document, versioned acceptance per submission round, an append-only
 `application_terms_acceptances` table and a published `/policies/terms` page.
 Counsel review of the whole legal surface remains a P0.11 launch gate.
+The terms handoff in PR #26 was independently accepted at
+`b6cc503674f23c859e4f546d2a168dd3720d08ac` and merged to `main` as
+`c0e5fb51c63e13a574097b3765a984d5ba356278`; exact-SHA PR CI run
+`35775731613` and post-merge main CI run `35816246561` passed test, check,
+lint and build. A separate locale-boundary correction for the published terms
+page is under review; it changes no accepted wording or legal status.
 
 Still open inside P0.3 is **ownership transfer** (design/invariants recorded, not implemented, and still
 waiting on the founder decisions named in the design note above - see it and

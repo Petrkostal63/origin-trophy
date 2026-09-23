@@ -26,27 +26,34 @@ import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms
  * with no native reviewer, would be worse than one honest language. The terms
  * page renders only the canonical document; the old catalog `termsText` is not
  * a second statement of what applicants accept.
+ *
+ * Only the document itself is marked `lang="en" dir="ltr"`. The page around it -
+ * `main` and the localized back link - keeps the visitor's locale and direction
+ * from the root layout, so an Arabic visitor's link is not announced as English
+ * and the English terms are not laid out right-to-left.
  */
 export default async function PolicyPage({params}:{params:Promise<{slug:string}>}) {
   const [{slug},{t}]=await Promise.all([params,getLanguage()]);
 
   if(slug==="terms") {
     const terms=BUSINESS_PARTICIPATION_TERMS;
-    return <main className="inner-page policy-page" lang="en">
+    return <main className="inner-page policy-page">
       <Link href="/" className="back-link">{t.back} · Origin Trophy</Link>
-      <p className="page-kicker">{terms.version}</p>
-      <h1>{terms.title}</h1>
-      <p>{terms.lead}</p>
-      {terms.sections.map(section=><section key={section.id} id={section.id}>
-        <h2>{section.heading}</h2>
-        <ul className="policy-points">
-          {section.points.map((point,index)=><li key={index}>{point}</li>)}
-        </ul>
-      </section>)}
-      <section id="outside">
-        <h2>{terms.outsideHeading}</h2>
-        {terms.outsidePoints.map((point,index)=><p key={index}>{point}</p>)}
-      </section>
+      <div lang="en" dir="ltr">
+        <p className="page-kicker">{terms.version}</p>
+        <h1>{terms.title}</h1>
+        <p>{terms.lead}</p>
+        {terms.sections.map(section=><section key={section.id} id={section.id}>
+          <h2>{section.heading}</h2>
+          <ul className="policy-points">
+            {section.points.map((point,index)=><li key={index}>{point}</li>)}
+          </ul>
+        </section>)}
+        <section id="outside">
+          <h2>{terms.outsideHeading}</h2>
+          {terms.outsidePoints.map((point,index)=><p key={index}>{point}</p>)}
+        </section>
+      </div>
     </main>;
   }
 
