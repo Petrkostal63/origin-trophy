@@ -22,7 +22,11 @@ function applyAsD1(sql:DatabaseSync,text:string) {
   sql.exec("PRAGMA foreign_keys=ON");
   sql.exec("BEGIN");
   try {sql.exec(text);sql.exec("COMMIT");}
-  catch(error){if(sql.isTransaction)sql.exec("ROLLBACK");throw error;}
+  catch(error) {
+    try {sql.exec("ROLLBACK");}
+    catch(rollback) {if(!/no transaction is active/.test(String(rollback)))throw rollback;}
+    throw error;
+  }
 }
 
 /** A migration's statements, comments and statement-breakpoint markers removed. */

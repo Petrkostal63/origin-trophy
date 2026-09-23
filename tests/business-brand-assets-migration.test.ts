@@ -45,12 +45,21 @@ const MIGRATION_TEXT=readFileSync(`drizzle/${MIGRATION}`,"utf8");
  * nothing, a BEGIN inside it is refused (by D1 by name, by SQLite as a nested
  * transaction), and a failure anywhere, the closing commit included, rolls the
  * whole file back.
+ *
+ * The rollback is attempted unconditionally. A failed statement or a refused
+ * commit leaves the transaction open, and only a file that ended it itself
+ * leaves nothing to roll back. `DatabaseSync.isTransaction` would tell the two
+ * apart, but it only exists from Node 22.16, and CI runs the 22.13 floor.
  */
 function applyAsD1(sql:DatabaseSync,text:string) {
   sql.exec("PRAGMA foreign_keys=ON");
   sql.exec("BEGIN");
   try {sql.exec(text);sql.exec("COMMIT");}
-  catch(error){if(sql.isTransaction)sql.exec("ROLLBACK");throw error;}
+  catch(error) {
+    try {sql.exec("ROLLBACK");}
+    catch(rollback) {if(!/no transaction is active/.test(String(rollback)))throw rollback;}
+    throw error;
+  }
 }
 
 function databaseBefore() {
