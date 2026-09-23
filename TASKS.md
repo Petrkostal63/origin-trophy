@@ -1752,10 +1752,18 @@ External founder/provider tasks may block only final production enablement, not 
 > and the measurement that makes Workers Paid mandatory (PBKDF2 at 600,000
 > iterations costs ~370 ms CPU against the Free plan's 10 ms) - and the
 > phase-by-phase plan with every founder-approval point are in
-> `docs/HOSTING_MIGRATION_CLOUDFLARE.md`. No box below is checked by it.
+> `docs/HOSTING_MIGRATION_CLOUDFLARE.md`. No box below is checked by it; the
+> first two are checked by the founder's decision recorded next to them.
 
-- [ ] Choose production DB provider/runtime.
-- [ ] Choose final hosting: current managed deployment or later VPS/friend server.
+- [x] Choose production DB provider/runtime. **Founder decision, 2026-09-23:**
+  Cloudflare D1, on the founder's own account (see the hosting decision below).
+- [x] Choose final hosting: current managed deployment or later VPS/friend server.
+  **Founder decision, 2026-09-23:** production runs on the founder's own
+  Cloudflare account (Workers + D1). The founder compared a friend's server and
+  Google Cloud first. Both need a port off the Workers runtime (Node build,
+  database adapter, queue replacement), and the friend's server also moves
+  operations and personal data to a third party. The repository stays portable
+  (MASTER_PLAN §5), so a later move is possible, but none is planned.
 - [ ] Configure production secret store.
 - [ ] Define secret rotation/deployment config procedure.
 - [ ] Create Google Workspace primary account `petr@origintrophy.com` and aliases `hello@`, `support@`, `billing@`, `legal@`.

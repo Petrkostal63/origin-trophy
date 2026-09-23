@@ -196,9 +196,21 @@ Sites until Phase 4.
   `_cf-custom-hostname*` and `_openai-site-verification*` TXT records.
 - Keep the Sites project (owner-only) for a few weeks as a fallback, then delete
   it on the founder's word.
-- Enable the deploy workflow; from then on every merge to `main` deploys.
+- Enable the deploy workflow. As prepared in PR #33 it is started by hand, from
+  `main` only; whether every merge should deploy automatically is a separate
+  founder decision.
 
-## 7. Decisions that remain the founder's
+## 7. Founder decisions
+
+Decided:
+
+- **Hosting (2026-09-23):** production stays on the founder's own Cloudflare
+  account. The founder weighed a friend's server and Google Cloud first. Both
+  need a port off the Workers runtime; the friend's server would also move
+  operations and personal data to a third party. A later move stays possible
+  because the repository is kept portable, but none is planned.
+
+Still open:
 
 - Workers Paid subscription.
 - The mail destination for human mail (Email Routing forwarders or Google
