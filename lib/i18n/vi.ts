@@ -8,16 +8,16 @@ entry: Doanh nghiệp sáng lập
 chapter: CHƯƠNG KHỞI ĐẦU
 titleA: Vị trí của bạn trên
 titleB: sân khấu thế giới.
-hero: Sân khấu toàn cầu cho doanh nghiệp tham vọng. Hiển thị tài trợ trước. Tranh tài sau.
-discover: Khám phá tư cách sáng lập
-preparing: Đang chuẩn bị tiền mùa giải
-ambition: MỘT THẾ GIỚI. KHÁT VỌNG RIÊNG.
-explore: Khám phá bảng xếp hạng
+hero: Thế giới sẽ chú ý đến bạn. Câu hỏi là: trước hay sau đối thủ của bạn? Trước hết là bảng xếp hạng theo hỗ trợ trả phí, sau đó là những cuộc thi nơi kỹ năng quyết định.
+discover: Tôi muốn được nhìn thấy
+preparing: Sắp ra mắt. Những điều lớn lao cần chút thời gian.
+ambition: VÀI CÁI TÊN. MỘT BỤC VINH QUANG.
+explore: Xem bục vinh quang
 board: Bảng xếp hạng sáng lập được tài trợ
 boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
 all: Tất cả doanh nghiệp
-empty: Những vị trí đầu tiên vẫn đang chờ.
-emptyDesc: Chưa có doanh nghiệp được duyệt với hỗ trợ trả phí hợp lệ đã xác nhận.
+empty: Bục vinh quang còn trống. Tạm thời thôi.
+emptyDesc: Khi những doanh nghiệp đầu tiên được duyệt và đã thanh toán, bạn sẽ thấy họ ở đây. Chúng tôi không bịa ra ai, cũng không bịa thứ hạng.
 unavailable: Hiện không khả dụng
 retry: Vui lòng thử lại sau ít phút.
 sponsored: ĐƯỢC TÀI TRỢ / THƯƠNG MẠI
@@ -25,9 +25,9 @@ disclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp
 next: CHƯƠNG TIẾP THEO · ĐANG PHÁT TRIỂN
 gamesTitle: Trí tuệ. Chiến lược. Kỹ năng.
 gamesDesc: Origin Games sẽ kết nối doanh nghiệp đã xác minh trong các thử thách cạnh tranh. Trò chơi đang phát triển; chưa có trận đấu hay kết quả đang hoạt động. Chơi và thách đấu sẽ cần đăng ký và tư cách thành viên doanh nghiệp đã xác minh.
-gamesRule: Hỗ trợ tiền mùa giải mua khả năng hiển thị, không mua kết quả Games hay cúp thường niên.
-joinTitle: Trở thành doanh nghiệp sáng lập.
-joinDesc: Hỗ trợ xây dựng Origin Trophy và nhận khả năng hiển thị tài trợ được ghi rõ.
+gamesRule: Ở đây tiền không còn giúp được gì. Hỗ trợ tiền mùa giải mua sự hiện diện, không mua kết quả Games hay cúp thường niên.
+joinTitle: Sẽ có người đầu tiên. Sao không phải là bạn?
+joinDesc: Các doanh nghiệp sáng lập khởi động Origin Trophy và là những người đầu tiên có chỗ trên bảng xếp hạng tài trợ. Bạn đến sớm. Điều đó hiếm khi xảy ra.
 step1: Xác minh doanh nghiệp
 step1Desc: Xác minh email công việc, thông tin doanh nghiệp và quyền đại diện.
 step2: Chọn mức hỗ trợ
@@ -76,11 +76,12 @@ choosePerson: Cá nhân
 choosePersonDesc: Người muốn được nhìn thấy
 chooseLater: Chỉ ghé xem
 peopleNav: Cá nhân
-peopleHero: Giới thiệu bản thân với thế giới. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
+peopleHero: Hầu hết mọi người chỉ đứng xem. Bạn thì không. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
 peopleBoard: Bảng xếp hạng tài trợ cá nhân
-peopleEmpty: Những vị trí đầu tiên vẫn còn trống.
+peopleEmpty: Vị trí số một vẫn còn trống. Thật bất ngờ.
 peopleEmptyDesc: Cá nhân có bảng xếp hạng riêng, không bao giờ trộn lẫn với doanh nghiệp. Hiện chưa có ai và chúng tôi không hiển thị hồ sơ mẫu.
-peopleOpening: Hồ sơ cá nhân sẽ sớm mở. Bạn đã có thể tạo tài khoản ngay bây giờ.
+peopleOpening: Hồ sơ cá nhân sẽ sớm mở. Bạn đã có thể tạo tài khoản ngay bây giờ. Rồi bạn sẽ thấy.
 peopleCta: Tạo tài khoản
 peopleDisclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp lệ đã xác nhận, không phải giá trị, tài năng hay mức độ nổi tiếng của một người. Hỗ trợ nhiều hơn có vị trí cao hơn. Nếu bằng nhau, ưu tiên thời điểm xác nhận tổng hiện tại sớm hơn, rồi ID hồ sơ. Hoàn tiền và bồi hoàn loại bỏ hỗ trợ không hợp lệ. Thanh toán không mua được kết quả Games hay cúp thường niên.
+disclosureLead: Đúng vậy, ở đây bạn có thể mua một vị trí. Tài năng thì không.
 `);
