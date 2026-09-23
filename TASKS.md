@@ -1600,10 +1600,21 @@ model already carries both participant types and separate ranking universes.
     people will not want their name public.
   - Both were approved together with the voice and the entry choice ("jinak
     to dej že to schvaluji"), on the same day.
-- [ ] **Voice:** the founder wants copy that is mysterious, dryly witty and
-  elegant. The choice now asks "Kam patříš?" ("Where do you belong?"). The
-  founder approved the Czech voice on 2026-09-23; rewriting the marketing
-  surface in all 20 languages is its own slice (branch `claude/p09-voice`).
+- [ ] **Voice, approved by the founder (2026-09-23): "the quiet club"**, the
+  host of a place you do not walk into by accident. Short sentences and pauses
+  ("Pódium je prázdné. Zatím."). No shouting and no exclamation marks. Dry wit
+  aimed at the world, never at the visitor; some things left unsaid. Honesty
+  as style ("Ano, pozici si tu můžeš koupit. Talent ne." stands above the
+  sponsored disclosures, never in their place). Czech speaks as "ty"
+  throughout. It appeals to exceptionality ("Většina lidí se jen dívá. Ty
+  ne."), good timing rather than chance ("Jsi tu včas. To se nestává často."),
+  and challenge ("Někdo bude první. Proč ne ty?"). No gambling language
+  (§14.5) and no false scarcity or activity. The marketing surface is
+  rewritten in all 20 languages; legal and policy texts stay sober;
+  `tests/voice.test.ts` pins what can be checked. In review (branch
+  `claude/p09-voice`). Still to write in this voice: notifications (overtaken,
+  new #1), share cards, post-payment and error states, as those surfaces are
+  built.
 - [ ] People profile onboarding (critical: new tables and authorization):
   `person_profiles` kept separate from company tables (§2.1); display name,
   country, category; 18+ and self-representation attestations; moderated

@@ -8,16 +8,16 @@ entry: Perusahaan pendiri
 chapter: BAB PENDIRIAN
 titleA: Tempat Anda di
 titleB: panggung dunia.
-hero: Panggung global untuk perusahaan ambisius. Visibilitas bersponsor lebih dahulu. Kompetisi menyusul.
-discover: Kenali partisipasi pendiri
-preparing: Pramusim sedang disiapkan
-ambition: SATU DUNIA. AMBISI SENDIRI.
-explore: Jelajahi peringkat
+hero: Dunia akan memperhatikan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
+discover: Saya ingin terlihat
+preparing: Segera diluncurkan. Hal besar butuh waktu.
+ambition: SEGELINTIR NAMA. SATU PODIUM.
+explore: Lihat podium
 board: Peringkat Pendiri Bersponsor
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
 all: Semua perusahaan
-empty: Posisi pertama masih menanti.
-emptyDesc: Belum ada perusahaan yang disetujui dengan dukungan berbayar yang memenuhi syarat dan terkonfirmasi.
+empty: Podium masih kosong. Untuk saat ini.
+emptyDesc: Begitu perusahaan pertama disetujui dan membayar, Anda akan melihatnya di sini. Kami tidak mengarang siapa pun, begitu pula urutannya.
 unavailable: Saat ini tidak tersedia
 retry: Silakan coba lagi sebentar.
 sponsored: BERSPONSOR / KOMERSIAL
@@ -25,9 +25,9 @@ disclosure: Posisi mencerminkan total dukungan promosi berbayar yang memenuhi sy
 next: BAB BERIKUTNYA · DALAM PENGEMBANGAN
 gamesTitle: Kecerdasan. Strategi. Keterampilan.
 gamesDesc: Origin Games akan mempertemukan perusahaan terverifikasi dalam tantangan kompetitif. Gim sedang dikembangkan; belum ada pertandingan atau hasil aktif. Bermain dan menantang perusahaan lain akan memerlukan pendaftaran dan keanggotaan perusahaan terverifikasi.
-gamesRule: Dukungan pramusim membeli visibilitas, bukan hasil Games atau trofi tahunan.
-joinTitle: Jadilah perusahaan pendiri.
-joinDesc: Dukung pembangunan Origin Trophy dan dapatkan visibilitas bersponsor yang ditandai dengan jelas.
+gamesRule: Di sini uang tak lagi membantu. Dukungan pra-musim membeli visibilitas, bukan hasil Games atau trofi tahunan.
+joinTitle: Seseorang akan menjadi yang pertama. Mengapa bukan Anda?
+joinDesc: Perusahaan pendiri menggerakkan Origin Trophy dan menjadi yang pertama menempati peringkat bersponsor. Anda datang lebih awal. Itu jarang terjadi.
 step1: Verifikasi perusahaan Anda
 step1Desc: Verifikasi email kerja, data perusahaan, dan wewenang perwakilan Anda.
 step2: Pilih dukungan Anda
@@ -76,11 +76,12 @@ choosePerson: Individu
 choosePersonDesc: Seseorang yang ingin terlihat
 chooseLater: Hanya mengintip
 peopleNav: Individu
-peopleHero: Perkenalkan diri Anda kepada dunia. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
+peopleHero: Kebanyakan orang hanya menonton. Anda tidak. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
 peopleBoard: Peringkat bersponsor individu
-peopleEmpty: Tempat-tempat pertama masih kosong.
+peopleEmpty: Tempat nomor satu masih kosong. Mengejutkan.
 peopleEmptyDesc: Individu memiliki peringkat sendiri, tidak pernah dicampur dengan perusahaan. Belum ada yang terdaftar, dan kami tidak menampilkan profil contoh.
-peopleOpening: Profil individu segera dibuka. Anda sudah bisa membuat akun sekarang.
+peopleOpening: Profil individu segera dibuka. Anda sudah bisa membuat akun sekarang. Lihat saja nanti.
 peopleCta: Buat akun
 peopleDisclosure: Posisi mencerminkan total dukungan promosi berbayar yang memenuhi syarat dan terkonfirmasi, bukan nilai, bakat, atau popularitas seseorang. Dukungan lebih besar memberi posisi lebih tinggi. Jika sama, waktu konfirmasi total saat ini yang lebih awal diutamakan, lalu ID profil. Pengembalian dana dan sanggahan pembayaran menghapus dukungan yang tidak memenuhi syarat. Pembayaran tidak membeli hasil Games atau trofi tahunan.
+disclosureLead: Ya, Anda bisa membeli posisi di sini. Bakat, tidak.
 `);

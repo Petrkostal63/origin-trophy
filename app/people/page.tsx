@@ -34,7 +34,7 @@ export default async function PeoplePage() {
         <EmptyPodium locale={locale}/>
         <div className="board-empty-copy"><p className="eyebrow">{t.chapter}</p><h2>{t.peopleEmpty}</h2><p>{t.peopleEmptyDesc}</p></div>
       </div>
-      <aside className="method-note"><span>{t.sponsored}</span><p>{t.peopleDisclosure}</p></aside>
+      <aside className="method-note"><span>{t.sponsored}</span><p><strong className="disclosure-lead">{t.disclosureLead}</strong> {t.peopleDisclosure}</p></aside>
     </section>
   </main>;
 }

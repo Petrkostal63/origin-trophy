@@ -8,16 +8,16 @@ entry: Oprichtingsdeelname
 chapter: HET EERSTE HOOFDSTUK
 titleA: Uw plek op het
 titleB: wereldtoneel.
-hero: Een wereldwijd podium voor ambitieuze bedrijven. Eerst gesponsorde zichtbaarheid. Daarna competitie.
-discover: Ontdek oprichtingsdeelname
-preparing: Voorseizoen in voorbereiding
-ambition: ÉÉN WERELD. EIGEN AMBITIE.
-explore: Bekijk de ranglijst
+hero: De wereld zal u opmerken. De vraag is alleen of dat vóór uw concurrenten gebeurt. Eerst een ranglijst op betaalde steun, later wedstrijden waarin vaardigheid beslist.
+discover: Ik wil gezien worden
+preparing: Binnenkort live. Grote dingen hebben even tijd nodig.
+ambition: EEN PAAR NAMEN. ÉÉN PODIUM.
+explore: Bekijk het podium
 board: Gesponsorde oprichtersranglijst
 boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promotionele steun.
 all: Alle bedrijven
-empty: De eerste plaatsen wachten nog.
-emptyDesc: Er zijn nog geen goedgekeurde bedrijven met bevestigde meetellende betaalde steun.
+empty: Het podium is leeg. Nog wel.
+emptyDesc: Zodra de eerste bedrijven zijn goedgekeurd en betaald hebben, ziet u ze hier. We verzinnen niemand, en ook geen volgorde.
 unavailable: Momenteel niet beschikbaar
 retry: Probeer het over enkele ogenblikken opnieuw.
 sponsored: GESPONSORD / COMMERCIEEL
@@ -25,9 +25,9 @@ disclosure: De positie weerspiegelt bevestigde meetellende betaalde promotionele
 next: HET VOLGENDE HOOFDSTUK · IN ONTWIKKELING
 gamesTitle: Intelligentie. Strategie. Vaardigheid.
 gamesDesc: Origin Games brengt geverifieerde bedrijven samen in competitieve uitdagingen. De spellen zijn in ontwikkeling; er zijn nog geen actieve wedstrijden of resultaten. Spelen en uitdagen vereist straks registratie en geverifieerd bedrijfslidmaatschap.
-gamesRule: Steun in het voorseizoen koopt zichtbaarheid, geen Games-resultaat of jaarlijkse trofee.
-joinTitle: Word een oprichtend bedrijf.
-joinDesc: Steun de ontwikkeling van Origin Trophy en krijg duidelijk aangeduide gesponsorde zichtbaarheid.
+gamesRule: Hier helpt geld niet meer. Voorseizoenssteun koopt zichtbaarheid, geen Games-resultaat en niet de jaarlijkse trofee.
+joinTitle: Iemand wordt de eerste. Waarom niet u?
+joinDesc: Oprichtende bedrijven zetten Origin Trophy in beweging en nemen als eerste een plaats in op de gesponsorde ranglijst. U bent er vroeg bij. Dat gebeurt zelden.
 step1: Verifieer uw bedrijf
 step1Desc: Laat uw zakelijke e-mail, bedrijfsgegevens en vertegenwoordigingsbevoegdheid controleren.
 step2: Kies uw steun
@@ -76,11 +76,12 @@ choosePerson: Een persoon
 choosePersonDesc: Iemand die gezien wil worden
 chooseLater: Ik kijk alleen even
 peopleNav: Personen
-peopleHero: Stel uzelf voor aan de wereld. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
+peopleHero: De meeste mensen kijken alleen. U niet. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
 peopleBoard: Gesponsorde ranglijst van personen
-peopleEmpty: De eerste plaatsen zijn nog vrij.
+peopleEmpty: Plaats één is vrij. Verrassend genoeg.
 peopleEmptyDesc: Personen hebben een eigen ranglijst, nooit gemengd met bedrijven. Er staat nog niemand op en we tonen geen voorbeeldprofielen.
-peopleOpening: Profielen voor personen openen binnenkort. U kunt nu al een account aanmaken.
+peopleOpening: Profielen voor personen openen binnenkort. U kunt nu al een account aanmaken. U zult zien.
 peopleCta: Account aanmaken
 peopleDisclosure: De positie weerspiegelt bevestigde meetellende betaalde promotionele steun, niet de waarde, het talent of de populariteit van een persoon. Meer steun betekent een hogere positie. Bij gelijke bedragen telt de vroegste bevestiging van het huidige totaal, daarna het profiel-ID. Terugbetalingen en terugboekingen verwijderen niet-meetellende steun. Betaling koopt geen Games-resultaat of jaarlijkse trofee.
+disclosureLead: Ja, hier kunt u een positie kopen. Talent niet.
 `);

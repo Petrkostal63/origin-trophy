@@ -8,16 +8,16 @@ entry: Aziende fondatrici
 chapter: IL CAPITOLO FONDATORE
 titleA: Il tuo posto sulla
 titleB: scena mondiale.
-hero: Un palcoscenico globale per aziende ambiziose. Prima la visibilità sponsorizzata. Poi la competizione.
-discover: Scopri la partecipazione fondatrice
-preparing: Pre-stagione in preparazione
-ambition: UN MONDO. UN’AMBIZIONE ORIGINALE.
-explore: Esplora la classifica
+hero: Il mondo ti noterà. La domanda è se prima dei tuoi concorrenti. Prima una classifica per supporto pagato, poi competizioni in cui decide l’abilità.
+discover: Voglio farmi vedere
+preparing: Presto al via. Le grandi cose richiedono un attimo.
+ambition: POCHI NOMI. UN PODIO.
+explore: Guarda il podio
 board: Classifica sponsorizzata dei fondatori
 boardDesc: Visibilità globale ordinata per sostegno promozionale ammissibile confermato.
 all: Tutte le aziende
-empty: I primi posti aspettano ancora.
-emptyDesc: Nessuna azienda approvata con sostegno pagato ammissibile confermato è ancora presente.
+empty: Il podio è vuoto. Per ora.
+emptyDesc: Appena le prime aziende saranno approvate e avranno pagato, le vedrai qui. Non inventiamo nessuno, né alcun ordine.
 unavailable: Momentaneamente non disponibile
 retry: Riprova tra poco.
 sponsored: SPONSORIZZATO / COMMERCIALE
@@ -25,9 +25,9 @@ disclosure: La posizione riflette il sostegno promozionale pagato ammissibile co
 next: IL PROSSIMO CAPITOLO · IN SVILUPPO
 gamesTitle: Intelligenza. Strategia. Abilità.
 gamesDesc: Origin Games riunirà aziende verificate in sfide competitive. I giochi sono in sviluppo; nessuna partita o risultato è attivo. Giocare e sfidare altre aziende richiederà registrazione e appartenenza aziendale verificata.
-gamesRule: Il sostegno pre-stagionale compra visibilità, non risultati Games né il trofeo annuale.
-joinTitle: Diventa un’azienda fondatrice.
-joinDesc: Sostieni la creazione di Origin Trophy e ottieni visibilità sponsorizzata chiaramente indicata.
+gamesRule: Qui i soldi non aiutano più. Il supporto pre-stagione compra visibilità, non un risultato Games né il trofeo annuale.
+joinTitle: Qualcuno sarà il primo. Perché non tu?
+joinDesc: Le aziende fondatrici avviano Origin Trophy e sono le prime a prendere posto nella classifica sponsorizzata. Sei qui in tempo. Capita di rado.
 step1: Verifica la tua azienda
 step1Desc: Verifica e-mail di lavoro, dati aziendali e autorizzazione a rappresentare l’azienda.
 step2: Scegli il tuo sostegno
@@ -76,11 +76,12 @@ choosePerson: Una persona
 choosePersonDesc: Qualcuno che vuole essere visto
 chooseLater: Do solo un’occhiata
 peopleNav: Persone
-peopleHero: Presentati al mondo. Una classifica di persone in base al supporto pagato, separata dalle aziende.
+peopleHero: Quasi tutti si limitano a guardare. Tu no. Una classifica di persone in base al supporto pagato, separata dalle aziende.
 peopleBoard: Classifica sponsorizzata delle persone
-peopleEmpty: I primi posti sono ancora liberi.
+peopleEmpty: Il primo posto è libero. Sorprendentemente.
 peopleEmptyDesc: Le persone hanno una classifica propria, mai mescolata con le aziende. Non c’è ancora nessuno e non mostriamo profili di esempio.
-peopleOpening: I profili delle persone apriranno presto. Puoi già creare il tuo account.
+peopleOpening: I profili delle persone apriranno presto. Puoi già creare il tuo account. Vedrai.
 peopleCta: Crea un account
 peopleDisclosure: La posizione riflette il sostegno promozionale pagato ammissibile confermato, non il valore, il talento o la popolarità di una persona. Più sostegno significa una posizione superiore. A parità, conta la prima conferma del totale attuale, poi l’ID del profilo. Rimborsi e storni eliminano il sostegno non ammissibile. Pagare non compra risultati Games né il trofeo annuale.
+disclosureLead: Sì, qui puoi comprare una posizione. Il talento no.
 `);
