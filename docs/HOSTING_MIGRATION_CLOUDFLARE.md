@@ -68,7 +68,8 @@ Google Workspace setup described in the master plan is not live.
 
 Account `afd50342ae6cd4bc20c74321d85b3f1d` (founder's). Empty: no zones, no
 Workers, no D1 databases, no subscriptions (Free), Zero Trust/Access not
-enabled.
+enabled. The account's workers.dev subdomain is `petrko63.workers.dev`, so the
+Worker's own address will be `origin-trophy.petrko63.workers.dev`.
 
 ## 3. Why the product cannot launch on ChatGPT Sites
 
@@ -111,7 +112,12 @@ cap was hit — workerd accepted 600,000.
   a preference: the Sites D1 is provisioned inside OpenAI's platform and cannot be
   bound to a Worker on another account. It holds no real participation data
   (registration was never reachable), so nothing needs to be copied.
-- **Vars** `APP_BASE_URL=https://origintrophy.com`, `APP_ENV=production`;
+- **Two phases of that one Worker** (PR #33, `docs/DEPLOYMENT.md`): first a
+  founder-only **preview** on its own `https://origin-trophy.petrko63.workers.dev`
+  with `APP_BASE_URL` set to exactly that address, then **production** with no
+  workers.dev address and `APP_BASE_URL=https://origintrophy.com`. The app
+  accepts form posts from one origin only, so each phase carries its own.
+- **Vars** `APP_BASE_URL` (per phase), `APP_ENV=production`;
   **secret** `AUTH_CSRF_SECRET` created fresh with `wrangler secret put` (the
   founder generates and enters the value; it is never committed or pasted into a
   conversation).
@@ -119,16 +125,18 @@ cap was hit — workerd accepted 600,000.
   with a **redirect rule `www` → apex**. The app accepts form posts only from the
   single origin in `APP_BASE_URL`, so this redirect is also what makes forms work
   for someone who types `www`.
-- **Cloudflare Access** (Zero Trust Free, ≤ 50 users) protecting
-  `origintrophy.com`, `www.origintrophy.com` and the `*.workers.dev` route, with
-  one policy: allow the founder's e-mail, authenticated by **one-time PIN**. This
-  is the founder-only gate requested on 2026-09-23 ("only the founder, after
+- **Cloudflare Access for Workers** (Zero Trust Free), enabled for **all Workers**
+  on the account with **All traffic**, with a policy that admits the founder
+  alone. It is enforced by Cloudflare before the Worker runs and covers the
+  workers.dev address, preview URLs, routes and custom domains alike, so it is
+  in place before the first deploy and covers the domain from its first request.
+  This is the founder-only gate requested on 2026-09-23 ("only the founder, after
   verifying their e-mail"), external to the application.
-- **Deploy pipeline**: a GitHub Actions workflow that, on push to `main`, runs the
-  existing quality gates and then `wrangler d1 migrations apply --remote` and
-  `wrangler deploy`, authenticated by a `CLOUDFLARE_API_TOKEN` repository secret
-  the founder creates. The existing read-only CI stays as it is for pull
-  requests.
+- **Deploy pipeline**: a GitHub Actions workflow, started by hand from `main`
+  (PR #33), that runs the existing quality gates and then
+  `wrangler d1 migrations apply --remote` and `wrangler deploy` for the
+  production phase, authenticated by a `CLOUDFLARE_API_TOKEN` the founder creates.
+  The existing read-only CI stays as it is for pull requests.
 - **Mail**: Cloudflare Email Routing (free) replaces Namecheap Email Forwarding
   for inbound human mail, with forwarders the founder chooses — or Google
   Workspace MX if the founder activates Workspace. Transactional mail (Resend on
@@ -143,26 +151,33 @@ Each phase is reversible until Phase 4. The live site keeps working on ChatGPT
 Sites until Phase 4.
 
 ### Phase 0 — repository (no production effect)
-- Add a production `wrangler.jsonc` (real D1 id, vars, observability) separate
-  from the local-preview config the Sites plugin generates.
-- Add the deploy workflow described in §5, disabled until Phase 1 is verified.
-- Add a runbook section to this document for deploys and rollbacks.
+- PR #33: the deploy descriptors for both phases (a fail-closed overlay on the
+  config the build generates), the manual production deploy workflow, the
+  outside gate check `npm run cf:verify-gate`, and the runbook
+  `docs/DEPLOYMENT.md`.
 - Pull request + independent review: deploy pipeline and production
   configuration are on the critical-review list in `docs/AI_REVIEW_PROTOCOL.md`.
 
-### Phase 1 — Cloudflare resources (no DNS or live-site effect)
+### Phase 1 — founder-only preview on workers.dev (no DNS or live-site effect)
+The exact commands are in `docs/DEPLOYMENT.md`. In this order, so that no Worker
+is ever publicly reachable and no reachable Worker ever lacks its secret:
 - **[FOUNDER APPROVAL]** Subscribe to Workers Paid (~5 USD/month). The founder
   performs the purchase; the agent never enters payment details.
+- **[FOUNDER APPROVAL]** Enable Zero Trust on the Free plan, then Access for all
+  Workers with **All traffic** and a founder-only policy, *before* the first
+  deploy.
 - **[FOUNDER APPROVAL]** Authorise Wrangler for the account (`wrangler login`,
   OAuth in the founder's browser; the founder clicks Allow).
-- Create D1, apply migrations `0000`–`0018`, set vars; the founder sets
-  `AUTH_CSRF_SECRET`.
-- **[FOUNDER APPROVAL]** Enable Zero Trust on the Free plan and create the Access
-  application for the `*.workers.dev` route *before* the first deploy, so the
-  Worker is never publicly reachable.
-- Deploy `main` to `origin-trophy.<subdomain>.workers.dev`. Verify: anonymous
-  request is stopped by Access; founder signs in with a one-time PIN;
-  `GET /api/auth/csrf` returns 200; sign-up and sign-in succeed.
+- Create D1 and commit its id (reviewed PR), apply migrations `0000`–`0018`, and
+  deploy the production phase once: it has no address at all, and Access is in
+  front of it anyway.
+- The founder sets `AUTH_CSRF_SECRET` immediately.
+- Deploy the preview phase to `origin-trophy.petrko63.workers.dev`. Verify:
+  `npm run cf:verify-gate` shows every checked path stopped by Access; the
+  founder signs in through Access; `GET /api/auth/csrf` returns 200; sign-up and
+  sign-in succeed.
+- **[FOUNDER APPROVAL]** The founder tests on phone and PC and accepts the
+  preview. Nothing in Phase 2 starts before that.
 
 ### Phase 2 — add the zone to Cloudflare (no effect yet)
 - Add `origintrophy.com` to the account on the Free plan. Cloudflare scans the
@@ -182,12 +197,14 @@ Sites until Phase 4.
 - Verify with public resolvers: NS, A, CNAME and TXT all answer as before.
 
 ### Phase 4 — **[FOUNDER APPROVAL]** point the domain at the Worker
-- Extend the Access application to `origintrophy.com` and
-  `www.origintrophy.com` **first**.
-- Attach both hostnames to the Worker as custom domains (this replaces the Sites
-  A/CNAME records) and enable the redirect rule.
-- Verify from an unauthenticated client that both hosts stop at Access, then the
-  founder signs in on phone and PC.
+- Confirm Access for all Workers is still on with **All traffic**; it covers
+  custom domains, so the domain is founder-only from its first request.
+- Attach both hostnames to the Worker as custom domains through a reviewed PR
+  that adds them to the production descriptor and removes the preview one
+  (this replaces the Sites A/CNAME records), deploy the production phase, and
+  enable the redirect rule.
+- Verify with `npm run cf:verify-gate` for both hosts, then the founder signs in
+  on phone and PC.
 - Rollback: detach the custom domains and restore the Sites A/CNAME records from
   §2.2.
 
@@ -197,8 +214,8 @@ Sites until Phase 4.
 - Keep the Sites project (owner-only) for a few weeks as a fallback, then delete
   it on the founder's word.
 - Enable the deploy workflow. As prepared in PR #33 it is started by hand, from
-  `main` only; whether every merge should deploy automatically is a separate
-  founder decision.
+  `main` only, and deploys the production phase only; whether every merge should
+  deploy automatically is a separate founder decision.
 
 ## 7. Founder decisions
 
@@ -215,6 +232,7 @@ Still open:
 - Workers Paid subscription.
 - The mail destination for human mail (Email Routing forwarders or Google
   Workspace).
-- The e-mail address(es) Access admits during preview.
+- Who Access admits during the preview: "members of this Cloudflare account"
+  (only the founder today) or the founder's e-mail with a one-time PIN.
 - When to make the site public — that is P0.14 launch, not this migration; this
   plan keeps the site founder-only throughout.
