@@ -289,7 +289,14 @@ operator overrides in P0.7. Do not widen this exception.
 > and merged to `main` as `1e89ace38a4daa55f8cf1f43be4ca8f0558be3c1`, with
 > post-merge `main` CI run
 > [35711961035](https://github.com/Petrkostal63/origin-trophy/actions/runs/35711961035)
-> passing. That merge is the current `main`.**
+> passing. A tenth slice - Business participation terms - was independently
+> accepted at exact HEAD `331cf07022a7c836d25f144fba00be5f4116cfe2`
+> (PR #25), with exact-SHA CI run
+> [35774652638](https://github.com/Petrkostal63/origin-trophy/actions/runs/35774652638)
+> passing, and merged to `main` as `a8e87f588a06f3d0893ad6f7bd79a9ea4089ace7`.
+> Its merge tree is byte-identical to the reviewed HEAD. Post-merge CI run
+> [35775297802](https://github.com/Petrkostal63/origin-trophy/actions/runs/35775297802)
+> passed. That merge is the current `main`.**
 >
 > **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
 > an independent acceptance of the exact implementation HEAD
@@ -302,14 +309,10 @@ operator overrides in P0.7. Do not widen this exception.
 > [35645243377](https://github.com/Petrkostal63/origin-trophy/actions/runs/35645243377)
 > passed as well.
 >
-> **The P0.3 block stays open and every item below stays unchecked.** Nine
-> accepted slices are not the whole of P0.3. A tenth - the Business
-> participation terms and their explicit, versioned acceptance at submission and
-> resubmission - is IMPLEMENTED on `claude/p03-business-participation-terms` and
-> is a REVIEW CANDIDATE ONLY: review-round-1 fixes were re-reviewed, and the
-> localization and handoff corrections requested in that re-review await another
-> independent review. It is not accepted, not merged, and it
-> checks no item. See its slice block further down. Ownership transfer (design
+> **The P0.3 block stays open and every item below stays unchecked.** Ten
+> slices are independently accepted and merged. The tenth records explicit,
+> versioned Business participation-terms acceptance on submission and
+> resubmission (PR #25). See its slice block further down. Ownership transfer (design
 > recorded, not implemented) is still ahead, and the payment step itself is
 > P0.5 - the seventh slice builds only the boundary that unlocks it. The block
 > is checked only when all of P0.3 is accepted.
@@ -328,8 +331,8 @@ operator overrides in P0.7. Do not widen this exception.
 > question that stays open behind it. The real terms/disclosure record was
 > blocked on founder input when slice 4 landed, and slice 4 followed the same
 > rule rather than inventing a version string; the founder decision has since
-> arrived and the participation-terms slice implements it on a branch,
-> unreviewed and unaccepted. The Owner/Admin/Viewer role/capability boundary is consolidated by the
+> arrived and the participation-terms slice was accepted and merged in PR #25.
+> The Owner/Admin/Viewer role/capability boundary is consolidated by the
 > P0.3 roles slice below, DONE, accepted at exact code HEAD
 > `62288a9db01213626636314767a9947573564d50` (PR #18) and merged to `main` as
 > `d6ed35706535a17ae9639270b3ba4dcbe3a66b5d`, with post-merge CI run
@@ -698,11 +701,11 @@ operator overrides in P0.7. Do not widen this exception.
 > the company/participant materialisation itself - DONE, accepted in slice 2; the
 > registration number - DONE, collected and attested; reviewer change-requests
 > and resubmission - DONE, accepted in slice 3; the terms/disclosure version
-> record - IMPLEMENTED ON A BRANCH and awaiting independent review: the founder
+> record - DONE, independently accepted and merged as PR #25: the founder
 > decision arrived, `lib/business/participation-terms.ts` is the canonical
 > document, and the acceptance is recorded per submission round in
 > `application_terms_acceptances` (see the participation-terms slice block
-> below). It is not accepted and checks no item, and counsel review of the whole
+> below). Counsel review of the whole
 > legal surface remains a P0.11 launch gate;
 > logo/brand-asset submission - DONE, accepted in slice 4 (PR #17) and merged to
 > `main`; the Owner/Admin/Viewer role/capability boundary - DONE, accepted in
@@ -1341,10 +1344,12 @@ operator overrides in P0.7. Do not widen this exception.
 > is checked** - "Collect website, description and approved public profile
 > fields" and the logo item stay open until the whole block is accepted.
 
-> **P0.3 Business participation terms slice — IMPLEMENTED ON A BRANCH, REVIEW
-> CANDIDATE ONLY. Independent re-review found a stale localization check and
-> handoff copy; corrections await another review. It is not accepted, not merged, and no
-> P0.3 item is checked by it.** Branch
+> **P0.3 Business participation terms slice — DONE, independently accepted and
+> merged.** Exact accepted HEAD `331cf07022a7c836d25f144fba00be5f4116cfe2`
+> passed GitHub CI run
+> [35774652638](https://github.com/Petrkostal63/origin-trophy/actions/runs/35774652638)
+> and merged as `a8e87f588a06f3d0893ad6f7bd79a9ea4089ace7` (PR #25).
+> No P0.3 checklist item is checked until the whole block is accepted. Branch
 > `claude/p03-business-participation-terms`, branched from `main` at
 > `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24). It closes
 > the implementation side of "Record acceptance of current terms/disclosures
@@ -1471,16 +1476,19 @@ operator overrides in P0.7. Do not widen this exception.
 > There is still no reviewer UI, no checkout, and no ownership transfer, and
 > none of those is touched here.
 >
-> **Gate after review-round-1 fixes:** 25 targeted tests across the three new
-> files, 413/413 full suite,
+> **Final gate:** 9/9 targeted policy/form tests, 414/414 full suite, and
+> 240/240 localized HTTP page checks plus the saved-language override,
 > `npm run check` clean, `npm run lint` 0 errors (the same 3 pre-existing
 > warnings in `tests/auth-http.test.ts` and
 > `tests/auth-http-capabilities.test.ts`), `npm run build` complete, and
-> `npm run db:generate` reporting no schema drift. The branch was pushed as
-> PR #25, with exact review candidate `dc358fdfcbb881e635d54374a4d7d3695541676f`;
-> exact-SHA CI run [35758702409](https://github.com/Petrkostal63/origin-trophy/actions/runs/35758702409)
-> passed all four gates. Independent re-review found a stale localization check
-> and stale handoff copy; those corrections are being reviewed on this PR.
+> `npm run db:generate` reporting no schema drift. Initial candidate
+> `dc358fdfcbb881e635d54374a4d7d3695541676f` passed CI run
+> [35758702409](https://github.com/Petrkostal63/origin-trophy/actions/runs/35758702409);
+> independent re-review found a stale localization check and handoff copy.
+> Commit `331cf07022a7c836d25f144fba00be5f4116cfe2` fixed both and
+> passed exact-SHA CI run
+> [35774652638](https://github.com/Petrkostal63/origin-trophy/actions/runs/35774652638).
+> Final independent review accepted that exact HEAD.
 
 - [ ] Turn `/join` into a real resumable persisted Business application flow.
 - [ ] Require authenticated + verified email before business claim/application progresses.
@@ -2025,17 +2033,14 @@ and Business standing is company-scoped in `business_work_email_claims` rather
 than the single `accounts.work_email_verified_at` timestamp. See the P0.3 status
 block for the detail and the known limitations.
 
-**P0.3 is NOT finished. Nine slices are accepted and merged; the block is
-not.** A tenth - the Business participation terms and their explicit, versioned
-acceptance - is implemented on `claude/p03-business-participation-terms` and is
-a **review candidate only** on PR #25: branch pushed, exact-SHA CI passed at
-`dc358fdfcbb881e635d54374a4d7d3695541676f`, and independent re-review
-requested two corrections now applied for another review. It is not accepted.
-The next task is to get that slice independently
-reviewed, and then the next narrow P0.3 slice - **not P0.4 and not any later
-phase.**
+**P0.3 is NOT finished. Ten slices are accepted and merged; the block is
+not.** The Business participation terms and explicit, versioned acceptance
+were accepted at exact HEAD `331cf07022a7c836d25f144fba00be5f4116cfe2`
+and merged in PR #25 as `a8e87f588a06f3d0893ad6f7bd79a9ea4089ace7`.
+The next P0.3 decisions are ownership transfer and public website display;
+do not invent those rules or begin P0.4/P0.5.
 
-**The P0.3 Business participation-terms slice (review candidate, 2026-09-22).**
+**The P0.3 Business participation-terms slice (accepted, 2026-09-22).**
 Branched from `main` at `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of
 PR #24). It implements the founder decision on participation terms: a canonical
 versioned document in `lib/business/participation-terms.ts` published at
@@ -2118,14 +2123,12 @@ nothing else - no board or podium logo (P0.6), no stored website, no rule,
 schema, authorization, review, payment, ranking, mail or legal change. See the
 public-logo slice block of the P0.3 status section above.
 
-Still inside P0.3 and still open behind it, in the order the journey needs them:
-the **real terms/disclosure record** - the founder decision arrived and it is
-now IMPLEMENTED on `claude/p03-business-participation-terms` as a review
-candidate (canonical document, versioned acceptance per submission round,
-append-only `application_terms_acceptances`, `/policies/terms` published rather
-than marked draft), but it is NOT reviewed, NOT accepted and checks no item, and
-counsel review of the whole legal surface stays a P0.11 launch gate - and
-**ownership transfer** (design/invariants recorded, not implemented, and still
+The real terms/disclosure record is accepted and merged in PR #25: a canonical
+document, versioned acceptance per submission round, an append-only
+`application_terms_acceptances` table and a published `/policies/terms` page.
+Counsel review of the whole legal surface remains a P0.11 launch gate.
+
+Still open inside P0.3 is **ownership transfer** (design/invariants recorded, not implemented, and still
 waiting on the founder decisions named in the design note above - see it and
 issue `#6`). The **actual checkout and payment** is not a P0.3 item at all: P0.3
 owns only the unlock boundary, which is now accepted, and taking money remains
@@ -2268,17 +2271,17 @@ Repository state:
   passing.
 - `claude/p03-business-participation-terms` = P0.3 Business participation-terms
   slice (tenth slice), branched from `main` at
-  `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24). **Pushed
-  as PR #25; exact-SHA CI run 35758702409 passed at
-  `dc358fdfcbb881e635d54374a4d7d3695541676f`. Independent re-review requested
-  localization-check and handoff corrections, now applied for another review.
-  Not accepted or merged.** It
+  `58e55e9e97e9732dea1e0011f489bbbc8131fa2b` (the merge of PR #24).
+  **Accepted at exact HEAD `331cf07022a7c836d25f144fba00be5f4116cfe2`,
+  with exact-SHA CI run 35774652638 passing, and merged as PR #25 at
+  `a8e87f588a06f3d0893ad6f7bd79a9ea4089ace7`.** It
   publishes the canonical Business participation terms, requires an explicit
   unticked acceptance of the current version at submission and resubmission, and
   records it in the new append-only `application_terms_acceptances` table
-  (migration `0018`) atomically with the winning submission. Local gate only:
-  413/413 full suite, `check` clean, `lint` 0 errors (the same 3 pre-existing
-  warnings), `build` complete, `db:generate` reporting no schema drift.
+  (migration `0018`) atomically with the winning submission. Final gate:
+  414/414 full suite, 240/240 localized HTTP pages plus cookie override,
+  `check` clean, `lint` 0 errors (the same 3 pre-existing warnings),
+  `build` complete, `db:generate` reporting no schema drift.
 - `codex/p04-email-outbox` = P0.4 outbox/delivery/suppression slice stacked on
   P0.1, kept on its own branch so P0.1 stays reviewable alone. Superseded in part
   by the transactional `auth_mail_outbox` that P0.2B/P0.2C landed on `main`; it
