@@ -350,10 +350,10 @@ People onboarding, third-party support and payouts remain feature-flagged/deferr
 > listed on their own world's board. People and Business boards stay separate
 > as §2.2 requires. Minimums: companies keep the §2.4 tiers (the Founding
 > promotions of EUR 25 and EUR 50, then EUR 100 standard); individuals pay from
-> EUR 10. The People age rule (18+ recommended) and the display-name rule (a
-> chosen public name, real identity never public) await the founder's
-> confirmation. People keeps every §2.9, §14.2 and §14.3 safeguard; only its
-> timing moved.
+> EUR 10. Individuals must be adults (18+). They appear under a public display
+> name of their choice; a pseudonym is fine, the real identity is never public,
+> impersonation is not allowed, and famous names need verification. People
+> keeps every §2.9, §14.2 and §14.3 safeguard; only its timing moved.
 
 ---
 

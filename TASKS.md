@@ -1562,20 +1562,21 @@ model already carries both participant types and separate ranking universes.
   a People-specific disclosure (position is not a person's worth, talent or
   popularity), account creation as the one real step, "Individuals" in the
   header. In review (same branch).
-- [ ] **Founder answers so far (2026-09-23):**
+- [x] **Founder answers (2026-09-23):**
   - The §2.4 Founding tiers stay as launch promotions (EUR 25 for the first 10,
     EUR 50 for 11–50), with EUR 100 as the standard minimum ("ano můžeme asi ty
     akce").
   - Individuals pay to be listed, minimum EUR 10; the founder asked whether
     another strategy would be better, and the recommendation was put to them.
-  - The founder asked whether 15-year-olds could legally take part.
-    Recommendation: adults only (18+) at launch; anything younger only after
-    legal review and with parental consent and no paid ranking.
-  - Names worry the founder: some people will not want theirs public.
-    Recommendation: a public display name of their choice (a pseudonym is
-    fine), the real identity never public, no impersonation, and famous names
-    only after verification.
-  - Still to confirm: the age rule and the name rule.
+  - **Approved: adults only (18+) at launch.** The founder had asked about 15;
+    anything younger comes only after legal review, with parental consent and
+    no paid ranking.
+  - **Approved: a public display name of the person's choice.** A pseudonym is
+    fine, the real identity is never public, nobody may impersonate anyone,
+    and famous names need verification. The founder's concern was that some
+    people will not want their name public.
+  - Both were approved together with the voice and the entry choice ("jinak
+    to dej že to schvaluji"), on the same day.
 - [ ] **Voice, approved by the founder (2026-09-23): "the quiet club"**, the
   host of a place you do not walk into by accident. Short sentences and pauses
   ("Pódium je prázdné. Zatím."). No shouting and no exclamation marks. Dry wit
