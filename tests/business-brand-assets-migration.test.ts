@@ -23,24 +23,46 @@ import type { Database, Statement } from "../lib/preseason/repository.ts";
  * as history: superseded, never public, never reviewable, never approvable, and
  * still pointed at by whatever `ad_campaigns` rows referenced them.
  *
- * The second is that it is all-or-nothing. The rebuild is wrapped in an explicit
- * transaction, so a failure part way through leaves the schema exactly as it
- * was rather than leaving a stray table, a dropped one, or the moment between
- * the two.
+ * The second is that it is all-or-nothing on the runner that actually applies
+ * it. That runner is D1, which runs each migration file as one transaction with
+ * foreign keys enforced throughout and refuses transaction control inside it -
+ * so the file carries none, keeps every step inside D1's transaction, and
+ * cannot switch foreign keys off around its DROP, which is what makes
+ * `ad_campaigns` the delicate part of this rebuild. Every file here is applied
+ * exactly that way, by `applyAsD1`. That harness was checked against a real
+ * local D1 (wrangler/Miniflare) on every shape of this rebuild, the failing
+ * ones included, and reached the same verdict on each.
  */
 const migrations=()=>readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort();
 const MIGRATION="0016_business_brand_assets.sql";
+const MIGRATION_TEXT=readFileSync(`drizzle/${MIGRATION}`,"utf8");
+
+/**
+ * Applies a migration the way D1 does - and D1, through
+ * `wrangler d1 migrations apply`, is the only thing that ever applies one. The
+ * whole file runs as one transaction with foreign keys enforced, so a
+ * `PRAGMA foreign_keys` inside it lands in an open transaction and changes
+ * nothing, a BEGIN inside it is refused (by D1 by name, by SQLite as a nested
+ * transaction), and a failure anywhere, the closing commit included, rolls the
+ * whole file back.
+ */
+function applyAsD1(sql:DatabaseSync,text:string) {
+  sql.exec("PRAGMA foreign_keys=ON");
+  sql.exec("BEGIN");
+  try {sql.exec(text);sql.exec("COMMIT");}
+  catch(error){if(sql.isTransaction)sql.exec("ROLLBACK");throw error;}
+}
 
 function databaseBefore() {
-  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  const sql=new DatabaseSync(":memory:");
   for(const file of migrations()) {
     if(file===MIGRATION)break;
-    sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
+    applyAsD1(sql,readFileSync(`drizzle/${file}`,"utf8"));
   }
   return sql;
 }
 
-const apply=(sql:DatabaseSync)=>sql.exec(readFileSync(`drizzle/${MIGRATION}`,"utf8"));
+const apply=(sql:DatabaseSync,text=MIGRATION_TEXT)=>applyAsD1(sql,text);
 
 const tableExists=(sql:DatabaseSync,name:string)=>Boolean(
   sql.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?").get(name));
@@ -134,6 +156,13 @@ const rowFor=(sql:DatabaseSync,id:string)=>sql.prepare(`SELECT id,company_id AS 
 
 const count=(sql:DatabaseSync,query:string,...values:SQLInputValue[])=>
   (sql.prepare(query).get(...values) as {n:number}).n;
+
+/** Everything a failed apply could have disturbed: the schema, and every row the rebuild touches. */
+const snapshot=(sql:DatabaseSync)=>({
+  schema:sql.prepare("SELECT type,name,sql FROM sqlite_master ORDER BY type,name").all().map(row=>({...row})),
+  assets:sql.prepare("SELECT * FROM brand_assets ORDER BY id").all().map(row=>({...row})),
+  campaigns:sql.prepare("SELECT * FROM ad_campaigns ORDER BY id").all().map(row=>({...row})),
+});
 
 // 1
 test("the migration preserves pre-existing brand assets instead of aborting on them",()=>{
@@ -284,37 +313,88 @@ test("only history may lack the facts; anything actionable must carry all of the
 });
 
 // 5
-test("a rebuild that fails part way through leaves the database exactly as it was",()=>{
+test("a rebuild that fails at any statement leaves the database exactly as it was",()=>{
+  // Two failures, at the two ends of the rebuild. The first lands before
+  // anything is dropped: the scratch table's name is already taken. The second
+  // lands on the very last statement, after the old table is gone and the new
+  // one is filled: the last index's name is already taken. Nothing in the file
+  // undoes either - it holds no transaction control, and D1 would refuse any -
+  // so what this proves is that every step the file takes stays inside the
+  // transaction D1 wraps it in, and rolling that back really is the whole story.
+  const obstructions=[
+    {create:"CREATE TABLE __old_brand_assets (id text)",remove:"DROP TABLE __old_brand_assets",
+      error:/__old_brand_assets/},
+    {create:"CREATE INDEX assets_company_approved ON companies(id)",remove:"DROP INDEX assets_company_approved",
+      error:/assets_company_approved/},
+  ];
+  for(const obstruction of obstructions) {
+    const sql=databaseBefore();
+    try {
+      seedLegacy(sql);
+      sql.exec(obstruction.create);
+      const before=snapshot(sql);
+      assert.throws(()=>apply(sql),obstruction.error);
+
+      // Nothing of the migration survived: not the table it creates first, not
+      // its scratch table, not a dropped or refilled `brand_assets`, not one
+      // changed row.
+      assert.deepEqual(snapshot(sql),before);
+      assert.equal(tableExists(sql,"brand_asset_objects"),false);
+      assert.equal((sql.prepare("SELECT state FROM brand_assets WHERE id='legacy-pending'")
+        .get() as {state:string}).state,"pending");
+      assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+
+      // ...and once the obstruction is gone the same file applies cleanly,
+      // which is what "run it again" has to mean.
+      sql.exec(obstruction.remove);
+      apply(sql);
+      assert.equal(count(sql,"SELECT COUNT(*) AS n FROM brand_assets"),3);
+      assert.equal(rowFor(sql,"legacy-pending").state,"superseded");
+      assert.equal(tableExists(sql,"__old_brand_assets"),false);
+      assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+    } finally {sql.close();}
+  }
+});
+
+// 6
+test("inside the migration's transaction, foreign keys cannot be switched off",()=>{
+  // The premise this rebuild is shaped around, checked on the harness that
+  // stands in for D1: asking for foreign keys to be switched off inside the
+  // file changes nothing, so removing a row a campaign points at still fails.
+  // Were that not so, SQLite's usual create-copy-drop-rename rebuild would do,
+  // and the file would be solving a problem that does not exist.
   const sql=databaseBefore();
   try {
     seedLegacy(sql);
-    // Something already occupying the rebuild's scratch name, which makes the
-    // CREATE TABLE inside the transaction fail AFTER the first statement of the
-    // migration has already run. Without the transaction that first statement
-    // would survive the failure and the next attempt would hit an equally
-    // confusing error on a database nobody could explain.
-    sql.exec("CREATE TABLE __new_brand_assets (id text)");
-    assert.throws(()=>apply(sql),/__new_brand_assets/);
-    // The connection is left holding an open transaction, exactly as it would be
-    // in a runner; rolling it back is what the runner's failure path - or simply
-    // closing the connection - does.
-    sql.exec("ROLLBACK");
+    const before=snapshot(sql);
+    assert.throws(()=>apply(sql,"PRAGMA foreign_keys=OFF;DELETE FROM brand_assets WHERE id='legacy-approved';"),
+      /FOREIGN KEY constraint failed/);
+    assert.deepEqual(snapshot(sql),before);
+  } finally {sql.close();}
+});
 
-    // Nothing of the migration survived: not the new table it creates first, not
-    // a dropped `brand_assets`, and not a missing row.
-    assert.equal(tableExists(sql,"brand_asset_objects"),false);
-    assert.equal(tableExists(sql,"brand_assets"),true);
-    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM brand_assets"),3);
-    assert.equal((sql.prepare("SELECT state FROM brand_assets WHERE id='legacy-pending'")
-      .get() as {state:string}).state,"pending");
-    assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+// 7
+test("a rebuild that would orphan a campaign fails as a whole instead",()=>{
+  // Deferring the foreign key check is only safe because the check still
+  // happens, at the end of the transaction, where anything left outstanding
+  // fails the commit. This is the same file with one mistake in it - the copy
+  // forgets the one asset a campaign points at - and it must not commit.
+  const sql=databaseBefore();
+  try {
+    seedLegacy(sql);
+    const lossy=MIGRATION_TEXT.replace("FROM `__old_brand_assets`;",
+      "FROM `__old_brand_assets` WHERE \"id\"<>'legacy-approved';");
+    assert.notEqual(lossy,MIGRATION_TEXT,"the mistake must actually be in the text");
+    const before=snapshot(sql);
+    assert.throws(()=>apply(sql,lossy),/FOREIGN KEY constraint failed/);
+    assert.deepEqual(snapshot(sql),before);
 
-    // ...and once the obstruction is gone the same file applies cleanly, which
-    // is what "run it again" has to mean.
-    sql.exec("DROP TABLE __new_brand_assets");
-    apply(sql);
-    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM brand_assets"),3);
-    assert.equal(rowFor(sql,"legacy-pending").state,"superseded");
-    assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+    // Why the file never switches deferral back off. Ending it with
+    // `PRAGMA defer_foreign_keys=OFF` - the recipe D1's own documentation shows -
+    // discards what is outstanding instead of checking it, and the very same
+    // mistake then commits, leaving the campaign pointing at nothing.
+    apply(sql,`${lossy.trimEnd()}\nPRAGMA defer_foreign_keys=OFF;`);
+    assert.equal(count(sql,`SELECT COUNT(*) AS n FROM ad_campaigns c
+      WHERE NOT EXISTS (SELECT 1 FROM brand_assets a WHERE a.id=c.asset_id)`),1);
   } finally {sql.close();}
 });
