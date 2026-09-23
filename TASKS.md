@@ -296,7 +296,25 @@ operator overrides in P0.7. Do not widen this exception.
 > passing, and merged to `main` as `a8e87f588a06f3d0893ad6f7bd79a9ea4089ace7`.
 > Its merge tree is byte-identical to the reviewed HEAD. Post-merge CI run
 > [35775297802](https://github.com/Petrkostal63/origin-trophy/actions/runs/35775297802)
-> passed. That merge is the current `main`.**
+> passed. The docs-only terms handoff (PR #26) was then independently accepted
+> at exact HEAD `b6cc503674f23c859e4f546d2a168dd3720d08ac`, with exact-SHA CI
+> run
+> [35775731613](https://github.com/Petrkostal63/origin-trophy/actions/runs/35775731613)
+> passing, and merged to `main` as `c0e5fb51c63e13a574097b3765a984d5ba356278`,
+> with post-merge CI run
+> [35816246561](https://github.com/Petrkostal63/origin-trophy/actions/runs/35816246561)
+> passing. The locale-boundary correction for the published terms page
+> (PR #27, scoping the English terms language to the document body) was
+> independently accepted at exact HEAD
+> `a04ef0017809969be0df42433e8ca36a1889d3be`, with exact-SHA CI run
+> [35816970516](https://github.com/Petrkostal63/origin-trophy/actions/runs/35816970516)
+> passing, and merged to `main` as `f4dd28c2e831921ace0a761866b397aef31b9d4f`,
+> with post-merge CI run
+> [35817171471](https://github.com/Petrkostal63/origin-trophy/actions/runs/35817171471)
+> passing; it changed no accepted wording or legal status. P0.3 remains open:
+> the ownership-transfer and public website display founder decisions are
+> still pending, and counsel review of the legal surface remains a P0.11
+> launch gate.**
 >
 > **PR #19 evidence, replayed from GitHub rather than inferred:** the review was
 > an independent acceptance of the exact implementation HEAD
@@ -2131,8 +2149,14 @@ The terms handoff in PR #26 was independently accepted at
 `b6cc503674f23c859e4f546d2a168dd3720d08ac` and merged to `main` as
 `c0e5fb51c63e13a574097b3765a984d5ba356278`; exact-SHA PR CI run
 `35775731613` and post-merge main CI run `35816246561` passed test, check,
-lint and build. A separate locale-boundary correction for the published terms
-page is under review; it changes no accepted wording or legal status.
+lint and build. The locale-boundary correction for the published terms page
+(PR #27) was independently accepted at
+`a04ef0017809969be0df42433e8ca36a1889d3be` and merged to `main` as
+`f4dd28c2e831921ace0a761866b397aef31b9d4f`; exact-SHA PR CI run
+`35816970516` and post-merge main CI run `35817171471` passed. It changed no
+accepted wording or legal status. P0.3 remains open: the ownership-transfer
+and public website display founder decisions are still pending, and counsel
+review remains a P0.11 launch gate.
 
 Still open inside P0.3 is **ownership transfer** (design/invariants recorded, not implemented, and still
 waiting on the founder decisions named in the design note above - see it and
