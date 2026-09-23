@@ -84,4 +84,10 @@ peopleOpening: Profil individu segera dibuka. Anda sudah bisa membuat akun sekar
 peopleCta: Buat akun
 peopleDisclosure: Posisi mencerminkan total dukungan promosi berbayar yang memenuhi syarat dan terkonfirmasi, bukan nilai, bakat, atau popularitas seseorang. Dukungan lebih besar memberi posisi lebih tinggi. Jika sama, waktu konfirmasi total saat ini yang lebih awal diutamakan, lalu ID profil. Pengembalian dana dan sanggahan pembayaran menghapus dukungan yang tidak memenuhi syarat. Pembayaran tidak membeli hasil Games atau trofi tahunan.
 disclosureLead: Ya, Anda bisa membeli posisi di sini. Bakat, tidak.
+visionImagine: Bayangkan.
+visionFree: posisi pertama masih kosong.
+visionTaken: posisi pertama sudah terisi. Sampai kapan?
+visionWin: Nomor satu. Sekarang pertahankan.
+visionYou: ANDA
+visionContinue: Lanjut ke situs
 `);

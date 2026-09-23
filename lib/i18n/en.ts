@@ -50,5 +50,11 @@ export const en = {
   peopleCta: "Create an account",
   peopleDisclosure: "Position reflects total confirmed eligible paid promotional support, not a person’s worth, talent or popularity. Higher support means a higher sponsored position. Equal totals use the earlier time the current total was confirmed, then profile ID. Refunds and chargebacks remove ineligible support. Payment cannot buy future Games results or the annual Trophy.",
   disclosureLead: "Yes, you can buy a position here. Not talent.",
+  visionImagine: "Picture it.",
+  visionFree: "first place is still free.",
+  visionTaken: "number one is taken. For how long?",
+  visionWin: "Number one. Now keep it.",
+  visionYou: "YOU",
+  visionContinue: "Continue to the site",
 } as const;
 export type Messages = { [K in keyof typeof en]: string };

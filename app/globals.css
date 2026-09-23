@@ -577,3 +577,42 @@ html[dir="rtl"] .intro-choice h2 { font-family: Tahoma, Arial, sans-serif; lette
 
 /* The voice's single line of wit above each sponsored disclosure. */
 .disclosure-lead { display: block; margin-bottom: .45rem; color: var(--gold-light); font-weight: 500; }
+
+/* The first-visit vision: picture yourself at number one. The token climbs
+   from the floor to 03, hops to 02, then takes 01; gold rings open around it.
+   Without motion, it simply stands on 01 and everything is visible at once. */
+.brand-intro-vision .intro-art { display: none; }
+.vision { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .9rem;
+  width: min(720px, 100%); padding-inline: 20px; text-align: center; }
+.brand-intro .vision span { padding: 0; font-size: inherit; letter-spacing: 0; color: inherit; }
+.vision-imagine { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  font-weight: 400; letter-spacing: -.02em; color: var(--foreground); outline: none; }
+.vision-place { margin: 0; font-size: 1rem; color: var(--gold-light); }
+.vision-stage { width: min(560px, 100%); }
+.vision-win { margin: .2rem 0 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.4rem, 2.6vw, 2rem); color: var(--gold-light); }
+html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Tahoma, Arial, sans-serif; letter-spacing: 0; }
+.vision-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 1.5rem; margin-top: .6rem; }
+.vision-actions .hero-entry { margin-top: 0; }
+.empty-podium-claimant-name { font-family: var(--font-sans); letter-spacing: .12em; }
+.empty-podium-burst { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .vision-imagine { animation: vision-in .7s ease both; }
+  .vision-place { animation: vision-in .7s ease .25s both; }
+  .empty-podium-token { animation: token-climb 3.2s cubic-bezier(.3, .7, .3, 1) .9s both; }
+  .empty-podium-burst { transform-box: fill-box; transform-origin: center; animation: token-burst 1.5s ease-out 3.7s both; }
+  .empty-podium-burst-late { animation-delay: 4.05s; }
+  .vision-win { animation: vision-in .8s ease 4s both; }
+  .vision-actions { animation: vision-in .8s ease 4.5s both; }
+}
+@keyframes token-climb {
+  0% { transform: translate(154px, 300px); opacity: 0; }
+  12% { transform: translate(154px, 84px); opacity: 1; }
+  28% { transform: translate(154px, 84px); }
+  37% { transform: translate(0, -40px); }
+  46% { transform: translate(-154px, 52px); }
+  62% { transform: translate(-154px, 52px); }
+  74% { transform: translate(-70px, -60px); }
+  86%, 100% { transform: translate(0, 0); opacity: 1; }
+}
+@keyframes token-burst { 0% { transform: scale(.5); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(3); opacity: 0; } }
+@keyframes vision-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

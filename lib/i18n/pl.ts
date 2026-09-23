@@ -84,4 +84,10 @@ peopleOpening: Profile osób otworzymy wkrótce. Konto możesz założyć już t
 peopleCta: Załóż konto
 peopleDisclosure: Pozycja odzwierciedla potwierdzone kwalifikowane płatne wsparcie promocyjne, nie wartość, talent ani popularność osoby. Większe wsparcie oznacza wyższą pozycję. Przy remisie decyduje wcześniejsze potwierdzenie obecnej sumy, potem ID profilu. Zwroty i obciążenia zwrotne usuwają niekwalifikowane wsparcie. Płatność nie kupuje wyników Games ani rocznego trofeum.
 disclosureLead: Tak, pozycję możesz tu kupić. Talentu nie.
+visionImagine: Wyobraź to sobie.
+visionFree: pierwsze miejsce jest jeszcze wolne.
+visionTaken: pierwsze miejsce jest zajęte. Na jak długo?
+visionWin: Numer jeden. Teraz go utrzymaj.
+visionYou: TY
+visionContinue: Przejdź do strony
 `);

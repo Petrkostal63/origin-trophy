@@ -84,4 +84,10 @@ peopleOpening: 개인 프로필이 곧 열립니다. 계정은 지금 바로 만
 peopleCta: 계정 만들기
 peopleDisclosure: 순위는 개인의 가치, 재능, 인기가 아닌 확인된 적격 유료 홍보 지원금 총액을 반영합니다. 지원금이 많을수록 후원 순위가 높습니다. 금액이 같으면 현재 총액이 먼저 확인된 시각, 그다음 프로필 ID를 적용합니다. 환불 및 지불 거절은 부적격 지원금을 차감합니다. 결제로 향후 Games 결과나 연간 트로피를 살 수 없습니다.
 disclosureLead: 네, 여기서는 순위를 살 수 있습니다. 재능은 아니지만요.
+visionImagine: 상상해 보세요.
+visionFree: 1위 자리는 아직 비어 있습니다.
+visionTaken: 1위 자리는 주인이 있습니다. 얼마나 갈까요?
+visionWin: 1위. 이제 지켜내세요.
+visionYou: 당신
+visionContinue: 사이트로 계속
 `);
