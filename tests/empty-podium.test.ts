@@ -52,7 +52,7 @@ test("the places are numbered in the visitor's own digits",async()=>{
   assert.equal(format("bn",1),"০১");
 });
 
-test("it is decoration: hidden from assistive technology, not focusable, not a link, not animated",async()=>{
+test("it is decoration: hidden from assistive technology, not focusable, not a link, no animation of its own",async()=>{
   const markup=await render("en");
   assert.match(markup,/^<svg[^>]* aria-hidden="true"/);
   assert.match(markup,/^<svg[^>]* focusable="false"/);

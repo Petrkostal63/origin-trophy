@@ -2,11 +2,15 @@
  * The podium as it honestly is before launch: three places, none of them taken.
  *
  * Purely an illustration, hidden from assistive technology. It names no company,
- * shows no amount and animates nothing that could read as activity; the copy
+ * shows no amount and moves nothing that could read as activity; the copy
  * beside it says in words that no approved company is listed yet, and this only
  * draws the same fact. The places are the ones a sponsored position will fill -
  * 01 in the middle, 02 to its left, 03 to its right - in the visitor's own
  * digits, exactly as the podium cards number them once companies exist.
+ *
+ * Its only motion is the stylesheet's, and only for visitors who have not asked
+ * for reduced motion: the light over the first place breathes, and the first
+ * place's empty frame glows. Nothing appears, disappears, counts or changes.
  */
 const PEDESTALS=[
   {rank:2,x:92,top:236,size:40},
@@ -35,7 +39,7 @@ export function EmptyPodium({locale}:{locale:string}) {
         <stop stopColor="#f2e5c9" stopOpacity=".16"/><stop offset="1" stopColor="#f2e5c9" stopOpacity="0"/>
       </radialGradient>
     </defs>
-    <ellipse cx="320" cy="150" rx="210" ry="175" fill="url(#ot-podium-light)"/>
+    <ellipse cx="320" cy="150" rx="210" ry="175" fill="url(#ot-podium-light)" className="empty-podium-light"/>
     <ellipse cx="320" cy={FLOOR+2} rx="270" ry="14" fill="#cfb58d" fillOpacity=".07"/>
     <line x1="36" y1={FLOOR} x2="604" y2={FLOOR} stroke="url(#ot-podium-edge)" strokeWidth="1"/>
     {PEDESTALS.map(({rank,x,top,size})=>{
@@ -43,10 +47,12 @@ export function EmptyPodium({locale}:{locale:string}) {
       return <g key={rank} className="empty-podium-place">
         {/* The vacant place: where a company will stand once it is listed. */}
         <rect x={middle-SEAT/2} y={top-24-SEAT} width={SEAT} height={SEAT} fill="none"
-          stroke="#6d6b65" strokeWidth="1" strokeDasharray="3 6"/>
+          stroke="#6d6b65" strokeWidth="1" strokeDasharray="3 6"
+          className={rank===1?"empty-podium-seat empty-podium-seat-first":"empty-podium-seat"}/>
         <rect x={x} y={top} width={WIDTH} height={FLOOR-top} fill="url(#ot-podium-face)"
           stroke="url(#ot-podium-edge)" strokeWidth="1"/>
-        <line x1={x} y1={top} x2={x+WIDTH} y2={top} stroke="url(#ot-podium-metal)" strokeWidth="2"/>
+        <line x1={x} y1={top} x2={x+WIDTH} y2={top} stroke="url(#ot-podium-metal)" strokeWidth="2"
+          className={rank===1?"empty-podium-top-first":undefined}/>
         <text x={middle} y={top+size+18} textAnchor="middle" fontSize={size} fontWeight="300"
           fill="url(#ot-podium-metal)" className="empty-podium-rank">{place(rank)}</text>
       </g>;

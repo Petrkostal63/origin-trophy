@@ -21,7 +21,13 @@ export default async function Home() {
         <p className="hero-note">{t.preparing}</p>
       </div>
       <SiteLink href="/countries" className="world-stage" aria-label={t.countries}>
-        <div className="world-backdrop" aria-hidden="true"/>
+        <div className="world-canvas" aria-hidden="true">
+          <div className="world-backdrop"/>
+          {/* Every border at once, in the brand's gold: a slow pulse and one light
+              crossing the whole world. Ambience only - it never marks a country,
+              a company or an event, because nothing here has happened yet. */}
+          <div className="world-borders-glow"><div className="world-borders"><span className="world-borders-light"/></div></div>
+        </div>
         <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>
       </SiteLink>
       </div>

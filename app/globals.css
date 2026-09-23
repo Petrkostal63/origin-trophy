@@ -517,3 +517,37 @@ html[dir="rtl"] .games-strip .games-motto { font-family: Tahoma, Arial, sans-ser
   .entry-steps li, .entry-steps li + li, html[dir="rtl"] .entry-steps li { padding-inline: 0; border-inline-start: 0; }
 }
 @media (max-width: 700px) { .entry-section { padding-inline: 20px; } }
+
+/* Motion, at the founder's request: the world's borders pulse in gold and one
+   light crosses them all; the podium's first place glows; the entry button
+   catches the light. Ambience only - nothing appears, counts or marks a place -
+   and every animation below is off for visitors who ask for reduced motion. */
+.world-canvas { position: relative; }
+/* The glow is a separate wrapper: a filter on the masked element itself would be
+   applied before the mask and cut away with everything else. */
+.world-borders-glow { position: absolute; inset: 0; pointer-events: none; transition: opacity 1.5s ease;
+  filter: drop-shadow(0 0 3px rgba(242, 229, 201, .55)); }
+.world-borders { position: absolute; inset: 0; overflow: hidden;
+  -webkit-mask: url("/brand/world-borders.svg") center / contain no-repeat;
+  mask: url("/brand/world-borders.svg") center / contain no-repeat; }
+.world-borders::before { content: ""; position: absolute; inset: 0; background: var(--gold); opacity: .4; }
+.world-borders-light { position: absolute; inset-block: 0; left: -45%; width: 45%; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--gold-light) 38%, #fffaf0 50%, var(--gold-light) 62%, transparent); }
+body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-borders-glow { opacity: 0; }
+.hero-entry { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .world-borders::before { animation: border-pulse 4.5s ease-in-out infinite; }
+  .world-borders-light { opacity: 1; animation: border-sweep 8s cubic-bezier(.45, 0, .55, 1) infinite; }
+  .empty-podium-light { animation: podium-light 6s ease-in-out infinite; }
+  .empty-podium-seat-first { animation: podium-seat 3.2s ease-in-out infinite; }
+  .empty-podium-top-first { animation: podium-top 3.2s ease-in-out infinite; }
+  .hero-entry::after { content: ""; position: absolute; inset-block: -50%; left: -60%; width: 35%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(207, 181, 141, .55), transparent);
+    transform: skewX(-18deg); animation: cta-sheen 6s ease-in-out 3s infinite; }
+}
+@keyframes border-pulse { 0%, 100% { opacity: .28; } 50% { opacity: .85; } }
+@keyframes border-sweep { 0% { transform: translateX(0); } 65%, 100% { transform: translateX(323%); } }
+@keyframes podium-light { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+@keyframes podium-seat { 0%, 100% { stroke: #6d6b65; } 50% { stroke: #f2e5c9; } }
+@keyframes podium-top { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 3.5; } }
+@keyframes cta-sheen { 0% { transform: translateX(0) skewX(-18deg); } 35%, 100% { transform: translateX(520%) skewX(-18deg); } }
