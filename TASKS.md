@@ -1668,6 +1668,19 @@ operator overrides in P0.7. Do not widen this exception.
 - [ ] Perform full manual click-through audit on desktop and mobile.
 - [ ] Run check/lint/build and commit.
 
+> **Homepage visual pass (2026-09-23), founder-requested; no box above is
+> checked by it.** The empty board now shows an empty podium: places 01–03 in
+> the visitor's own digits, in the brand mark's champagne metal, with each place
+> visibly vacant. It is an illustration hidden from assistive technology, and a
+> test pins that it names no company, shows no amount, links nowhere and does
+> not animate. A founding-entry section repeats the three steps `/join` already
+> shows, in the same catalog words. The Games strip adds the existing motto and
+> the rule that support cannot buy Games results. No new copy was written: every
+> string is already translated in all twenty catalogs. The one stale sentence
+> this surfaced was removed: Czech `joinDesc` still said registration was being
+> prepared, and a regression now guards it. Checked at 1440 px (Czech and
+> Arabic/RTL) and with phone emulation at 390 px.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.

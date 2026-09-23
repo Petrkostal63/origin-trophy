@@ -2,6 +2,7 @@ import { SiteLink } from "@/components/site-link";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import type { BoardRow } from "@/lib/preseason/rules";
 import { getLanguage } from "@/lib/i18n/server";
+import { EmptyPodium } from "./empty-podium";
 export const euro=(minor:number,locale="en")=>new Intl.NumberFormat(locale,{style:"currency",currency:"EUR"}).format(minor/100);
 export async function SponsoredDisclosure() {
   const {t}=await getLanguage();
@@ -10,7 +11,12 @@ export async function SponsoredDisclosure() {
 export async function SponsoredBoard({rows,state,podium=false}:{rows:BoardRow[];state:"ready"|"unavailable";podium?:boolean}) {
   const {t,locale}=await getLanguage();
   if(state==="unavailable")return <div className="board-empty" role="status"><h2>{t.unavailable}</h2><p>{t.retry}</p></div>;
-  if(!rows.length)return <div className="board-empty"><p className="eyebrow">{t.chapter}</p><h2>{t.empty}</h2><p>{t.emptyDesc}</p><SiteLink className="nav-cta" href="/join">{t.discover}</SiteLink></div>;
+  const emptyCopy=<><p className="eyebrow">{t.chapter}</p><h2>{t.empty}</h2><p>{t.emptyDesc}</p><SiteLink className="nav-cta" href="/join">{t.discover}</SiteLink></>;
+  // Where the podium would stand, the empty podium: the fact the copy states,
+  // drawn. Only on the surface that shows a podium once companies exist.
+  if(!rows.length)return podium
+    ?<div className="board-empty board-empty-stage"><EmptyPodium locale={locale}/><div className="board-empty-copy">{emptyCopy}</div></div>
+    :<div className="board-empty">{emptyCopy}</div>;
   return <>
     {podium&&<div className="podium-grid">{rows.slice(0,3).map(c=><article className="podium-card" key={c.id}><p className="eyebrow">{t.position}</p><span className="podium-rank"><bdi>{new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(c.rank)}</bdi></span><h2><SiteLink href={`/companies/${encodeURIComponent(c.slug)}`}><bdi translate="no">{c.name}</bdi></SiteLink></h2><p><bdi>{c.country} · {c.sector}</bdi></p><strong><bdi>{euro(c.supportMinor,locale)}</bdi></strong><p>{t.support}</p></article>)}</div>}
     <div className="table-shell"><Table><TableHeader><TableRow><TableHead>{t.position}</TableHead><TableHead>{t.company}</TableHead><TableHead>{t.countries} / {t.sectors}</TableHead><TableHead>{t.support}</TableHead></TableRow></TableHeader><TableBody>{rows.map(c=><TableRow key={c.id}><TableCell><bdi>#{c.rank}</bdi></TableCell><TableCell><SiteLink className="company-link" href={`/companies/${encodeURIComponent(c.slug)}`}><bdi translate="no">{c.name}</bdi></SiteLink></TableCell><TableCell><bdi>{c.country} / {c.sector}</bdi></TableCell><TableCell><bdi>{euro(c.supportMinor,locale)}</bdi></TableCell></TableRow>)}</TableBody></Table></div>

@@ -5,7 +5,8 @@ import { publicBoard } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
 export const dynamic="force-dynamic";
 export default async function Home() {
-  const [board,{t}]=await Promise.all([publicBoard(),getLanguage()]);
+  const [board,{t,locale}]=await Promise.all([publicBoard(),getLanguage()]);
+  const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   return <main>
     <BrandIntro skip={t.skip} replay={t.replay}/>
     <section className="preseason-hero">
@@ -30,6 +31,22 @@ export default async function Home() {
       <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>
       <SponsoredBoard rows={board.rows.slice(0,5)} state={board.state} podium/><SponsoredDisclosure/>
     </section>
-    <section className="games-strip"><div><span>{t.next}</span><h2><SiteLink href="/games" translate="no">Origin Games</SiteLink></h2></div><p>{t.gamesDesc}</p></section>
+    {/* The same three steps /join shows, in the same words, so the homepage
+        promises nothing the entry page does not. */}
+    <section className="entry-section" aria-labelledby="entry-title">
+      <div className="entry-heading">
+        <p className="eyebrow entry-eyebrow">{t.entry}</p>
+        <h2 id="entry-title">{t.joinTitle}</h2>
+        <p className="entry-lede">{t.joinDesc}</p>
+        <SiteLink href="/join" className="nav-cta entry-cta">{t.discover} <span aria-hidden="true">↗</span></SiteLink>
+      </div>
+      <ol className="entry-steps">{[[t.step1,t.step1Desc],[t.step2,t.step2Desc],[t.step3,t.step3Desc]].map(([title,text],index)=>
+        <li key={title}><span className="entry-step-number" aria-hidden="true"><bdi>{place(index+1)}</bdi></span><h3>{title}</h3><p>{text}</p></li>)}
+      </ol>
+    </section>
+    <section className="games-strip">
+      <div><span>{t.next}</span><h2><SiteLink href="/games" translate="no">Origin Games</SiteLink></h2><p className="games-motto">{t.gamesTitle}</p></div>
+      <div className="games-copy"><p>{t.gamesDesc}</p><p className="games-rule">{t.gamesRule}</p></div>
+    </section>
   </main>;
 }

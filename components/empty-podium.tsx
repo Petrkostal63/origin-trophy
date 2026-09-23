@@ -1,0 +1,55 @@
+/**
+ * The podium as it honestly is before launch: three places, none of them taken.
+ *
+ * Purely an illustration, hidden from assistive technology. It names no company,
+ * shows no amount and animates nothing that could read as activity; the copy
+ * beside it says in words that no approved company is listed yet, and this only
+ * draws the same fact. The places are the ones a sponsored position will fill -
+ * 01 in the middle, 02 to its left, 03 to its right - in the visitor's own
+ * digits, exactly as the podium cards number them once companies exist.
+ */
+const PEDESTALS=[
+  {rank:2,x:92,top:236,size:40},
+  {rank:1,x:246,top:184,size:50},
+  {rank:3,x:400,top:268,size:36},
+] as const;
+const WIDTH=148;
+const FLOOR=362;
+const SEAT=62;
+
+export function EmptyPodium({locale}:{locale:string}) {
+  const place=(rank:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(rank);
+  return <svg className="empty-podium" viewBox="0 0 640 400" aria-hidden="true" focusable="false" direction="ltr">
+    <defs>
+      <linearGradient id="ot-podium-metal" x1="0" y1="0" x2="1" y2="1">
+        <stop stopColor="#f8f2e3"/><stop offset=".32" stopColor="#cfb58d"/><stop offset=".53" stopColor="#f2e5c9"/>
+        <stop offset=".8" stopColor="#bda17c"/><stop offset="1" stopColor="#e8d9bb"/>
+      </linearGradient>
+      <linearGradient id="ot-podium-face" x1="0" y1="0" x2="0" y2="1">
+        <stop stopColor="#191916"/><stop offset="1" stopColor="#0a0a09"/>
+      </linearGradient>
+      <linearGradient id="ot-podium-edge" x1="0" y1="0" x2="0" y2="1">
+        <stop stopColor="#cfb58d" stopOpacity=".6"/><stop offset="1" stopColor="#cfb58d" stopOpacity=".06"/>
+      </linearGradient>
+      <radialGradient id="ot-podium-light" cx=".5" cy=".5" r=".5">
+        <stop stopColor="#f2e5c9" stopOpacity=".16"/><stop offset="1" stopColor="#f2e5c9" stopOpacity="0"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="320" cy="150" rx="210" ry="175" fill="url(#ot-podium-light)"/>
+    <ellipse cx="320" cy={FLOOR+2} rx="270" ry="14" fill="#cfb58d" fillOpacity=".07"/>
+    <line x1="36" y1={FLOOR} x2="604" y2={FLOOR} stroke="url(#ot-podium-edge)" strokeWidth="1"/>
+    {PEDESTALS.map(({rank,x,top,size})=>{
+      const middle=x+WIDTH/2;
+      return <g key={rank} className="empty-podium-place">
+        {/* The vacant place: where a company will stand once it is listed. */}
+        <rect x={middle-SEAT/2} y={top-24-SEAT} width={SEAT} height={SEAT} fill="none"
+          stroke="#6d6b65" strokeWidth="1" strokeDasharray="3 6"/>
+        <rect x={x} y={top} width={WIDTH} height={FLOOR-top} fill="url(#ot-podium-face)"
+          stroke="url(#ot-podium-edge)" strokeWidth="1"/>
+        <line x1={x} y1={top} x2={x+WIDTH} y2={top} stroke="url(#ot-podium-metal)" strokeWidth="2"/>
+        <text x={middle} y={top+size+18} textAnchor="middle" fontSize={size} fontWeight="300"
+          fill="url(#ot-podium-metal)" className="empty-podium-rank">{place(rank)}</text>
+      </g>;
+    })}
+  </svg>;
+}
