@@ -90,4 +90,6 @@ visionTaken: প্রথম স্থানটি দখলে। কত দি
 visionWin: এক নম্বর। এবার ধরে রাখুন।
 visionYou: আপনি
 visionContinue: সাইটে চলুন
+visionPeople: পৃথিবীর মানুষ
+visionOne: প্রথম হবে কেবল একজন।
 `);

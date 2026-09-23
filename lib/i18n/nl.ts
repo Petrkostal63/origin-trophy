@@ -90,4 +90,6 @@ visionTaken: plaats één is bezet. Hoe lang nog?
 visionWin: Nummer één. Nu vasthouden.
 visionYou: U
 visionContinue: Verder naar de site
+visionPeople: Mensen op aarde
+visionOne: Maar één wordt de eerste.
 `);

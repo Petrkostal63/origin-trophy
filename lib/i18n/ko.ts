@@ -90,4 +90,6 @@ visionTaken: 1위 자리는 주인이 있습니다. 얼마나 갈까요?
 visionWin: 1위. 이제 지켜내세요.
 visionYou: 당신
 visionContinue: 사이트로 계속
+visionPeople: 지구상의 사람들
+visionOne: 1위는 단 하나뿐입니다.
 `);

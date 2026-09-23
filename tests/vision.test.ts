@@ -8,19 +8,25 @@ import { catalogs } from "../lib/i18n/catalogs.ts";
 import { firstPlaceTaken, regionName, visitorCountryCode } from "../lib/i18n/visitor-country.ts";
 
 /**
- * The first-visit vision the founder asked for: picture yourself climbing to
- * number one. The founder's first sketch had the visitor jump from 215th
- * place; that would have claimed 214 competitors on a board that is empty, so
- * what is pinned here is the honest version:
+ * The first-visit vision the founder asked for: out of everyone on Earth, only
+ * one is first - picture it being you. A big number counts down to one, and
+ * the visitor's token lands on the podium's first place.
+ *
+ * The founder's first sketch started the visitor at 215th place, which would
+ * have claimed 214 competitors on an empty board. What is pinned here is the
+ * honest version:
  *
  * - it says "Picture it." before anything moves;
+ * - the big number is the world's population, labelled "people on Earth" only
+ *   while it is that number, and counts down to exactly 1; it is never a
+ *   position or a count of anyone on our boards, and no other number appears
+ *   but the podium's 01 to 03;
  * - what it says about the visitor's country is true of the real board;
- * - it shows no position number but the podium's own 01 to 03, and no count;
  * - the country comes from the request and is nothing but a name.
  */
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 
-async function render(props:Record<string,unknown>) {
+async function load() {
   const built=await esbuild.build({
     entryPoints:[path.join(root,"components/vision-sequence.tsx")],
     bundle:true, write:false, format:"esm", platform:"node", target:"es2022",
@@ -29,17 +35,20 @@ async function render(props:Record<string,unknown>) {
   });
   const tmp=path.join(root,`.vision-test-${process.pid}-${Date.now()}.mjs`);
   fs.writeFileSync(tmp,built.outputFiles[0].text);
-  try {
-    const {VisionSequence}=await import(pathToFileURL(tmp).href);
-    const {renderToStaticMarkup}=await import("react-dom/server");
-    const React=await import("react");
-    return renderToStaticMarkup(React.createElement(VisionSequence,{onProceed(){},...props}));
-  } finally { fs.unlinkSync(tmp); }
+  try { return await import(pathToFileURL(tmp).href); }
+  finally { fs.unlinkSync(tmp); }
+}
+
+async function render(props:Record<string,unknown>) {
+  const {VisionSequence}=await load();
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  return renderToStaticMarkup(React.createElement(VisionSequence,{onProceed(){},...props}));
 }
 
 const cs=catalogs.cs;
-const copy={imagine:cs.visionImagine,free:cs.visionFree,taken:cs.visionTaken,win:cs.visionWin,you:cs.visionYou,
-  cta:cs.discover,proceed:cs.visionContinue};
+const copy={imagine:cs.visionImagine,people:cs.visionPeople,one:cs.visionOne,free:cs.visionFree,taken:cs.visionTaken,
+  win:cs.visionWin,you:cs.visionYou,cta:cs.discover,proceed:cs.visionContinue};
 const visibleText=(markup:string)=>markup.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 
 test("the visitor's country is a two-letter code or nothing",()=>{
@@ -67,7 +76,8 @@ test("it says it is imagination before it shows anything, and says true things",
   assert.ok(text.startsWith("Představ si to."),text);
   assert.ok(text.includes("Česko: první místo je zatím volné."),text);
   assert.ok(text.includes("Jednička. Teď ji udrž."),text);
-  assert.ok(free.indexOf("Představ si to.")<free.indexOf("<svg"),"the label comes before the picture");
+  assert.ok(free.indexOf("Představ si to.")<free.indexOf('class="vision-counter"'),"the label comes before the number");
+  assert.ok(free.indexOf("Představ si to.")<free.indexOf("<svg"),"and before the picture");
   assert.match(free,/href="\/join"/);
 
   const taken=visibleText(await render({copy,locale:"cs",country:"Česko",taken:true,ctaHref:"/join"}));
@@ -78,18 +88,68 @@ test("it says it is imagination before it shows anything, and says true things",
   assert.ok(nowhere.includes("První místo je zatím volné."),nowhere);
 });
 
-test("it never shows a position or a count the visitor does not have",async()=>{
+test("the big number is the world's population, labelled as such, and nothing else is counted",async()=>{
+  const {WORLD_POPULATION}=await load();
   const markup=await render({copy,locale:"cs",country:"Česko",taken:false,ctaHref:"/join"});
   const drawn=[...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(match=>match[1]);
   assert.deepEqual(drawn,["02","01","03",cs.visionYou]);
-  // No digit anywhere in the words: no "215th", no "214 ahead of you".
-  const words=visibleText(markup).replace(/\b0[123]\b/g,"");
+  const counter=/<p class="vision-counter" aria-hidden="true">([^<]*)<\/p>/.exec(markup);
+  assert.ok(counter,"the counter is there, and hidden from assistive technology");
+  assert.equal(counter[1],new Intl.NumberFormat("cs").format(WORLD_POPULATION));
+  assert.ok(markup.indexOf(cs.visionPeople)>=0,"it says what the number is");
+  assert.ok(markup.indexOf(cs.visionPeople)<markup.indexOf('class="vision-counter"'),"labelled before it is shown");
+  // Outside the counter and the podium there is no digit: no "215th", no
+  // "214 ahead of you", no invented count of anything.
+  const words=visibleText(markup.replace(counter[0],"")).replace(/\b0[123]\b/g,"");
   assert.doesNotMatch(words,/\d/,words);
+});
+
+test("the countdown falls through every order of magnitude and stops at exactly one",async()=>{
+  const {countdownValue,WORLD_POPULATION}=await load();
+  assert.equal(countdownValue(0),WORLD_POPULATION);
+  assert.equal(countdownValue(3400),1);
+  assert.equal(countdownValue(99_999),1);
+  let previous=Infinity;
+  const lengths=new Set<number>();
+  for(let ms=0;ms<=3400;ms+=17) {
+    const value=countdownValue(ms);
+    assert.ok(value<=previous&&value>=1,`${ms}ms`);
+    previous=value;
+    lengths.add(String(value).length);
+  }
+  // It passes through billions, millions, thousands and single digits.
+  for(const digits of [10,7,4,1])assert.ok(lengths.has(digits),`${digits}-digit values appear`);
+});
+
+test("the label only stands next to a number it is true of",async()=>{
+  const {countdownValue,counterLabel,WORLD_POPULATION}=await load();
+  assert.equal(counterLabel(copy,WORLD_POPULATION,false),cs.visionPeople);
+  assert.equal(counterLabel(copy,1,true),cs.visionOne);
+  // On the way down there is no "people on Earth: 53,682".
+  for(let ms=17;ms<3400;ms+=17) {
+    const value=countdownValue(ms);
+    if(value!==WORLD_POPULATION)assert.equal(counterLabel(copy,value,false),null,`${value}`);
+  }
+});
+
+test("under reduced motion it starts, and stays, at the end: one, and the visitor on 01",async()=>{
+  const {WORLD_POPULATION}=await load();
+  const matchMedia=(query:string)=>({matches:query==="(prefers-reduced-motion: reduce)"});
+  Object.assign(globalThis,{matchMedia});
+  try {
+    const markup=await render({copy,locale:"cs",country:"Česko",taken:false,ctaHref:"/join"});
+    assert.match(markup,/class="vision vision-landed"/);
+    assert.match(markup,/<p class="vision-counter" aria-hidden="true">1<\/p>/);
+    assert.ok(markup.includes(cs.visionOne),"it says only one will be first");
+    assert.ok(!markup.includes(cs.visionPeople),"the countdown never ran, so its label is gone");
+    assert.ok(!markup.includes(new Intl.NumberFormat("cs").format(WORLD_POPULATION)));
+  } finally { delete (globalThis as {matchMedia?:unknown}).matchMedia; }
 });
 
 test("every language has the vision, and none of it shouts",()=>{
   for(const [locale,catalog] of Object.entries(catalogs))
-    for(const key of ["visionImagine","visionFree","visionTaken","visionWin","visionYou","visionContinue"] as const) {
+    for(const key of ["visionImagine","visionPeople","visionOne","visionFree","visionTaken","visionWin","visionYou",
+      "visionContinue"] as const) {
       assert.ok(catalog[key].trim().length>0,`${locale}/${key}`);
       assert.doesNotMatch(catalog[key],/[!¡！]/,`${locale}/${key}`);
     }

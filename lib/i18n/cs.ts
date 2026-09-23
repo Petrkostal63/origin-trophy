@@ -52,4 +52,6 @@ visionTaken:"jednička je obsazená. Na jak dlouho?",
 visionWin:"Jednička. Teď ji udrž.",
 visionYou:"TY",
 visionContinue:"Pokračovat na web",
+visionPeople:"Lidí na světě",
+visionOne:"Jen jeden bude první.",
 };

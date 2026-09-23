@@ -90,4 +90,6 @@ visionTaken: पहला स्थान भरा है। कब तक?
 visionWin: नंबर एक। अब इसे बनाए रखिए।
 visionYou: आप
 visionContinue: साइट पर आगे बढ़ें
+visionPeople: धरती पर लोग
+visionOne: पहला सिर्फ़ एक होगा।
 `);
