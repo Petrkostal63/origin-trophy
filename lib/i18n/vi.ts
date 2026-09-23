@@ -69,12 +69,12 @@ installed: Đang thêm Origin Trophy vào thiết bị.
 installLater: Bạn có thể thêm Origin Trophy từ menu trình duyệt.
 skip: Bỏ qua mở đầu
 replay: Phát lại mở đầu
-chooseTitle: Bạn là ai?
+chooseTitle: Bạn thuộc về đâu?
 chooseBusiness: Doanh nghiệp
-chooseBusinessDesc: Doanh nghiệp, thương hiệu và tổ chức
+chooseBusinessDesc: Thương hiệu muốn được nhìn thấy
 choosePerson: Cá nhân
-choosePersonDesc: Mọi người, nhà sáng tạo, vận động viên và hơn thế
-chooseLater: Chỉ xem qua
+choosePersonDesc: Người muốn được nhìn thấy
+chooseLater: Chỉ ghé xem
 peopleNav: Cá nhân
 peopleHero: Giới thiệu bản thân với thế giới. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
 peopleBoard: Bảng xếp hạng tài trợ cá nhân

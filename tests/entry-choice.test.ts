@@ -45,7 +45,7 @@ test("a first-time visitor is asked: company, individual, or just looking",async
   assert.match(markup,/role="dialog"/);
   assert.match(markup,/aria-modal="true"/);
   assert.match(markup,/aria-labelledby="intro-choice-title"/);
-  assert.match(markup,/<h2 id="intro-choice-title" tabindex="-1">Kdo jste\?<\/h2>/);
+  assert.match(markup,/<h2 id="intro-choice-title" tabindex="-1">Kam patříš\?<\/h2>/);
   for(const label of [cs.chooseBusiness,cs.chooseBusinessDesc,cs.choosePerson,cs.choosePersonDesc,cs.chooseLater])
     assert.ok(markup.includes(label),label);
   assert.equal(markup.match(/<button type="button"/g)?.length,4,"company, individual, just looking, replay");

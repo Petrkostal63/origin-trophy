@@ -69,12 +69,12 @@ installed: 正在将 Origin Trophy 添加到您的设备。
 installLater: 您可以通过浏览器菜单添加 Origin Trophy。
 skip: 跳过开场
 replay: 重播开场
-chooseTitle: 请选择身份
+chooseTitle: 您属于哪一方？
 chooseBusiness: 企业
-chooseBusinessDesc: 企业、品牌和机构
+chooseBusinessDesc: 想被看见的品牌
 choosePerson: 个人
-choosePersonDesc: 普通人、创作者、运动员等
-chooseLater: 随便看看
+choosePersonDesc: 想被看见的人
+chooseLater: 我只是看看
 peopleNav: 个人
 peopleHero: 向世界介绍自己。按付费支持排序的个人榜单，与企业榜单分开。
 peopleBoard: 个人赞助榜

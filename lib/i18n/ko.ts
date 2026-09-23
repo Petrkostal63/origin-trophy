@@ -69,12 +69,12 @@ installed: Origin Trophy를 기기에 추가하고 있습니다.
 installLater: 브라우저 메뉴에서 Origin Trophy를 추가할 수 있습니다.
 skip: 소개 건너뛰기
 replay: 소개 다시 보기
-chooseTitle: 어느 쪽이신가요?
+chooseTitle: 당신의 자리는 어디인가요?
 chooseBusiness: 기업
-chooseBusinessDesc: 기업, 브랜드, 단체
+chooseBusinessDesc: 주목받고 싶은 브랜드
 choosePerson: 개인
-choosePersonDesc: 개인, 크리에이터, 운동선수 등
-chooseLater: 둘러보기만
+choosePersonDesc: 주목받고 싶은 사람
+chooseLater: 잠깐 구경만
 peopleNav: 개인
 peopleHero: 세상에 자신을 소개하세요. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
 peopleBoard: 개인 후원 순위

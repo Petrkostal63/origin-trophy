@@ -348,11 +348,12 @@ People onboarding, third-party support and payouts remain feature-flagged/deferr
 > payouts stay deferred. After the intro, a visitor chooses whether they are a
 > company or an individual. Both worlds are open, and anyone who pays can be
 > listed on their own world's board. People and Business boards stay separate
-> as §2.2 requires. Proposed minimums: companies from EUR 100, individuals from
-> EUR 10. How the EUR 100 relates to the §2.4 Founding tiers, and the People
-> age and identity rules, await the founder's confirmation before any price is
-> written into copy or checkout. People keeps every §2.9, §14.2 and §14.3
-> safeguard; only its timing moved.
+> as §2.2 requires. Minimums: companies keep the §2.4 tiers (the Founding
+> promotions of EUR 25 and EUR 50, then EUR 100 standard); individuals pay from
+> EUR 10. The People age rule (18+ recommended) and the display-name rule (a
+> chosen public name, real identity never public) await the founder's
+> confirmation. People keeps every §2.9, §14.2 and §14.3 safeguard; only its
+> timing moved.
 
 ---
 

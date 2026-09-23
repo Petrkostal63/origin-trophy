@@ -69,12 +69,12 @@ installed: Origin Trophy se está añadiendo a tu dispositivo.
 installLater: Puedes añadir Origin Trophy desde el menú del navegador.
 skip: Saltar introducción
 replay: Repetir introducción
-chooseTitle: ¿Quién eres?
+chooseTitle: ¿Cuál es tu lugar?
 chooseBusiness: Una empresa
-chooseBusinessDesc: Empresas, marcas y organizaciones
+chooseBusinessDesc: Una marca que quiere ser vista
 choosePerson: Una persona
-choosePersonDesc: Personas, creadores, deportistas y más
-chooseLater: Solo mirar
+choosePersonDesc: Alguien que quiere ser visto
+chooseLater: Solo echo un vistazo
 peopleNav: Personas
 peopleHero: Preséntate al mundo. Un ranking de personas según el apoyo pagado, separado de las empresas.
 peopleBoard: Ranking patrocinado de personas

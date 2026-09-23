@@ -69,12 +69,12 @@ installed: Origin Trophy добавляется на устройство.
 installLater: Origin Trophy можно добавить через меню браузера.
 skip: Пропустить вступление
 replay: Повторить вступление
-chooseTitle: Кто вы?
+chooseTitle: Где ваше место?
 chooseBusiness: Компания
-chooseBusinessDesc: Компании, бренды и организации
+chooseBusinessDesc: Бренд, который хочет, чтобы его видели
 choosePerson: Человек
-choosePersonDesc: Люди, авторы, спортсмены и другие
-chooseLater: Просто посмотреть
+choosePersonDesc: Человек, который хочет, чтобы его видели
+chooseLater: Я только загляну
 peopleNav: Люди
 peopleHero: Представьте себя миру. Рейтинг людей по платной поддержке, отдельный от компаний.
 peopleBoard: Спонсорский рейтинг людей

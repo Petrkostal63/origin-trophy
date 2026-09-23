@@ -69,12 +69,12 @@ installed: تجري إضافة Origin Trophy إلى جهازك.
 installLater: يمكنك إضافة Origin Trophy من قائمة المتصفح.
 skip: تخطي المقدمة
 replay: إعادة المقدمة
-chooseTitle: من أنت؟
+chooseTitle: إلى أين تنتمي؟
 chooseBusiness: شركة
-chooseBusinessDesc: الشركات والعلامات التجارية والمنظمات
+chooseBusinessDesc: علامة تريد أن تُرى
 choosePerson: فرد
-choosePersonDesc: أفراد ومبدعون ورياضيون وغيرهم
-chooseLater: مجرد تصفح
+choosePersonDesc: شخص يريد أن يُرى
+chooseLater: أُلقي نظرة فقط
 peopleNav: الأفراد
 peopleHero: قدّم نفسك للعالم. ترتيب للأفراد حسب الدعم المدفوع، منفصل عن الشركات.
 peopleBoard: الترتيب الممول للأفراد

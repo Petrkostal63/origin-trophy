@@ -69,12 +69,12 @@ installed: Origin Trophyを端末に追加しています。
 installLater: ブラウザーのメニューからOrigin Trophyを追加できます。
 skip: イントロをスキップ
 replay: イントロを再生
-chooseTitle: あなたはどちらですか？
+chooseTitle: あなたの居場所は？
 chooseBusiness: 企業
-chooseBusinessDesc: 企業、ブランド、団体
+chooseBusinessDesc: 見られたいブランド
 choosePerson: 個人
-choosePersonDesc: 個人、クリエイター、アスリートなど
-chooseLater: 見るだけ
+choosePersonDesc: 見られたい人
+chooseLater: ちょっと覗くだけ
 peopleNav: 個人
 peopleHero: 世界に自分を紹介しましょう。有料サポートで順位が決まる個人ランキングで、企業とは分かれています。
 peopleBoard: 個人スポンサーランキング

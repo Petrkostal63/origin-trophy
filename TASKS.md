@@ -1562,10 +1562,24 @@ model already carries both participant types and separate ranking universes.
   a People-specific disclosure (position is not a person's worth, talent or
   popularity), account creation as the one real step, "Individuals" in the
   header. In review (same branch).
-- [ ] **Founder confirmation pending:** Business minimum EUR 100 versus the
-  §2.4 Founding tiers (EUR 25 for the first 10, EUR 50 for 11–50); People
-  minimum EUR 10; People adults only (18+); real name or nickname, no
-  impersonation, famous names only after verification.
+- [ ] **Founder answers so far (2026-09-23):**
+  - The §2.4 Founding tiers stay as launch promotions (EUR 25 for the first 10,
+    EUR 50 for 11–50), with EUR 100 as the standard minimum ("ano můžeme asi ty
+    akce").
+  - Individuals pay to be listed, minimum EUR 10; the founder asked whether
+    another strategy would be better, and the recommendation was put to them.
+  - The founder asked whether 15-year-olds could legally take part.
+    Recommendation: adults only (18+) at launch; anything younger only after
+    legal review and with parental consent and no paid ranking.
+  - Names worry the founder: some people will not want theirs public.
+    Recommendation: a public display name of their choice (a pseudonym is
+    fine), the real identity never public, no impersonation, and famous names
+    only after verification.
+  - Still to confirm: the age rule and the name rule.
+- [ ] **Voice:** the founder wants copy that is mysterious, dryly witty and
+  elegant. The choice now asks "Kam patříš?" ("Where do you belong?"). A
+  sample of the voice in Czech is with the founder; the other 19 languages
+  get a careful transcreation once the Czech voice is approved.
 - [ ] People profile onboarding (critical: new tables and authorization):
   `person_profiles` kept separate from company tables (§2.1); display name,
   country, category; 18+ and self-representation attestations; moderated

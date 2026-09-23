@@ -69,12 +69,12 @@ installed: Origin Trophy wordt aan uw apparaat toegevoegd.
 installLater: U kunt Origin Trophy via het browsermenu toevoegen.
 skip: Intro overslaan
 replay: Intro opnieuw afspelen
-chooseTitle: Wie bent u?
+chooseTitle: Waar hoort u thuis?
 chooseBusiness: Een bedrijf
-chooseBusinessDesc: Bedrijven, merken en organisaties
+chooseBusinessDesc: Een merk dat gezien wil worden
 choosePerson: Een persoon
-choosePersonDesc: Mensen, makers, sporters en meer
-chooseLater: Alleen rondkijken
+choosePersonDesc: Iemand die gezien wil worden
+chooseLater: Ik kijk alleen even
 peopleNav: Personen
 peopleHero: Stel uzelf voor aan de wereld. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
 peopleBoard: Gesponsorde ranglijst van personen

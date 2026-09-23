@@ -69,12 +69,12 @@ installed: Origin Trophy आपके डिवाइस में जोड़�
 installLater: ब्राउज़र मेनू से Origin Trophy जोड़ सकते हैं।
 skip: परिचय छोड़ें
 replay: परिचय फिर चलाएँ
-chooseTitle: आप कौन हैं?
+chooseTitle: आपकी जगह कहाँ है?
 chooseBusiness: कंपनी
-chooseBusinessDesc: कंपनियाँ, ब्रांड और संगठन
+chooseBusinessDesc: एक ब्रांड जो दिखना चाहता है
 choosePerson: व्यक्ति
-choosePersonDesc: लोग, क्रिएटर, खिलाड़ी और अन्य
-chooseLater: बस देख रहे हैं
+choosePersonDesc: कोई जो दिखना चाहता है
+chooseLater: बस एक नज़र
 peopleNav: व्यक्ति
 peopleHero: दुनिया से अपना परिचय कराइए। भुगतान किए गए समर्थन के आधार पर व्यक्तियों की रैंकिंग, कंपनियों से अलग।
 peopleBoard: व्यक्तियों की प्रायोजित रैंकिंग

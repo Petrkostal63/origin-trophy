@@ -69,12 +69,12 @@ installed: Origin Trophy cihazınıza ekleniyor.
 installLater: Origin Trophy’yi tarayıcı menüsünden ekleyebilirsiniz.
 skip: Girişi atla
 replay: Girişi yeniden oynat
-chooseTitle: Kimsiniz?
+chooseTitle: Yeriniz neresi?
 chooseBusiness: Bir şirket
-chooseBusinessDesc: Şirketler, markalar ve kuruluşlar
+chooseBusinessDesc: Görülmek isteyen bir marka
 choosePerson: Bir birey
-choosePersonDesc: İnsanlar, üreticiler, sporcular ve daha fazlası
-chooseLater: Sadece bakıyorum
+choosePersonDesc: Görülmek isteyen biri
+chooseLater: Sadece göz atıyorum
 peopleNav: Bireyler
 peopleHero: Kendinizi dünyaya tanıtın. Ücretli desteğe göre sıralanan, şirketlerden ayrı bir bireyler sıralaması.
 peopleBoard: Sponsorlu bireyler sıralaması

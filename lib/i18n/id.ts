@@ -69,12 +69,12 @@ installed: Origin Trophy sedang ditambahkan ke perangkat Anda.
 installLater: Anda dapat menambahkan Origin Trophy melalui menu browser.
 skip: Lewati pembuka
 replay: Putar ulang pembuka
-chooseTitle: Siapa Anda?
+chooseTitle: Di mana tempat Anda?
 chooseBusiness: Perusahaan
-chooseBusinessDesc: Perusahaan, merek, dan organisasi
+chooseBusinessDesc: Merek yang ingin terlihat
 choosePerson: Individu
-choosePersonDesc: Orang, kreator, atlet, dan lainnya
-chooseLater: Hanya melihat-lihat
+choosePersonDesc: Seseorang yang ingin terlihat
+chooseLater: Hanya mengintip
 peopleNav: Individu
 peopleHero: Perkenalkan diri Anda kepada dunia. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
 peopleBoard: Peringkat bersponsor individu
