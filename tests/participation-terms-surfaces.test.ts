@@ -31,16 +31,13 @@ import { PAGE_CHECKS, expectedPageText } from "../lib/i18n/page-checks.ts";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 
 /**
- * Next's own modules and the localisation server helper are replaced with the
+ * Next's navigation module and the localisation server helper are replaced with the
  * smallest honest stand-ins, so a server component can be rendered in a plain
  * Node test. Nothing about the document under test is stubbed. The helper reads
  * the real catalogs, in the locale a test sets, so a page can be rendered for a
  * visitor who is not reading English.
  */
 const stubs:Record<string,string>={
-  "next/link":`import {createElement} from "react";
-    export default function Link({href,children,...rest}){
-      return createElement("a",{href,...rest},children);}`,
   "next/navigation":`export function notFound(){throw new Error("NEXT_NOT_FOUND");}
     export function redirect(){throw new Error("NEXT_REDIRECT");}`,
   "@/lib/i18n/server":`import {catalogs} from "./lib/i18n/catalogs.ts";
@@ -58,7 +55,7 @@ async function load(entry:string) {
     plugins:[{
       name:"stubs",
       setup(build) {
-        build.onResolve({filter:/^(next\/link|next\/navigation|@\/lib\/i18n\/server)$/},
+        build.onResolve({filter:/^(next\/navigation|@\/lib\/i18n\/server)$/},
           args=>({path:args.path,namespace:"stub"}));
         build.onLoad({filter:/.*/,namespace:"stub"},
           args=>({contents:stubs[args.path],loader:"js",resolveDir:root}));

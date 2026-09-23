@@ -23,6 +23,18 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "off",
     },
   },
+  {
+    rules: {
+      // Clicking a next/link on the built local Worker preview did not navigate. Site
+      // navigation is a native anchor; see components/site-link.tsx.
+      "no-restricted-imports": ["error", {
+        paths: [{
+          name: "next/link",
+          message: "Use SiteLink from @/components/site-link: next/link clicks did not navigate on the built local Worker preview.",
+        }],
+      }],
+    },
+  },
 ]);
 
 export default eslintConfig;

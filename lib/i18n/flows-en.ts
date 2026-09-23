@@ -280,7 +280,7 @@ export const applicationStateLabels:Record<ApplicationState,string>={
  * as "Resume your Business application".
  */
 export const businessJoinActions:Record<BusinessJoinStep,
-  {href:string;label:string;note:string|null}>={
+  {href:`/${string}`;label:string;note:string|null}>={
   sign_in:{href:"/sign-in",label:flows.signIn,note:flows.joinSignInFirst},
   verify_email:{href:"/account",label:flows.verifyEmailCta,note:flows.joinVerifyFirst},
   start:{href:"/join/business",label:flows.joinBusinessCta,note:null},

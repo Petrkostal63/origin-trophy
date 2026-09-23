@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
@@ -35,7 +35,7 @@ export default async function AccountPage() {
     {!viewer.emailVerified&&<VerifyEmailPanel/>}
 
     <div className="flow-actions">
-      <Link href="/join" className="flow-primary-link">{t.joinBusinessCta}</Link>
+      <SiteLink href="/join" className="flow-primary-link">{t.joinBusinessCta}</SiteLink>
     </div>
   </main>;
 }
