@@ -337,6 +337,24 @@ directly. Start with dry-run/preview or founder-approval mode while templates an
 provider permissions are being verified; fully automatic publishing is enabled
 only by explicit production configuration after successful end-to-end tests.
 
+### AI video layer
+
+Daily Newcomers and Origin Spotlight may also render short AI-assisted vertical
+videos (initial target: 9:16 social video) from the same immutable snapshots.
+The video layer is a renderer, never a source of facts: names, logos/photos,
+rank, country, support facts and timestamps must come from the persisted event.
+AI may create transitions, motion, backgrounds, voiceover/music and cinematic
+treatment, but must not invent participants, endorsements, achievements or
+ranking facts.
+
+Keep video generation behind a provider-neutral adapter. A service such as
+Runway is a suitable first candidate, but the product must be able to swap
+providers or fall back to deterministic motion graphics/static cards. Store the
+generation prompt/config version, source snapshot id, asset ids, output metadata
+and moderation/review outcome so every published video is reproducible and
+auditable. Start with founder approval of generated videos; enable unattended
+generation/publication only after visual templates and safety checks are stable.
+
 Every generated publication must preserve the sponsored/commercial disclosure,
 use only actually public/approved participant assets, respect publicity/marketing
 consent where required, and have an auditable link back to the exact participant
