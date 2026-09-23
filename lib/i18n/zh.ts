@@ -90,4 +90,6 @@ visionTaken: 第一名已有人占据。能占多久？
 visionWin: 第一名。现在，守住它。
 visionYou: 你
 visionContinue: 继续浏览网站
+visionPeople: 世界人口
+visionOne: 只有一个能成为第一。
 `);

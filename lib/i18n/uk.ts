@@ -90,4 +90,6 @@ visionTaken: перше місце зайняте. Надовго?
 visionWin: Номер один. Тепер утримайте його.
 visionYou: ВИ
 visionContinue: Перейти на сайт
+visionPeople: Людей на Землі
+visionOne: Лише один буде першим.
 `);

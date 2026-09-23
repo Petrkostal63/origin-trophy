@@ -90,4 +90,6 @@ visionTaken: posisi pertama sudah terisi. Sampai kapan?
 visionWin: Nomor satu. Sekarang pertahankan.
 visionYou: ANDA
 visionContinue: Lanjut ke situs
+visionPeople: Manusia di Bumi
+visionOne: Hanya satu yang akan menjadi yang pertama.
 `);

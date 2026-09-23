@@ -90,4 +90,6 @@ visionTaken: Platz eins ist besetzt. Wie lange noch?
 visionWin: Platz eins. Jetzt halten Sie ihn.
 visionYou: SIE
 visionContinue: Weiter zur Website
+visionPeople: Menschen auf der Erde
+visionOne: Nur einer wird der Erste sein.
 `);

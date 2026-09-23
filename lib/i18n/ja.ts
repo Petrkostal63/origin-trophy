@@ -90,4 +90,6 @@ visionTaken: 一位の席は埋まっている。いつまで？
 visionWin: 一位。さあ、守り抜け。
 visionYou: あなた
 visionContinue: サイトへ進む
+visionPeople: 世界の人口
+visionOne: 一位になれるのは、ただひとり。
 `);

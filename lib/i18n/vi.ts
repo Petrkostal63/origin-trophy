@@ -90,4 +90,6 @@ visionTaken: vị trí số một đã có chủ. Được bao lâu?
 visionWin: Số một. Giờ hãy giữ lấy.
 visionYou: BẠN
 visionContinue: Tiếp tục vào trang
+visionPeople: Người trên Trái Đất
+visionOne: Chỉ một người sẽ là số một.
 `);

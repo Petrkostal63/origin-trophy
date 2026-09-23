@@ -56,5 +56,7 @@ export const en = {
   visionWin: "Number one. Now keep it.",
   visionYou: "YOU",
   visionContinue: "Continue to the site",
+  visionPeople: "People on Earth",
+  visionOne: "Only one will be first.",
 } as const;
 export type Messages = { [K in keyof typeof en]: string };

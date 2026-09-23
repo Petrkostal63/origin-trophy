@@ -90,4 +90,6 @@ visionTaken: birinci sıra dolu. Ne kadar süreyle?
 visionWin: Bir numara. Şimdi orada kalın.
 visionYou: SİZ
 visionContinue: Siteye devam et
+visionPeople: Dünyadaki insanlar
+visionOne: Yalnızca biri ilk olacak.
 `);

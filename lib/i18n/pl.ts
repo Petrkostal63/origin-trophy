@@ -90,4 +90,6 @@ visionTaken: pierwsze miejsce jest zajęte. Na jak długo?
 visionWin: Numer jeden. Teraz go utrzymaj.
 visionYou: TY
 visionContinue: Przejdź do strony
+visionPeople: Ludzi na świecie
+visionOne: Tylko jeden będzie pierwszy.
 `);

@@ -90,4 +90,6 @@ visionTaken: المركز الأول مشغول. إلى متى؟
 visionWin: رقم واحد. الآن حافظ عليه.
 visionYou: أنت
 visionContinue: متابعة إلى الموقع
+visionPeople: عدد البشر على الأرض
+visionOne: واحد فقط سيكون الأول.
 `);

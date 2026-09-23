@@ -1599,13 +1599,18 @@ model already carries both participant types and separate ranking universes.
 - [ ] **First-visit vision (founder request, 2026-09-23):** after choosing a world,
   "Picture it.", then what is true of the visitor's country (from `cf-ipcountry`,
   read for the response and never stored): first place free, or taken, per the
-  real board, and nothing claimed when the board is unavailable. A "YOU" token
-  climbs 03, then 02, then takes 01; gold rings open around it and "Number one.
-  Now keep it." appears. The founder's first sketch started the visitor at 215th
-  place, which would have invented 214 competitors on an empty board, so no
-  position or count appears but the podium's 01 to 03. In review (branch
-  `claude/p09-vision`). The privacy text (P0.11) must name this country
-  derivation.
+  real board, and nothing claimed when the board is unavailable. The founder's
+  first sketch started the visitor at 215th place, which would have invented 214
+  competitors on an empty board. Second round (founder: "the number of all people
+  in the world counting down, to first place with YOU"): the big number is the
+  world's population (8,200,000,000, labelled "People on Earth" only while it is
+  that number) falling through every order of magnitude to 1, then "Only one will
+  be first.", and the "YOU"
+  token drops onto 01 with the gold rings and "Number one. Now keep it.". It is
+  never a position or a count of anyone on our boards, and no other number
+  appears but the podium's 01 to 03. Reduced motion shows the end state at once.
+  In review (branch `claude/p09-vision`). The privacy text (P0.11) must name this
+  country derivation.
 - [ ] People board data path (person ranking universe) and public person profile.
 - [ ] Payments for both universes with configurable minimums (with P0.5).
 - [ ] Retention mechanics from §2.7/§2.8: rank history, distance to overtake,

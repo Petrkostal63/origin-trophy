@@ -17,8 +17,8 @@ export default async function Home() {
   // An unavailable board only looks empty, so it gets no vision rather than a
   // "first place is free" nobody checked.
   const vision=asking&&board.state==="ready"?{
-    copy:{imagine:t.visionImagine,free:t.visionFree,taken:t.visionTaken,win:t.visionWin,you:t.visionYou,
-      cta:t.discover,proceed:t.visionContinue},
+    copy:{imagine:t.visionImagine,people:t.visionPeople,one:t.visionOne,free:t.visionFree,taken:t.visionTaken,
+      win:t.visionWin,you:t.visionYou,cta:t.discover,proceed:t.visionContinue},
     locale,
     country:countryCode?regionName(countryCode,locale):null,
     businessTaken:firstPlaceTaken(board.rows,countryCode),
