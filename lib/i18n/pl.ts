@@ -10,7 +10,7 @@ titleA: Twoje miejsce na
 titleB: światowej scenie.
 hero: Globalna scena dla ambitnych firm. Najpierw sponsorowana widoczność. Później rywalizacja.
 discover: Poznaj udział założycielski
-preparing: Przygotowujemy przedsezon · Rejestracja otworzy się później
+preparing: Przygotowujemy przedsezon
 ambition: JEDEN ŚWIAT. WŁASNA AMBICJA.
 explore: Zobacz ranking
 board: Sponsorowany ranking założycieli

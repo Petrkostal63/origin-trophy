@@ -2,7 +2,7 @@ export const en = {
   language: "Language", rankings: "Rankings", countries: "Countries", sectors: "Sectors", entry: "Founding entry",
   chapter: "THE FOUNDING CHAPTER", titleA: "A place on the", titleB: "world stage.",
   hero: "Introduce your company to the world. A ranking based on paid support comes first. Later, competitions decided by skill.",
-  discover: "How to take part", preparing: "Preparing for launch · Registration and payments are not open",
+  discover: "How to take part", preparing: "Preparing for launch",
   ambition: "ONE WORLD. ORIGINAL AMBITION.", explore: "Explore the board",
   board: "Sponsored Founding Board", boardDesc: "Global visibility ordered by confirmed eligible promotional support.",
   all: "View all companies", empty: "The first places are still ahead.", emptyDesc: "No approved companies with confirmed eligible paid support are listed yet.",

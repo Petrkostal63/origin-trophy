@@ -10,7 +10,7 @@ titleA: Vị trí của bạn trên
 titleB: sân khấu thế giới.
 hero: Sân khấu toàn cầu cho doanh nghiệp tham vọng. Hiển thị tài trợ trước. Tranh tài sau.
 discover: Khám phá tư cách sáng lập
-preparing: Đang chuẩn bị tiền mùa giải · Đăng ký sẽ mở sau
+preparing: Đang chuẩn bị tiền mùa giải
 ambition: MỘT THẾ GIỚI. KHÁT VỌNG RIÊNG.
 explore: Khám phá bảng xếp hạng
 board: Bảng xếp hạng sáng lập được tài trợ

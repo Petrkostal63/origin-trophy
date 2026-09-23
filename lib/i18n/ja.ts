@@ -10,7 +10,7 @@ titleA: 世界の舞台に、
 titleB: あなたの場所を。
 hero: 志ある企業のための世界の舞台。まずはスポンサー表示、そして競技へ。
 discover: 創設企業の参加について
-preparing: プレシーズン準備中 · 登録は後日開始
+preparing: プレシーズン準備中
 ambition: 一つの世界。独自の志。
 explore: ランキングを見る
 board: 創設企業スポンサーランキング
