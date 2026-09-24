@@ -11,6 +11,10 @@
  * Its only motion is the stylesheet's, and only for visitors who have not asked
  * for reduced motion: the light over the first place breathes, and the first
  * place's empty frame glows. Nothing appears, disappears, counts or changes.
+ *
+ * With a `claimant`, and only inside the first-visit sequence that opens with
+ * "Picture it.", it also draws the visitor's own token taking the first place.
+ * That is imagination, labelled as such; the podium itself still names no one.
  */
 const PEDESTALS=[
   {rank:2,x:92,top:236,size:40},
@@ -21,7 +25,10 @@ const WIDTH=148;
 const FLOOR=362;
 const SEAT=62;
 
-export function EmptyPodium({locale}:{locale:string}) {
+/** Where the first place's seat is centred, which is where a claimant lands. */
+const FIRST={x:246+WIDTH/2,y:184-24-SEAT/2};
+
+export function EmptyPodium({locale,claimant}:{locale:string;claimant?:string}) {
   const place=(rank:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(rank);
   return <svg className="empty-podium" viewBox="0 0 640 400" aria-hidden="true" focusable="false" direction="ltr">
     <defs>
@@ -57,5 +64,17 @@ export function EmptyPodium({locale}:{locale:string}) {
           fill="url(#ot-podium-metal)" className="empty-podium-rank">{place(rank)}</text>
       </g>;
     })}
+    {claimant&&<g className="empty-podium-claimant">
+      <circle className="empty-podium-burst" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
+        stroke="url(#ot-podium-metal)" strokeWidth="1.5"/>
+      <circle className="empty-podium-burst empty-podium-burst-late" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
+        stroke="url(#ot-podium-metal)" strokeWidth="1"/>
+      <g className="empty-podium-token">
+        <rect x={FIRST.x-SEAT/2} y={FIRST.y-SEAT/2} width={SEAT} height={SEAT} fill="#16140f"
+          stroke="url(#ot-podium-metal)" strokeWidth="1.5"/>
+        <text x={FIRST.x} y={FIRST.y+6} textAnchor="middle" fontSize="16" fontWeight="600"
+          fill="url(#ot-podium-metal)" className="empty-podium-claimant-name">{claimant}</text>
+      </g>
+    </g>}
   </svg>;
 }

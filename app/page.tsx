@@ -3,16 +3,30 @@ import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-boar
 import { BrandIntro } from "@/components/brand-intro";
 import { publicBoard } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
-import { cookies } from "next/headers";
+import { regionName, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
+import { cookies, headers } from "next/headers";
 export const dynamic="force-dynamic";
 export default async function Home() {
-  const [board,{t,locale},jar]=await Promise.all([publicBoard(),getLanguage(),cookies()]);
+  const [board,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),getLanguage(),cookies(),headers()]);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   // Only a visitor who has not yet said whether they are a company or an
-  // individual is asked, after the intro. See BrandIntro.
+  // individual is asked, after the intro, and then shown the vision. See
+  // BrandIntro. The country is read from this request for this response only,
+  // and only ever shown as its name: the board is one world ranking, so the
+  // vision's claim - world number one free or taken - does not depend on it.
   const asking=!jar.get("ot-world");
+  const countryCode=asking?visitorCountryCode(requestHeaders.get("cf-ipcountry")):null;
+  // An unavailable board only looks empty, so it gets no vision rather than a
+  // "number one is free" nobody checked.
+  const vision=asking&&board.state==="ready"?{
+    copy:{imagine:t.visionImagine,people:t.visionPeople,one:t.visionOne,free:t.visionFree,taken:t.visionTaken,
+      win:t.visionWin,you:t.visionYou,cta:t.discover,proceed:t.visionContinue},
+    locale,
+    country:countryCode?regionName(countryCode,locale):null,
+    businessTaken:worldFirstTaken(board.rows),
+  }:undefined;
   return <main>
-    <BrandIntro skip={t.skip} replay={t.replay} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
+    <BrandIntro skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
       businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
       <div className="hero-stage">

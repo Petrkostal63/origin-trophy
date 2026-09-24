@@ -84,4 +84,12 @@ peopleOpening: Hồ sơ cá nhân sẽ sớm mở. Bạn đã có thể tạo t�
 peopleCta: Tạo tài khoản
 peopleDisclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp lệ đã xác nhận, không phải giá trị, tài năng hay mức độ nổi tiếng của một người. Hỗ trợ nhiều hơn có vị trí cao hơn. Nếu bằng nhau, ưu tiên thời điểm xác nhận tổng hiện tại sớm hơn, rồi ID hồ sơ. Hoàn tiền và bồi hoàn loại bỏ hỗ trợ không hợp lệ. Thanh toán không mua được kết quả Games hay cúp thường niên.
 disclosureLead: Đúng vậy, ở đây bạn có thể mua một vị trí. Tài năng thì không.
+visionImagine: Hãy hình dung.
+visionFree: Vị trí số một thế giới vẫn còn trống.
+visionTaken: Vị trí số một thế giới đã có chủ. Được bao lâu?
+visionWin: Số một. Giờ hãy giữ lấy.
+visionYou: BẠN
+visionContinue: Tiếp tục vào trang
+visionPeople: Người trên Trái Đất
+visionOne: Chỉ một người sẽ là số một.
 `);

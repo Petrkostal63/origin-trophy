@@ -46,4 +46,12 @@ peopleOpening:"Profily jednotlivců otevíráme brzy. Účet si můžeš založi
 peopleCta:"Založit účet",
 peopleDisclosure:"Pořadí odpovídá celkové potvrzené způsobilé placené propagační podpoře, ne hodnotě, talentu ani oblíbenosti člověka. Vyšší podpora znamená vyšší sponzorovanou pozici. Při shodě rozhoduje dřívější potvrzení aktuální částky, poté ID profilu. Vrácené a reklamované platby snižují způsobilou podporu. Platba nemůže koupit budoucí výsledky Games ani výroční trofej.",
 disclosureLead:"Ano, pozici si tu můžeš koupit. Talent ne.",
+visionImagine:"Představ si to.",
+visionFree:"Světová jednička je zatím volná.",
+visionTaken:"Světová jednička je obsazená. Na jak dlouho?",
+visionWin:"Jednička. Teď ji udrž.",
+visionYou:"TY",
+visionContinue:"Pokračovat na web",
+visionPeople:"Lidí na světě",
+visionOne:"Jen jeden bude první.",
 };

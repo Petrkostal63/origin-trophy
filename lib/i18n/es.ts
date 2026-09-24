@@ -84,4 +84,12 @@ peopleOpening: Los perfiles de personas abrirán pronto. Ya puedes crear tu cuen
 peopleCta: Crear una cuenta
 peopleDisclosure: La posición refleja el apoyo promocional pagado admisible confirmado, no el valor, el talento ni la popularidad de una persona. Más apoyo significa una posición superior. En caso de empate, cuenta la confirmación más temprana del total actual y luego el ID del perfil. Los reembolsos y contracargos retiran el apoyo no admisible. Pagar no compra resultados de Games ni el trofeo anual.
 disclosureLead: Sí, aquí puedes comprar una posición. El talento, no.
+visionImagine: Imagínalo.
+visionFree: El primer puesto mundial sigue libre.
+visionTaken: El primer puesto mundial está ocupado. ¿Por cuánto tiempo?
+visionWin: Número uno. Ahora mantenlo.
+visionYou: TÚ
+visionContinue: Continuar al sitio
+visionPeople: Personas en la Tierra
+visionOne: Solo uno será el primero.
 `);

@@ -84,4 +84,12 @@ peopleOpening: Profielen voor personen openen binnenkort. U kunt nu al een accou
 peopleCta: Account aanmaken
 peopleDisclosure: De positie weerspiegelt bevestigde meetellende betaalde promotionele steun, niet de waarde, het talent of de populariteit van een persoon. Meer steun betekent een hogere positie. Bij gelijke bedragen telt de vroegste bevestiging van het huidige totaal, daarna het profiel-ID. Terugbetalingen en terugboekingen verwijderen niet-meetellende steun. Betaling koopt geen Games-resultaat of jaarlijkse trofee.
 disclosureLead: Ja, hier kunt u een positie kopen. Talent niet.
+visionImagine: Stel het u voor.
+visionFree: Wereldwijd is plaats één nog vrij.
+visionTaken: Wereldwijd is plaats één bezet. Hoe lang nog?
+visionWin: Nummer één. Nu vasthouden.
+visionYou: U
+visionContinue: Verder naar de site
+visionPeople: Mensen op aarde
+visionOne: Maar één wordt de eerste.
 `);

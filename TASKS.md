@@ -1623,6 +1623,24 @@ model already carries both participant types and separate ranking universes.
   `person_profiles` kept separate from company tables (§2.1); display name,
   country, category; 18+ and self-representation attestations; moderated
   portrait on the brand-asset pattern; report/claim path for impersonation.
+- [ ] **First-visit vision (founder request, 2026-09-23):** after choosing a world,
+  "Picture it.", and at the end one claim that is true of the real board, which
+  is one world ranking: "World number one is still free." or "World number one is
+  taken. For how long?"; nothing is claimed when the board is unavailable. The
+  visitor's country (from `cf-ipcountry`, read for the response and never
+  stored) is only a heading above the vision; no claim names it or depends on
+  it, since there is no country ranking (independent review of #37). The
+  founder's first sketch started the visitor at 215th place, which would have
+  invented 214 competitors on an empty board. Second round (founder: "the number
+  of all people in the world counting down, to first place with YOU"): the big
+  number is the world's population, shown as "≈ 8 200 000 000" and labelled
+  "People on Earth" only while it is that number, falling through every order of
+  magnitude to 1, then "Only one will be first.", and the "YOU" token drops onto
+  01 with the gold rings and "Number one. Now keep it.". It is never a position
+  or a count of anyone on our boards, and no other number appears but the
+  podium's 01 to 03. Reduced motion shows the end state at once. In review
+  (branch `claude/p09-vision`). The privacy text (P0.11) must name this country
+  derivation.
 - [ ] People board data path (person ranking universe) and public person profile.
 - [ ] Payments for both universes with configurable minimums (with P0.5).
 - [ ] Retention mechanics from §2.7/§2.8: rank history, distance to overtake,
