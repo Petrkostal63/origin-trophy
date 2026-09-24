@@ -85,8 +85,26 @@ Pipeline, as built and as planned:
    attempt, so a burst of throttling cannot use up its attempts. After 8
    attempts it is parked as `failed`, about three quarters of an hour after the
    first try and inside the one-hour life of a reset link.
-4. *(slice 4)* Resend webhooks, verified on the raw body before parsing, record
-   delivered / bounced / complained / suppressed state idempotently.
+4. Resend webhooks (slice 4) arrive at `POST /api/webhooks/resend` on the
+   application (`lib/email/resend-webhook.ts`). The Svix signature is checked
+   on the raw body before anything is parsed: HMAC-SHA256 over
+   `<svix-id>.<svix-timestamp>.<body>` with the `whsec_` secret
+   `RESEND_WEBHOOK_SECRET`, compared in constant time, with a timestamp within
+   five minutes. Each authentic event is kept once under its `svix-id`
+   (`mail_webhook_events`, migration `0020`), so Resend's retries (for about a
+   day) and dashboard replays change nothing. Events keep no address and no
+   subject, only the bounce classification.
+   The event moves its outbox row's `delivery_status` forward and never back:
+   sent → delay → delivered → failed → bounced / suppressed → complained. A
+   bounce Resend calls temporary counts as a delay.
+   A hard bounce or a provider suppression puts the address on
+   `mail_suppressions`, and the next drain cancels pending account mail to it
+   (`cancelSuppressedAuthMail`, status `suppressed`). A complaint is recorded
+   for the future marketing path, but it does not stop account or security
+   mail. Lifting a suppression is operator work (P0.7).
+   The answers are chosen for Resend: 200 for anything authentic (even an event
+   this code does not read), 401 for a bad signature or timestamp, 503 while
+   unconfigured or when storing fails, so Resend retries.
 
 Links in mail are built only on `APP_BASE_URL`. In production that may be
 `https://origintrophy.com`, `https://www.origintrophy.com` or the founder
@@ -123,9 +141,17 @@ All of them, in the founder-only preview first:
    queues are created, and the mail Worker is deployed switched off, as in
    `docs/DEPLOYMENT.md` ("The mail Worker"). The application gets its queue
    bindings in the same reviewed change that switches mail on.
-4. **The webhook** verifies signatures and handles replays idempotently, with
-   tests (slice 4). The preview sits behind Access, so a webhook path would need
-   an Access exception; that is a founder decision.
+4. **The webhook is reachable and registered.** The code is slice 4. The
+   founder then:
+   - registers `<APP_BASE_URL>/api/webhooks/resend` in Resend for the `email.*`
+     events;
+   - puts its signing secret into the application Worker with
+     `npx wrangler secret put RESEND_WEBHOOK_SECRET --name origin-trophy` (at
+     the prompt; the application only verifies with it, and sends nothing);
+   - decides the Access exception. The preview sits behind Access, so Resend
+     can reach that one path only with an Access *Bypass* policy for exactly
+     `/api/webhooks/resend`. Without it, nothing arrives and delivery states
+     stay empty, which is safe but blind.
 5. **Smoke tests on the preview:** create account → verification mail → verify;
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the

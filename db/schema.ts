@@ -226,15 +226,48 @@ export const authMailOutbox = sqliteTable("auth_mail_outbox", {
   // The versioned template the accepted message was rendered from (P0.4), so a
   // sent row names the exact wording it carried. Null until accepted.
   templateVersion: text("template_version"),
+  // What the provider later reported about the accepted message (P0.4
+  // webhooks): sent, delivery_delayed, delivered, failed, bounced, suppressed
+  // or complained. `state` stays about our side (was it accepted); this is
+  // about theirs. Null until the first report. Checked in code rather than by
+  // a table constraint, so adding it did not rebuild this table on D1.
+  deliveryStatus: text("delivery_status"),
+  deliveryStatusAt: integer("delivery_status_at"),
   createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
 }, t => [uniqueIndex("auth_mail_outbox_request").on(t.requestId),
   uniqueIndex("auth_mail_outbox_delivery_key").on(t.deliveryKey),
   index("auth_mail_outbox_pending").on(t.state,t.createdAt),
+  index("auth_mail_outbox_provider_message").on(t.providerMessageId),
   check("auth_mail_outbox_purpose",
     sql`${t.purpose} IN ('password_reset','email_verification','work_email_verification')`),
   check("auth_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
   check("auth_mail_outbox_attempts",sql`${t.attempts} >= 0`),
   check("auth_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// Every verified mail-provider webhook event, once (P0.4). The primary key is
+// the provider's own event id (Svix `svix-id`), so a retried or replayed
+// delivery of the same event is recognised and changes nothing. It keeps what
+// the event says about delivery and nothing about the person: no address, no
+// subject.
+export const mailWebhookEvents = sqliteTable("mail_webhook_events", {
+  id: text("id").primaryKey(), provider: text("provider").notNull(), eventType: text("event_type").notNull(),
+  providerMessageId: text("provider_message_id"),
+  // The outbox row the event is about, when there is one.
+  outboxId: text("outbox_id"),
+  occurredAt: integer("occurred_at"), receivedAt: integer("received_at").notNull(),
+  // Only the bounce classification (type, subType), when there is one.
+  detailsJson: text("details_json"),
+}, t => [index("mail_webhook_events_message").on(t.providerMessageId),
+  check("mail_webhook_events_provider",sql`${t.provider} IN ('resend')`)]);
+
+// Addresses the provider reported as undeliverable or unwanted (P0.4). A hard
+// bounce or a provider suppression stops transactional mail to the address;
+// a complaint is recorded for the marketing path and does not block account
+// or security mail. Lifting an entry is operator work (P0.7).
+export const mailSuppressions = sqliteTable("mail_suppressions", {
+  email: text("email").primaryKey(), reason: text("reason").notNull(),
+  sourceEventId: text("source_event_id").notNull(), createdAt: integer("created_at").notNull(),
+}, t => [check("mail_suppressions_reason",sql`${t.reason} IN ('bounced','suppressed','complained')`)]);
 
 // Persistent rate-limit counters. A purely in-memory limiter would reset on
 // every isolate recycle and would not be shared between them, so it cannot

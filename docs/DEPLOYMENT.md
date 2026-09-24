@@ -73,6 +73,7 @@ pull request.
 | `DB` | D1 binding | both descriptors | `origin-trophy-production` |
 | `APP_BASE_URL` | variable | each descriptor | see the table above |
 | `APP_ENV` | variable | both descriptors | `production`. Forces `Secure` cookies. The preview runs exactly as production does. |
+| `RESEND_WEBHOOK_SECRET` | secret | Worker secrets | The `whsec_` signing secret Resend shows for the webhook endpoint `<APP_BASE_URL>/api/webhooks/resend`. It only verifies incoming deliveries. Until it is set, the endpoint answers 503. Set by the founder at the `wrangler secret put` prompt (docs/EMAIL.md, gate 4). |
 | `AUTH_CSRF_SECRET` | secret | Worker secrets | 32 random bytes, base64. Set by the founder. Never in the repository, CI, a chat, a file or a plain variable. |
 | `AUTH_RESET_QUEUE`, `AUTH_VERIFICATION_QUEUE`, `BUSINESS_WORK_EMAIL_QUEUE` | queue bindings | written by the overlay | All three name the one mail queue, and only while the descriptor's `mail.vars.MAIL_ENABLED` is `"true"`. Otherwise they are absent, and password reset and e-mail verification answer 503, which is the truthful state. |
 

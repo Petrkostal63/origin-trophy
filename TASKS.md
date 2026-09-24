@@ -1752,6 +1752,26 @@ model already carries both participant types and separate ranking universes.
 > the code is in its URL. Sign-in links to the reset. English, like the other
 > account flows.
 
+> **P0.4 slice 4 (branch `claude/p04-mail-webhook`, in review): the verified
+> Resend webhook and delivery state.** `POST /api/webhooks/resend` checks the
+> Svix signature on the raw body before parsing anything: HMAC-SHA256 with
+> `RESEND_WEBHOOK_SECRET`, constant-time compare, a 5-minute window, and a
+> 256 KiB limit.
+> - Each authentic event is kept once under its `svix-id` (migration `0020`,
+>   `mail_webhook_events`), without any address or subject.
+> - The event moves the outbox row's new `delivery_status` forward only.
+> - A hard bounce or a provider suppression adds the address to
+>   `mail_suppressions`. `AccountService.cancelSuppressedAuthMail` then cancels
+>   pending account mail to it. A complaint is recorded but does not block
+>   account mail.
+>
+> The migration only adds (two tables, two columns, two indexes); nothing is
+> rebuilt. To finish, the founder registers the endpoint in Resend, sets the
+> secret on the application Worker, and decides the Access bypass for that one
+> path (`docs/EMAIL.md`, gate 4). **Wiring note:** the mail Worker's drain
+> (slice 3, #42) must call `cancelSuppressedAuthMail` before it sends. That
+> one-line call goes into whichever of #42 and this slice lands second.
+
 ## P0.5 — Business payments, support ledger and launch pricing
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.

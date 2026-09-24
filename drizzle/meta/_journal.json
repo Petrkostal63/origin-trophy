@@ -141,6 +141,13 @@
       "when": 1790245088556,
       "tag": "0019_auth_mail_template_version",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1790271533741,
+      "tag": "0020_mail_delivery_events",
+      "breakpoints": true
     }
   ]
 }
