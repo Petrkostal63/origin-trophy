@@ -574,3 +574,6 @@ html[dir="rtl"] .intro-choice h2 { font-family: Tahoma, Arial, sans-serif; lette
 @keyframes intro-choice-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .intro-choice { animation: none; opacity: 1; } }
 @media (max-width: 600px) { .intro-choice-options { grid-template-columns: 1fr; } .intro-choice-options button { padding: 1.2rem; } }
+
+/* The voice's single line of wit above each sponsored disclosure. */
+.disclosure-lead { display: block; margin-bottom: .45rem; color: var(--gold-light); font-weight: 500; }

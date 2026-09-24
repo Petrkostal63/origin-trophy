@@ -8,16 +8,16 @@ entry: 创始企业
 chapter: 创始篇章
 titleA: 在世界舞台上
 titleB: 占据一席之地。
-hero: 为有抱负的企业打造全球舞台。先获得赞助展示机会，随后参与竞技。
-discover: 了解创始参与计划
-preparing: 季前阶段筹备中
-ambition: 同一个世界，独一无二的抱负。
-explore: 浏览排行榜
+hero: 世界终会注意到你。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
+discover: 我想被看见
+preparing: 即将上线。好事不怕晚。
+ambition: 寥寥数名，一座领奖台。
+explore: 看看领奖台
 board: 创始企业赞助排行榜
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
 all: 查看所有企业
-empty: 首批席位，静待开启。
-emptyDesc: 目前尚无获得批准且拥有已确认合格付费支持的企业上榜。
+empty: 领奖台还空着。暂时。
+emptyDesc: 首批企业通过审核并付款后，你会在这里看到它们。我们不编造任何人，也不编造排名。
 unavailable: 暂时无法使用
 retry: 请稍后重试。
 sponsored: 赞助 / 商业展示
@@ -25,9 +25,9 @@ disclosure: 排名反映已确认且符合条件的付费推广支持总额，�
 next: 下一篇章 · 开发中
 gamesTitle: 智慧。策略。实力。
 gamesDesc: Origin Games 将让经过验证的企业开展竞技挑战。游戏正在开发，尚无进行中的比赛或正式结果。参与游戏和挑战其他企业将需要注册及经过验证的企业成员资格。
-gamesRule: 季前赞助购买的是展示机会，而不是 Games 结果或年度奖杯。
-joinTitle: 成为创始企业。
-joinDesc: 支持 Origin Trophy 的建设，获得明确标注的赞助展示机会。
+gamesRule: 到了这里，钱就不管用了。季前支持买的是曝光，不是 Games 的结果，也不是年度奖杯。
+joinTitle: 总会有人第一个。为什么不是你？
+joinDesc: 创始企业让 Origin Trophy 运转起来，并率先登上赞助榜。你来得正是时候。这种机会不常有。
 step1: 验证您的企业
 step1Desc: 验证工作邮箱、企业资料及代表企业的权限。
 step2: 选择支持金额
@@ -76,11 +76,12 @@ choosePerson: 个人
 choosePersonDesc: 想被看见的人
 chooseLater: 我只是看看
 peopleNav: 个人
-peopleHero: 向世界介绍自己。按付费支持排序的个人榜单，与企业榜单分开。
+peopleHero: 大多数人只是看着。你不是。按付费支持排序的个人榜单，与企业分开。
 peopleBoard: 个人赞助榜
-peopleEmpty: 前几名仍然空缺。
+peopleEmpty: 第一名的位置空着。出乎意料。
 peopleEmptyDesc: 个人有独立榜单，从不与企业混排。目前还没有人上榜，我们也不展示示例资料。
-peopleOpening: 个人资料即将开放。您现在就可以创建账户。
+peopleOpening: 个人资料即将开放。你现在就可以创建账户。等着瞧。
 peopleCta: 创建账户
 peopleDisclosure: 排名反映已确认且符合条件的付费推广支持总额，而非个人的价值、才华或人气。支持越多，赞助位置越高。金额相同时，先比较达到当前总额的确认时间，再比较资料 ID。退款和拒付会扣除不符合条件的支持。付款不能购买未来 Games 的结果或年度奖杯。
+disclosureLead: 没错，在这里位置可以买。才华买不到。
 `);
