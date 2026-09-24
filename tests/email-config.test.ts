@@ -9,9 +9,9 @@ test("checked-in configuration is safe and company destinations match Workspace 
   assert.equal(config.MAIL_ENABLED,"false");
   assert.equal(config.MARKETING_ENABLED,"false");
   assert.equal(config.MAIL_FROM,"notifications@mail.origintrophy.com");
-  // The Workspace mailbox that already exists (founder, 2026-09-24), not a
-  // second one: the stale office@ value is gone.
-  assert.equal(companyEmail.primary,"petr@origintrophy.com");
+  // The one Workspace user that exists (Admin console, 2026-09-24). An earlier
+  // plan named petr@, which was never created; the code follows the real box.
+  assert.equal(companyEmail.primary,"office@origintrophy.com");
   for(const purpose of ["hello","support","billing","legal"] as const){
     assert.equal(contactDestination({},purpose),null);
     assert.equal(contactDestination({COMPANY_EMAIL_READY:"true"},purpose),`mailto:${purpose}@origintrophy.com`);

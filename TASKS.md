@@ -1663,8 +1663,9 @@ model already carries both participant types and separate ranking universes.
 > verified.
 >
 > **Slice 1 (branch `claude/p04-mail-templates`, in review):** `lib/email/config.ts`
-> now names the existing primary mailbox `petr@origintrophy.com` (the stale
-> `office@` is gone) and accepts, in production, only mail links for
+> names the real primary mailbox `office@origintrophy.com`, the only Workspace
+> user (Admin console, 2026-09-24; the planned `petr@` was never created), and
+> accepts, in production, only mail links for
 > `origintrophy.com`, `www.origintrophy.com` and the founder preview
 > `origin-trophy.petrko63.workers.dev`. `lib/email/templates.ts` holds eight
 > versioned templates, as HTML and plain text, in English and Czech: account
@@ -1698,7 +1699,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Rate-limit/dedupe ranking movement notifications.
 - [ ] Add admin visibility for delivery/failures and safe resend.
 - [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
-- [ ] Document Google Workspace setup: primary `petr@origintrophy.com`; aliases `hello@`, `support@`, `billing@`, `legal@`; optional non-public `admin@`.
+- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); planned aliases `hello@`, `support@`, `billing@`, `legal@` (none created yet; founder decision); optional non-public `admin@`.
 - [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
@@ -1921,7 +1922,7 @@ External founder/provider tasks may block only final production enablement, not 
 - [ ] Choose final hosting: current managed deployment or later VPS/friend server.
 - [ ] Configure production secret store.
 - [ ] Define secret rotation/deployment config procedure.
-- [ ] Create Google Workspace primary account `petr@origintrophy.com` and aliases `hello@`, `support@`, `billing@`, `legal@`.
+- [ ] Google Workspace: the primary account `office@origintrophy.com` exists (verified 2026-09-24); activate Gmail on the apex MX; create the aliases `hello@`, `support@`, `billing@`, `legal@` only with the founder's approval (none exist yet).
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
@@ -2606,8 +2607,10 @@ Open items requiring founder or reviewer action:
   `gh` CLI is authenticated here now, so the agent reads PR review threads and
   posts PR and issue `#6` comments itself, but it does not approve, merge or
   self-accept its own work.
-- The authoritative primary Google Workspace mailbox is **`petr@origintrophy.com`**.
-  This is settled. `lib/email/config.ts` resolved the company primary address to
-  a stale `office@origintrophy.com`; P0.4 slice 1 (branch
-  `claude/p04-mail-templates`) corrects it to `petr@`. Workspace and its aliases
-  already exist and are never provisioned by code.
+- The primary Google Workspace mailbox is **`office@origintrophy.com`**: the one
+  user that exists (Admin console, read 2026-09-24), confirmed by the founder the
+  same day. An earlier plan here named `petr@origintrophy.com`, which was never
+  created; `lib/email/config.ts` uses `office@`. On that date there were no
+  aliases and no groups, so `hello@`, `support@`, `billing@` and `legal@` do not
+  exist yet, and creating them needs the founder's approval. Code never
+  provisions Workspace.

@@ -641,8 +641,8 @@ Do not require bespoke ID-document storage at launch unless explicitly approved.
 
 Production intent:
 
-- primary Google Workspace user: `petr@origintrophy.com`;
-- aliases initially routed to that mailbox: `hello@origintrophy.com`, `support@origintrophy.com`, `billing@origintrophy.com`, `legal@origintrophy.com`;
+- primary Google Workspace user: `office@origintrophy.com` (the one user that exists, confirmed by the founder on 2026-09-24; an earlier plan named `petr@origintrophy.com`, which was never created);
+- aliases initially routed to that mailbox: `hello@origintrophy.com`, `support@origintrophy.com`, `billing@origintrophy.com`, `legal@origintrophy.com` (none existed on 2026-09-24; they are created only with the founder's approval);
 - optional non-public `admin@origintrophy.com` alias.
 
 Actual Workspace tenant creation, billing acceptance, domain verification and provider-issued DNS records are founder/provider deployment tasks.

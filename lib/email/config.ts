@@ -1,12 +1,15 @@
 import { z } from "zod";
 
-// The company's human mail. Google Workspace already exists (founder,
-// 2026-09-24): the primary mailbox and the four aliases below. Code never
-// provisions or reconfigures it; COMPANY_EMAIL_READY only records that the
-// inbound/reply smoke test passed, which gates the public contact links.
+// The company's human mail. Google Workspace exists with one user, the
+// primary mailbox office@origintrophy.com (read in the Admin console on
+// 2026-09-24). The four addresses below are the planned aliases of that
+// mailbox; on that date none of them existed yet (no aliases, no groups), and
+// creating them is the founder's call. Code never provisions or reconfigures
+// Workspace. COMPANY_EMAIL_READY is set only once they exist and the
+// inbound/reply smoke test has passed; it gates the public contact links.
 export const companyEmail = Object.freeze({
   provider: "google-workspace",
-  primary: "petr@origintrophy.com",
+  primary: "office@origintrophy.com",
   hello: "hello@origintrophy.com",
   support: "support@origintrophy.com",
   billing: "billing@origintrophy.com",

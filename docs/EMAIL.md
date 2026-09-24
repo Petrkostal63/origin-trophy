@@ -5,17 +5,28 @@ exists, what the code does, and the gates that must all be met before
 `MAIL_ENABLED=true`. The working brief is issue #39; the plan is P0.4 in
 `TASKS.md`.
 
-## Human mail (exists, not managed by code)
+## Human mail (Google Workspace, not managed by code)
 
-Google Workspace is already provisioned by the founder:
+Read in the Admin console on 2026-09-24:
 
-- primary mailbox `petr@origintrophy.com`;
-- aliases `hello@`, `support@`, `billing@`, `legal@` (all `@origintrophy.com`).
+- **One user:** `office@origintrophy.com` (the founder, administrator). This is
+  the primary mailbox. An earlier plan named `petr@origintrophy.com`; it was
+  never created.
+- **No aliases and no groups.** The planned aliases `hello@`, `support@`,
+  `billing@` and `legal@` do not exist yet. Creating them (as aliases of
+  `office@`) is the founder's decision.
+- **Gmail activation** was in progress: the MX record for `origintrophy.com`
+  was still Namecheap's email forwarding, with no forwarders defined.
 
-Nothing in this repository creates, changes or depends on provisioning them.
-`lib/email/config.ts` names them (`companyEmail`). Public contact links stay
-hidden until `COMPANY_EMAIL_READY=true`, which is set only after an inbound and
-reply smoke test against this existing setup has passed and been recorded.
+Nothing in this repository creates, changes or depends on provisioning
+Workspace. `lib/email/config.ts` names the primary mailbox and the planned
+aliases (`companyEmail`). Public contact links stay hidden until
+`COMPANY_EMAIL_READY=true`. That flag is set only once the aliases exist and an
+inbound and reply smoke test has passed and been recorded.
+
+The Workspace MX record lives on the apex (`origintrophy.com`). Resend sends
+from the separate subdomain `mail.origintrophy.com`, and its DNS records go on
+that subdomain only. They must never replace or shadow the apex MX.
 
 ## Transactional mail
 
@@ -60,6 +71,11 @@ refused in production.
 
 All of them, in the founder-only preview first:
 
+0. **The reply-to mailbox exists.** Transactional mail sets reply-to
+   `support@origintrophy.com`, which did not exist on 2026-09-24. Either the
+   founder approves creating it (for example as an alias of `office@`), or
+   `MAIL_REPLY_TO` points at an address that exists. Gmail must be active on
+   the apex MX before any reply can arrive.
 1. **Resend account and sending domain.** The founder creates or uses the
    Resend account and adds `mail.origintrophy.com`. Resend then shows the DNS
    records it needs (SPF and DKIM for the subdomain, plus a DMARC policy).
