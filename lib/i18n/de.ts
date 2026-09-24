@@ -85,8 +85,8 @@ peopleCta: Konto erstellen
 peopleDisclosure: Die Position richtet sich nach der gesamten bestätigten anrechenbaren Werbeunterstützung, nicht nach Wert, Talent oder Beliebtheit einer Person. Mehr Unterstützung bedeutet eine höhere Position. Bei Gleichstand zählt der frühere Bestätigungszeitpunkt des aktuellen Gesamtbetrags, danach die Profil-ID. Erstattungen und Rückbuchungen reduzieren die anrechenbare Unterstützung. Zahlungen kaufen weder künftige Games-Ergebnisse noch die Jahrestrophäe.
 disclosureLead: Ja, eine Position können Sie hier kaufen. Talent nicht.
 visionImagine: Stellen Sie es sich vor.
-visionFree: Platz eins ist noch frei.
-visionTaken: Platz eins ist besetzt. Wie lange noch?
+visionFree: Platz eins weltweit ist noch frei.
+visionTaken: Platz eins weltweit ist besetzt. Wie lange noch?
 visionWin: Platz eins. Jetzt halten Sie ihn.
 visionYou: SIE
 visionContinue: Weiter zur Website

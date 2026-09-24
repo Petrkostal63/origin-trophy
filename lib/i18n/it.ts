@@ -85,8 +85,8 @@ peopleCta: Crea un account
 peopleDisclosure: La posizione riflette il sostegno promozionale pagato ammissibile confermato, non il valore, il talento o la popolarità di una persona. Più sostegno significa una posizione superiore. A parità, conta la prima conferma del totale attuale, poi l’ID del profilo. Rimborsi e storni eliminano il sostegno non ammissibile. Pagare non compra risultati Games né il trofeo annuale.
 disclosureLead: Sì, qui puoi comprare una posizione. Il talento no.
 visionImagine: Immagina.
-visionFree: il primo posto è ancora libero.
-visionTaken: il primo posto è occupato. Per quanto?
+visionFree: Il primo posto mondiale è ancora libero.
+visionTaken: Il primo posto mondiale è occupato. Per quanto?
 visionWin: Numero uno. Ora tienitelo.
 visionYou: TU
 visionContinue: Continua sul sito

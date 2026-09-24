@@ -5,7 +5,7 @@ import path from "node:path";
 import fs from "node:fs";
 import esbuild from "esbuild";
 import { catalogs } from "../lib/i18n/catalogs.ts";
-import { firstPlaceTaken, regionName, visitorCountryCode } from "../lib/i18n/visitor-country.ts";
+import { regionName, visitorCountryCode, worldFirstTaken } from "../lib/i18n/visitor-country.ts";
 
 /**
  * The first-visit vision the founder asked for: out of everyone on Earth, only
@@ -17,12 +17,14 @@ import { firstPlaceTaken, regionName, visitorCountryCode } from "../lib/i18n/vis
  * honest version:
  *
  * - it says "Picture it." before anything moves;
- * - the big number is the world's population, labelled "people on Earth" only
- *   while it is that number, and counts down to exactly 1; it is never a
- *   position or a count of anyone on our boards, and no other number appears
- *   but the podium's 01 to 03;
- * - what it says about the visitor's country is true of the real board;
- * - the country comes from the request and is nothing but a name.
+ * - the big number is the world's population, marked as approximate and
+ *   labelled "people on Earth" only while it is that number, and counts down
+ *   to exactly 1; it is never a position or a count of anyone on our boards,
+ *   and no other number appears but the podium's 01 to 03;
+ * - its one claim is about the real board, which is one world ranking: world
+ *   number one is free, or taken;
+ * - the country comes from the request and is nothing but a name above the
+ *   vision: no claim depends on it, because there is no country ranking.
  */
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 
@@ -51,56 +53,77 @@ const copy={imagine:cs.visionImagine,people:cs.visionPeople,one:cs.visionOne,fre
   win:cs.visionWin,you:cs.visionYou,cta:cs.discover,proceed:cs.visionContinue};
 const visibleText=(markup:string)=>markup.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 
-test("the visitor's country is a two-letter code or nothing",()=>{
+/** The counter paragraph (whole) and its visible text. */
+const counterOf=(markup:string)=>{
+  const match=/<p class="vision-counter" aria-hidden="true">([\s\S]*?)<\/p>/.exec(markup);
+  return match?{html:match[0],text:match[1].replace(/<[^>]*>/g,"")}:null;
+};
+
+test("the visitor's country is a real two-letter country code or nothing",()=>{
   assert.equal(visitorCountryCode("CZ"),"CZ");
   assert.equal(visitorCountryCode(" cz "),"CZ");
-  for(const header of [null,undefined,"","XX","T1","CZE","1A","C","cz-CZ"])
+  assert.equal(visitorCountryCode("XK"),"XK");
+  // Cloudflare's unknown and Tor, malformed values, and ISO user-assigned codes,
+  // which the runtime would name "Unknown Region" or not at all.
+  for(const header of [null,undefined,"","XX","T1","CZE","1A","C","cz-CZ","ZZ","AA","QO","QM","XA","XZ"])
     assert.equal(visitorCountryCode(header),null,String(header));
   assert.equal(regionName("CZ","cs"),"Česko");
   assert.equal(regionName("DE","en"),"Germany");
 });
 
-test("first place is only called free when the real board says so",()=>{
-  const rows=[{country:"DE"},{country:"CZ"}];
-  assert.equal(firstPlaceTaken(rows,"CZ"),true);
-  assert.equal(firstPlaceTaken(rows,"PL"),false);
-  assert.equal(firstPlaceTaken([],"CZ"),false);
-  // Without a country, "free" may only describe an empty board.
-  assert.equal(firstPlaceTaken(rows,null),true);
-  assert.equal(firstPlaceTaken([],null),false);
+test("world number one is only called free when the real board has none",()=>{
+  // The board is one world ranking: the country of a listed company says
+  // nothing about any "first place in that country".
+  assert.equal(worldFirstTaken([{rank:1},{rank:2}]),true);
+  assert.equal(worldFirstTaken([{rank:1}]),true);
+  assert.equal(worldFirstTaken([]),false);
 });
 
-test("it says it is imagination before it shows anything, and says true things",async()=>{
+test("it says it is imagination before it shows anything, and its one claim is about the world",async()=>{
   const free=await render({copy,locale:"cs",country:"Česko",taken:false,ctaHref:"/join"});
   const text=visibleText(free);
-  assert.ok(text.startsWith("Představ si to."),text);
-  assert.ok(text.includes("Česko: první místo je zatím volné."),text);
+  assert.ok(text.startsWith("Česko Představ si to."),text);
+  assert.ok(text.includes("Světová jednička je zatím volná."),text);
   assert.ok(text.includes("Jednička. Teď ji udrž."),text);
   assert.ok(free.indexOf("Představ si to.")<free.indexOf('class="vision-counter"'),"the label comes before the number");
   assert.ok(free.indexOf("Představ si to.")<free.indexOf("<svg"),"and before the picture");
   assert.match(free,/href="\/join"/);
 
   const taken=visibleText(await render({copy,locale:"cs",country:"Česko",taken:true,ctaHref:"/join"}));
-  assert.ok(taken.includes("Česko: jednička je obsazená. Na jak dlouho?"),taken);
-  assert.ok(!taken.includes("volné"),"never both");
-
-  const nowhere=visibleText(await render({copy,locale:"cs",country:null,taken:false,ctaHref:"/sign-up"}));
-  assert.ok(nowhere.includes("První místo je zatím volné."),nowhere);
+  assert.ok(taken.includes("Světová jednička je obsazená. Na jak dlouho?"),taken);
+  assert.ok(!taken.includes("volná"),"never both");
 });
 
-test("the big number is the world's population, labelled as such, and nothing else is counted",async()=>{
+test("the country is a heading and nothing more: no claim names it or changes with it",async()=>{
+  for(const taken of [false,true]) {
+    const withCountry=await render({copy,locale:"cs",country:"Česko",taken,ctaHref:"/join"});
+    const without=await render({copy,locale:"cs",country:null,taken,ctaHref:"/join"});
+    assert.equal(withCountry.match(/Česko/g)?.length,1,"the name appears once");
+    assert.match(withCountry,/<p class="vision-country">Česko<\/p><h2 id="intro-vision-title"/);
+    // Take the heading away and the rest is identical, claim included.
+    assert.equal(withCountry.replace('<p class="vision-country">Česko</p>',""),without);
+    assert.doesNotMatch(without,/vision-country/);
+  }
+  // No sentence joins a country to a ranking claim in any language any more.
+  for(const [locale,catalog] of Object.entries(catalogs))
+    for(const key of ["visionFree","visionTaken"] as const)
+      assert.equal(catalog[key].charAt(0),catalog[key].charAt(0).toLocaleUpperCase(locale),`${locale}/${key} is a sentence`);
+});
+
+test("the big number is the world's population, marked as approximate, and nothing else is counted",async()=>{
   const {WORLD_POPULATION}=await load();
   const markup=await render({copy,locale:"cs",country:"Česko",taken:false,ctaHref:"/join"});
   const drawn=[...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(match=>match[1]);
   assert.deepEqual(drawn,["02","01","03",cs.visionYou]);
-  const counter=/<p class="vision-counter" aria-hidden="true">([^<]*)<\/p>/.exec(markup);
+  const counter=counterOf(markup);
   assert.ok(counter,"the counter is there, and hidden from assistive technology");
-  assert.equal(counter[1],new Intl.NumberFormat("cs").format(WORLD_POPULATION));
+  assert.equal(counter.text,"≈"+new Intl.NumberFormat("cs").format(WORLD_POPULATION));
+  assert.match(counter.html,/<span class="vision-approx">≈<\/span>/);
   assert.ok(markup.indexOf(cs.visionPeople)>=0,"it says what the number is");
   assert.ok(markup.indexOf(cs.visionPeople)<markup.indexOf('class="vision-counter"'),"labelled before it is shown");
   // Outside the counter and the podium there is no digit: no "215th", no
   // "214 ahead of you", no invented count of anything.
-  const words=visibleText(markup.replace(counter[0],"")).replace(/\b0[123]\b/g,"");
+  const words=visibleText(markup.replace(counter.html,"")).replace(/\b0[123]\b/g,"");
   assert.doesNotMatch(words,/\d/,words);
 });
 
@@ -139,7 +162,9 @@ test("under reduced motion it starts, and stays, at the end: one, and the visito
   try {
     const markup=await render({copy,locale:"cs",country:"Česko",taken:false,ctaHref:"/join"});
     assert.match(markup,/class="vision vision-landed"/);
-    assert.match(markup,/<p class="vision-counter" aria-hidden="true">1<\/p>/);
+    // Exactly one, and no "about": the approximation mark belongs to the population.
+    assert.equal(counterOf(markup)?.text,"1");
+    assert.doesNotMatch(markup,/vision-approx/);
     assert.ok(markup.includes(cs.visionOne),"it says only one will be first");
     assert.ok(!markup.includes(cs.visionPeople),"the countdown never ran, so its label is gone");
     assert.ok(!markup.includes(new Intl.NumberFormat("cs").format(WORLD_POPULATION)));
