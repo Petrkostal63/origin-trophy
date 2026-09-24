@@ -574,3 +574,59 @@ html[dir="rtl"] .intro-choice h2 { font-family: Tahoma, Arial, sans-serif; lette
 @keyframes intro-choice-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .intro-choice { animation: none; opacity: 1; } }
 @media (max-width: 600px) { .intro-choice-options { grid-template-columns: 1fr; } .intro-choice-options button { padding: 1.2rem; } }
+
+/* The voice's single line of wit above each sponsored disclosure. */
+.disclosure-lead { display: block; margin-bottom: .45rem; color: var(--gold-light); font-weight: 500; }
+
+/* The first-visit vision: out of everyone on Earth, only one is first. A big
+   gold number - the world's population - counts down to 1 while the podium
+   waits in the dark; at 1 the visitor's token drops onto 01, the podium lights
+   up and gold rings open. Without motion, everything shows at once, landed. */
+.brand-intro-vision .intro-art { display: none; }
+.vision { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .7rem;
+  width: min(720px, 100%); padding-inline: 20px; text-align: center; }
+.brand-intro .vision span { padding: 0; font-size: inherit; letter-spacing: 0; color: inherit; }
+/* The visitor's country, when known: a quiet heading, atmosphere only. */
+.brand-intro .vision .vision-country, .vision-country { margin: 0 0 -.3rem; font-size: .7rem; font-weight: 600;
+  letter-spacing: .34em; text-transform: uppercase; color: var(--gold); opacity: .85; }
+.vision-imagine { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.6rem, 3vw, 2.3rem);
+  font-weight: 400; letter-spacing: -.02em; color: var(--foreground); outline: none; }
+.brand-intro .vision .vision-counter-label, .vision-counter-label { margin: .4rem 0 0; font-size: .74rem; font-weight: 600;
+  letter-spacing: .28em; text-transform: uppercase; color: var(--gold); }
+.vision-counter { margin: 0; font-family: var(--font-sans); font-size: clamp(2.6rem, 10.5vw, 5.6rem); font-weight: 200;
+  line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--gold-light);
+  background: linear-gradient(135deg, var(--gold-light), var(--gold) 45%, var(--gold-deep)); -webkit-background-clip: text;
+  background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 22px rgba(242, 229, 201, .22)); }
+/* "About": the population is a rounded figure, never a live count. */
+.brand-intro .vision .vision-approx { margin-right: .2em; font-size: .5em; vertical-align: .45em; }
+.vision-stage { width: min(520px, 100%); transition: opacity .6s ease; }
+.vision-counting .vision-stage { opacity: .35; }
+.vision-counting .empty-podium-claimant { opacity: 0; }
+.vision-counting .vision-win, .vision-counting .vision-place, .vision-counting .vision-actions { visibility: hidden; }
+.vision-win { margin: .1rem 0 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.4rem, 2.6vw, 2rem); color: var(--gold-light); }
+.vision-place { margin: 0; font-size: .95rem; color: #d9d5ca; }
+html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Tahoma, Arial, sans-serif; letter-spacing: 0; }
+.vision-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 1.5rem; margin-top: .5rem; }
+.vision-actions .hero-entry { margin-top: 0; }
+.empty-podium-claimant-name { font-family: var(--font-sans); letter-spacing: .12em; }
+.empty-podium-burst { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .vision-country, .vision-imagine { animation: vision-in .7s ease both; }
+  .vision-counter-label { animation: vision-in .7s ease .2s both; }
+  .vision-landed .vision-counter-label { animation: label-in .6s ease both; }
+  .vision-landed .vision-counter { animation: one-pulse 1.2s ease-out both; }
+  .vision-landed .empty-podium-token { animation: token-drop .75s cubic-bezier(.2, .9, .25, 1.15) both; }
+  .vision-landed .empty-podium-burst { transform-box: fill-box; transform-origin: center; animation: token-burst 1.4s ease-out .45s both; }
+  .vision-landed .empty-podium-burst-late { animation-delay: .8s; }
+  .vision-landed .vision-win { animation: vision-in .8s ease .9s both; }
+  .vision-landed .vision-place { animation: vision-in .8s ease 1.2s both; }
+  .vision-landed .vision-actions { animation: vision-in .8s ease 1.5s both; }
+}
+@keyframes label-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes one-pulse { 0% { transform: scale(1); filter: drop-shadow(0 0 22px rgba(242, 229, 201, .22)); }
+  35% { transform: scale(1.35); filter: drop-shadow(0 0 40px rgba(242, 229, 201, .75)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 26px rgba(242, 229, 201, .35)); } }
+@keyframes token-drop { 0% { transform: translateY(-190px) scale(1.5); opacity: 0; } 55% { opacity: 1; }
+  75% { transform: translateY(6px) scale(1); } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+@keyframes token-burst { 0% { transform: scale(.5); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(3); opacity: 0; } }
+@keyframes vision-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

@@ -53,6 +53,18 @@ test("a first-time visitor is asked: company, individual, or just looking",async
   assert.doesNotMatch(markup,/intro-skip/);
 });
 
+test("the vision waits for an answer: the question comes first",async()=>{
+  const {BrandIntro}=await load();
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  const markup=renderToStaticMarkup(React.createElement(BrandIntro,{skip:"Skip intro",replay:"Replay",choice:czechChoice,
+    vision:{locale:"cs",country:"Česko",businessTaken:false,copy:{imagine:cs.visionImagine,people:cs.visionPeople,
+      one:cs.visionOne,free:cs.visionFree,taken:cs.visionTaken,win:cs.visionWin,you:cs.visionYou,cta:cs.discover,
+      proceed:cs.visionContinue}}}));
+  assert.ok(markup.includes(cs.chooseTitle));
+  assert.ok(!markup.includes(cs.visionImagine),"no vision before the visitor has chosen a world");
+});
+
 test("a visitor who has answered sees only the intro, with its skip button",async()=>{
   const markup=await render(undefined);
   assert.doesNotMatch(markup,/role="dialog"|intro-choice/);

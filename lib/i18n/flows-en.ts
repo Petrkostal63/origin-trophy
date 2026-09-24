@@ -55,6 +55,23 @@ export const flows={
   // input - and on the Business work-email page named the wrong thing entirely.
   tokenLabel:"Confirmation code",
 
+  // Password reset: asking for a link, then choosing the new password. The
+  // request is answered the same way for every address, so the copy never says
+  // whether one has an account.
+  forgotPassword:"Forgot your password?",
+  forgotTitle:"Reset your password",
+  forgotIntro:"Enter the email you signed up with. If it belongs to an account, we send a link to choose a new password. The link works once and expires in an hour.",
+  forgotCta:"Send reset link",
+  resetRequested:"If that address belongs to an account, a reset link is on its way. Check your inbox and, if it is not there, your spam folder.",
+  resetTitle:"Choose a new password",
+  resetIntro:"Choose a new password for your account. When it changes, every signed-in session is signed out.",
+  resetCodeLabel:"Reset code",
+  newPassword:"New password",
+  resetCta:"Save new password",
+  resetDone:"Your password was changed and every session was signed out. Sign in with the new password.",
+  resetInvalid:"This link no longer works: it was already used, it expired, or a newer link replaced it. Ask for a new one.",
+  resetRequestAgain:"Ask for a new link",
+
   mailDeferred:"Email delivery is not switched on yet, so no message can be sent at this moment. This is scheduled work, not an error on your side.",
 
   accountTitle:"Your account",

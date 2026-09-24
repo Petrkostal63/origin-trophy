@@ -8,16 +8,16 @@ entry: 창립 기업 참여
 chapter: 창립의 시작
 titleA: 세계 무대 위,
 titleB: 당신의 자리.
-hero: 포부 있는 기업을 위한 글로벌 무대. 먼저 후원 노출, 그다음 경쟁.
-discover: 창립 기업 참여 알아보기
-preparing: 프리시즌 준비 중
-ambition: 하나의 세계. 고유한 포부.
-explore: 순위 살펴보기
+hero: 세상은 당신을 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
+discover: 주목받고 싶어요
+preparing: 곧 시작합니다. 큰일은 한순간에 이루어지지 않죠.
+ambition: 몇 개의 이름. 하나의 시상대.
+explore: 시상대 보기
 board: 창립 기업 후원 순위
 boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
 all: 모든 기업 보기
-empty: 첫 자리는 아직 기다리고 있습니다.
-emptyDesc: 확인된 적격 유료 지원을 보유한 승인 기업은 아직 없습니다.
+empty: 시상대는 비어 있습니다. 아직은.
+emptyDesc: 첫 기업들이 승인을 받고 결제를 마치면 이곳에서 보게 됩니다. 우리는 누구도, 어떤 순위도 지어내지 않습니다.
 unavailable: 현재 이용할 수 없습니다
 retry: 잠시 후 다시 시도해 주세요.
 sponsored: 후원 / 상업적 노출
@@ -25,9 +25,9 @@ disclosure: 순위는 기업 품질이 아닌 확인된 적격 유료 홍보 지
 next: 다음 장 · 개발 중
 gamesTitle: 지능. 전략. 실력.
 gamesDesc: Origin Games는 검증된 기업 간 경쟁 도전을 제공합니다. 게임은 개발 중이며 진행 중인 경기나 결과는 없습니다. 플레이와 다른 기업에 대한 도전에는 등록 및 검증된 기업 구성원 자격이 필요합니다.
-gamesRule: 프리시즌 지원으로 구매하는 것은 노출이며, Games 결과나 연간 트로피가 아닙니다.
-joinTitle: 창립 기업이 되어 보세요.
-joinDesc: Origin Trophy의 탄생을 지원하고 명확히 표시된 후원 노출을 받으세요.
+gamesRule: 여기서는 돈이 통하지 않습니다. 프리시즌 후원은 노출을 살 뿐, Games 결과나 연간 트로피를 사지 못합니다.
+joinTitle: 누군가는 첫 번째가 됩니다. 왜 당신은 안 되나요?
+joinDesc: 창립 기업들이 Origin Trophy를 움직이고, 가장 먼저 후원 순위에 이름을 올립니다. 당신은 일찍 왔습니다. 흔한 일이 아니죠.
 step1: 기업 확인
 step1Desc: 업무 이메일, 기업 정보 및 대표 권한을 확인합니다.
 step2: 지원금 선택
@@ -76,11 +76,20 @@ choosePerson: 개인
 choosePersonDesc: 주목받고 싶은 사람
 chooseLater: 잠깐 구경만
 peopleNav: 개인
-peopleHero: 세상에 자신을 소개하세요. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
+peopleHero: 대부분은 그저 구경만 합니다. 당신은 아니죠. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
 peopleBoard: 개인 후원 순위
-peopleEmpty: 첫 자리들은 아직 비어 있습니다.
+peopleEmpty: 1위 자리가 비어 있습니다. 놀랍게도.
 peopleEmptyDesc: 개인은 기업과 섞이지 않는 별도의 순위표를 가집니다. 아직 등록된 사람이 없으며 예시 프로필도 보여주지 않습니다.
-peopleOpening: 개인 프로필이 곧 열립니다. 계정은 지금 바로 만들 수 있습니다.
+peopleOpening: 개인 프로필이 곧 열립니다. 계정은 지금 바로 만들 수 있습니다. 두고 보세요.
 peopleCta: 계정 만들기
 peopleDisclosure: 순위는 개인의 가치, 재능, 인기가 아닌 확인된 적격 유료 홍보 지원금 총액을 반영합니다. 지원금이 많을수록 후원 순위가 높습니다. 금액이 같으면 현재 총액이 먼저 확인된 시각, 그다음 프로필 ID를 적용합니다. 환불 및 지불 거절은 부적격 지원금을 차감합니다. 결제로 향후 Games 결과나 연간 트로피를 살 수 없습니다.
+disclosureLead: 네, 여기서는 순위를 살 수 있습니다. 재능은 아니지만요.
+visionImagine: 상상해 보세요.
+visionFree: 세계 1위 자리는 아직 비어 있습니다.
+visionTaken: 세계 1위 자리는 주인이 있습니다. 얼마나 갈까요?
+visionWin: 1위. 이제 지켜내세요.
+visionYou: 당신
+visionContinue: 사이트로 계속
+visionPeople: 지구상의 사람들
+visionOne: 1위는 단 하나뿐입니다.
 `);

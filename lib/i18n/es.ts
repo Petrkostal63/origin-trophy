@@ -8,16 +8,16 @@ entry: Empresas fundadoras
 chapter: EL CAPÍTULO FUNDADOR
 titleA: Tu lugar en el
 titleB: escenario mundial.
-hero: Un escenario global para empresas ambiciosas. Primero, visibilidad patrocinada. Después, competición.
-discover: Descubre la participación fundadora
-preparing: Pretemporada en preparación
-ambition: UN MUNDO. AMBICIÓN PROPIA.
-explore: Explorar la clasificación
+hero: El mundo se fijará en ti. La pregunta es si antes que en tu competencia. Primero, un ranking por apoyo pagado; después, competiciones donde decide la habilidad.
+discover: Quiero que me vean
+preparing: Lanzamos pronto. Las grandes cosas llevan su tiempo.
+ambition: POCOS NOMBRES. UN PODIO.
+explore: Ver el podio
 board: Clasificación patrocinada de fundadores
 boardDesc: Visibilidad global ordenada por apoyo promocional admisible confirmado.
 all: Todas las empresas
-empty: Los primeros puestos aún esperan.
-emptyDesc: Todavía no hay empresas aprobadas con apoyo pagado admisible confirmado.
+empty: El podio está vacío. Por ahora.
+emptyDesc: En cuanto las primeras empresas estén aprobadas y hayan pagado, las verás aquí. No inventamos a nadie, ni ningún orden.
 unavailable: No disponible en este momento
 retry: Vuelve a intentarlo en unos instantes.
 sponsored: PATROCINADO / COMERCIAL
@@ -25,9 +25,9 @@ disclosure: La posición refleja el apoyo promocional pagado admisible confirmad
 next: EL PRÓXIMO CAPÍTULO · EN DESARROLLO
 gamesTitle: Inteligencia. Estrategia. Habilidad.
 gamesDesc: Origin Games reunirá empresas verificadas en desafíos competitivos. Los juegos están en desarrollo; no hay partidas ni resultados activos. Jugar y desafiar a otras empresas requerirá registro y pertenencia verificada a la empresa.
-gamesRule: El apoyo de pretemporada compra visibilidad, no resultados de Games ni el trofeo anual.
-joinTitle: Conviértete en empresa fundadora.
-joinDesc: Apoya la creación de Origin Trophy y recibe visibilidad patrocinada claramente identificada.
+gamesRule: Aquí el dinero ya no ayuda. El apoyo de pretemporada compra visibilidad, no un resultado de Games ni el trofeo anual.
+joinTitle: Alguien será el primero. ¿Por qué no tú?
+joinDesc: Las empresas fundadoras ponen en marcha Origin Trophy y son las primeras en ocupar un lugar en el ranking patrocinado. Llegas a tiempo. Eso no pasa a menudo.
 step1: Verifica tu empresa
 step1Desc: Verifica tu correo laboral, los datos de la empresa y tu autorización para representarla.
 step2: Elige tu apoyo
@@ -76,11 +76,20 @@ choosePerson: Una persona
 choosePersonDesc: Alguien que quiere ser visto
 chooseLater: Solo echo un vistazo
 peopleNav: Personas
-peopleHero: Preséntate al mundo. Un ranking de personas según el apoyo pagado, separado de las empresas.
+peopleHero: La mayoría solo mira. Tú no. Un ranking de personas según el apoyo pagado, separado de las empresas.
 peopleBoard: Ranking patrocinado de personas
-peopleEmpty: Los primeros puestos siguen libres.
+peopleEmpty: El primer puesto está libre. Sorprendentemente.
 peopleEmptyDesc: Las personas tienen su propio ranking, nunca mezclado con empresas. Todavía no figura nadie y no mostramos perfiles de ejemplo.
-peopleOpening: Los perfiles de personas abrirán pronto. Ya puedes crear tu cuenta.
+peopleOpening: Los perfiles de personas abrirán pronto. Ya puedes crear tu cuenta. Ya verás.
 peopleCta: Crear una cuenta
 peopleDisclosure: La posición refleja el apoyo promocional pagado admisible confirmado, no el valor, el talento ni la popularidad de una persona. Más apoyo significa una posición superior. En caso de empate, cuenta la confirmación más temprana del total actual y luego el ID del perfil. Los reembolsos y contracargos retiran el apoyo no admisible. Pagar no compra resultados de Games ni el trofeo anual.
+disclosureLead: Sí, aquí puedes comprar una posición. El talento, no.
+visionImagine: Imagínalo.
+visionFree: El primer puesto mundial sigue libre.
+visionTaken: El primer puesto mundial está ocupado. ¿Por cuánto tiempo?
+visionWin: Número uno. Ahora mantenlo.
+visionYou: TÚ
+visionContinue: Continuar al sitio
+visionPeople: Personas en la Tierra
+visionOne: Solo uno será el primero.
 `);

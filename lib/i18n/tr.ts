@@ -8,16 +8,16 @@ entry: Kurucu şirketler
 chapter: KURUCU BÖLÜM
 titleA: Dünya sahnesinde
 titleB: sizin yeriniz.
-hero: İddialı şirketler için küresel bir sahne. Önce sponsorlu görünürlük. Ardından rekabet.
-discover: Kurucu katılımını keşfedin
-preparing: Sezon öncesi hazırlanıyor
-ambition: TEK DÜNYA. ÖZGÜN HEDEFLER.
-explore: Sıralamayı keşfedin
+hero: Dünya sizi fark edecek. Soru şu: rakiplerinizden önce mi? Önce ücretli desteğe dayalı bir sıralama, sonra becerinin belirlediği yarışmalar.
+discover: Görünmek istiyorum
+preparing: Yakında başlıyoruz. Büyük işler biraz zaman alır.
+ambition: BİRKAÇ İSİM. TEK KÜRSÜ.
+explore: Kürsüye bakın
 board: Sponsorlu Kurucular Sıralaması
 boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük.
 all: Tüm şirketler
-empty: İlk sıralar henüz bekliyor.
-emptyDesc: Henüz onaylanmış uygun ücretli desteği olan kabul edilmiş şirket bulunmuyor.
+empty: Kürsü boş. Şimdilik.
+emptyDesc: İlk şirketler onaylanıp ödeme yaptığında onları burada göreceksiniz. Kimseyi uydurmuyoruz, sıralamayı da.
 unavailable: Şu anda kullanılamıyor
 retry: Lütfen biraz sonra tekrar deneyin.
 sponsored: SPONSORLU / TİCARİ
@@ -25,9 +25,9 @@ disclosure: Konum, şirket kalitesini değil onaylanmış uygun ücretli tanıt�
 next: SONRAKİ BÖLÜM · GELİŞTİRİLİYOR
 gamesTitle: Zekâ. Strateji. Beceri.
 gamesDesc: Origin Games, doğrulanmış şirketleri rekabetçi karşılaşmalarda buluşturacak. Oyunlar geliştiriliyor; aktif maç veya sonuç yok. Oynamak ve şirketlere meydan okumak kayıt ve doğrulanmış şirket üyeliği gerektirecek.
-gamesRule: Sezon öncesi destek görünürlük satın alır; Games sonucu veya yıllık kupayı değil.
-joinTitle: Kurucu şirket olun.
-joinDesc: Origin Trophy’nin kuruluşunu destekleyin ve açıkça belirtilen sponsorlu görünürlük kazanın.
+gamesRule: Burada para artık işe yaramaz. Sezon öncesi destek görünürlük satın alır; Games sonucu veya yıllık kupa değil.
+joinTitle: Biri ilk olacak. Neden siz değil?
+joinDesc: Kurucu şirketler Origin Trophy’yi harekete geçirir ve sponsorlu sıralamada ilk yeri alır. Erken geldiniz. Bu pek sık olmaz.
 step1: Şirketinizi doğrulayın
 step1Desc: İş e-postanızı, şirket bilgilerini ve temsil yetkinizi doğrulayın.
 step2: Desteğinizi seçin
@@ -76,11 +76,20 @@ choosePerson: Bir birey
 choosePersonDesc: Görülmek isteyen biri
 chooseLater: Sadece göz atıyorum
 peopleNav: Bireyler
-peopleHero: Kendinizi dünyaya tanıtın. Ücretli desteğe göre sıralanan, şirketlerden ayrı bir bireyler sıralaması.
+peopleHero: Çoğu insan sadece izler. Siz değil. Şirketlerden ayrı, ücretli desteğe göre sıralanan bir bireyler sıralaması.
 peopleBoard: Sponsorlu bireyler sıralaması
-peopleEmpty: İlk sıralar henüz boş.
+peopleEmpty: Bir numaralı yer boş. Şaşırtıcı biçimde.
 peopleEmptyDesc: Bireylerin kendi sıralaması vardır ve şirketlerle asla karışmaz. Henüz kimse yok ve örnek profil göstermiyoruz.
-peopleOpening: Bireysel profiller yakında açılıyor. Hesabınızı şimdiden oluşturabilirsiniz.
+peopleOpening: Bireysel profiller yakında açılıyor. Hesabınızı şimdiden oluşturabilirsiniz. Göreceksiniz.
 peopleCta: Hesap oluştur
 peopleDisclosure: Konum, bir kişinin değerini, yeteneğini veya popülerliğini değil onaylanmış uygun ücretli tanıtım desteğini yansıtır. Daha fazla destek daha yüksek konum demektir. Eşitlikte mevcut toplamın daha erken onaylandığı zaman, ardından profil kimliği kullanılır. İadeler ve ters ibrazlar uygun olmayan desteği kaldırır. Ödeme Games sonuçlarını veya yıllık kupayı satın alamaz.
+disclosureLead: Evet, burada bir konum satın alabilirsiniz. Yetenek değil.
+visionImagine: Hayal edin.
+visionFree: Dünyada birinci sıra hâlâ boş.
+visionTaken: Dünyada birinci sıra dolu. Ne kadar süreyle?
+visionWin: Bir numara. Şimdi orada kalın.
+visionYou: SİZ
+visionContinue: Siteye devam et
+visionPeople: Dünyadaki insanlar
+visionOne: Yalnızca biri ilk olacak.
 `);

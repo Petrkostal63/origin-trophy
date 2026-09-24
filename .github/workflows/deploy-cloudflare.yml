@@ -1,0 +1,129 @@
+name: Deploy to Cloudflare (production)
+
+# Ships the reviewed main branch to the founder's own Cloudflare account: the
+# same four gates as CI on the exact commit being shipped, then any pending D1
+# migrations, then the Worker. The runbook is docs/DEPLOYMENT.md.
+#
+# It runs only when started by hand, only from main, and only once the
+# repository variable CLOUDFLARE_DEPLOY_ENABLED is exactly "true". Until then
+# every run is skipped before a runner starts, having touched nothing.
+#
+# It deploys the production phase only (deploy/cloudflare.production.json: no
+# workers.dev address, APP_BASE_URL https://origintrophy.com), never the
+# founder-only preview. While the preview is in use, deployments are run by hand
+# (npm run cf:preview:deploy) and this stays switched off, because running it
+# would replace the preview and take its address down. The founder switches it
+# on in the domain phase of docs/DEPLOYMENT.md.
+on:
+  workflow_dispatch:
+
+# Read-only towards GitHub. The only writes this workflow makes go to
+# Cloudflare, with the API token, in the steps that name it.
+permissions:
+  contents: read
+
+concurrency:
+  # One production deployment at a time, and never cancelled half-way.
+  group: deploy-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: gates, migrate, deploy
+    if: github.ref == 'refs/heads/main' && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Holds the CLOUDFLARE_API_TOKEN secret. Protection rules - a required
+    # reviewer, deployments from main only - are set on the environment in
+    # GitHub's settings, not here.
+    environment: production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Check out the commit being deployed
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Same runtime and package manager as quality-gates.yml, for the same
+      # reasons; see docs/CONTINUOUS_INTEGRATION.md.
+      - name: Use the project's Node runtime
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Use the npm the lockfile was written by
+        run: npm install --global npm@11.6.1
+
+      - name: Record the toolchain and the commit being deployed
+        run: |
+          echo "commit $GITHUB_SHA"
+          echo "node $(node --version)"
+          echo "npm  v$(npm --version)"
+
+      # Nothing up to and including the build can see the API token: install
+      # scripts, tests and the build run without it.
+      - name: Install dependencies
+        run: npm run install:ci
+
+      # The gates again, on the exact commit being shipped, so a deployment never
+      # rests on a check that ran against something else.
+      - name: npm test
+        run: npm test
+
+      - name: npm run check
+        run: npm run check
+
+      - name: npm run lint
+        run: npm run lint
+
+      - name: npm run build
+        run: npm run build
+
+      # Overlays the committed production facts (deploy/cloudflare.production.json)
+      # onto the config the build generated. Fails closed while the database id
+      # is a placeholder or a variable looks like a secret.
+      - name: Write the production Wrangler config
+        run: npm run cf:config
+
+      # authContext() refuses to start without AUTH_CSRF_SECRET, so a Worker
+      # missing it answers 503 on every auth route. Refuse to ship one. Only
+      # names are read: a secret's value is not readable here or anywhere.
+      - name: Refuse to deploy without the runtime secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx wrangler secret list --config dist/server/wrangler.production.json --format json \
+            | node -e '
+              let text="";
+              process.stdin.on("data",chunk=>text+=chunk).on("end",()=>{
+                const names=JSON.parse(text.slice(text.indexOf("["),text.lastIndexOf("]")+1)).map(s=>s.name);
+                const missing=["AUTH_CSRF_SECRET"].filter(name=>!names.includes(name));
+                if(missing.length){
+                  console.error(`Missing Worker secrets: ${missing.join(", ")}. Set them with wrangler secret put (docs/DEPLOYMENT.md).`);
+                  process.exit(1);
+                }
+                console.log(`Worker secrets present: ${names.join(", ")}`);
+              });'
+
+      # D1 Time Travel can restore the database to any minute of the last 30
+      # days. This prints the bookmark for the moment before migrating, so the
+      # restore target is in the log instead of being reconstructed afterwards.
+      - name: Record the database restore point
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler d1 time-travel info DB --config dist/server/wrangler.production.json --json
+
+      # Each migration file applies as one transaction. A file that fails changes
+      # nothing and stops the job here, before the new code ships.
+      - name: Apply pending D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler d1 migrations apply DB --remote --config dist/server/wrangler.production.json
+
+      - name: Deploy the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config dist/server/wrangler.production.json

@@ -865,6 +865,10 @@ operator overrides in P0.7. Do not widen this exception.
 > until the chain was applied by hand. Both are now documented in `.env.example`.
 > There is no migration-apply step in any script; that belongs with production
 > configuration in P0.14.
+> *Update 2026-09-24:* both are resolved for the Cloudflare founder preview (see
+> the P0.14 note and the blocker list further down): `npm run cf:migrate`
+> applies the chain, which is applied `0000`-`0018`, and `AUTH_CSRF_SECRET` is
+> in the Worker's secret store. Neither is in the repository, nor ever will be.
 >
 > **Deferred to P0.4, unchanged:** mail delivery. Claim mail and account
 > verification mail are queued into the reviewed outbox and can be drained, but
@@ -1600,14 +1604,43 @@ model already carries both participant types and separate ranking universes.
     people will not want their name public.
   - Both were approved together with the voice and the entry choice ("jinak
     to dej že to schvaluji"), on the same day.
-- [ ] **Voice:** the founder wants copy that is mysterious, dryly witty and
-  elegant. The choice now asks "Kam patříš?" ("Where do you belong?"). The
-  founder approved the Czech voice on 2026-09-23; rewriting the marketing
-  surface in all 20 languages is its own slice (branch `claude/p09-voice`).
+- [ ] **Voice, approved by the founder (2026-09-23): "the quiet club"**, the
+  host of a place you do not walk into by accident. Short sentences and pauses
+  ("Pódium je prázdné. Zatím."). No shouting and no exclamation marks. Dry wit
+  aimed at the world, never at the visitor; some things left unsaid. Honesty
+  as style ("Ano, pozici si tu můžeš koupit. Talent ne." stands above the
+  sponsored disclosures, never in their place). Czech speaks as "ty"
+  throughout. It appeals to exceptionality ("Většina lidí se jen dívá. Ty
+  ne."), good timing rather than chance ("Jsi tu včas. To se nestává často."),
+  and challenge ("Někdo bude první. Proč ne ty?"). No gambling language
+  (§14.5) and no false scarcity or activity. The marketing surface is
+  rewritten in all 20 languages; legal and policy texts stay sober;
+  `tests/voice.test.ts` pins what can be checked. In review (branch
+  `claude/p09-voice`). Still to write in this voice: notifications (overtaken,
+  new #1), share cards, post-payment and error states, as those surfaces are
+  built.
 - [ ] People profile onboarding (critical: new tables and authorization):
   `person_profiles` kept separate from company tables (§2.1); display name,
   country, category; 18+ and self-representation attestations; moderated
   portrait on the brand-asset pattern; report/claim path for impersonation.
+- [ ] **First-visit vision (founder request, 2026-09-23):** after choosing a world,
+  "Picture it.", and at the end one claim that is true of the real board, which
+  is one world ranking: "World number one is still free." or "World number one is
+  taken. For how long?"; nothing is claimed when the board is unavailable. The
+  visitor's country (from `cf-ipcountry`, read for the response and never
+  stored) is only a heading above the vision; no claim names it or depends on
+  it, since there is no country ranking (independent review of #37). The
+  founder's first sketch started the visitor at 215th place, which would have
+  invented 214 competitors on an empty board. Second round (founder: "the number
+  of all people in the world counting down, to first place with YOU"): the big
+  number is the world's population, shown as "≈ 8 200 000 000" and labelled
+  "People on Earth" only while it is that number, falling through every order of
+  magnitude to 1, then "Only one will be first.", and the "YOU" token drops onto
+  01 with the gold rings and "Number one. Now keep it.". It is never a position
+  or a count of anyone on our boards, and no other number appears but the
+  podium's 01 to 03. Reduced motion shows the end state at once. In review
+  (branch `claude/p09-vision`). The privacy text (P0.11) must name this country
+  derivation.
 - [ ] People board data path (person ranking universe) and public person profile.
 - [ ] Payments for both universes with configurable minimums (with P0.5).
 - [ ] Retention mechanics from §2.7/§2.8: rank history, distance to overtake,
@@ -1663,6 +1696,20 @@ model already carries both participant types and separate ranking universes.
 - [ ] Document Google Workspace setup: primary `petr@origintrophy.com`; aliases `hello@`, `support@`, `billing@`, `legal@`; optional non-public `admin@`.
 - [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
+
+> **P0.4 slice 2 (branch `claude/p04-reset-pages`, in review): the pages a
+> reset mail and sign-in lead to.** Until now the reviewed reset endpoints had
+> no screens. `/forgot-password` asks for the email and answers exactly as the
+> endpoint does: the same "if that address belongs to an account" message for
+> every address, a plain "email delivery is not switched on yet" on 503 (which
+> is the truthful state until the mail queues exist), rate limits and offline
+> said as such. `/reset-password?token=…` takes the code prefilled from the link
+> (still editable for a mangled URL) and a new password (at least 12
+> characters, `autocomplete="new-password"`); one refusal covers a used,
+> expired or superseded link and offers a new one; success says every session
+> was signed out. The page sends no Referer (`no-referrer` metadata), because
+> the code is in its URL. Sign-in links to the reset. English, like the other
+> account flows.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
@@ -1882,6 +1929,42 @@ External founder/provider tasks may block only final production enablement, not 
 - [ ] Explicitly enable live Business payments only after approval.
 - [ ] Onboard first real Business participant with monitoring.
 - [ ] Verify first real application/payment/rank/email/support path end-to-end.
+
+> **Phase 0 of the Cloudflare move: deployment prepared, nothing executed
+> (2026-09-23; revised after the independent review of PR #33).** One Worker and
+> one D1 database on the founder's account, deployed in two phases, each with a
+> committed descriptor: a founder-only **preview** on the Worker's own
+> `https://origin-trophy.petrko63.workers.dev` (`deploy/cloudflare.preview.json`,
+> `npm run cf:preview:deploy`) and **production** on `https://origintrophy.com`
+> (`deploy/cloudflare.production.json`, no workers.dev address). Each phase's
+> `APP_BASE_URL` is exactly the origin it is served on; the overlay fails closed
+> on a placeholder database id, a secret-like variable, a descriptor for the
+> other phase, a preview address other than exactly this Worker on the pinned
+> account subdomain (`workersDevSubdomain`, `petrko63`), or a production address
+> on workers.dev. Order: Zero Trust, then Access for all Workers (All traffic,
+> founder-only policy) before any Worker exists, then an unreachable bootstrap
+> deploy, then `AUTH_CSRF_SECRET` at once, then the preview, checked from outside
+> with `npm run cf:verify-gate -- <origin> --team <team>` (only a redirect into
+> the founder's own Access team passes). DNS, nameservers and the domain wait until the founder has accepted
+> the preview. `.github/workflows/deploy-cloudflare.yml` deploys the production
+> phase of `main` only, only when started by hand, only once
+> `CLOUDFLARE_DEPLOY_ENABLED` is `true` (set in the domain phase), reruns the
+> gates, refuses to ship without `AUTH_CSRF_SECRET`, logs a D1 Time Travel
+> restore point, migrates, then deploys, and gives the API token to the Wrangler
+> steps only; tests pin all of that. The runbook, with the founder-only steps, is
+> `docs/DEPLOYMENT.md`.
+>
+> **Executed 2026-09-24, with the founder's explicit approval, ahead of the final
+> review of PR #33:** Workers Paid (founder), Zero Trust Free (team
+> `origintrophy`), Access for all Workers (All traffic, policy "Founder only":
+> petrko63@gmail.com, One-time PIN), Wrangler login, D1
+> `origin-trophy-production` (`c15f5004-18a3-4c14-a93e-66c2dde446a4`, EU
+> jurisdiction) with migrations 0000-0018 applied, an unreachable bootstrap
+> deploy, `AUTH_CSRF_SECRET` set through the pipe, and the founder preview on
+> `https://origin-trophy.petrko63.workers.dev` with the gate check passing on
+> every path. Deployed code: `main` `6f7f388`. No DNS, nameserver, domain or
+> live-site change. The boxes above stay unchecked until the independent review
+> accepts #33 and the founder accepts the preview.
 
 ---
 
@@ -2324,27 +2407,33 @@ requested until P0.4 owns mail.
 Nothing on `claude/p03-review-changes` may be merged by the implementation
 agent.
 
-**Blockers that survive the merge of PR #14 and the acceptance of PR #15, and
-still gate founder end-to-end acceptance on the public site.** None of these is
-code work on any branch, and no slice of P0.3 so far changes any of them:
+**Blockers for founder end-to-end acceptance, by environment (status
+2026-09-24).** Two deployments exist and must not be confused:
 
-1. **`AUTH_CSRF_SECRET` is not set anywhere.** Without it `authContext()` refuses
-   to build and every auth route answers 503, which is why the reviewed P0.2
-   endpoints have never worked on the site. 32 random bytes, base64, in the
-   deployment secret store. Documented in `.env.example`.
-2. **The deployed D1 `DB` binding needs the migration chain applied**, including
-   `0013` to `0018`. No script has a migration-apply step yet; that belongs with
-   production configuration in P0.14, and the runner is D1 itself
-   (`wrangler d1 migrations apply`), which applies each file as one transaction.
-   `0016` has been corrected for it - it carried its own `BEGIN`/`COMMIT`, which
-   D1 refuses - and the whole chain `0000`-`0018` now applies to a fresh local
-   D1. See the 0016 notes in P0.3.
+- the **old managed site** on ChatGPT Sites (`origintrophy.com`, owner-only),
+  still serving version 5 from commit `05914fe` of 2026-09-15, whose D1 holds
+  only `0000`-`0002`. It is being retired, not migrated, and nothing below is
+  fixed there; it predates every auth route anyway.
+- the **Cloudflare founder preview** (`https://origin-trophy.petrko63.workers.dev`,
+  behind the founder-only Access policy), the target of P0.14.
+
+1. **`AUTH_CSRF_SECRET`** - resolved for the Cloudflare preview: set on
+   2026-09-24 in the Worker's secret store, piped straight from the generator
+   (`docs/DEPLOYMENT.md` step 7), never displayed or stored elsewhere. Without it
+   `authContext()` refuses to build and every auth route answers 503. It is never
+   in the repository; `.env.example` documents it.
+2. **The D1 migration chain** - resolved for the Cloudflare preview:
+   `npm run cf:migrate` (`wrangler d1 migrations apply --remote`, each file one
+   transaction) applied `0000`-`0018` to `origin-trophy-production` on
+   2026-09-24, including the D1-compatible `0016` (see the 0016 notes in P0.3).
+   Later migrations are applied the same way before each deployment.
 3. **Real transactional verification delivery, or an explicitly staging-only
-   mechanism.** A new account cannot pass the generic account-email gate while no
-   provider exists, and manual work-email review does NOT bypass that earlier
-   gate, so the whole public journey is not walkable end to end until P0.4 lands
-   delivery or a staging-only path is provided. **A production verification
-   bypass must not be added.**
+   mechanism** - still open in both environments; P0.4, issue #39. A new account
+   cannot pass the generic account-email gate while no provider exists, and
+   manual work-email review does NOT bypass that earlier gate, so the whole
+   journey is not walkable end to end until P0.4 lands delivery or a
+   staging-only path is provided. **A production verification bypass must not
+   be added.**
 
 Repository state:
 

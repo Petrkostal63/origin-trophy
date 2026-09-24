@@ -6,7 +6,10 @@ import { EmptyPodium } from "./empty-podium";
 export const euro=(minor:number,locale="en")=>new Intl.NumberFormat(locale,{style:"currency",currency:"EUR"}).format(minor/100);
 export async function SponsoredDisclosure() {
   const {t}=await getLanguage();
-  return <aside className="method-note"><span>{t.sponsored}</span><p>{t.disclosure} <SiteLink href="/policies/commercial">{t.commercial} ↗</SiteLink></p></aside>;
+  // The voice's one line of wit sits above the disclosure, never inside it: the
+  // lead says the same thing plainly enough to smile at, and the legal text that
+  // follows is unchanged.
+  return <aside className="method-note"><span>{t.sponsored}</span><p><strong className="disclosure-lead">{t.disclosureLead}</strong> {t.disclosure} <SiteLink href="/policies/commercial">{t.commercial} ↗</SiteLink></p></aside>;
 }
 export async function SponsoredBoard({rows,state,podium=false}:{rows:BoardRow[];state:"ready"|"unavailable";podium?:boolean}) {
   const {t,locale}=await getLanguage();

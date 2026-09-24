@@ -1,0 +1,14 @@
+{
+  "target": "preview",
+  "workerName": "origin-trophy",
+  "workersDevSubdomain": "petrko63",
+  "d1": {
+    "binding": "DB",
+    "databaseName": "origin-trophy-production",
+    "databaseId": "c15f5004-18a3-4c14-a93e-66c2dde446a4"
+  },
+  "vars": {
+    "APP_BASE_URL": "https://origin-trophy.petrko63.workers.dev",
+    "APP_ENV": "production"
+  }
+}

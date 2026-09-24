@@ -8,16 +8,16 @@ entry: Gründungsphase
 chapter: DAS GRÜNDUNGSKAPITEL
 titleA: Ihr Platz auf der
 titleB: Weltbühne.
-hero: Eine globale Bühne für ambitionierte Unternehmen. Zuerst gesponserte Sichtbarkeit. Später der Wettbewerb.
-discover: Gründungsteilnahme entdecken
-preparing: Vorsaison in Vorbereitung
-ambition: EINE WELT. EIGENE AMBITIONEN.
-explore: Rangliste entdecken
+hero: Die Welt wird Sie bemerken. Die Frage ist nur, ob vor Ihrer Konkurrenz. Zuerst eine Rangliste nach bezahlter Unterstützung, später Wettbewerbe, in denen Können entscheidet.
+discover: Ich will gesehen werden
+preparing: Bald geht es los. Große Dinge brauchen einen Moment.
+ambition: WENIGE NAMEN. EIN PODEST.
+explore: Zum Podest
 board: Gesponserte Gründer-Rangliste
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
 all: Alle Unternehmen
-empty: Die ersten Plätze warten noch.
-emptyDesc: Noch keine freigegebenen Unternehmen mit bestätigter anrechenbarer bezahlter Unterstützung.
+empty: Das Podest ist leer. Noch.
+emptyDesc: Sobald die ersten Unternehmen freigegeben sind und bezahlt haben, sehen Sie sie hier. Wir erfinden niemanden, auch keine Reihenfolge.
 unavailable: Derzeit nicht verfügbar
 retry: Bitte versuchen Sie es in Kürze erneut.
 sponsored: GESPONSERT / KOMMERZIELL
@@ -25,9 +25,9 @@ disclosure: Die Position richtet sich nach der gesamten bestätigten anrechenbar
 next: DAS NÄCHSTE KAPITEL · IN ENTWICKLUNG
 gamesTitle: Intelligenz. Strategie. Können.
 gamesDesc: Origin Games verbindet verifizierte Unternehmen in Wettbewerben. Die Spiele sind in Entwicklung; es gibt noch keine laufenden Spiele oder Ergebnisse. Spielen und Herausfordern erfordern künftig eine Registrierung und verifizierte Unternehmensmitgliedschaft.
-gamesRule: Vorsaison-Unterstützung kauft Sichtbarkeit, keine Games-Ergebnisse oder Jahrestrophäe.
-joinTitle: Werden Sie Gründungsunternehmen.
-joinDesc: Unterstützen Sie den Aufbau von Origin Trophy und erhalten Sie klar gekennzeichnete gesponserte Sichtbarkeit.
+gamesRule: Hier hilft Geld nicht mehr. Vorsaison-Unterstützung kauft Sichtbarkeit, keine Games-Ergebnisse und nicht die Jahrestrophäe.
+joinTitle: Jemand wird der Erste sein. Warum nicht Sie?
+joinDesc: Gründungsunternehmen bringen Origin Trophy ins Rollen und nehmen als Erste einen Platz in der gesponserten Rangliste ein. Sie sind früh hier. Das kommt selten vor.
 step1: Unternehmen verifizieren
 step1Desc: Geschäftliche E-Mail, Unternehmensdaten und Vertretungsberechtigung prüfen lassen.
 step2: Unterstützung wählen
@@ -76,11 +76,20 @@ choosePerson: Eine Einzelperson
 choosePersonDesc: Ein Mensch, der gesehen werden will
 chooseLater: Ich schaue nur
 peopleNav: Einzelpersonen
-peopleHero: Stellen Sie sich der Welt vor. Eine Rangliste von Einzelpersonen nach bezahlter Unterstützung, getrennt von Unternehmen.
+peopleHero: Die meisten schauen nur zu. Sie nicht. Eine Rangliste von Einzelpersonen nach bezahlter Unterstützung, getrennt von Unternehmen.
 peopleBoard: Gesponserte Rangliste der Einzelpersonen
-peopleEmpty: Die ersten Plätze sind noch frei.
+peopleEmpty: Platz eins ist frei. Überraschenderweise.
 peopleEmptyDesc: Einzelpersonen haben eine eigene Rangliste, nie vermischt mit Unternehmen. Noch ist niemand gelistet, und wir zeigen keine Beispielprofile.
-peopleOpening: Profile für Einzelpersonen öffnen bald. Ihr Konto können Sie schon jetzt anlegen.
+peopleOpening: Profile für Einzelpersonen öffnen bald. Ihr Konto können Sie schon jetzt anlegen. Sie werden sehen.
 peopleCta: Konto erstellen
 peopleDisclosure: Die Position richtet sich nach der gesamten bestätigten anrechenbaren Werbeunterstützung, nicht nach Wert, Talent oder Beliebtheit einer Person. Mehr Unterstützung bedeutet eine höhere Position. Bei Gleichstand zählt der frühere Bestätigungszeitpunkt des aktuellen Gesamtbetrags, danach die Profil-ID. Erstattungen und Rückbuchungen reduzieren die anrechenbare Unterstützung. Zahlungen kaufen weder künftige Games-Ergebnisse noch die Jahrestrophäe.
+disclosureLead: Ja, eine Position können Sie hier kaufen. Talent nicht.
+visionImagine: Stellen Sie es sich vor.
+visionFree: Platz eins weltweit ist noch frei.
+visionTaken: Platz eins weltweit ist besetzt. Wie lange noch?
+visionWin: Platz eins. Jetzt halten Sie ihn.
+visionYou: SIE
+visionContinue: Weiter zur Website
+visionPeople: Menschen auf der Erde
+visionOne: Nur einer wird der Erste sein.
 `);
