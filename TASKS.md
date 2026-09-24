@@ -1716,7 +1716,10 @@ model already carries both participant types and separate ranking universes.
 > `"true"`. That variable is the one switch; the overlay refuses a combination
 > `lib/email/config.ts` would refuse. Creating the queues, deploying the Worker
 > and setting its two secrets are founder steps (`docs/DEPLOYMENT.md`, "The
-> mail Worker").
+> mail Worker"). **Wiring note:** slice 4 (#43) adds
+> `AccountService.cancelSuppressedAuthMail`, which `drainAuthMail` must call
+> before it sends. That one-line call goes into whichever of #42 and #43 lands
+> second.
 
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.
 - [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
