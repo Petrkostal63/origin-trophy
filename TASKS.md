@@ -1817,12 +1817,13 @@ External founder/provider tasks may block only final production enablement, not 
 > (`deploy/cloudflare.production.json`, no workers.dev address). Each phase's
 > `APP_BASE_URL` is exactly the origin it is served on; the overlay fails closed
 > on a placeholder database id, a secret-like variable, a descriptor for the
-> other phase, a preview address that is not this Worker's workers.dev origin, or
-> a production address on workers.dev. Order: Zero Trust, then Access for all
-> Workers (All traffic, founder-only policy) before any Worker exists, then an
-> unreachable bootstrap deploy, then `AUTH_CSRF_SECRET` at once, then the preview,
-> checked from outside with `npm run cf:verify-gate` (only a redirect into Access
-> passes). DNS, nameservers and the domain wait until the founder has accepted
+> other phase, a preview address other than exactly this Worker on the pinned
+> account subdomain (`workersDevSubdomain`, `petrko63`), or a production address
+> on workers.dev. Order: Zero Trust, then Access for all Workers (All traffic,
+> founder-only policy) before any Worker exists, then an unreachable bootstrap
+> deploy, then `AUTH_CSRF_SECRET` at once, then the preview, checked from outside
+> with `npm run cf:verify-gate -- <origin> --team <team>` (only a redirect into
+> the founder's own Access team passes). DNS, nameservers and the domain wait until the founder has accepted
 > the preview. `.github/workflows/deploy-cloudflare.yml` deploys the production
 > phase of `main` only, only when started by hand, only once
 > `CLOUDFLARE_DEPLOY_ENABLED` is `true` (set in the domain phase), reruns the

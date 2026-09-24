@@ -41,8 +41,12 @@ Worker lack its secret.
   Neither phase enables per-version preview URLs.
 
 `petrko63` is the account's workers.dev subdomain (Workers & Pages → Account
-details, read 2026-09-23). If the founder changes it, the preview descriptor must
-change with it in a reviewed pull request; the overlay refuses any other address.
+details, read 2026-09-23). The preview descriptor pins it as
+`workersDevSubdomain`, and the overlay accepts exactly
+`https://<workerName>.<workersDevSubdomain>.workers.dev` as the preview's
+`APP_BASE_URL`, nothing else; a test pins the committed value. If the founder
+renames the subdomain, the descriptor and that test change together in a reviewed
+pull request.
 
 ## Configuration
 
@@ -75,7 +79,8 @@ nameservers, the domain or the live site.
    per sign-in, and the Free plan allows 10 ms.
 2. 👤 **Zero Trust**, Free plan: Cloudflare dashboard → *Zero Trust*, choose a
    team name, choose the Free plan. Access for Workers needs it; the Workers
-   overview says so until it exists.
+   overview says so until it exists. Note the team name: the login lives on
+   `<team>.cloudflareaccess.com`, and the gate check in step 9 needs it.
 3. 👤 **Put every Worker on the account behind Access, before any exists.**
    *Workers & Pages* → the *Protect all Workers* (Cloudflare Access) card →
    *Enable Access* → **All traffic** (not "Previews only", which would leave the
@@ -117,12 +122,14 @@ nameservers, the domain or the live site.
 9. **Check the gate from outside**, before anyone uses the address:
 
    ```bash
-   npm run cf:verify-gate -- https://origin-trophy.petrko63.workers.dev
+   npm run cf:verify-gate -- https://origin-trophy.petrko63.workers.dev --team <team name from step 2>
    ```
 
    Every checked path (a page, `/api/auth/csrf`, `/sign-in` and a static asset)
-   must answer with a redirect into Access's login. Anything else fails the
-   check; see "If the gate check fails".
+   must answer with a redirect into that team's login on
+   `<team>.cloudflareaccess.com`, or to `/cdn-cgi/access/` on the same host.
+   Another team's login, like anything else, fails the check; see "If the gate
+   check fails".
 10. 👤 **Test on phone and PC.** Sign in through Access, then check at least:
     the homepage and the "Where do you belong?" choice, `/api/auth/csrf` returns
     200, sign-up and sign-in, starting a Business application, `/people`. The
@@ -165,8 +172,8 @@ values recorded from Namecheap.
    the preview descriptor. Deploy with `npm run cf:deploy`; redirect `www` to the
    apex. Access for all Workers already covers custom domains, so the domain is
    founder-only from its first request.
-4. `npm run cf:verify-gate -- https://origintrophy.com` and the same for `www`,
-   then the founder signs in on phone and PC.
+4. `npm run cf:verify-gate -- https://origintrophy.com --team <team>` and the same
+   for `www`, then the founder signs in on phone and PC.
 5. Enable the GitHub deploy workflow (below).
 
 Public launch is lifting Access from production traffic (for example by

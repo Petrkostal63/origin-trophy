@@ -39,6 +39,13 @@ export type ProductionDescriptor={
   /** Which phase this descriptor deploys. It has to match the command's target. */
   target:DeployTarget;
   workerName:string;
+  /**
+   * The account's workers.dev subdomain, as Workers & Pages → Account details
+   * shows it. Preview only: it pins the one address the preview may use,
+   * `https://<workerName>.<workersDevSubdomain>.workers.dev`. Production has no
+   * workers.dev address, so a production descriptor must not carry one.
+   */
+  workersDevSubdomain?:string;
   d1:{binding:string;databaseName:string;databaseId:string};
   vars:Record<string,string>;
 };
@@ -68,13 +75,14 @@ export function configPaths(target:DeployTarget):{descriptor:string;output:strin
 }
 
 /**
- * The only address the Worker answers on in the preview phase:
- * `<worker>.<account subdomain>.workers.dev`, and nothing else.
+ * The only origin the Worker answers on in the preview phase, from the two
+ * facts the descriptor pins: the Worker's name and the account's subdomain.
  */
-function isOwnWorkersDevHost(hostname:string,workerName:string):boolean {
-  const labels=hostname.split(".");
-  return labels.length===4&&labels[0]===workerName&&DNS_LABEL.test(labels[1])&&
-    labels[2]==="workers"&&labels[3]==="dev";
+export function previewOrigin(descriptor:Pick<ProductionDescriptor,"workerName"|"workersDevSubdomain">):string {
+  const subdomain=descriptor.workersDevSubdomain;
+  if(typeof subdomain!=="string"||!DNS_LABEL.test(subdomain))
+    throw new Error("workersDevSubdomain must be the account's workers.dev subdomain (Workers & Pages → Account details)");
+  return `https://${descriptor.workerName}.${subdomain}.workers.dev`;
 }
 
 export function productionWranglerConfig(generated:GeneratedConfig,descriptor:ProductionDescriptor,
@@ -116,10 +124,17 @@ export function productionWranglerConfig(generated:GeneratedConfig,descriptor:Pr
   if(origin.protocol!=="https:"||origin.origin!==baseUrl)
     throw new Error("APP_BASE_URL must be an https origin with no path");
   const onWorkersDev=origin.hostname==="workers.dev"||origin.hostname.endsWith(".workers.dev");
-  if(target==="preview"&&!isOwnWorkersDevHost(origin.hostname,descriptor.workerName))
-    throw new Error(`APP_BASE_URL for the preview must be https://${descriptor.workerName}.<account subdomain>.workers.dev`);
-  if(target==="production"&&onWorkersDev)
-    throw new Error("APP_BASE_URL for production must be the real domain, not a workers.dev address");
+  if(target==="preview") {
+    // Exactly this Worker on exactly this account's subdomain: a typo, another
+    // account or another Worker is refused rather than deployed.
+    const expected=previewOrigin(descriptor);
+    if(baseUrl!==expected)throw new Error(`APP_BASE_URL for the preview must be exactly ${expected}`);
+  } else {
+    if(descriptor.workersDevSubdomain!==undefined)
+      throw new Error("A production descriptor has no workers.dev address; remove workersDevSubdomain");
+    if(onWorkersDev)
+      throw new Error("APP_BASE_URL for production must be the real domain, not a workers.dev address");
+  }
   if(descriptor.vars.APP_ENV!=="production")
     throw new Error("APP_ENV must be production");
 

@@ -1,6 +1,7 @@
 {
   "target": "preview",
   "workerName": "origin-trophy",
+  "workersDevSubdomain": "petrko63",
   "d1": {
     "binding": "DB",
     "databaseName": "origin-trophy-production",

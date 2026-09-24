@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  MIGRATIONS_DIR, PLACEHOLDER_DATABASE_ID, configPaths, productionWranglerConfig, type ProductionDescriptor,
+  MIGRATIONS_DIR, PLACEHOLDER_DATABASE_ID, configPaths, previewOrigin, productionWranglerConfig,
+  type ProductionDescriptor,
 } from "../scripts/cloudflare-production-config.ts";
 
 /**
@@ -50,7 +51,8 @@ const production=(overrides:Partial<ProductionDescriptor>={}):ProductionDescript
   ...overrides,
 });
 const preview=(overrides:Partial<ProductionDescriptor>={}):ProductionDescriptor=>
-  production({target:"preview",vars:{APP_BASE_URL:PREVIEW_ORIGIN,APP_ENV:"production"},...overrides});
+  production({target:"preview",workersDevSubdomain:"petrko63",vars:{APP_BASE_URL:PREVIEW_ORIGIN,APP_ENV:"production"},
+    ...overrides});
 
 test("the overlay keeps everything the build decided and adds only deployment facts",()=>{
   const out=productionWranglerConfig(generated(),production(),"production");
@@ -86,12 +88,15 @@ test("production answers on no workers.dev or preview address; the preview answe
   assert.deepEqual(founderOnly.vars,{APP_BASE_URL:PREVIEW_ORIGIN,APP_ENV:"production"});
 });
 
-test("the preview's APP_BASE_URL is exactly this Worker's own workers.dev origin",()=>{
+test("the preview's APP_BASE_URL is exactly this Worker on this account's workers.dev subdomain",()=>{
+  assert.equal(previewOrigin({workerName:"origin-trophy",workersDevSubdomain:"petrko63"}),PREVIEW_ORIGIN);
   for(const APP_BASE_URL of [
+    "https://origin-trophy.someone-else.workers.dev",    // another account, or a typo in the subdomain
+    "https://origin-trophy.petrk063.workers.dev",        // a one-character typo
     "https://origintrophy.com",                          // production's origin
     "https://other-worker.petrko63.workers.dev",         // another Worker
     "https://origin-trophy.workers.dev",                 // no account subdomain
-    "https://origin-trophy.a.b.workers.dev",             // not a workers.dev address of this account
+    "https://origin-trophy.a.petrko63.workers.dev",
     "https://origin-trophy.petrko63.workers.dev.evil.com",
     "https://origin-trophy.petrko63.workers.dev/",       // not a bare origin
     "http://origin-trophy.petrko63.workers.dev",
@@ -99,6 +104,19 @@ test("the preview's APP_BASE_URL is exactly this Worker's own workers.dev origin
     assert.throws(()=>productionWranglerConfig(generated(),preview({vars:{APP_BASE_URL,APP_ENV:"production"}}),"preview"),
       /APP_BASE_URL/,`${APP_BASE_URL} must be refused for the preview`);
   }
+});
+
+test("the account subdomain is a required, well-formed preview fact and has no place in production",()=>{
+  for(const workersDevSubdomain of [undefined,"","Petrko63","petrko63.workers.dev","-petrko63","petrko 63"])
+    assert.throws(()=>productionWranglerConfig(generated(),preview({workersDevSubdomain}),"preview"),
+      /workersDevSubdomain/,`${String(workersDevSubdomain)} must be refused`);
+  // The address is derived from the pinned subdomain, so the two cannot
+  // disagree; and the committed subdomain itself is pinned (last test) to the
+  // one read from the account.
+  assert.throws(()=>productionWranglerConfig(generated(),
+    preview({workersDevSubdomain:"someone-else"}),"preview"),/exactly https:\/\/origin-trophy\.someone-else\.workers\.dev/);
+  assert.throws(()=>productionWranglerConfig(generated(),production({workersDevSubdomain:"petrko63"}),"production"),
+    /workersDevSubdomain/);
 });
 
 test("production's APP_BASE_URL can never be a workers.dev address",()=>{
@@ -183,6 +201,12 @@ test("the committed descriptors are safe to commit, agree with each other, and f
   assert.equal(live.vars.APP_BASE_URL,"https://origintrophy.com");
   assert.equal(founderOnly.target,"preview");
   assert.equal(founderOnly.vars.APP_BASE_URL,PREVIEW_ORIGIN);
+  // Read from the account (Workers & Pages → Account details) on 2026-09-23.
+  // If the founder renames it, this line and the descriptor change together in
+  // a reviewed pull request.
+  assert.equal(founderOnly.workersDevSubdomain,"petrko63");
+  assert.equal(previewOrigin(founderOnly),founderOnly.vars.APP_BASE_URL);
+  assert.equal(live.workersDevSubdomain,undefined);
   // One Worker, one database, the same runtime mode: the preview differs from
   // production in its address and nothing else.
   assert.equal(founderOnly.workerName,live.workerName);
