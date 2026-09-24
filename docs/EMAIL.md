@@ -112,11 +112,13 @@ All of them, in the founder-only preview first:
    records it needs (SPF and DKIM for the subdomain, plus a DMARC policy).
    Adding them is a public DNS change and needs the founder's explicit approval.
    The agent prepares the exact records and records the existing values first.
-2. **Secrets in the mail Worker's secret store only:** `RESEND_API_KEY` (the
-   founder creates it in Resend and enters it at the `wrangler secret put`
-   prompt), the outbox envelope key `AUTH_MAIL_ENVELOPE_KEY`, and later
-   `RESEND_WEBHOOK_SECRET`. None is ever in the repository, a chat or a plain
-   variable, and the web application never holds any of them.
+2. **Secrets in a Worker secret store only.** The sending credentials,
+   `RESEND_API_KEY` and the outbox envelope key `AUTH_MAIL_ENVELOPE_KEY`, go to
+   the mail Worker only; the founder enters the API key at the
+   `wrangler secret put` prompt. The web application never holds them.
+   `RESEND_WEBHOOK_SECRET` (slice 4) can only verify incoming webhooks, so it
+   goes to the application, which receives them. None of them is ever in the
+   repository, a chat or a plain variable.
 3. **Queues, consumer and dead-letter queue exist.** The code is slice 3. The
    queues are created, and the mail Worker is deployed switched off, as in
    `docs/DEPLOYMENT.md` ("The mail Worker"). The application gets its queue
