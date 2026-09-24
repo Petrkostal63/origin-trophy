@@ -6,6 +6,11 @@
  * - Every interpolated value is escaped for HTML. Links are built by the caller
  *   from `mailAppUrl` (a trusted origin) and are escaped as attributes too.
  * - No images, tracking pixels, external stylesheets or scripts.
+ * - A rendered mail depends only on its data, never on the clock. A retry of a
+ *   send must repeat the request byte for byte, because the provider honours a
+ *   reused idempotency key only for the same body. So a link's expiry is a
+ *   fixed moment ("expires on September 24, 2026 at 9:00 AM UTC"), not a
+ *   countdown ("expires in 58 minutes") that would change between attempts.
  * - Account and security mail stays plain and calm: someone reading a reset or
  *   a "password changed" notice may be worried, so there is no wit here. Czech
  *   speaks as "ty", like the rest of the site, and is written gender-neutral.
@@ -31,8 +36,8 @@ export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Obje
   application_rejected:"application_rejected.v1",
 });
 
-/** A single-use link mail: where the link goes, when it stops working, and "now". */
-type LinkMail={link:string;expiresAt:number;now:number};
+/** A single-use link mail: where the link goes and when it stops working. */
+type LinkMail={link:string;expiresAt:number};
 type ApplicationMail={companyName:string;link:string};
 
 export type MailTemplateData={
@@ -63,14 +68,6 @@ const FOOTER:Readonly<Record<MailLocale,string>>=Object.freeze({
   cs:"Tohle je servisní e-mail k tvému účtu v Origin Trophy. Odpověď dorazí k naší podpoře.",
 });
 
-/** "in 24 hours", "za 24 hodin"; minutes below an hour, never less than one. */
-function remaining(locale:MailLocale,expiresAt:number,now:number):string {
-  const ms=Math.max(0,expiresAt-now);
-  const format=new Intl.RelativeTimeFormat(locale,{numeric:"always"});
-  const hours=Math.floor(ms/3_600_000);
-  return hours>=1?format.format(hours,"hour"):format.format(Math.max(1,Math.floor(ms/60_000)),"minute");
-}
-
 /** An absolute moment, in UTC and said so, since the reader's time zone is unknown. */
 function moment(locale:MailLocale,at:number):string {
   return new Intl.DateTimeFormat(locale,{dateStyle:"long",timeStyle:"short",timeZone:"UTC"}).format(at)+" UTC";
@@ -90,12 +87,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
       const d=data as LinkMail;
       return cs?{
         subject:"Potvrď svou e-mailovou adresu",heading:"Potvrď svou e-mailovou adresu",
-        paragraphs:[`Otevři odkaz a potvrď, že tahle adresa patří tobě. Funguje jednou a vyprší ${remaining(locale,d.expiresAt,d.now)}.`],
+        paragraphs:[`Otevři odkaz a potvrď, že tahle adresa patří tobě. Funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
         action:{label:"Potvrdit e-mail",href:d.link},
         after:["Pokud účet v Origin Trophy nepatří tobě, tenhle e-mail ignoruj. Bez odkazu se nic nestane."],
       }:{
         subject:"Confirm your email address",heading:"Confirm your email address",
-        paragraphs:[`Open the link to confirm that this address belongs to you. It works once and expires ${remaining(locale,d.expiresAt,d.now)}.`],
+        paragraphs:[`Open the link to confirm that this address belongs to you. It works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Confirm email address",href:d.link},
         after:["If you did not create an Origin Trophy account, ignore this email. Nothing happens without the link."],
       };
@@ -105,13 +102,13 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
       return cs?{
         subject:"Obnova hesla",heading:"Obnova hesla",
         paragraphs:["Někdo požádal o obnovu hesla k tvému účtu v Origin Trophy. Jestli o ni žádáš ty, nastav si nové heslo.",
-          `Odkaz funguje jednou a vyprší ${remaining(locale,d.expiresAt,d.now)}.`],
+          `Odkaz funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
         action:{label:"Nastavit nové heslo",href:d.link},
         after:["Pokud o obnovu nežádáš ty, e-mail ignoruj. Heslo zůstává beze změny."],
       }:{
         subject:"Reset your password",heading:"Reset your password",
         paragraphs:["Someone asked to reset the password for your Origin Trophy account. If it was you, choose a new one.",
-          `The link works once and expires ${remaining(locale,d.expiresAt,d.now)}.`],
+          `The link works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Choose a new password",href:d.link},
         after:["If it was not you, ignore this email. Your password stays as it is."],
       };
@@ -121,13 +118,13 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
       return cs?{
         subject:"Potvrď pracovní e-mail",heading:"Potvrď pracovní e-mail",
         paragraphs:["Otevři odkaz a potvrď, že tahle pracovní schránka patří tobě. Tím doložíš spojení mezi tebou a přihláškou tvé firmy v Origin Trophy.",
-          `Odkaz funguje jednou a vyprší ${remaining(locale,d.expiresAt,d.now)}.`],
+          `Odkaz funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
         action:{label:"Potvrdit pracovní e-mail",href:d.link},
         after:["Pokud přihláška firmy v Origin Trophy není tvoje, e-mail ignoruj."],
       }:{
         subject:"Confirm your work email",heading:"Confirm your work email",
         paragraphs:["Open the link to confirm that this work mailbox belongs to you. It shows the connection between you and your company's application on Origin Trophy.",
-          `The link works once and expires ${remaining(locale,d.expiresAt,d.now)}.`],
+          `The link works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Confirm work email",href:d.link},
         after:["If you did not start a company application on Origin Trophy, ignore this email."],
       };

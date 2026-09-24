@@ -50,11 +50,18 @@ Pipeline, as built and as planned:
    the outbox delivery key as the provider **idempotency key**. Only provider
    acceptance counts as sent, and the row then records the provider message id
    and the **template version** it was rendered from (`template_version`,
-   migration `0019`). A refusal of the message itself (a provider 4xx other than
-   429, or a message our own validation will not send) is permanent: the row is
-   parked as `failed` at once and never sent again. Throttling (429), provider
-   errors (5xx) and unknown failures leave the row pending, to be retried under
-   the same key.
+   migration `0019`). The message is rendered from the row alone, never from
+   the clock, so a retry repeats the first request byte for byte: Resend
+   honours a reused idempotency key only for the same body. That is why a
+   link's expiry is written as a moment in UTC, not as "in 1 hour".
+   A refusal of the message itself (400, 422 and any other 4xx not listed
+   below, or a message our own validation will not send) is permanent: the row
+   is parked as `failed` at once and never sent again. Throttling (429), a
+   request still in flight under the same key (409), provider errors (5xx) and
+   unknown failures leave the row pending, to be retried under the same key.
+   So do faults in our own setup (401, 403, 404, 405: the API key, an
+   unverified sending domain, the endpoint), which the founder fixes rather
+   than the member.
 4. *(slice 4)* Resend webhooks, verified on the raw body before parsing, record
    delivered / bounced / complained / suppressed state idempotently.
 

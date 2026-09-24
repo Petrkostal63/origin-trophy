@@ -12,15 +12,21 @@ import { renderMail } from "./templates.ts";
  *   parsing `deliveryKey`.
  * - `deliveryKey` is passed through unchanged as the provider idempotency key,
  *   so a retry after an uncertain response cannot become a second message.
+ * - The message is rendered from the row alone (purpose, token, expiry) plus
+ *   the configured locale and origin, never from the clock, so a retry repeats
+ *   the first request byte for byte. Resend honours a reused key only for the
+ *   same body; a changed body would be refused instead of deduplicated.
  * - A message is reported as sent only when the provider accepted it (or, in
  *   tests, when the capture sink took it), together with the template version
  *   it was rendered from, which the outbox stores with the row. Mail switched
  *   off is an error, never a quiet success, so the outbox row stays pending
  *   instead of being marked delivered for a message nobody sent.
- * - A refusal of this exact message - a provider 4xx other than throttling, or
- *   a message our own validation will not send - is permanent and surfaces as
- *   `PermanentMailRejection`, so the outbox parks the row instead of retrying it
- *   for ever. Throttling, provider outages and unknown errors stay retryable.
+ * - A refusal of this exact message - a provider 4xx that is not about
+ *   throttling, an in-flight duplicate or our own account and configuration,
+ *   or a message our own validation will not send - is permanent and surfaces
+ *   as `PermanentMailRejection`, so the outbox parks the row instead of
+ *   retrying it for ever. Throttling, provider outages, configuration faults and
+ *   unknown errors stay retryable (see `failureOf` in delivery.ts).
  * - Nothing here logs or throws a recipient, token or link.
  */
 
@@ -42,8 +48,6 @@ export function authMailLink(env:MailEnvironment,purpose:AuthMailPurpose,token:s
 }
 
 export type AuthMailSenderOptions={
-  /** Clock for the "expires in" wording. */
-  now?:()=>number;
   /** Locale of the rendered mail; English unless a caller knows better. */
   locale?:string;
   transport?:typeof fetch;
@@ -55,7 +59,7 @@ export function createAuthMailSender(env:MailEnvironment,options:AuthMailSenderO
     async send({purpose,deliveryKey,email,token,expiresAt}) {
       try {
         const link=authMailLink(env,purpose,token);
-        const rendered=renderMail(purpose,options.locale,{link,expiresAt,now:(options.now??Date.now)()});
+        const rendered=renderMail(purpose,options.locale,{link,expiresAt});
         const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
           html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
         if(result.status==="accepted")

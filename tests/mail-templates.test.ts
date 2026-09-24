@@ -16,9 +16,9 @@ const LINK="https://origin-trophy.petrko63.workers.dev/verify-email?token=abc.de
 const HOSTILE="<script>alert(1)</script> & \"Co\" 'Ltd'";
 
 const samples:{[K in MailTemplateId]:MailTemplateData[K]}={
-  email_verification:{link:LINK,expiresAt:NOW+24*3_600_000,now:NOW},
-  password_reset:{link:LINK,expiresAt:NOW+3_600_000,now:NOW},
-  work_email_verification:{link:LINK,expiresAt:NOW+48*3_600_000,now:NOW},
+  email_verification:{link:LINK,expiresAt:NOW+24*3_600_000},
+  password_reset:{link:LINK,expiresAt:NOW+3_600_000},
+  work_email_verification:{link:LINK,expiresAt:NOW+48*3_600_000},
   security_password_changed:{changedAt:NOW,resetLink:"https://origintrophy.com/forgot-password"},
   application_received:{companyName:HOSTILE,link:LINK},
   application_changes_requested:{companyName:HOSTILE,notes:"Line one <b>bold</b>\nLine two & more",link:LINK},
@@ -64,7 +64,7 @@ test("every supplied value is escaped, and links are written out in both parts",
 
 test("only absolute http(s) links are rendered",()=>{
   for(const link of ["javascript:alert(1)","data:text/html,hi","/relative","mailto:a@example.org"])
-    assert.throws(()=>renderMail("email_verification","en",{link,expiresAt:NOW+60_000,now:NOW}));
+    assert.throws(()=>renderMail("email_verification","en",{link,expiresAt:NOW+60_000}));
 });
 
 test("nothing is loaded from anywhere: no images, scripts, stylesheets or tracking",()=>{
@@ -75,13 +75,16 @@ test("nothing is loaded from anywhere: no images, scripts, stylesheets or tracki
     }
 });
 
-test("how long a link lives is said in the reader's language",()=>{
-  assert.match(render("email_verification","en").text,/expires in 24 hours\./);
-  assert.match(render("email_verification","cs").text,/vyprší za 24 hodin\./);
-  assert.match(render("password_reset","en").text,/expires in 1 hour\./);
-  const soon=renderMail("password_reset","cs",{link:LINK,expiresAt:NOW+30*60_000,now:NOW});
-  assert.match(soon.text,/vyprší za 30 minut\./);
+test("a link's expiry is a fixed moment in the reader's language, never a countdown",()=>{
+  // \s, because some ICU versions put a narrow no-break space before AM/PM.
+  assert.match(render("email_verification","en").text,/expires on September 25, 2026 at 8:00\sAM UTC\./);
+  assert.match(render("email_verification","cs").text,/vyprší 25\. září 2026 v 8:00 UTC\./);
+  assert.match(render("password_reset","en").text,/expires on September 24, 2026 at 9:00\sAM UTC\./);
+  assert.match(render("work_email_verification","cs").text,/vyprší 26\. září 2026 v 8:00 UTC\./);
   assert.match(render("security_password_changed","en").text,/September 24, 2026.* UTC\./);
+  for(const id of ["email_verification","password_reset","work_email_verification"] as const)
+    for(const locale of ["en","cs"])
+      assert.doesNotMatch(render(id,locale).text,/\b(in|za) \d+ (hours?|minutes?|hodin[ay]?|minut[ay]?)\b/,`${id}/${locale}`);
 });
 
 test("the copy stays calm: no exclamation marks, and Czech speaks as ty",()=>{

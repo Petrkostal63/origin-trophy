@@ -18,6 +18,20 @@ export class MailDeliveryError extends Error {
 }
 
 /**
+ * What a refused request means. Throttling (429), provider errors (5xx) and a
+ * 409 - Resend's answer while a request under the same idempotency key is still
+ * in flight - pass. 401, 403, 404 and 405 are about this deployment (the API
+ * key, the sending domain, the endpoint), not the message: once the
+ * configuration is fixed, the same message can go out. Any other 4xx refuses
+ * this exact message, and sending it again cannot change that.
+ */
+function failureOf(status:number):MailDeliveryError["code"] {
+  if(status===429||status===409||status>=500)return "retryable";
+  if(status===401||status===403||status===404||status===405)return "configuration";
+  return "rejected";
+}
+
+/**
  * Acceptance is not delivery and never verifies a mailbox.
  * Call only from a trusted, rate-limited auth/workflow outbox. Reuse the same
  * key and payload after an uncertain response; never log bodies or auth URLs.
@@ -48,7 +62,7 @@ export async function deliverTransactional(
       body:JSON.stringify({from:config.MAIL_FROM_NAME+" <"+config.MAIL_FROM+">",to:[message.to],subject:message.subject,text:message.text,html:message.html,reply_to:config.MAIL_REPLY_TO}),
     });
   } catch { throw new MailDeliveryError("unknown"); }
-  if(!response.ok)throw new MailDeliveryError(response.status===429||response.status>=500?"retryable":"rejected");
+  if(!response.ok)throw new MailDeliveryError(failureOf(response.status));
   // Never include a provider error body, recipient or token in thrown errors.
   const data=await response.json().catch(()=>null) as {id?:unknown}|null;
   if(!data||typeof data.id!=="string"||!data.id||data.id.length>200)throw new MailDeliveryError("unknown");
