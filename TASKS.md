@@ -1820,14 +1820,73 @@ model already carries both participant types and separate ranking universes.
 - [ ] Never claim final legal/trademark clearance before it exists.
 - [ ] Run check/lint/build and commit.
 
-## P0.12 — Share cards and analytics
+## P0.12 — Share cards, automated marketing and analytics
+
+**Founder decision, 2026-09-23:** build the brand's daily marketing from real
+platform events. Keep the normal social-feed cadence to **two scheduled
+publications per day**: Daily Newcomers and Daily #1 / Origin Spotlight. Initial
+launch schedule is 18:00 and 20:00 Europe/Prague; both time and timezone must be
+configuration. See MASTER_PLAN §2.11.
 
 - [ ] Generate share card for new founding Business.
 - [ ] Generate share card for podium composition/order change.
 - [ ] Generate share card for new sponsored #1.
 - [ ] Generate share card for country/sector milestone when backed by real data.
-- [ ] Do not auto-post externally until credentials/review controls are intentionally enabled.
-- [ ] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share.
+- [ ] Add durable/idempotent marketing event + publication-job model. A retry may
+  never create a duplicate external post; every publication must point back to
+  the exact source event/snapshot.
+- [ ] Add **Daily Newcomers** snapshot/job. Include every participant whose
+  public profile became eligible/published since the previous cutoff; account
+  registration alone is not publishable. Website stores the complete daily
+  cohort; social rendering may use carousel/reel/paged media so many real names
+  fit into one scheduled publication.
+- [ ] People marketing may use only the approved public display name/pseudonym
+  and approved public media. Never expose private/legal identity, e-mail or
+  non-public profile data. Business uses only approved public company data.
+- [ ] Skip Daily Newcomers when the cohort is empty; never invent filler names.
+- [ ] Add **Daily #1 / Origin Spotlight** snapshot at the configured instant.
+  Capture immutable #1 state per enabled ranking universe, then let live ranking
+  continue immediately. A later overtake does not rewrite that day's snapshot.
+- [ ] When both Business and People are enabled, allow one Spotlight publication
+  to contain both universes so the brand still publishes only two scheduled
+  feed posts per day.
+- [ ] Add optional on-site countdown before Spotlight (initial concept 19:50 ->
+  20:00). It must reflect a real configured capture time and create no fake live
+  activity.
+- [ ] Persist intraday new-number-one / podium-change events for site motion,
+  history, notifications and share cards, but do not automatically spam the
+  social feed for every rank change.
+- [ ] Build channel-neutral content renderer (copy, media payload, disclosure,
+  alt text, canonical profile/Spotlight link) from persisted snapshots only.
+- [ ] Add **AI-assisted short-video renderer** for Daily Newcomers and Spotlight.
+  Initial format: 9:16 vertical social video, with configurable duration and
+  template. Facts and participant assets must come only from the immutable
+  source snapshot; AI may animate/style them but may not invent names, ranks,
+  achievements or endorsements.
+- [ ] Keep AI video generation provider-neutral. Runway is the first candidate;
+  retain a deterministic motion-graphics/static-card fallback. Persist the
+  prompt/config version, source snapshot id, input asset ids, output metadata
+  and review/moderation outcome for auditability.
+- [ ] Start AI video in founder-approval mode. Allow unattended generation only
+  after templates, moderation checks, cost limits, retries and E2E publishing
+  are verified.
+- [ ] Add provider-neutral social publishing adapters. First targets:
+  Instagram/Facebook through Meta and TikTok. Provider credentials live only in
+  secret storage and are never passed into unrelated build/test code.
+- [ ] Start external publishing in dry-run/preview or founder-approval mode.
+  Enable fully automatic publishing only through explicit production config
+  after provider permissions, templates, duplicate protection and E2E tests are
+  verified.
+- [ ] Store provider post ids, attempts, failures/retries and analytics
+  references. Retries must be idempotent.
+- [ ] Every social/publication surface must preserve the sponsored/commercial
+  disclosure and publicity/marketing-consent rules. No post may imply that
+  sponsored #1 is an objective quality, talent or Games result.
+- [ ] Instrument Business + People funnels: visit -> join -> account -> verified
+  -> profile/application -> approved -> checkout -> paid -> public listing ->
+  support/top-up -> rank change -> podium/#1 -> share/social publication.
+- [ ] Track social publication success/failure, canonical outbound links and
+  attributable visits/conversions where privacy-compatible.
 - [ ] Track ad impressions/clicks.
 - [ ] Track key payment/support failure points.
 - [ ] Keep analytics configurable/privacy-compatible.

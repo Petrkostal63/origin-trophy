@@ -2,7 +2,7 @@
 
 Status: **single source of truth**  
 Owner: Founder  
-Last updated: 2026-09-16
+Last updated: 2026-09-23
 
 > This file is the authoritative product, architecture, launch, trust/safety and long-range execution specification for `Petrkostal63/origin-trophy`.
 >
@@ -277,6 +277,89 @@ An ad purchase does **not** affect sponsored rank unless a commercial offer expl
 
 Keep advertising ledger and rank-support ledger separate.
 
+## 2.11 Daily visibility and automated social distribution
+
+> **FOUNDER DECISION, 2026-09-23 — two scheduled brand publications per day.**
+> Origin Trophy should turn real participant and ranking events into automatic
+> marketing rather than inventing activity. The initial launch cadence is one
+> daily newcomers publication and one daily #1 Spotlight publication. Schedule,
+> timezone and enabled channels are configuration, not hard-coded product rules.
+
+### Daily Newcomers
+
+- Initial launch time: **18:00 Europe/Prague**.
+- The source is the set of participants whose public profile became eligible and
+  published since the previous newcomers cutoff. A mere account registration is
+  not enough.
+- Show as many real public names as practical. The website keeps the complete
+  cohort for the day; a social publication may use a carousel, reel/video or
+  paged visual so one scheduled publication can contain many names.
+- Business uses only the approved public company name/logo/profile data.
+- People uses only the approved public display name/pseudonym and public media.
+  A person's private/legal identity, e-mail or other non-public data is never
+  copied into marketing content.
+- If nobody qualifies, publish nothing. Never fill an empty day with sample or
+  invented participants.
+
+### Daily #1 / Origin Spotlight
+
+- Initial launch time: **20:00 Europe/Prague**.
+- At the configured instant, capture an immutable snapshot of the current #1 in
+  each enabled sponsored-ranking universe. The ranking continues immediately;
+  there is no hour-long lock and no frozen board.
+- Someone who overtakes at 20:00:01 becomes the live #1 but does not rewrite the
+  already captured 20:00 Spotlight. The public wording must make the time basis
+  explicit, e.g. **"Daily #1 · captured at 20:00"** or **"Tonight's Spotlight"**.
+- If both Business and People are live, one scheduled Spotlight publication may
+  contain one panel/card for each universe so the brand still keeps the two-post
+  daily cadence.
+- A short on-site countdown may begin before the capture (initial concept:
+  19:50–20:00). It is atmosphere around a real scheduled event, not a claim of
+  hidden activity.
+- A real intraday new-#1 event may power on-site motion, history and
+  notifications, but must not create unlimited automatic social-feed posts.
+
+### Publication engine
+
+The implementation must be event-driven, deterministic and idempotent:
+
+1. canonical participant/ranking state produces a durable event or snapshot;
+2. a content job renders channel-neutral copy + media from that snapshot;
+3. provider adapters publish to enabled channels such as Instagram/Facebook
+   (Meta) and TikTok;
+4. provider post ids, attempts, outcomes and analytics references are stored for
+   audit and retry;
+5. retrying a failed job must never create a duplicate publication.
+
+Provider credentials live only in the production secret store. Social providers
+must sit behind adapters; product/ranking code must not call Meta or TikTok APIs
+directly. Start with dry-run/preview or founder-approval mode while templates and
+provider permissions are being verified; fully automatic publishing is enabled
+only by explicit production configuration after successful end-to-end tests.
+
+### AI video layer
+
+Daily Newcomers and Origin Spotlight may also render short AI-assisted vertical
+videos (initial target: 9:16 social video) from the same immutable snapshots.
+The video layer is a renderer, never a source of facts: names, logos/photos,
+rank, country, support facts and timestamps must come from the persisted event.
+AI may create transitions, motion, backgrounds, voiceover/music and cinematic
+treatment, but must not invent participants, endorsements, achievements or
+ranking facts.
+
+Keep video generation behind a provider-neutral adapter. A service such as
+Runway is a suitable first candidate, but the product must be able to swap
+providers or fall back to deterministic motion graphics/static cards. Store the
+generation prompt/config version, source snapshot id, asset ids, output metadata
+and moderation/review outcome so every published video is reproducible and
+auditable. Start with founder approval of generated videos; enable unattended
+generation/publication only after visual templates and safety checks are stable.
+
+Every generated publication must preserve the sponsored/commercial disclosure,
+use only actually public/approved participant assets, respect publicity/marketing
+consent where required, and have an auditable link back to the exact participant
+and ranking snapshot that generated it.
+
 ---
 
 # 3. Origin Games — include, but do not complicate launch
@@ -384,6 +467,7 @@ Browser / PWA
       -> discovery/search service
       -> games service boundary (future)
       -> ad inventory service
+      -> marketing content/snapshot/publishing service
       -> email/notification/outbox service
       -> analytics/event service
   -> persistence
@@ -408,6 +492,7 @@ External providers must be behind internal adapters:
 - platform payouts — Stripe Connect preferred candidate;
 - transactional email — Resend preferred;
 - marketing email — Brevo or equivalent;
+- social publishing — provider-neutral adapters for Meta/Instagram/Facebook and TikTok;
 - object storage — provider-neutral;
 - future KYC/KYB — provider-neutral;
 - future moderation/anti-fraud signals — provider-neutral where external tools are used.
