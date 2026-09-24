@@ -103,6 +103,12 @@ const RANK_SQL=`CASE delivery_status ${Object.entries(DELIVERY_STATUS_RANK)
 /** `matched`: the event is about a message in our outbox. */
 export type RecordOutcome={status:"recorded";matched:boolean}|{status:"duplicate"};
 
+/**
+ * The outboxes whose rows carry a provider message id: account mail and, since
+ * slice 5, application mail. Fixed names, never input.
+ */
+export const MAIL_OUTBOXES=Object.freeze(["auth_mail_outbox","application_mail_outbox"] as const);
+
 async function known(db:Database,eventId:string):Promise<boolean> {
   return Boolean(await db.prepare("SELECT 1 AS found FROM mail_webhook_events WHERE id=?").bind(eventId).first());
 }
@@ -115,9 +121,13 @@ async function known(db:Database,eventId:string):Promise<boolean> {
 export async function recordDeliveryEvent(db:Database,eventId:string,event:DeliveryEvent,now:number):
   Promise<RecordOutcome> {
   if(await known(db,eventId))return {status:"duplicate"};
-  const row=event.providerMessageId===null?null:
-    await db.prepare("SELECT id,recipient_email AS email FROM auth_mail_outbox WHERE provider_message_id=?")
-      .bind(event.providerMessageId).first<{id:string;email:string}>();
+  let row:{id:string;email:string;table:typeof MAIL_OUTBOXES[number]}|null=null;
+  if(event.providerMessageId!==null)
+    for(const table of MAIL_OUTBOXES) {
+      const found=await db.prepare(`SELECT id,recipient_email AS email FROM ${table} WHERE provider_message_id=?`)
+        .bind(event.providerMessageId).first<{id:string;email:string}>();
+      if(found) { row={...found,table}; break; }
+    }
   const status=statusFor(event);
   const reason=suppressionFor(event);
   const details=event.bounce?JSON.stringify({type:event.bounce.type,subType:event.bounce.subType}):null;
@@ -127,7 +137,7 @@ export async function recordDeliveryEvent(db:Database,eventId:string,event:Deliv
       .bind(eventId,event.type,event.providerMessageId,row?.id??null,event.occurredAt,now,details),
   ];
   if(row&&status)
-    statements.push(db.prepare(`UPDATE auth_mail_outbox SET delivery_status=?,delivery_status_at=?,updated_at=?
+    statements.push(db.prepare(`UPDATE ${row.table} SET delivery_status=?,delivery_status_at=?,updated_at=?
       WHERE id=? AND (delivery_status IS NULL OR ${RANK_SQL}<?)`)
       .bind(status,event.occurredAt??now,now,row.id,DELIVERY_STATUS_RANK[status]));
   if(row&&reason)

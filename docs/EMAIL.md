@@ -121,6 +121,29 @@ Pipeline, as built and as planned:
    this code does not read), 401 for a bad signature or timestamp, 503 while
    unconfigured or when storing fails, so Resend retries.
 
+**Application mail** (slice 5, `lib/email/application-mail.ts`): received,
+changes requested, approved, rejected. These follow the master plan's
+"committed business event → persisted outbox". Every application transition
+already writes an `application.transition` audit row in the same transaction
+as the state change, and `projectApplicationMail` turns those rows into
+`application_mail_outbox` rows (migration `0021`). The services that own the
+transitions are not touched.
+- The audit id is unique in the outbox, so projecting again never mails twice.
+- A transition that did not commit has no row and gets no mail.
+- A transition older than a day is not mailed, so the first deployment does
+  not mail history.
+- The mail goes to the applicant's account address and links to
+  `/join/business`.
+- A change request carries the reviewer's notes, quoted. An acceptance or a
+  rejection does not carry the reviewer's own notes.
+- Picking an application up for review sends nothing.
+
+`deliverPendingApplicationMail` sends with the same rules as account mail:
+one idempotency key per row, a byte-identical retry, the backoff, the 8-attempt
+cap, and a permanent refusal parked at once. A disabled account or a
+suppressed address is cancelled first. The webhook applies delivery reports
+to either outbox.
+
 Links in mail are built only on `APP_BASE_URL`. In production that may be
 `https://origintrophy.com`, `https://www.origintrophy.com` or the founder
 preview `https://origin-trophy.petrko63.workers.dev`; anything else fails
