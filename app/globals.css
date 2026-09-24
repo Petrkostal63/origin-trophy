@@ -586,6 +586,9 @@ html[dir="rtl"] .intro-choice h2 { font-family: Tahoma, Arial, sans-serif; lette
 .vision { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .7rem;
   width: min(720px, 100%); padding-inline: 20px; text-align: center; }
 .brand-intro .vision span { padding: 0; font-size: inherit; letter-spacing: 0; color: inherit; }
+/* The visitor's country, when known: a quiet heading, atmosphere only. */
+.brand-intro .vision .vision-country, .vision-country { margin: 0 0 -.3rem; font-size: .7rem; font-weight: 600;
+  letter-spacing: .34em; text-transform: uppercase; color: var(--gold); opacity: .85; }
 .vision-imagine { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.6rem, 3vw, 2.3rem);
   font-weight: 400; letter-spacing: -.02em; color: var(--foreground); outline: none; }
 .brand-intro .vision .vision-counter-label, .vision-counter-label { margin: .4rem 0 0; font-size: .74rem; font-weight: 600;
@@ -594,6 +597,8 @@ html[dir="rtl"] .intro-choice h2 { font-family: Tahoma, Arial, sans-serif; lette
   line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--gold-light);
   background: linear-gradient(135deg, var(--gold-light), var(--gold) 45%, var(--gold-deep)); -webkit-background-clip: text;
   background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 22px rgba(242, 229, 201, .22)); }
+/* "About": the population is a rounded figure, never a live count. */
+.brand-intro .vision .vision-approx { margin-right: .2em; font-size: .5em; vertical-align: .45em; }
 .vision-stage { width: min(520px, 100%); transition: opacity .6s ease; }
 .vision-counting .vision-stage { opacity: .35; }
 .vision-counting .empty-podium-claimant { opacity: 0; }
@@ -606,7 +611,7 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 .empty-podium-claimant-name { font-family: var(--font-sans); letter-spacing: .12em; }
 .empty-podium-burst { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .vision-imagine { animation: vision-in .7s ease both; }
+  .vision-country, .vision-imagine { animation: vision-in .7s ease both; }
   .vision-counter-label { animation: vision-in .7s ease .2s both; }
   .vision-landed .vision-counter-label { animation: label-in .6s ease both; }
   .vision-landed .vision-counter { animation: one-pulse 1.2s ease-out both; }

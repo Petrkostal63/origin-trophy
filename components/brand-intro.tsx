@@ -5,10 +5,11 @@ import { VisionSequence, type VisionCopy } from "./vision-sequence";
 export type WorldChoice={title:string;business:string;businessDesc:string;person:string;personDesc:string;later:string};
 export type World="business"|"person"|"browse";
 /**
- * What the first-visit vision needs to say something true: the visitor's
- * country (from the request, never stored) and whether the first place in that
- * country is already taken on the companies' board. The individuals' board has
- * no listings yet, so for an individual it is free.
+ * What the first-visit vision needs to say something true: whether the world's
+ * first place on the companies' board is already taken (the board is one world
+ * ranking), and the visitor's country name (from the request, never stored),
+ * which is atmosphere only and never part of a claim. The individuals' board has
+ * no listings yet, so for an individual first place is free.
  */
 export type VisionFacts={copy:VisionCopy;locale:string;country:string|null;businessTaken:boolean};
 

@@ -85,8 +85,8 @@ peopleCta: Hesap oluştur
 peopleDisclosure: Konum, bir kişinin değerini, yeteneğini veya popülerliğini değil onaylanmış uygun ücretli tanıtım desteğini yansıtır. Daha fazla destek daha yüksek konum demektir. Eşitlikte mevcut toplamın daha erken onaylandığı zaman, ardından profil kimliği kullanılır. İadeler ve ters ibrazlar uygun olmayan desteği kaldırır. Ödeme Games sonuçlarını veya yıllık kupayı satın alamaz.
 disclosureLead: Evet, burada bir konum satın alabilirsiniz. Yetenek değil.
 visionImagine: Hayal edin.
-visionFree: birinci sıra hâlâ boş.
-visionTaken: birinci sıra dolu. Ne kadar süreyle?
+visionFree: Dünyada birinci sıra hâlâ boş.
+visionTaken: Dünyada birinci sıra dolu. Ne kadar süreyle?
 visionWin: Bir numara. Şimdi orada kalın.
 visionYou: SİZ
 visionContinue: Siteye devam et

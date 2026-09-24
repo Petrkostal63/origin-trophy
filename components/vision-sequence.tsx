@@ -9,8 +9,9 @@ export type VisionCopy={imagine:string;people:string;one:string;free:string;take
 /**
  * Roughly how many people there are on Earth: the UN World Population Prospects
  * put mid-2025 at about 8.23 billion, rounded down here to a figure that is
- * visibly round. It is the one big number the vision shows, and it is labelled
- * as what it is - people on Earth - never as competitors on a board.
+ * visibly round, and shown with "≈" so it never passes for a live count. It is
+ * the one big number the vision shows, and it is labelled as what it is -
+ * people on Earth - never as competitors on a board.
  */
 export const WORLD_POPULATION=8_200_000_000;
 const COUNTDOWN_MS=3400;
@@ -41,12 +42,13 @@ export function counterLabel(copy:Pick<VisionCopy,"people"|"one">,value:number,l
  * Earth, only one is first - picture it being you.
  *
  * It is imagination and says so before anything moves ("Picture it."). The big
- * number is the world's population counting down to one, labelled as such only
- * while it is that number; it is never a position and never a count of anyone
- * on our boards. When it reaches
- * one, the visitor's token lands on the podium's first place and the gold opens
- * around it. What it then says about the visitor's country is true of the real
- * board: whether that country's first place is free or taken.
+ * number is the world's population, marked as approximate, counting down to
+ * one, labelled as such only while it is that number; it is never a position
+ * and never a count of anyone on our boards. When it reaches one, the visitor's
+ * token lands on the podium's first place and the gold opens around it. The one
+ * claim it then makes is true of the real board, which is one world ranking:
+ * world number one is free, or taken. The visitor's country, when known, is
+ * only a heading - atmosphere, never a claim about a country's place.
  */
 export function VisionSequence({copy,locale,country,taken,ctaHref,onProceed}:{
   copy:VisionCopy;locale:string;country:string|null;taken:boolean;ctaHref:SitePath;onProceed:()=>void;
@@ -73,17 +75,20 @@ export function VisionSequence({copy,locale,country,taken,ctaHref,onProceed}:{
     return ()=>{clearTimeout(delay);cancelAnimationFrame(frame);};
   },[still]);
 
-  const state=taken?copy.taken:copy.free;
-  const place=country?`${country}: ${state}`:state.charAt(0).toLocaleUpperCase(locale)+state.slice(1);
+  const claim=taken?copy.taken:copy.free;
   const label=counterLabel(copy,value,landed);
   return <div className={`vision${landed?" vision-landed":" vision-counting"}`}>
+    {country&&<p className="vision-country">{country}</p>}
     <h2 id="intro-vision-title" className="vision-imagine" tabIndex={-1}>{copy.imagine}</h2>
     {/* An empty label keeps its line, so nothing below it jumps. */}
     <p className="vision-counter-label" aria-hidden={label?undefined:true}>{label??" "}</p>
-    <p className="vision-counter" aria-hidden="true">{new Intl.NumberFormat(locale).format(value)}</p>
+    <p className="vision-counter" aria-hidden="true">
+      {value===WORLD_POPULATION&&<span className="vision-approx">≈</span>}
+      {new Intl.NumberFormat(locale).format(value)}
+    </p>
     <div className="vision-stage"><EmptyPodium locale={locale} claimant={copy.you}/></div>
     <p className="vision-win">{copy.win}</p>
-    <p className="vision-place">{place}</p>
+    <p className="vision-place">{claim}</p>
     <div className="vision-actions">
       <SiteLink href={ctaHref} className="nav-cta hero-entry">{copy.cta}<span aria-hidden="true">↗</span></SiteLink>
       <button type="button" className="intro-choice-later" onClick={onProceed}>{copy.proceed}</button>
