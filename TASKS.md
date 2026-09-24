@@ -1649,8 +1649,10 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.4 — Production email system
 
-> **Issue #39 (2026-09-24) is the working brief.** Google Workspace and the
-> aliases already exist and are not recreated. Transactional mail: Resend on
+> **Issue #39 (2026-09-24) is the working brief.** Google Workspace exists with
+> the one account `office@origintrophy.com` and is never provisioned by code.
+> Its aliases are approved but not created yet (see the P0.14 Workspace item).
+> Transactional mail: Resend on
 > `mail.origintrophy.com`, sender `Origin Trophy <notifications@mail.origintrophy.com>`,
 > reply-to `support@origintrophy.com`. Planned slices: (1) mail config, versioned
 > templates and the provider sender for the reviewed auth outbox; (2) the
@@ -1662,7 +1664,8 @@ model already carries both participant types and separate ranking universes.
 > the Worker secret store, the queues and consumer live, and the webhook
 > verified.
 >
-> **Slice 1 (branch `claude/p04-mail-templates`, in review):** `lib/email/config.ts`
+> **Slice 1 (PR #40, independently accepted at exact HEAD `7b59756` and
+> squash-merged to `main` as `b125c8a`):** `lib/email/config.ts`
 > names the real primary mailbox `office@origintrophy.com`, the only Workspace
 > user (Admin console, 2026-09-24; the planned `petr@` was never created), and
 > accepts, in production, only mail links for
@@ -1685,6 +1688,35 @@ model already carries both participant types and separate ranking universes.
 > 429/5xx and unknown failures stay pending for a retry under the same key; the
 > accepted row now stores its `template_version` (migration `0019`, one
 > `ALTER TABLE ... ADD`), so a sent message names the exact wording it carried.
+> A retried send is byte-identical: expiry is a fixed moment in UTC, not a
+> countdown. Provider statuses are classified as retryable (429, 409, 5xx),
+> configuration (401, 403, 404, 405) or permanent (any other 4xx).
+>
+> **Slice 3 (branch `claude/p04-mail-consumer`, in review): the mail Worker
+> and its queue.** `workers/mail/index.ts` is a separate Worker,
+> `origin-trophy-mail`, and the only one that holds the mail secrets
+> (`AUTH_MAIL_ENVELOPE_KEY`, `RESEND_API_KEY`). The web application only writes
+> intents to the one queue `origin-trophy-mail`.
+> `lib/email/mail-consumer.ts` does the rest:
+> - it prepares each intent with the reviewed method for its kind, once, however
+>   often the queue delivers it;
+> - it acknowledges every settled intent, and retries a failed preparation after
+>   30/60/120/240 s, until the queue's dead-letter queue takes it;
+> - it drains the outbox after each batch and once a minute. A failed mail waits
+>   30 s, 1, 2, 4, 8 and then 15 minutes between attempts, and is parked as
+>   `failed` after 8 attempts (`failExhaustedAuthMail`; the backoff is an option
+>   of `deliverPendingAuthMail`, so its existing callers are unchanged).
+>
+> The Worker refuses to half-work: without the database, a valid mail
+> configuration with sending on, or the envelope key, it prepares and sends
+> nothing, and the batch goes back to the queue. `deploy/cloudflare.*.json`
+> gain a `mail` section, committed with `MAIL_ENABLED` `"false"`. The overlay
+> writes the mail Worker's config (`dist/mail/wrangler.<phase>.json`) and gives
+> the application its three queue bindings only while `MAIL_ENABLED` is
+> `"true"`. That variable is the one switch; the overlay refuses a combination
+> `lib/email/config.ts` would refuse. Creating the queues, deploying the Worker
+> and setting its two secrets are founder steps (`docs/DEPLOYMENT.md`, "The
+> mail Worker").
 
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.
 - [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
@@ -1703,8 +1735,8 @@ model already carries both participant types and separate ranking universes.
 - [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
-> **P0.4 slice 2 (branch `claude/p04-reset-pages`, in review): the pages a
-> reset mail and sign-in lead to.** Until now the reviewed reset endpoints had
+> **P0.4 slice 2 (PR #41, accepted and merged to `main` as `dbfc2ce`): the
+> pages a reset mail and sign-in lead to.** Until now the reviewed reset endpoints had
 > no screens. `/forgot-password` asks for the email and answers exactly as the
 > endpoint does: the same "if that address belongs to an account" message for
 > every address, a plain "email delivery is not switched on yet" on 503 (which
@@ -2440,8 +2472,19 @@ agent.
    transaction) applied `0000`-`0018` to `origin-trophy-production` on
    2026-09-24, including the D1-compatible `0016` (see the 0016 notes in P0.3).
    Later migrations are applied the same way before each deployment.
+   **Open (2026-09-24):** `0019` (the additive `template_version` column) and
+   the redeploy of the preview from `main` `b125c8a` were not run. Claude Code's
+   own permission check refused the agent's `npm run cf:migrate` as a production
+   deploy. The founder runs the runbook's "Updating the preview" (the D1 Time
+   Travel bookmark before it was
+   `00000003-00000000-000050f0-26559cd7c15e8d48dea94e7ff1693cdf`), or allows
+   the agent to. The preview still serves `dbfc2ce`, which does not read the
+   new column, so nothing is broken in the meantime.
 3. **Real transactional verification delivery, or an explicitly staging-only
-   mechanism** - still open in both environments; P0.4, issue #39. A new account
+   mechanism** - still open in both environments; P0.4, issue #39. The sender
+   (slice 1) is merged. The mail Worker and its queue (slice 3) are in review.
+   Real sending then waits on the gates in `docs/EMAIL.md`: the `support@`
+   alias, the Resend domain and its DNS, the secrets, and the webhook (slice 4). A new account
    cannot pass the generic account-email gate while no provider exists, and
    manual work-email review does NOT bypass that earlier gate, so the whole
    journey is not walkable end to end until P0.4 lands delivery or a

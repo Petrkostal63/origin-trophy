@@ -512,9 +512,24 @@ export class AccountService {
    * raised; it never mints a second token, because the token already exists and
    * the same sealed link is resent. The delivery key is stable across retries,
    * so a provider that accepted just before a crash can deduplicate the resend.
+   *
+   * `retryDelaysMs` spaces those retries: a row that has failed n times waits
+   * `retryDelaysMs[n-1]` (the last entry for every later attempt) after its last
+   * failure before it is offered to the provider again. Without it, every drain
+   * retries at once, and a burst of throttled sends would use up the attempts
+   * within seconds.
    */
-  async deliverPendingAuthMail(now:number,protector:SecretProtector,sender:AuthMailSender,limit=25):
+  async deliverPendingAuthMail(now:number,protector:SecretProtector,sender:AuthMailSender,limit=25,
+    options:{retryDelaysMs?:readonly number[]}={}):
     Promise<{delivered:number;failed:number;expired:number;cancelled:number}> {
+    const delays=options.retryDelaysMs??[];
+    if(delays.some(delay=>!Number.isSafeInteger(delay)||delay<0))
+      throw new Error("retryDelaysMs must hold non-negative whole milliseconds");
+    // The delay for a row's attempt count, as SQL: 1 attempt -> the first entry,
+    // 2 -> the second, ..., and the last entry from then on.
+    const delay=delays.length===1?"?":
+      `CASE ${delays.slice(0,-1).map((_,i)=>`WHEN o.attempts<=${i+1} THEN ?`).join(" ")} ELSE ? END`;
+    const backoff=delays.length===0?"":` AND (o.last_error_at IS NULL OR o.last_error_at<=?-(${delay}))`;
     // The lifecycle facts are read with the row, because a pending outbox entry
     // is only worth sending while its backing token is still live. A token
     // consumed by a newer reset, revoked by a password change, or belonging to a
@@ -528,7 +543,8 @@ export class AccountService {
       FROM auth_mail_outbox o
       LEFT JOIN auth_tokens t ON t.id=o.token_id
       LEFT JOIN accounts a ON a.id=o.account_id
-      WHERE o.state='pending' ORDER BY o.created_at LIMIT ?`).bind(limit)
+      WHERE o.state='pending'${backoff} ORDER BY o.created_at LIMIT ?`)
+      .bind(...(delays.length===0?[]:[now,...delays]),limit)
       .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string;
         outboxPurpose:string;tokenPresent:string|null;purpose:string|null;consumedAt:number|null;
         tokenExpiresAt:number|null;disabledAt:number|null;emailVerifiedAt:number|null}>();
@@ -601,6 +617,21 @@ export class AccountService {
       }
     }
     return {delivered,failed,expired,cancelled};
+  }
+
+  /**
+   * The attempt cap for delivery (P0.4). A pending row that has already failed
+   * `maxAttempts` times is parked as terminal 'failed' instead of being retried
+   * for ever. Nothing is resent and no token is minted or revoked: the token
+   * behind the row simply expires, and the person can ask again. `last_error_at`
+   * keeps the time of the last real failure. Returns how many rows were parked,
+   * for the worker's log.
+   */
+  async failExhaustedAuthMail(now:number,maxAttempts:number):Promise<number> {
+    if(!Number.isSafeInteger(maxAttempts)||maxAttempts<1)throw new Error("maxAttempts must be a positive integer");
+    const parked=await this.db.prepare(`UPDATE auth_mail_outbox SET state='failed',updated_at=?
+      WHERE state='pending' AND attempts>=? RETURNING id`).bind(now,maxAttempts).all<{id:string}>();
+    return parked.results.length;
   }
 
   /**

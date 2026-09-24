@@ -21,6 +21,8 @@
     "cf:deploy": "npm run cf:config && wrangler deploy --config dist/server/wrangler.production.json",
     "cf:preview:config": "node --experimental-strip-types scripts/cloudflare-production-config.ts --target preview",
     "cf:preview:deploy": "npm run cf:preview:config && wrangler deploy --config dist/server/wrangler.preview.json",
+    "cf:mail:deploy": "npm run cf:config && wrangler deploy --config dist/mail/wrangler.production.json",
+    "cf:mail:preview:deploy": "npm run cf:preview:config && wrangler deploy --config dist/mail/wrangler.preview.json",
     "cf:verify-gate": "node --experimental-strip-types scripts/verify-access-gate.ts"
   },
   "dependencies": {

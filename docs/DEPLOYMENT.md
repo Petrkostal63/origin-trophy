@@ -48,6 +48,15 @@ Worker lack its secret.
   placeholder, while a variable looks like a secret, while the descriptor is for
   the other phase, or while `APP_BASE_URL` is not exactly that phase's origin.
   Neither phase enables per-version preview URLs.
+- **The mail Worker**, `origin-trophy-mail` (P0.4, `workers/mail`), with **one
+  queue**, `origin-trophy-mail`, and its dead-letter queue,
+  `origin-trophy-mail-dlq`. The application writes mail intents (a password
+  reset, an e-mail verification, a work-email verification) to the queue. The
+  mail Worker prepares each one (token, audit event and sealed outbox row, in one
+  transaction) and sends it through Resend. It uses the same database and has no
+  address. Its config is written from the same descriptors, by the same
+  commands, to `dist/mail/wrangler.preview.json` or
+  `dist/mail/wrangler.production.json`. See "The mail Worker" below.
 
 `petrko63` is the account's workers.dev subdomain (Workers & Pages → Account
 details, read 2026-09-23). The preview descriptor pins it as
@@ -65,7 +74,18 @@ pull request.
 | `APP_BASE_URL` | variable | each descriptor | see the table above |
 | `APP_ENV` | variable | both descriptors | `production`. Forces `Secure` cookies. The preview runs exactly as production does. |
 | `AUTH_CSRF_SECRET` | secret | Worker secrets | 32 random bytes, base64. Set by the founder. Never in the repository, CI, a chat, a file or a plain variable. |
-| `AUTH_RESET_QUEUE`, `AUTH_VERIFICATION_QUEUE`, `BUSINESS_WORK_EMAIL_QUEUE` | queue bindings | — | Not configured until P0.4. Without them, password reset and e-mail verification answer 503, which is the truthful state. |
+| `AUTH_RESET_QUEUE`, `AUTH_VERIFICATION_QUEUE`, `BUSINESS_WORK_EMAIL_QUEUE` | queue bindings | written by the overlay | All three name the one mail queue, and only while the descriptor's `mail.vars.MAIL_ENABLED` is `"true"`. Otherwise they are absent, and password reset and e-mail verification answer 503, which is the truthful state. |
+
+The mail Worker's own configuration:
+
+| Name | Kind | Set in | Value |
+|---|---|---|---|
+| `DB` | D1 binding | written from the descriptor | the application's database |
+| `APP_ENV`, `APP_BASE_URL` | variables | copied from the phase's own `vars` | so the links in mail point where the application is served |
+| `MAIL_ENABLED`, `MAIL_PROVIDER`, `COMPANY_EMAIL_READY` (and the other `MAIL_*` of `lib/email/config.ts`) | variables | the descriptor's `mail.vars` | committed with `MAIL_ENABLED` `"false"`. The overlay refuses a combination `lib/email/config.ts` would refuse. |
+| `AUTH_MAIL_ENVELOPE_KEY_ID` | variable | the descriptor's `mail.vars` | `k1`: the name of the envelope key, not the key |
+| `AUTH_MAIL_ENVELOPE_KEY` | secret | mail Worker secrets | 32 random bytes, base64. Seals the links held in the outbox. Only the mail Worker has it. |
+| `RESEND_API_KEY` | secret | mail Worker secrets | From the Resend dashboard. Only the mail Worker has it; the web application never does. |
 
 A deployment replaces the Worker's variables with the ones in its config
 (`--keep-vars` is not used), so switching phase switches `APP_BASE_URL`. Secrets
@@ -160,8 +180,77 @@ usually fetch the web-app manifest without cookies, so Access intercepts it.
 ### Updating the preview
 
 From an up-to-date `main`: `npm run build`, `npm run cf:migrate`,
-`npm run cf:preview:deploy`, then the gate check again. The GitHub workflow is not
-used during the preview (below).
+`npm run cf:preview:deploy`, then the gate check again. Once the mail Worker
+exists, also `npm run cf:mail:preview:deploy`. The GitHub workflow is not used
+during the preview (below).
+
+## The mail Worker
+
+It consumes the mail queue in batches of up to 10. Each intent is prepared by
+the reviewed service method for its kind. An intent that was already prepared
+(the queue delivers at least once) is recognised by its request id and never
+gets a second token. An intent that is malformed, of an unknown kind or older
+than 15 minutes is acknowledged and dropped. Only a failed preparation is
+retried, after 30, 60, 120 and then 240 seconds. After 5 retries the queue moves
+it to the dead-letter queue, which nothing consumes. Its messages are stale
+anyway and are there to be looked at.
+
+Sending happens after each batch and once a minute. A mail whose delivery failed
+waits 30 s, then 1, 2, 4, 8 and 15 minutes before the next attempt. It is resent
+byte for byte under the same Resend idempotency key, and it is parked as
+`failed` after 8 attempts. The Worker logs counts only, never an address, a
+token or a link.
+
+It refuses to half-work. Without the database, a mail configuration
+`lib/email/config.ts` accepts with `MAIL_ENABLED` `"true"`, and the envelope
+key, it prepares and sends nothing. The queue gets its batch back, and the
+minute-by-minute drain stays quiet while mail is simply switched off.
+
+### One-time setup
+
+None of this sends mail: the committed descriptors keep `MAIL_ENABLED`
+`"false"`, and the application stays without queue bindings.
+
+1. **Create the queues**:
+   `npx wrangler queues create origin-trophy-mail`, then
+   `npx wrangler queues create origin-trophy-mail-dlq`.
+2. **Deploy the mail Worker, switched off**: `npm run build`, then
+   `npm run cf:mail:preview:deploy`. It has no address, and with mail off it does
+   nothing.
+3. 👤 **Set its envelope key.** The value goes straight to Cloudflare and is
+   never displayed:
+
+   ```bash
+   node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))" | npx wrangler secret put AUTH_MAIL_ENVELOPE_KEY --name origin-trophy-mail
+   ```
+
+   Replacing this key later makes the links already sealed in the outbox
+   unreadable. Their rows are parked as `failed`, and the people concerned have
+   to ask again. Rotate it only while the outbox has nothing pending.
+4. 👤 **Set the Resend API key**, once the Resend account and the
+   `mail.origintrophy.com` sending domain exist (docs/EMAIL.md, gate 1). Run
+   `npx wrangler secret put RESEND_API_KEY --name origin-trophy-mail` and paste
+   the key at its prompt: never into a chat, a file or a command line.
+
+### Switching mail on, and off
+
+Mail goes on only when every gate in `docs/EMAIL.md` is met. It is a reviewed
+pull request that sets `MAIL_ENABLED` and `COMPANY_EMAIL_READY` to `"true"` in
+the descriptor. The overlay refuses the change while the mail configuration is
+not one `lib/email/config.ts` accepts. After the merge, the consumer goes first:
+
+1. `npm run build`, `npm run cf:mail:preview:deploy` (the mail Worker, now on);
+2. `npm run cf:preview:deploy` (the application, now with its queue bindings);
+3. the gate check, then the smoke tests in `docs/EMAIL.md`.
+
+Switching off is the reverse, again through the descriptor. Deploy the
+application first, so no new intent is written, then the mail Worker.
+
+`npx wrangler queues list` shows both queues and their backlog, and the mail
+Worker's logs show `mail.batch` and `mail.drain` lines with counts.
+
+The GitHub production workflow does not deploy the mail Worker yet. That is
+added in the domain phase, together with the domain itself.
 
 ### If the gate check fails
 
@@ -247,8 +336,14 @@ phase is deployed.
   running again, check that the running code tolerates the migrations that did
   apply, then fix forward in a pull request.
 - **Bad code:** `npx wrangler rollback --name origin-trophy` returns to the
-  previous Worker version.
+  previous Worker version, and `npx wrangler rollback --name origin-trophy-mail`
+  does the same for the mail Worker.
   It restores code only and does not undo migrations.
+- **Mail misbehaves:** switch mail off in the same order as above. First deploy
+  the application from a commit with mail switched off: that removes its queue
+  bindings, so no new intent is written. Then deploy the mail Worker from that
+  commit, and it stops sending. Mail still in the outbox stays there, and its
+  links expire on their own.
 - **Bad data after a migration:**
   `npx wrangler d1 time-travel restore origin-trophy-production --bookmark <bookmark>`
   (the workflow prints the bookmark before migrating; by hand,

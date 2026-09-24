@@ -9,5 +9,16 @@
   "vars": {
     "APP_BASE_URL": "https://origintrophy.com",
     "APP_ENV": "production"
+  },
+  "mail": {
+    "workerName": "origin-trophy-mail",
+    "queue": "origin-trophy-mail",
+    "deadLetterQueue": "origin-trophy-mail-dlq",
+    "vars": {
+      "MAIL_ENABLED": "false",
+      "MAIL_PROVIDER": "resend",
+      "COMPANY_EMAIL_READY": "false",
+      "AUTH_MAIL_ENVELOPE_KEY_ID": "k1"
+    }
   }
 }

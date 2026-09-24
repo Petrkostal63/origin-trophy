@@ -1,6 +1,7 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { readMailConfig } from "../lib/email/config.ts";
 
 /**
  * Turns the Workers config the build generates into the one a deployment uses.
@@ -31,6 +32,12 @@ import { pathToFileURL } from "node:url";
  * APP_BASE_URL is not the exact origin the phase is served on, or while the
  * generated config does not have exactly the binding the application reads.
  * Secrets never pass through here: they are set with `wrangler secret put`.
+ *
+ * A descriptor may also describe the phase's mail Worker (P0.4 slice 3,
+ * `workers/mail`), which gets its own config (`mailWorkerWranglerConfig`) with
+ * the same database. Its MAIL_ENABLED variable is the one mail switch: only when
+ * it is "true" does the application get its queue bindings. Until then the mail
+ * routes answer 503 instead of accepting requests nothing would send.
  */
 
 export type DeployTarget="preview"|"production";
@@ -48,12 +55,44 @@ export type ProductionDescriptor={
   workersDevSubdomain?:string;
   d1:{binding:string;databaseName:string;databaseId:string};
   vars:Record<string,string>;
+  /** The phase's mail Worker, when it has one. */
+  mail?:MailDescriptor;
+};
+
+export type MailDescriptor={
+  /** The consumer Worker's own name; never the application's. */
+  workerName:string;
+  /** The queue the application writes mail intents to and the mail Worker consumes. */
+  queue:string;
+  /** Where the queue puts an intent it could not deliver after its last retry. */
+  deadLetterQueue:string;
+  /**
+   * The mail Worker's plain variables: MAIL_ENABLED ("true" or "false") and the
+   * rest of lib/email/config.ts, plus AUTH_MAIL_ENVELOPE_KEY_ID. APP_ENV and
+   * APP_BASE_URL come from the phase's own variables, so the links in mail can
+   * only ever point where the application is served.
+   */
+  vars:Record<string,string>;
 };
 
 type GeneratedConfig=Record<string,unknown>&{
   d1_databases?:Array<Record<string,unknown>>;
   vars?:Record<string,unknown>;
+  queues?:Record<string,unknown>;
 };
+
+/** The queue bindings the application reads (lib/auth/runtime.ts). All three name the one mail queue. */
+export const APP_MAIL_QUEUE_BINDINGS=Object.freeze(["AUTH_RESET_QUEUE","AUTH_VERIFICATION_QUEUE","BUSINESS_WORK_EMAIL_QUEUE"]);
+
+/** The mail Worker's entry, relative to where its config is written (dist/mail/). */
+export const MAIL_WORKER_MAIN="../../workers/mail/index.ts";
+
+/** Where each phase's mail Worker config is written. */
+export function mailConfigPath(target:DeployTarget):string {
+  return `dist/mail/wrangler.${target}.json`;
+}
+
+const QUEUE_NAME=/^[a-z0-9][a-z0-9-]{0,62}$/;
 
 /** The id the build writes for local preview and ChatGPT Sites. Never deployable. */
 export const PLACEHOLDER_DATABASE_ID="00000000-0000-4000-8000-000000000000";
@@ -83,6 +122,40 @@ export function previewOrigin(descriptor:Pick<ProductionDescriptor,"workerName"|
   if(typeof subdomain!=="string"||!DNS_LABEL.test(subdomain))
     throw new Error("workersDevSubdomain must be the account's workers.dev subdomain (Workers & Pages → Account details)");
   return `https://${descriptor.workerName}.${subdomain}.workers.dev`;
+}
+
+/**
+ * Checks a descriptor's mail section and says whether mail is switched on. No
+ * section means no mail Worker for the phase, and no queue bindings for the
+ * application.
+ */
+export function validatedMail(descriptor:ProductionDescriptor):{mail:MailDescriptor;enabled:boolean}|null {
+  const mail=descriptor.mail;
+  if(mail===undefined)return null;
+  if(typeof mail.workerName!=="string"||!DNS_LABEL.test(mail.workerName)||mail.workerName===descriptor.workerName)
+    throw new Error("mail.workerName must be a valid Worker name other than the application's");
+  for(const [label,name] of [["mail.queue",mail.queue],["mail.deadLetterQueue",mail.deadLetterQueue]] as const)
+    if(typeof name!=="string"||!QUEUE_NAME.test(name))throw new Error(`${label} must be a valid queue name`);
+  if(mail.queue===mail.deadLetterQueue)throw new Error("mail.deadLetterQueue must be a different queue from mail.queue");
+  if(!mail.vars||typeof mail.vars!=="object")throw new Error("mail.vars must be an object");
+  for(const [name,value] of Object.entries(mail.vars)) {
+    if(SECRET_LIKE.test(name))
+      throw new Error(`mail.vars.${name} looks like a secret; set it with wrangler secret put, not as a variable`);
+    if(typeof value!=="string")throw new Error(`mail.vars.${name} must be a string`);
+    if(name==="APP_ENV"||name==="APP_BASE_URL")
+      throw new Error(`mail.vars.${name} comes from the phase's own vars; remove it here`);
+  }
+  const enabled=mail.vars.MAIL_ENABLED;
+  if(enabled!=="true"&&enabled!=="false")throw new Error('mail.vars.MAIL_ENABLED must be "true" or "false"');
+  // The mail Worker reads its configuration with lib/email/config.ts. It is read
+  // the same way here, with a stand-in for the API key (a secret, set in the
+  // Worker's secret store), so a configuration the Worker would refuse is never
+  // deployed as if it worked.
+  try { readMailConfig({...descriptor.vars,...mail.vars,RESEND_API_KEY:"set-as-a-secret"}); }
+  catch { throw new Error("mail.vars is not a mail configuration lib/email/config.ts accepts for this phase"); }
+  if(enabled==="true"&&!/^[A-Za-z0-9_.:-]{1,64}$/.test(mail.vars.AUTH_MAIL_ENVELOPE_KEY_ID??""))
+    throw new Error("mail.vars.AUTH_MAIL_ENVELOPE_KEY_ID must name the envelope key before mail is switched on");
+  return {mail,enabled:enabled==="true"};
 }
 
 export function productionWranglerConfig(generated:GeneratedConfig,descriptor:ProductionDescriptor,
@@ -137,9 +210,14 @@ export function productionWranglerConfig(generated:GeneratedConfig,descriptor:Pr
   }
   if(descriptor.vars.APP_ENV!=="production")
     throw new Error("APP_ENV must be production");
+  const mail=validatedMail(descriptor);
 
   return {
     ...generated,
+    // Every mail route writes to the one mail queue, and only while mail is
+    // switched on. Without these bindings the routes answer 503.
+    ...(mail?.enabled?{queues:{...(generated.queues??{}),
+      producers:APP_MAIL_QUEUE_BINDINGS.map(binding=>({binding,queue:mail.mail.queue}))}}:{}),
     name:descriptor.workerName,
     topLevelName:descriptor.workerName,
     d1_databases:[{
@@ -155,6 +233,41 @@ export function productionWranglerConfig(generated:GeneratedConfig,descriptor:Pr
     // origin the Origin check refuses, so they could only ever half-work.
     workers_dev:target==="preview",
     preview_urls:false,
+    observability:{enabled:true},
+  };
+}
+
+/**
+ * The phase's mail Worker config: the application's database (without a
+ * migrations directory: the application's deployment applies migrations), a
+ * consumer for the mail queue with its dead-letter queue, a drain once a
+ * minute, and the variables the Worker reads. It has no workers.dev address,
+ * because it has nothing to serve.
+ */
+export function mailWorkerWranglerConfig(generated:GeneratedConfig,descriptor:ProductionDescriptor,
+  target:DeployTarget):Record<string,unknown> {
+  // The application's side is checked first, so a mail Worker is never set up
+  // for a phase whose application config would be refused.
+  productionWranglerConfig(generated,descriptor,target);
+  const checked=validatedMail(descriptor);
+  if(!checked)throw new Error("This descriptor has no mail section");
+  if(typeof generated.compatibility_date!=="string")
+    throw new Error("Generated config has no compatibility_date to share with the mail Worker");
+  const {mail}=checked;
+  return {
+    name:mail.workerName,
+    main:MAIL_WORKER_MAIN,
+    // The same runtime as the application, so the shared code behaves the same.
+    compatibility_date:generated.compatibility_date,
+    compatibility_flags:generated.compatibility_flags??[],
+    workers_dev:false,
+    preview_urls:false,
+    d1_databases:[{binding:descriptor.d1.binding,database_name:descriptor.d1.databaseName,
+      database_id:descriptor.d1.databaseId}],
+    queues:{consumers:[{queue:mail.queue,max_batch_size:10,max_batch_timeout:5,max_retries:5,
+      dead_letter_queue:mail.deadLetterQueue}]},
+    triggers:{crons:["* * * * *"]},
+    vars:{APP_ENV:descriptor.vars.APP_ENV,APP_BASE_URL:descriptor.vars.APP_BASE_URL,...mail.vars},
     observability:{enabled:true},
   };
 }
@@ -183,6 +296,12 @@ function main():void {
 
   writeFileSync(outputPath,JSON.stringify(productionWranglerConfig(generated,descriptor,target),null,2)+"\n");
   console.log(`Wrangler config for ${target} written to ${outputPath}`);
+  if(descriptor.mail!==undefined) {
+    const mailPath=resolve(mailConfigPath(target));
+    mkdirSync(dirname(mailPath),{recursive:true});
+    writeFileSync(mailPath,JSON.stringify(mailWorkerWranglerConfig(generated,descriptor,target),null,2)+"\n");
+    console.log(`Mail Worker config for ${target} written to ${mailPath}`);
+  }
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
