@@ -96,8 +96,25 @@ export interface MailIntentSink { deliver(intent:DeliveryIntent):Promise<void>; 
 export type AuthMailPurpose="password_reset"|"email_verification"|"work_email_verification";
 
 export interface AuthMailSender {
+  /**
+   * Resolves only when the provider accepted the message, with the template
+   * version it was rendered from when the sender knows it. Throws
+   * `PermanentMailRejection` when the provider refused this message for good;
+   * any other error is treated as transient and retried under the same key.
+   */
   send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number}):
-    Promise<{providerMessageId:string}>;
+    Promise<{providerMessageId:string;templateVersion?:string}>;
+}
+
+/**
+ * The typed outcome a sender uses for "never going to work": the provider
+ * refused this exact message (a rejected recipient, an invalid request), so
+ * resending it would only fail again. The outbox parks such a row as terminal
+ * 'failed' at once instead of retrying it for ever. Throttling, provider
+ * outages and unknown errors are not this; they stay pending and retry.
+ */
+export class PermanentMailRejection extends Error {
+  constructor() { super("Mail permanently rejected by the provider"); this.name="PermanentMailRejection"; }
 }
 
 /** What the sealed outbox envelope holds. Never persisted unencrypted. */
@@ -570,13 +587,17 @@ export class AccountService {
           deliveryKey:row.deliveryKey,email:payload.email,
           token:payload.token,expiresAt:payload.expiresAt});
         await this.db.prepare(`UPDATE auth_mail_outbox SET state='delivered',delivered_at=?,
-          provider_message_id=?,updated_at=? WHERE id=? AND state='pending'`)
-          .bind(now,accepted.providerMessageId,now,row.id).all();
+          provider_message_id=?,template_version=?,updated_at=? WHERE id=? AND state='pending'`)
+          .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();
         delivered++;
-      } catch {
+      } catch(error) {
         failed++;
-        await this.db.prepare(`UPDATE auth_mail_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?
-          WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
+        // A permanent refusal is terminal at once: the same message would only
+        // be refused again. Anything else is transient and stays pending, to be
+        // retried under the same delivery key.
+        const terminal=error instanceof PermanentMailRejection;
+        await this.db.prepare(`UPDATE auth_mail_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?${
+          terminal?",state='failed'":""} WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
       }
     }
     return {delivered,failed,expired,cancelled};

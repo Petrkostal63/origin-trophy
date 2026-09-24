@@ -1649,6 +1649,43 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.4 — Production email system
 
+> **Issue #39 (2026-09-24) is the working brief.** Google Workspace and the
+> aliases already exist and are not recreated. Transactional mail: Resend on
+> `mail.origintrophy.com`, sender `Origin Trophy <notifications@mail.origintrophy.com>`,
+> reply-to `support@origintrophy.com`. Planned slices: (1) mail config, versioned
+> templates and the provider sender for the reviewed auth outbox; (2) the
+> password-reset pages the reset mail links to; (3) the queue consumer Worker
+> with a dead-letter queue, and the queue bindings on the app; (4) the verified
+> Resend webhook and delivery-state events; (5) Business application mail.
+> Real sending stays off until the gates in `docs/EMAIL.md` are met: the Resend
+> domain verified (its DNS records need the founder's approval), the secrets in
+> the Worker secret store, the queues and consumer live, and the webhook
+> verified.
+>
+> **Slice 1 (branch `claude/p04-mail-templates`, in review):** `lib/email/config.ts`
+> names the real primary mailbox `office@origintrophy.com`, the only Workspace
+> user (Admin console, 2026-09-24; the planned `petr@` was never created), and
+> accepts, in production, only mail links for
+> `origintrophy.com`, `www.origintrophy.com` and the founder preview
+> `origin-trophy.petrko63.workers.dev`. `lib/email/templates.ts` holds eight
+> versioned templates, as HTML and plain text, in English and Czech: account
+> verification, password reset, work-email verification, a password-changed
+> security notice, and application received / changes requested / approved /
+> rejected. Every supplied value is escaped, only absolute http(s) links are
+> rendered, and nothing external is loaded. `lib/email/auth-mail-sender.ts`
+> implements the reviewed `AuthMailSender`: each purpose gets its page and
+> template, the outbox delivery key is the provider idempotency key, and only
+> provider acceptance (or a test capture) counts as sent; mail switched off
+> leaves the row pending. An integration test drains the real outbox through the
+> adapter, retries a throttled attempt under the same key, and completes the
+> reset and the verification from the mailed links. No queue, secret, DNS or
+> provider account is touched.
+> *Revised after review:* a provider refusal of the message itself is typed as
+> `PermanentMailRejection` and parks the outbox row as `failed` at once, while
+> 429/5xx and unknown failures stay pending for a retry under the same key; the
+> accepted row now stores its `template_version` (migration `0019`, one
+> `ALTER TABLE ... ADD`), so a sent message names the exact wording it carried.
+
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.
 - [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
 - [ ] Implement local/test capture mode that cannot accidentally email arbitrary real users.
@@ -1662,7 +1699,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Rate-limit/dedupe ranking movement notifications.
 - [ ] Add admin visibility for delivery/failures and safe resend.
 - [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
-- [ ] Document Google Workspace setup: primary `petr@origintrophy.com`; aliases `hello@`, `support@`, `billing@`, `legal@`; optional non-public `admin@`.
+- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`.
 - [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
@@ -1885,7 +1922,14 @@ External founder/provider tasks may block only final production enablement, not 
 - [ ] Choose final hosting: current managed deployment or later VPS/friend server.
 - [ ] Configure production secret store.
 - [ ] Define secret rotation/deployment config procedure.
-- [ ] Create Google Workspace primary account `petr@origintrophy.com` and aliases `hello@`, `support@`, `billing@`, `legal@`.
+- [ ] Google Workspace for `office@origintrophy.com` (the one account, verified 2026-09-24). Done:
+  - Gmail is active on the apex: `MX @ smtp.google.com`, priority 1, set 2026-09-24 with the founder's approval.
+  - Receive and send tests passed; details in issue #39.
+
+  Still open:
+  - The domain has no SPF record yet. The approved record is `TXT @ "v=spf1 include:_spf.google.com ~all"`; the agent's DNS write was blocked by Claude Code's safety check.
+  - The aliases `hello@`, `support@`, `billing@` and `legal@` are approved but not created: the Admin console asked for the founder's password again.
+  - DKIM and DMARC for the apex need founder approval.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
@@ -2570,7 +2614,12 @@ Open items requiring founder or reviewer action:
   `gh` CLI is authenticated here now, so the agent reads PR review threads and
   posts PR and issue `#6` comments itself, but it does not approve, merge or
   self-accept its own work.
-- The authoritative primary Google Workspace mailbox is **`petr@origintrophy.com`**.
-  This is settled. `lib/email/config.ts` still resolves the company primary
-  address to `office@origintrophy.com`; correcting it is a separate P0.4 pull
-  request and is deliberately kept out of P0.1.
+- The primary Google Workspace mailbox is **`office@origintrophy.com`**: the one
+  user that exists (Admin console, read 2026-09-24), confirmed by the founder the
+  same day. An earlier plan here named `petr@origintrophy.com`, which was never
+  created; `lib/email/config.ts` uses `office@`. On that date there were no
+  aliases and no groups. The founder then approved `hello@`, `support@`,
+  `billing@` and `legal@` as aliases of `office@`. They are not created yet,
+  because the Admin console asked for the founder's password again. Gmail went
+  live on the apex MX the same day (issue #39). Code never provisions
+  Workspace.

@@ -49,3 +49,19 @@ test("invalid input never reaches provider; provider/network errors stay redacte
   await assert.rejects(()=>deliverTransactional(env,message,transport),(error:unknown)=>error instanceof MailDeliveryError&&error.code==="retryable"&&!error.message.includes("secret"));
   await assert.rejects(()=>deliverTransactional(env,message,(async()=>{throw Error("private auth URL");}) as typeof fetch),(error:unknown)=>error instanceof MailDeliveryError&&error.code==="unknown"&&!error.message.includes("private"));
 });
+test("a refusal says whose problem it is: the message's, this deployment's, or a passing one",async()=>{
+  const codeFor=async(status:number)=>{
+    const transport=(async()=>new Response("secret-token",{status})) as typeof fetch;
+    try { await deliverTransactional(env,message,transport); return "accepted"; }
+    catch(error) {
+      assert.ok(error instanceof MailDeliveryError&&!error.message.includes("secret"),String(status));
+      return error.code;
+    }
+  };
+  // This exact message will never be accepted.
+  for(const status of [400,413,422,451])assert.equal(await codeFor(status),"rejected",String(status));
+  // Our API key, sending domain or endpoint: fixable, and then the same message can go.
+  for(const status of [401,403,404,405])assert.equal(await codeFor(status),"configuration",String(status));
+  // Throttled, still in flight under the same key, or the provider is down.
+  for(const status of [409,429,500,502,503])assert.equal(await codeFor(status),"retryable",String(status));
+});
