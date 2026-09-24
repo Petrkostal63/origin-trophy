@@ -1699,7 +1699,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Rate-limit/dedupe ranking movement notifications.
 - [ ] Add admin visibility for delivery/failures and safe resend.
 - [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
-- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); planned aliases `hello@`, `support@`, `billing@`, `legal@` (none created yet; founder decision); optional non-public `admin@`.
+- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`.
 - [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
@@ -1922,7 +1922,14 @@ External founder/provider tasks may block only final production enablement, not 
 - [ ] Choose final hosting: current managed deployment or later VPS/friend server.
 - [ ] Configure production secret store.
 - [ ] Define secret rotation/deployment config procedure.
-- [ ] Google Workspace: the primary account `office@origintrophy.com` exists (verified 2026-09-24); activate Gmail on the apex MX; create the aliases `hello@`, `support@`, `billing@`, `legal@` only with the founder's approval (none exist yet).
+- [ ] Google Workspace for `office@origintrophy.com` (the one account, verified 2026-09-24). Done:
+  - Gmail is active on the apex: `MX @ smtp.google.com`, priority 1, set 2026-09-24 with the founder's approval.
+  - Receive and send tests passed; details in issue #39.
+
+  Still open:
+  - The domain has no SPF record yet. The approved record is `TXT @ "v=spf1 include:_spf.google.com ~all"`; the agent's DNS write was blocked by Claude Code's safety check.
+  - The aliases `hello@`, `support@`, `billing@` and `legal@` are approved but not created: the Admin console asked for the founder's password again.
+  - DKIM and DMARC for the apex need founder approval.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
@@ -2611,6 +2618,8 @@ Open items requiring founder or reviewer action:
   user that exists (Admin console, read 2026-09-24), confirmed by the founder the
   same day. An earlier plan here named `petr@origintrophy.com`, which was never
   created; `lib/email/config.ts` uses `office@`. On that date there were no
-  aliases and no groups, so `hello@`, `support@`, `billing@` and `legal@` do not
-  exist yet, and creating them needs the founder's approval. Code never
-  provisions Workspace.
+  aliases and no groups. The founder then approved `hello@`, `support@`,
+  `billing@` and `legal@` as aliases of `office@`. They are not created yet,
+  because the Admin console asked for the founder's password again. Gmail went
+  live on the apex MX the same day (issue #39). Code never provisions
+  Workspace.

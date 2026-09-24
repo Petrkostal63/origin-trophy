@@ -7,16 +7,25 @@ exists, what the code does, and the gates that must all be met before
 
 ## Human mail (Google Workspace, not managed by code)
 
-Read in the Admin console on 2026-09-24:
+State on 2026-09-24 (Admin console, Namecheap panel and public DNS; the full
+record is in issue #39):
 
 - **One user:** `office@origintrophy.com` (the founder, administrator). This is
   the primary mailbox. An earlier plan named `petr@origintrophy.com`; it was
   never created.
-- **No aliases and no groups.** The planned aliases `hello@`, `support@`,
-  `billing@` and `legal@` do not exist yet. Creating them (as aliases of
-  `office@`) is the founder's decision.
-- **Gmail activation** was in progress: the MX record for `origintrophy.com`
-  was still Namecheap's email forwarding, with no forwarders defined.
+- **No aliases and no groups yet.** The founder approved `hello@`, `support@`,
+  `billing@` and `legal@` as aliases of `office@`. The Admin console asked for
+  the account password again, which only the founder enters, so they are not
+  created yet.
+- **Gmail is active.** With the founder's approval, Namecheap mail settings
+  went from Email Forwarding (no forwarders were defined) to Custom MX with a
+  single record: `MX @ smtp.google.com`, priority 1. No other record changed.
+  Mail from outside reaches `office@`, and mail from `office@` reaches an
+  outside inbox (not spam); both were tested that day.
+- **Authentication is not finished.** The forwarding SPF record went away with
+  the mode switch, so the domain has no SPF yet. The approved record is
+  `TXT @ "v=spf1 include:_spf.google.com ~all"`. DKIM (`google._domainkey`,
+  generated in the Admin console) and DMARC still need the founder's approval.
 
 Nothing in this repository creates, changes or depends on provisioning
 Workspace. `lib/email/config.ts` names the primary mailbox and the planned
@@ -79,10 +88,11 @@ refused in production.
 All of them, in the founder-only preview first:
 
 0. **The reply-to mailbox exists.** Transactional mail sets reply-to
-   `support@origintrophy.com`, which did not exist on 2026-09-24. Either the
-   founder approves creating it (for example as an alias of `office@`), or
-   `MAIL_REPLY_TO` points at an address that exists. Gmail must be active on
-   the apex MX before any reply can arrive.
+   `support@origintrophy.com`. On 2026-09-24 the founder approved it as an
+   alias of `office@`, but it is not created yet. Until it exists, transactional
+   mail stays off: `MAIL_REPLY_TO` accepts only the four company aliases, and
+   none of them exists yet. Gmail is already active on the apex MX, so replies
+   will arrive once the alias exists.
 1. **Resend account and sending domain.** The founder creates or uses the
    Resend account and adds `mail.origintrophy.com`. Resend then shows the DNS
    records it needs (SPF and DKIM for the subdomain, plus a DMARC policy).
