@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
+import { SiteLink } from "@/components/site-link";
 import { flows as t } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 export const dynamic="force-dynamic";
@@ -12,5 +13,6 @@ export default async function SignInPage() {
     <h1>{t.signInTitle}</h1>
     <p className="flow-intro">{t.signInIntro}</p>
     <AuthForm mode="sign-in"/>
+    <p className="flow-note"><SiteLink href="/forgot-password">{t.forgotPassword}</SiteLink></p>
   </main>;
 }

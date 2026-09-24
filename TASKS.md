@@ -1633,6 +1633,20 @@ model already carries both participant types and separate ranking universes.
 - [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
+> **P0.4 slice 2 (branch `claude/p04-reset-pages`, in review): the pages a
+> reset mail and sign-in lead to.** Until now the reviewed reset endpoints had
+> no screens. `/forgot-password` asks for the email and answers exactly as the
+> endpoint does: the same "if that address belongs to an account" message for
+> every address, a plain "email delivery is not switched on yet" on 503 (which
+> is the truthful state until the mail queues exist), rate limits and offline
+> said as such. `/reset-password?token=…` takes the code prefilled from the link
+> (still editable for a mangled URL) and a new password (at least 12
+> characters, `autocomplete="new-password"`); one refusal covers a used,
+> expired or superseded link and offers a new one; success says every session
+> was signed out. The page sends no Referer (`no-referrer` metadata), because
+> the code is in its URL. Sign-in links to the reset. English, like the other
+> account flows.
+
 ## P0.5 — Business payments, support ledger and launch pricing
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
