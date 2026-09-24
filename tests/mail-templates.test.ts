@@ -1,0 +1,101 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  MAIL_TEMPLATE_VERSIONS, escapeHtml, renderMail, resolveMailLocale, type MailTemplateData, type MailTemplateId,
+} from "../lib/email/templates.ts";
+
+/**
+ * The transactional templates (P0.4). What is pinned: every template renders in
+ * both languages, as HTML and as plain text, under its version; every value a
+ * user or reviewer supplied is escaped; links are only ever absolute http(s);
+ * nothing external is loaded; and the copy stays calm - no exclamation marks,
+ * Czech in "ty".
+ */
+const NOW=Date.UTC(2026,8,24,8,0);
+const LINK="https://origin-trophy.petrko63.workers.dev/verify-email?token=abc.def";
+const HOSTILE="<script>alert(1)</script> & \"Co\" 'Ltd'";
+
+const samples:{[K in MailTemplateId]:MailTemplateData[K]}={
+  email_verification:{link:LINK,expiresAt:NOW+24*3_600_000,now:NOW},
+  password_reset:{link:LINK,expiresAt:NOW+3_600_000,now:NOW},
+  work_email_verification:{link:LINK,expiresAt:NOW+48*3_600_000,now:NOW},
+  security_password_changed:{changedAt:NOW,resetLink:"https://origintrophy.com/forgot-password"},
+  application_received:{companyName:HOSTILE,link:LINK},
+  application_changes_requested:{companyName:HOSTILE,notes:"Line one <b>bold</b>\nLine two & more",link:LINK},
+  application_approved:{companyName:HOSTILE,link:LINK},
+  application_rejected:{companyName:HOSTILE,link:LINK},
+};
+const ids=Object.keys(MAIL_TEMPLATE_VERSIONS) as MailTemplateId[];
+const render=<K extends MailTemplateId>(id:K,locale:string)=>renderMail(id,locale,samples[id]);
+
+test("every template renders in English and Czech, as HTML and text, under its version",()=>{
+  assert.deepEqual(ids.sort(),Object.keys(samples).sort());
+  for(const id of ids)
+    for(const locale of ["en","cs"] as const) {
+      const mail=render(id,locale);
+      assert.equal(mail.templateId,id);
+      assert.equal(mail.templateVersion,MAIL_TEMPLATE_VERSIONS[id]);
+      assert.equal(mail.locale,locale);
+      assert.ok(mail.subject.length>0&&mail.subject.length<=180,`${id}/${locale} subject`);
+      assert.doesNotMatch(mail.subject,/[\r\n]/);
+      assert.match(mail.html,new RegExp(`^<!doctype html>\\n<html lang="${locale}">`));
+      assert.ok(mail.text.length<=40_000&&mail.html.length<=80_000,`${id}/${locale} size`);
+      assert.match(mail.text,/--\nOrigin Trophy\n/);
+    }
+});
+
+test("every supplied value is escaped, and links are written out in both parts",()=>{
+  for(const id of ids)
+    for(const locale of ["en","cs"]) {
+      const mail=render(id,locale);
+      assert.doesNotMatch(mail.html,/<script|<b>/,`${id}/${locale}`);
+      const href=id==="security_password_changed"?"https://origintrophy.com/forgot-password":LINK;
+      assert.ok(mail.text.includes(href),`${id}/${locale} text link`);
+      assert.equal(mail.html.split(`href="${escapeHtml(href)}"`).length-1,2,`${id}/${locale}: button and written-out link`);
+    }
+  const changes=render("application_changes_requested","en");
+  assert.ok(changes.html.includes("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;Co&quot; &#39;Ltd&#39;"));
+  assert.ok(changes.html.includes("Line one &lt;b&gt;bold&lt;/b&gt;<br>Line two &amp; more"));
+  assert.ok(changes.text.includes("> Line one <b>bold</b>\n> Line two & more"),"plain text quotes the notes as written");
+  // A name with line breaks cannot break the subject header.
+  const flat=renderMail("application_received","en",{companyName:"Acme\r\nBcc: x@example.org",link:LINK});
+  assert.equal(flat.subject,"We have your application: Acme Bcc: x@example.org");
+});
+
+test("only absolute http(s) links are rendered",()=>{
+  for(const link of ["javascript:alert(1)","data:text/html,hi","/relative","mailto:a@example.org"])
+    assert.throws(()=>renderMail("email_verification","en",{link,expiresAt:NOW+60_000,now:NOW}));
+});
+
+test("nothing is loaded from anywhere: no images, scripts, stylesheets or tracking",()=>{
+  for(const id of ids)
+    for(const locale of ["en","cs"]) {
+      const {html}=render(id,locale);
+      assert.doesNotMatch(html,/<img|<script|<link|<iframe|src=|url\(/i,`${id}/${locale}`);
+    }
+});
+
+test("how long a link lives is said in the reader's language",()=>{
+  assert.match(render("email_verification","en").text,/expires in 24 hours\./);
+  assert.match(render("email_verification","cs").text,/vyprší za 24 hodin\./);
+  assert.match(render("password_reset","en").text,/expires in 1 hour\./);
+  const soon=renderMail("password_reset","cs",{link:LINK,expiresAt:NOW+30*60_000,now:NOW});
+  assert.match(soon.text,/vyprší za 30 minut\./);
+  assert.match(render("security_password_changed","en").text,/September 24, 2026.* UTC\./);
+});
+
+test("the copy stays calm: no exclamation marks, and Czech speaks as ty",()=>{
+  for(const id of ids) {
+    for(const locale of ["en","cs"]) {
+      const {subject,text}=render(id,locale);
+      assert.doesNotMatch(subject+text,/!/,`${id}/${locale}`);
+    }
+    const {subject,text}=render(id,"cs");
+    assert.doesNotMatch(subject+text,/\b(Vy|Vás|Vám|Váš|Vaše|Vaši|vás|vám|váš|vaše|vaši)\b/,`${id} speaks as ty`);
+  }
+});
+
+test("only Czech is recognised as a second language; everything else is English",()=>{
+  for(const value of ["cs","cs-CZ","CS"," cs "])assert.equal(resolveMailLocale(value),"cs",value);
+  for(const value of ["en","en-GB","de","csb","",null,undefined])assert.equal(resolveMailLocale(value),"en",String(value));
+});

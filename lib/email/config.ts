@@ -1,9 +1,12 @@
 import { z } from "zod";
 
-// Founder-approved targets, not proof of activation.
+// The company's human mail. Google Workspace already exists (founder,
+// 2026-09-24): the primary mailbox and the four aliases below. Code never
+// provisions or reconfigures it; COMPANY_EMAIL_READY only records that the
+// inbound/reply smoke test passed, which gates the public contact links.
 export const companyEmail = Object.freeze({
   provider: "google-workspace",
-  primary: "office@origintrophy.com",
+  primary: "petr@origintrophy.com",
   hello: "hello@origintrophy.com",
   support: "support@origintrophy.com",
   billing: "billing@origintrophy.com",
@@ -21,6 +24,15 @@ export type MailEnvironment = {
 export class MailConfigurationError extends Error {
   constructor() { super("Invalid email configuration"); }
 }
+/**
+ * The only hosts production mail links may point to: the public domain, apex
+ * or www, and the founder-only Cloudflare preview while it is the deployment
+ * (docs/DEPLOYMENT.md pins the same origin). Anything else in production is a
+ * misconfiguration and fails closed, so a link can never be minted for a host
+ * we do not serve.
+ */
+export const PRODUCTION_MAIL_HOSTS: readonly string[] = Object.freeze(
+  ["origintrophy.com", "www.origintrophy.com", "origin-trophy.petrko63.workers.dev"]);
 const flag = z.enum(["true", "false"]).default("false");
 const address = z.string().email().max(254).refine(value => !/[\r\n]/.test(value));
 const schema = z.object({
@@ -46,7 +58,7 @@ export function readMailConfig(env: MailEnvironment) {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (url.username || url.password || url.search || url.hash || url.pathname !== "/"
     || (url.protocol !== "https:" && !(url.protocol === "http:" && local && c.APP_ENV !== "production"))
-    || (c.APP_ENV === "production" && (!["origintrophy.com", "www.origintrophy.com"].includes(url.hostname) || url.port))
+    || (c.APP_ENV === "production" && (!PRODUCTION_MAIL_HOSTS.includes(url.hostname) || url.port))
     || c.MAIL_FROM.split("@")[1] !== "mail.origintrophy.com"
     || c.MARKETING_FROM.split("@")[1] !== "news.origintrophy.com"
     || c.MARKETING_REPLY_TO !== companyEmail.hello

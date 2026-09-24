@@ -1616,6 +1616,37 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.4 — Production email system
 
+> **Issue #39 (2026-09-24) is the working brief.** Google Workspace and the
+> aliases already exist and are not recreated. Transactional mail: Resend on
+> `mail.origintrophy.com`, sender `Origin Trophy <notifications@mail.origintrophy.com>`,
+> reply-to `support@origintrophy.com`. Planned slices: (1) mail config, versioned
+> templates and the provider sender for the reviewed auth outbox; (2) the
+> password-reset pages the reset mail links to; (3) the queue consumer Worker
+> with a dead-letter queue, and the queue bindings on the app; (4) the verified
+> Resend webhook and delivery-state events; (5) Business application mail.
+> Real sending stays off until the gates in `docs/EMAIL.md` are met: the Resend
+> domain verified (its DNS records need the founder's approval), the secrets in
+> the Worker secret store, the queues and consumer live, and the webhook
+> verified.
+>
+> **Slice 1 (branch `claude/p04-mail-templates`, in review):** `lib/email/config.ts`
+> now names the existing primary mailbox `petr@origintrophy.com` (the stale
+> `office@` is gone) and accepts, in production, only mail links for
+> `origintrophy.com`, `www.origintrophy.com` and the founder preview
+> `origin-trophy.petrko63.workers.dev`. `lib/email/templates.ts` holds eight
+> versioned templates, as HTML and plain text, in English and Czech: account
+> verification, password reset, work-email verification, a password-changed
+> security notice, and application received / changes requested / approved /
+> rejected. Every supplied value is escaped, only absolute http(s) links are
+> rendered, and nothing external is loaded. `lib/email/auth-mail-sender.ts`
+> implements the reviewed `AuthMailSender`: each purpose gets its page and
+> template, the outbox delivery key is the provider idempotency key, and only
+> provider acceptance (or a test capture) counts as sent; mail switched off
+> leaves the row pending. An integration test drains the real outbox through the
+> adapter, retries a throttled attempt under the same key, and completes the
+> reset and the verification from the mailed links. No queue, secret, DNS or
+> provider account is touched.
+
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.
 - [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
 - [ ] Implement local/test capture mode that cannot accidentally email arbitrary real users.
@@ -2482,6 +2513,7 @@ Open items requiring founder or reviewer action:
   posts PR and issue `#6` comments itself, but it does not approve, merge or
   self-accept its own work.
 - The authoritative primary Google Workspace mailbox is **`petr@origintrophy.com`**.
-  This is settled. `lib/email/config.ts` still resolves the company primary
-  address to `office@origintrophy.com`; correcting it is a separate P0.4 pull
-  request and is deliberately kept out of P0.1.
+  This is settled. `lib/email/config.ts` resolved the company primary address to
+  a stale `office@origintrophy.com`; P0.4 slice 1 (branch
+  `claude/p04-mail-templates`) corrects it to `petr@`. Workspace and its aliases
+  already exist and are never provisioned by code.

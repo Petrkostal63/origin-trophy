@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { companyEmail, readMailConfig, contactDestination, mailAppUrl, MailConfigurationError } from "../lib/email/config.ts";
+import { companyEmail, readMailConfig, contactDestination, mailAppUrl, MailConfigurationError, PRODUCTION_MAIL_HOSTS } from "../lib/email/config.ts";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
@@ -9,7 +9,9 @@ test("checked-in configuration is safe and company destinations match Workspace 
   assert.equal(config.MAIL_ENABLED,"false");
   assert.equal(config.MARKETING_ENABLED,"false");
   assert.equal(config.MAIL_FROM,"notifications@mail.origintrophy.com");
-  assert.equal(companyEmail.primary,"office@origintrophy.com");
+  // The Workspace mailbox that already exists (founder, 2026-09-24), not a
+  // second one: the stale office@ value is gone.
+  assert.equal(companyEmail.primary,"petr@origintrophy.com");
   for(const purpose of ["hello","support","billing","legal"] as const){
     assert.equal(contactDestination({},purpose),null);
     assert.equal(contactDestination({COMPANY_EMAIL_READY:"true"},purpose),`mailto:${purpose}@origintrophy.com`);
@@ -28,6 +30,15 @@ test("invalid flags, cross-purpose senders, unsafe origins and unconfirmed mail 
     {APP_BASE_URL:"http://origintrophy.com"},
     {MAIL_ENABLED:"true",MAIL_PROVIDER:"resend",APP_ENV:"production",RESEND_API_KEY:"secret"},
   ]) assert.throws(()=>readMailConfig(bad),error=>error instanceof MailConfigurationError&&!error.message.includes("secret"));
+});
+test("production mail links may point only at the public domain or the founder preview",()=>{
+  assert.deepEqual([...PRODUCTION_MAIL_HOSTS],["origintrophy.com","www.origintrophy.com","origin-trophy.petrko63.workers.dev"]);
+  for(const origin of ["https://origintrophy.com","https://www.origintrophy.com","https://origin-trophy.petrko63.workers.dev"])
+    assert.equal(mailAppUrl({APP_ENV:"production",APP_BASE_URL:origin},"/verify-email"),`${origin}/verify-email`);
+  for(const origin of ["https://origin-trophy.someone-else.workers.dev","https://other.petrko63.workers.dev",
+    "https://origin-trophy.petrko63.workers.dev:8443","http://origin-trophy.petrko63.workers.dev",
+    "https://petrko63.workers.dev","https://origin-trophy.petrko63.workers.dev.evil.test"])
+    assert.throws(()=>readMailConfig({APP_ENV:"production",APP_BASE_URL:origin}),MailConfigurationError,origin);
 });
 test("email URLs use a trusted base and cannot be redirected by caller input",()=>{
   assert.equal(mailAppUrl({},"/join"),"https://origintrophy.com/join");
