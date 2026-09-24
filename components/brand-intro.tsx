@@ -1,11 +1,70 @@
 "use client";
-import { useRef, useState } from "react";
-export function BrandIntro({skip,replay}:{skip:string;replay:string}) {
+import { useEffect, useRef, useState } from "react";
+
+export type WorldChoice={title:string;business:string;businessDesc:string;person:string;personDesc:string;later:string};
+export type World="business"|"person"|"browse";
+
+/**
+ * The cookie that remembers which world a visitor chose. A company or an
+ * individual is remembered for a year; "just looking" only for this visit, so
+ * the question comes back next time rather than being lost.
+ */
+export function worldCookie(world:World,secure:boolean):string {
+  return `ot-world=${world}; Path=/${world==="browse"?"":"; Max-Age=31536000"}; SameSite=Lax${secure?"; Secure":""}`;
+}
+
+/**
+ * The intro, and on a first visit the question that follows it.
+ *
+ * A visitor who has not yet said whether they are here as a company or as an
+ * individual is asked once the mark has drawn itself. The answer only decides
+ * where they go. It is not an account and it grants nothing. A company stays on
+ * this page, the companies' board. An individual goes to /people, a board of
+ * their own that is never mixed with companies. "Just looking" closes the
+ * question for this visit.
+ *
+ * While the question is open it is a real dialog: the page behind it is inert,
+ * focus moves to the question once it appears, and Escape means "just looking".
+ */
+export function BrandIntro({skip,replay,choice}:{skip:string;replay:string;choice?:WorldChoice}) {
   const [iteration,setIteration]=useState(0);
+  const [asking,setAsking]=useState(Boolean(choice));
   const overlay=useRef<HTMLDivElement>(null);
+  const question=useRef<HTMLHeadingElement>(null);
   const dismiss=()=>overlay.current?.classList.add("intro-dismissed");
+
+  const choose=(world:World)=>{
+    document.cookie=worldCookie(world,location.protocol==="https:");
+    setAsking(false);
+    if(world==="person"){location.assign("/people");return;}
+    dismiss();
+  };
+
+  useEffect(()=>{
+    const own=overlay.current;
+    if(!asking||!own)return;
+    const behind=[...document.querySelectorAll("body > *, main > *")]
+      .filter(element=>element!==own&&!element.contains(own)&&!own.contains(element));
+    behind.forEach(element=>element.setAttribute("inert",""));
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer=setTimeout(()=>question.current?.focus(),reduced?100:2000);
+    const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")choose("browse");};
+    document.addEventListener("keydown",onKey);
+    return ()=>{
+      behind.forEach(element=>element.removeAttribute("inert"));
+      clearTimeout(timer);
+      document.removeEventListener("keydown",onKey);
+    };
+  // `choose` is recreated each render but only ever writes a cookie and state.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[asking,iteration]);
+
   return <>
-    <div key={iteration} ref={overlay} className="brand-intro brand-intro-sequence" onAnimationEnd={e=>{if(e.target===e.currentTarget)dismiss();}}>
+    <div key={iteration} ref={overlay}
+      className={`brand-intro brand-intro-sequence${asking?" brand-intro-choice":""}`}
+      role={asking?"dialog":undefined} aria-modal={asking?true:undefined}
+      aria-labelledby={asking?"intro-choice-title":undefined}
+      onAnimationEnd={e=>{if(!asking&&e.target===e.currentTarget)dismiss();}}>
       <div className="intro-world" aria-hidden="true"/>
       <div className="intro-art" aria-hidden="true">
         <svg className="intro-mark" viewBox="0 0 512 512">
@@ -18,7 +77,20 @@ export function BrandIntro({skip,replay}:{skip:string;replay:string}) {
         </svg>
         <span className="intro-name" translate="no">ORIGIN TROPHY</span>
       </div>
-      <button type="button" className="intro-skip" onClick={dismiss}>{skip} ↗</button>
+      {asking&&choice
+        ?<div className="intro-choice">
+            <h2 id="intro-choice-title" ref={question} tabIndex={-1}>{choice.title}</h2>
+            <div className="intro-choice-options">
+              <button type="button" onClick={()=>choose("business")}>
+                <strong>{choice.business}</strong><span>{choice.businessDesc}</span>
+              </button>
+              <button type="button" onClick={()=>choose("person")}>
+                <strong>{choice.person}</strong><span>{choice.personDesc}</span>
+              </button>
+            </div>
+            <button type="button" className="intro-choice-later" onClick={()=>choose("browse")}>{choice.later}</button>
+          </div>
+        :<button type="button" className="intro-skip" onClick={dismiss}>{skip} ↗</button>}
     </div>
     <button type="button" className="intro-replay" onClick={()=>setIteration(i=>i+1)}>{replay} ↻</button>
   </>;

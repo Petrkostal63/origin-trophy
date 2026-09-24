@@ -343,6 +343,18 @@ The first real Business participant must be able to:
 
 People onboarding, third-party support and payouts remain feature-flagged/deferred until Business P0 is production-ready and payout/legal/fraud controls are approved.
 
+> **FOUNDER DECISION, 2026-09-23 — People joins the launch.** This supersedes
+> the paragraph above for People onboarding only. Third-party support and
+> payouts stay deferred. After the intro, a visitor chooses whether they are a
+> company or an individual. Both worlds are open, and anyone who pays can be
+> listed on their own world's board. People and Business boards stay separate
+> as §2.2 requires. Minimums: companies keep the §2.4 tiers (the Founding
+> promotions of EUR 25 and EUR 50, then EUR 100 standard); individuals pay from
+> EUR 10. Individuals must be adults (18+). They appear under a public display
+> name of their choice; a pseudonym is fine, the real identity is never public,
+> impersonation is not allowed, and famous names need verification. People
+> keeps every §2.9, §14.2 and §14.3 safeguard; only its timing moved.
+
 ---
 
 # 5. Target architecture

@@ -69,4 +69,18 @@ installed: Origin Trophy se está añadiendo a tu dispositivo.
 installLater: Puedes añadir Origin Trophy desde el menú del navegador.
 skip: Saltar introducción
 replay: Repetir introducción
+chooseTitle: ¿Cuál es tu lugar?
+chooseBusiness: Una empresa
+chooseBusinessDesc: Una marca que quiere ser vista
+choosePerson: Una persona
+choosePersonDesc: Alguien que quiere ser visto
+chooseLater: Solo echo un vistazo
+peopleNav: Personas
+peopleHero: Preséntate al mundo. Un ranking de personas según el apoyo pagado, separado de las empresas.
+peopleBoard: Ranking patrocinado de personas
+peopleEmpty: Los primeros puestos siguen libres.
+peopleEmptyDesc: Las personas tienen su propio ranking, nunca mezclado con empresas. Todavía no figura nadie y no mostramos perfiles de ejemplo.
+peopleOpening: Los perfiles de personas abrirán pronto. Ya puedes crear tu cuenta.
+peopleCta: Crear una cuenta
+peopleDisclosure: La posición refleja el apoyo promocional pagado admisible confirmado, no el valor, el talento ni la popularidad de una persona. Más apoyo significa una posición superior. En caso de empate, cuenta la confirmación más temprana del total actual y luego el ID del perfil. Los reembolsos y contracargos retiran el apoyo no admisible. Pagar no compra resultados de Games ni el trofeo anual.
 `);

@@ -69,4 +69,18 @@ installed: Origin Trophy cihazınıza ekleniyor.
 installLater: Origin Trophy’yi tarayıcı menüsünden ekleyebilirsiniz.
 skip: Girişi atla
 replay: Girişi yeniden oynat
+chooseTitle: Yeriniz neresi?
+chooseBusiness: Bir şirket
+chooseBusinessDesc: Görülmek isteyen bir marka
+choosePerson: Bir birey
+choosePersonDesc: Görülmek isteyen biri
+chooseLater: Sadece göz atıyorum
+peopleNav: Bireyler
+peopleHero: Kendinizi dünyaya tanıtın. Ücretli desteğe göre sıralanan, şirketlerden ayrı bir bireyler sıralaması.
+peopleBoard: Sponsorlu bireyler sıralaması
+peopleEmpty: İlk sıralar henüz boş.
+peopleEmptyDesc: Bireylerin kendi sıralaması vardır ve şirketlerle asla karışmaz. Henüz kimse yok ve örnek profil göstermiyoruz.
+peopleOpening: Bireysel profiller yakında açılıyor. Hesabınızı şimdiden oluşturabilirsiniz.
+peopleCta: Hesap oluştur
+peopleDisclosure: Konum, bir kişinin değerini, yeteneğini veya popülerliğini değil onaylanmış uygun ücretli tanıtım desteğini yansıtır. Daha fazla destek daha yüksek konum demektir. Eşitlikte mevcut toplamın daha erken onaylandığı zaman, ardından profil kimliği kullanılır. İadeler ve ters ibrazlar uygun olmayan desteği kaldırır. Ödeme Games sonuçlarını veya yıllık kupayı satın alamaz.
 `);

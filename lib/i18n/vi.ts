@@ -69,4 +69,18 @@ installed: Đang thêm Origin Trophy vào thiết bị.
 installLater: Bạn có thể thêm Origin Trophy từ menu trình duyệt.
 skip: Bỏ qua mở đầu
 replay: Phát lại mở đầu
+chooseTitle: Bạn thuộc về đâu?
+chooseBusiness: Doanh nghiệp
+chooseBusinessDesc: Thương hiệu muốn được nhìn thấy
+choosePerson: Cá nhân
+choosePersonDesc: Người muốn được nhìn thấy
+chooseLater: Chỉ ghé xem
+peopleNav: Cá nhân
+peopleHero: Giới thiệu bản thân với thế giới. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
+peopleBoard: Bảng xếp hạng tài trợ cá nhân
+peopleEmpty: Những vị trí đầu tiên vẫn còn trống.
+peopleEmptyDesc: Cá nhân có bảng xếp hạng riêng, không bao giờ trộn lẫn với doanh nghiệp. Hiện chưa có ai và chúng tôi không hiển thị hồ sơ mẫu.
+peopleOpening: Hồ sơ cá nhân sẽ sớm mở. Bạn đã có thể tạo tài khoản ngay bây giờ.
+peopleCta: Tạo tài khoản
+peopleDisclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp lệ đã xác nhận, không phải giá trị, tài năng hay mức độ nổi tiếng của một người. Hỗ trợ nhiều hơn có vị trí cao hơn. Nếu bằng nhau, ưu tiên thời điểm xác nhận tổng hiện tại sớm hơn, rồi ID hồ sơ. Hoàn tiền và bồi hoàn loại bỏ hỗ trợ không hợp lệ. Thanh toán không mua được kết quả Games hay cúp thường niên.
 `);

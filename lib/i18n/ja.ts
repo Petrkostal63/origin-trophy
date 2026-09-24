@@ -69,4 +69,18 @@ installed: Origin Trophyを端末に追加しています。
 installLater: ブラウザーのメニューからOrigin Trophyを追加できます。
 skip: イントロをスキップ
 replay: イントロを再生
+chooseTitle: あなたの居場所は？
+chooseBusiness: 企業
+chooseBusinessDesc: 見られたいブランド
+choosePerson: 個人
+choosePersonDesc: 見られたい人
+chooseLater: ちょっと覗くだけ
+peopleNav: 個人
+peopleHero: 世界に自分を紹介しましょう。有料サポートで順位が決まる個人ランキングで、企業とは分かれています。
+peopleBoard: 個人スポンサーランキング
+peopleEmpty: 上位の席はまだ空いています。
+peopleEmptyDesc: 個人は企業と混ざらない独自のランキングを持ちます。まだ誰も掲載されておらず、サンプルのプロフィールも表示していません。
+peopleOpening: 個人プロフィールはまもなく公開します。アカウントは今すぐ作成できます。
+peopleCta: アカウントを作成
+peopleDisclosure: 順位は確認済みの対象有料プロモーション支援総額を示し、個人の価値・才能・人気の評価ではありません。支援額が多いほど上位になります。同額の場合は現在の総額に達した確認日時が早い方、次にプロフィールIDを優先します。返金やチャージバックは対象外支援として差し引かれます。支払いで将来のGamesの結果や年間トロフィーを購入することはできません。
 `);
