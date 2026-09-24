@@ -865,6 +865,10 @@ operator overrides in P0.7. Do not widen this exception.
 > until the chain was applied by hand. Both are now documented in `.env.example`.
 > There is no migration-apply step in any script; that belongs with production
 > configuration in P0.14.
+> *Update 2026-09-24:* both are resolved for the Cloudflare founder preview (see
+> the P0.14 note and the blocker list further down): `npm run cf:migrate`
+> applies the chain, which is applied `0000`-`0018`, and `AUTH_CSRF_SECRET` is
+> in the Worker's secret store. Neither is in the repository, nor ever will be.
 >
 > **Deferred to P0.4, unchanged:** mail delivery. Claim mail and account
 > verification mail are queued into the reviewed outbox and can be drained, but
@@ -2285,27 +2289,33 @@ requested until P0.4 owns mail.
 Nothing on `claude/p03-review-changes` may be merged by the implementation
 agent.
 
-**Blockers that survive the merge of PR #14 and the acceptance of PR #15, and
-still gate founder end-to-end acceptance on the public site.** None of these is
-code work on any branch, and no slice of P0.3 so far changes any of them:
+**Blockers for founder end-to-end acceptance, by environment (status
+2026-09-24).** Two deployments exist and must not be confused:
 
-1. **`AUTH_CSRF_SECRET` is not set anywhere.** Without it `authContext()` refuses
-   to build and every auth route answers 503, which is why the reviewed P0.2
-   endpoints have never worked on the site. 32 random bytes, base64, in the
-   deployment secret store. Documented in `.env.example`.
-2. **The deployed D1 `DB` binding needs the migration chain applied**, including
-   `0013` to `0018`. No script has a migration-apply step yet; that belongs with
-   production configuration in P0.14, and the runner is D1 itself
-   (`wrangler d1 migrations apply`), which applies each file as one transaction.
-   `0016` has been corrected for it - it carried its own `BEGIN`/`COMMIT`, which
-   D1 refuses - and the whole chain `0000`-`0018` now applies to a fresh local
-   D1. See the 0016 notes in P0.3.
+- the **old managed site** on ChatGPT Sites (`origintrophy.com`, owner-only),
+  still serving version 5 from commit `05914fe` of 2026-09-15, whose D1 holds
+  only `0000`-`0002`. It is being retired, not migrated, and nothing below is
+  fixed there; it predates every auth route anyway.
+- the **Cloudflare founder preview** (`https://origin-trophy.petrko63.workers.dev`,
+  behind the founder-only Access policy), the target of P0.14.
+
+1. **`AUTH_CSRF_SECRET`** - resolved for the Cloudflare preview: set on
+   2026-09-24 in the Worker's secret store, piped straight from the generator
+   (`docs/DEPLOYMENT.md` step 7), never displayed or stored elsewhere. Without it
+   `authContext()` refuses to build and every auth route answers 503. It is never
+   in the repository; `.env.example` documents it.
+2. **The D1 migration chain** - resolved for the Cloudflare preview:
+   `npm run cf:migrate` (`wrangler d1 migrations apply --remote`, each file one
+   transaction) applied `0000`-`0018` to `origin-trophy-production` on
+   2026-09-24, including the D1-compatible `0016` (see the 0016 notes in P0.3).
+   Later migrations are applied the same way before each deployment.
 3. **Real transactional verification delivery, or an explicitly staging-only
-   mechanism.** A new account cannot pass the generic account-email gate while no
-   provider exists, and manual work-email review does NOT bypass that earlier
-   gate, so the whole public journey is not walkable end to end until P0.4 lands
-   delivery or a staging-only path is provided. **A production verification
-   bypass must not be added.**
+   mechanism** - still open in both environments; P0.4, issue #39. A new account
+   cannot pass the generic account-email gate while no provider exists, and
+   manual work-email review does NOT bypass that earlier gate, so the whole
+   journey is not walkable end to end until P0.4 lands delivery or a
+   staging-only path is provided. **A production verification bypass must not
+   be added.**
 
 Repository state:
 
