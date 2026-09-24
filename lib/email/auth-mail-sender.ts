@@ -1,4 +1,4 @@
-import type { AuthMailPurpose, AuthMailSender } from "../auth/accounts.ts";
+import { PermanentMailRejection, type AuthMailPurpose, type AuthMailSender } from "../auth/accounts.ts";
 import { mailAppUrl, type MailEnvironment } from "./config.ts";
 import { deliverTransactional, MailDeliveryError, type TransactionalMessage } from "./delivery.ts";
 import { renderMail } from "./templates.ts";
@@ -13,9 +13,14 @@ import { renderMail } from "./templates.ts";
  * - `deliveryKey` is passed through unchanged as the provider idempotency key,
  *   so a retry after an uncertain response cannot become a second message.
  * - A message is reported as sent only when the provider accepted it (or, in
- *   tests, when the capture sink took it). Mail switched off is an error, never
- *   a quiet success, so the outbox row stays pending instead of being marked
- *   delivered for a message nobody sent.
+ *   tests, when the capture sink took it), together with the template version
+ *   it was rendered from, which the outbox stores with the row. Mail switched
+ *   off is an error, never a quiet success, so the outbox row stays pending
+ *   instead of being marked delivered for a message nobody sent.
+ * - A refusal of this exact message - a provider 4xx other than throttling, or
+ *   a message our own validation will not send - is permanent and surfaces as
+ *   `PermanentMailRejection`, so the outbox parks the row instead of retrying it
+ *   for ever. Throttling, provider outages and unknown errors stay retryable.
  * - Nothing here logs or throws a recipient, token or link.
  */
 
@@ -48,13 +53,22 @@ export type AuthMailSenderOptions={
 export function createAuthMailSender(env:MailEnvironment,options:AuthMailSenderOptions={}):AuthMailSender {
   return {
     async send({purpose,deliveryKey,email,token,expiresAt}) {
-      const link=authMailLink(env,purpose,token);
-      const rendered=renderMail(purpose,options.locale,{link,expiresAt,now:(options.now??Date.now)()});
-      const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
-        html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
-      if(result.status==="accepted")return {providerMessageId:result.providerId};
-      if(result.status==="captured")return {providerMessageId:`captured:${deliveryKey}`};
-      throw new MailDeliveryError("configuration");
+      try {
+        const link=authMailLink(env,purpose,token);
+        const rendered=renderMail(purpose,options.locale,{link,expiresAt,now:(options.now??Date.now)()});
+        const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
+          html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
+        if(result.status==="accepted")
+          return {providerMessageId:result.providerId,templateVersion:rendered.templateVersion};
+        if(result.status==="captured")
+          return {providerMessageId:`captured:${deliveryKey}`,templateVersion:rendered.templateVersion};
+        throw new MailDeliveryError("configuration");
+      } catch(error) {
+        // "rejected" is the adapter's word for "this exact message will never
+        // be accepted"; everything else may succeed on a later attempt.
+        if(error instanceof MailDeliveryError&&error.code==="rejected")throw new PermanentMailRejection();
+        throw error;
+      }
     },
   };
 }

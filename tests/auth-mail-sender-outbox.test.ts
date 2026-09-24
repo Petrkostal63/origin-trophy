@@ -83,8 +83,10 @@ test("a password reset goes out through the adapter, is recorded, retried under 
     assert.deepEqual({...row},{state:"pending",attempts:1,id:null});
     // Retried: same idempotency key, now accepted and recorded with the provider id.
     assert.deepEqual(await accounts.deliverPendingAuthMail(2_200,PROTECTOR,sender),{delivered:1,failed:0,expired:0,cancelled:0});
-    row=sql.prepare("SELECT state,attempts,provider_message_id AS id FROM auth_mail_outbox WHERE request_id=?").get(requestId) as Record<string,unknown>;
-    assert.deepEqual({...row},{state:"delivered",attempts:1,id:"re_1"});
+    row=sql.prepare(`SELECT state,attempts,provider_message_id AS id,template_version AS version
+      FROM auth_mail_outbox WHERE request_id=?`).get(requestId) as Record<string,unknown>;
+    // The sent row names the exact wording it carried.
+    assert.deepEqual({...row},{state:"delivered",attempts:1,id:"re_1",version:"password_reset.v1"});
     assert.deepEqual(provider.keys,[`password_reset:${requestId}`,`password_reset:${requestId}`]);
     // Nothing is left to send.
     assert.deepEqual(await accounts.deliverPendingAuthMail(2_300,PROTECTOR,sender),{delivered:0,failed:0,expired:0,cancelled:0});
@@ -110,6 +112,50 @@ test("an account verification goes out through the adapter and its link verifies
     assert.deepEqual(await accounts.verifyEmail(token,2_200),{status:"verified"});
     const account=sql.prepare("SELECT email_verified_at AS at FROM accounts WHERE id='account-1'").get() as {at:number|null};
     assert.equal(account.at,2_200);
+  } finally {sql.close();}
+});
+
+test("a provider refusal parks the row at once; throttling and outages keep it for a retry under the same key",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const accounts=new AccountService(adapter(sql),MINIMUM_ITERATIONS);
+    await accounts.signUp({email:EMAIL,password:PASSWORD},1_000,"account-1");
+    const rowOf=(requestId:string)=>({...sql.prepare(`SELECT state,attempts,template_version AS version
+      FROM auth_mail_outbox WHERE request_id=?`).get(requestId) as Record<string,unknown>});
+    const answering=(status:number)=>{
+      const keys:string[]=[];
+      const transport=(async(_url:string|URL|Request,init?:RequestInit)=>{
+        keys.push(new Headers(init?.headers).get("Idempotency-Key")??"");
+        return status===200?Response.json({id:"re_ok"}):new Response("no",{status});
+      }) as typeof fetch;
+      return {keys,sender:createAuthMailSender(preview,{transport,now:()=>2_100})};
+    };
+
+    // 422: the message itself is refused. Terminal after one attempt, and no
+    // later pass ever calls the provider for it again.
+    await accounts.preparePasswordResetFulfilment(
+      {kind:"password_reset_request",requestId:"reset-request-000422",email:EMAIL,requestedAt:2_000},2_000,PROTECTOR);
+    const refused=answering(422);
+    assert.deepEqual(await accounts.deliverPendingAuthMail(2_100,PROTECTOR,refused.sender),{delivered:0,failed:1,expired:0,cancelled:0});
+    assert.deepEqual(rowOf("reset-request-000422"),{state:"failed",attempts:1,version:null});
+    const later=answering(200);
+    assert.deepEqual(await accounts.deliverPendingAuthMail(2_200,PROTECTOR,later.sender),{delivered:0,failed:0,expired:0,cancelled:0});
+    assert.equal(later.keys.length,0,"a refused message is never sent again");
+
+    // 429, 500, 503: transient. The row stays pending, then goes out under the
+    // same idempotency key once the provider answers.
+    for(const [index,status] of [429,500,503].entries()) {
+      const requestId=`reset-request-00${status}`;
+      await accounts.preparePasswordResetFulfilment(
+        {kind:"password_reset_request",requestId,email:EMAIL,requestedAt:3_000+index},3_000+index,PROTECTOR);
+      const transient=answering(status);
+      await accounts.deliverPendingAuthMail(3_100,PROTECTOR,transient.sender);
+      assert.deepEqual(rowOf(requestId),{state:"pending",attempts:1,version:null},String(status));
+      const recovered=answering(200);
+      await accounts.deliverPendingAuthMail(3_200,PROTECTOR,recovered.sender);
+      assert.deepEqual(rowOf(requestId),{state:"delivered",attempts:1,version:"password_reset.v1"},String(status));
+      assert.deepEqual([...transient.keys,...recovered.keys],[`password_reset:${requestId}`,`password_reset:${requestId}`]);
+    }
   } finally {sql.close();}
 });
 

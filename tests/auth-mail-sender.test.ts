@@ -2,12 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AUTH_MAIL_PATHS, authMailLink, createAuthMailSender } from "../lib/email/auth-mail-sender.ts";
 import { MailDeliveryError } from "../lib/email/delivery.ts";
+import { PermanentMailRejection } from "../lib/auth/accounts.ts";
 
 /**
  * The provider side of the reviewed auth outbox. What is pinned: each purpose
  * gets its own page and template; the outbox's delivery key is the provider
  * idempotency key, unchanged; a send is reported only when the provider
- * accepted it (or a test capture took it); and a malformed token or a mail
+ * accepted it (or a test capture took it), with the template version it was
+ * rendered from; a refusal of the message itself is permanent and typed as
+ * such, while throttling stays retryable; and a malformed token or a mail
  * switch that is off never reaches the network and never reports success.
  */
 const preview={APP_ENV:"production",APP_BASE_URL:"https://origin-trophy.petrko63.workers.dev",
@@ -43,7 +46,7 @@ test("the outbox delivery key is the provider idempotency key, and acceptance is
     const sender=createAuthMailSender(preview,{transport,now:()=>NOW});
     const deliveryKey=`${purpose}:req_0123456789abcdef`;
     const result=await sender.send({purpose,deliveryKey,email:"member@example.org",token:TOKEN,expiresAt:NOW+3_600_000});
-    assert.deepEqual(result,{providerMessageId:"re_"+purpose});
+    assert.deepEqual(result,{providerMessageId:"re_"+purpose,templateVersion:`${purpose}.v1`});
     assert.equal(calls.length,1);
     const [call]=calls;
     assert.equal(call.url,"https://api.resend.com/emails");
@@ -77,17 +80,25 @@ test("mail that is switched off, misconfigured or refused never counts as sent",
   // A production origin that is not ours cannot mint a link.
   await assert.rejects(createAuthMailSender({...preview,APP_BASE_URL:"https://origin-trophy.someone-else.workers.dev"},
     {transport}).send(message),(error:unknown)=>error instanceof MailDeliveryError&&error.code==="configuration");
-  // A malformed token is refused before anything is rendered or sent.
+  // A malformed token is refused before anything is rendered or sent, and a
+  // resend could never fix it: permanent.
   await assert.rejects(createAuthMailSender(preview,{transport}).send({...message,token:"not-a-token"}),
-    (error:unknown)=>error instanceof MailDeliveryError&&error.code==="rejected");
+    (error:unknown)=>error instanceof PermanentMailRejection);
   assert.equal(called,0);
-  // Provider refusal and throttling surface as errors, never as acceptance.
+  // A provider refusal of the message itself is permanent; throttling and
+  // outages are not, and stay retryable under the same key.
   const refusing=(async()=>new Response("nope",{status:422})) as typeof fetch;
   await assert.rejects(createAuthMailSender(preview,{transport:refusing}).send(message),
-    (error:unknown)=>error instanceof MailDeliveryError&&error.code==="rejected");
-  const throttled=(async()=>new Response("slow down",{status:429})) as typeof fetch;
-  await assert.rejects(createAuthMailSender(preview,{transport:throttled}).send(message),
-    (error:unknown)=>error instanceof MailDeliveryError&&error.code==="retryable");
+    (error:unknown)=>error instanceof PermanentMailRejection);
+  for(const status of [429,500,503]) {
+    const transient=(async()=>new Response("later",{status})) as typeof fetch;
+    await assert.rejects(createAuthMailSender(preview,{transport:transient}).send(message),
+      (error:unknown)=>error instanceof MailDeliveryError&&error.code==="retryable"&&!(error instanceof PermanentMailRejection),
+      String(status));
+  }
+  // Switched off and misconfigured are about this deployment, not the message.
+  await assert.rejects(createAuthMailSender({...preview,MAIL_ENABLED:"false"},{transport}).send(message),
+    (error:unknown)=>!(error instanceof PermanentMailRejection));
 });
 
 test("in tests, capture takes the message without the network and reports it as captured",async()=>{
@@ -97,6 +108,7 @@ test("in tests, capture takes the message without the network and reports it as 
     MAIL_PROVIDER:"capture"},{transport,capture:message=>{captured.push(message);},now:()=>NOW});
   const result=await sender.send({purpose:"work_email_verification",deliveryKey:"work_email_verification:req_0123456789abcdef",
     email:"founder@company.test",token:TOKEN,expiresAt:NOW+3_600_000});
-  assert.deepEqual(result,{providerMessageId:"captured:work_email_verification:req_0123456789abcdef"});
+  assert.deepEqual(result,{providerMessageId:"captured:work_email_verification:req_0123456789abcdef",
+    templateVersion:"work_email_verification.v1"});
   assert.equal(captured.length,1);
 });

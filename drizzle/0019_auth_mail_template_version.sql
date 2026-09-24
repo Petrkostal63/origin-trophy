@@ -1,0 +1,1 @@
+ALTER TABLE `auth_mail_outbox` ADD `template_version` text;

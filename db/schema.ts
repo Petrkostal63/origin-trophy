@@ -223,6 +223,9 @@ export const authMailOutbox = sqliteTable("auth_mail_outbox", {
   state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
   lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
   providerMessageId: text("provider_message_id"),
+  // The versioned template the accepted message was rendered from (P0.4), so a
+  // sent row names the exact wording it carried. Null until accepted.
+  templateVersion: text("template_version"),
   createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
 }, t => [uniqueIndex("auth_mail_outbox_request").on(t.requestId),
   uniqueIndex("auth_mail_outbox_delivery_key").on(t.deliveryKey),

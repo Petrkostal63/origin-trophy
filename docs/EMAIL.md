@@ -37,8 +37,13 @@ Pipeline, as built and as planned:
    it to the sender (`lib/email/auth-mail-sender.ts`, slice 1). The sender renders
    the versioned template (`lib/email/templates.ts`) and calls the adapter with
    the outbox delivery key as the provider **idempotency key**. Only provider
-   acceptance counts as sent; a throttled or failed attempt leaves the row
-   pending and is retried under the same key.
+   acceptance counts as sent, and the row then records the provider message id
+   and the **template version** it was rendered from (`template_version`,
+   migration `0019`). A refusal of the message itself (a provider 4xx other than
+   429, or a message our own validation will not send) is permanent: the row is
+   parked as `failed` at once and never sent again. Throttling (429), provider
+   errors (5xx) and unknown failures leave the row pending, to be retried under
+   the same key.
 4. *(slice 4)* Resend webhooks, verified on the raw body before parsing, record
    delivered / bounced / complained / suppressed state idempotently.
 

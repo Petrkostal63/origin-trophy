@@ -1679,6 +1679,11 @@ model already carries both participant types and separate ranking universes.
 > adapter, retries a throttled attempt under the same key, and completes the
 > reset and the verification from the mailed links. No queue, secret, DNS or
 > provider account is touched.
+> *Revised after review:* a provider refusal of the message itself is typed as
+> `PermanentMailRejection` and parks the outbox row as `failed` at once, while
+> 429/5xx and unknown failures stay pending for a retry under the same key; the
+> accepted row now stores its `template_version` (migration `0019`, one
+> `ALTER TABLE ... ADD`), so a sent message names the exact wording it carried.
 
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.
 - [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
