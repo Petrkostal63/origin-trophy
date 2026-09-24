@@ -1,8 +1,17 @@
 # Origin Trophy — deployment (Cloudflare)
 
-**Status (2026-09-23): prepared, not executed.** Nothing here has been run
-against Cloudflare yet. The verified starting state and the reasons for the move
-are in `docs/HOSTING_MIGRATION_CLOUDFLARE.md`. This file is the runbook: what gets
+**Status (2026-09-24): the founder preview is live, behind Access.** The
+one-time setup below (steps 1-9) was run on 2026-09-24 with the founder's
+explicit approval, ahead of the final review of this runbook's pull request: Zero
+Trust Free (team `origintrophy`), Access for all Workers (All traffic, reusable
+policy "Founder only": petrko63@gmail.com, One-time PIN login), Wrangler login,
+D1 `origin-trophy-production` (EU jurisdiction, migrations 0000-0018), an
+unreachable bootstrap deploy, `AUTH_CSRF_SECRET`, then the preview on
+`https://origin-trophy.petrko63.workers.dev`, with the gate check passing on
+every path. The deployed application code is `main` (`6f7f388`). Nothing about
+DNS, the nameservers, the domain or the live site has changed. The verified
+starting state and the reasons for the move are in
+`docs/HOSTING_MIGRATION_CLOUDFLARE.md`. This file is the runbook: what gets
 deployed, the one-time setup, the founder-only preview, and how the domain and
 routine deployments follow.
 
@@ -98,10 +107,14 @@ nameservers, the domain or the live site.
 4. 👤 **Wrangler login** on the machine that runs the setup: `npx wrangler login`,
    then approve in the browser. `npx wrangler whoami` must show the account
    above.
-5. **Create the database**: `npx wrangler d1 create origin-trophy-production`.
-   Put the printed `database_id` into **both** descriptors through a reviewed pull
-   request (a test holds them to the same database). The id identifies the
-   database and is not a secret.
+5. **Create the database**:
+   `npx wrangler d1 create origin-trophy-production --jurisdiction eu`. The EU
+   jurisdiction keeps the data stored and processed in the EU (GDPR); Workers
+   reach it from anywhere. It can only be set at creation. Put the printed
+   `database_id` into **both** descriptors through a reviewed pull request (a
+   test holds them to the same database). The id identifies the database and is
+   not a secret. Done 2026-09-24: `c15f5004-18a3-4c14-a93e-66c2dde446a4`, region
+   EEUR, jurisdiction `eu`.
 6. **Bootstrap deploy, unreachable**, from an up-to-date `main`: `npm run build`,
    `npm run cf:migrate`, then `npm run cf:deploy`. This deploys the *production*
    phase: no workers.dev address, no route, no domain, and Access in front of it
@@ -156,6 +169,15 @@ Take the address down first, investigate second: `npm run cf:deploy` redeploys
 the production phase, which has no workers.dev address. Then check the Access
 setting from step 3 (all Workers, **All traffic**, a founder-only policy) and run
 the check again before redeploying the preview.
+
+Seen on the first preview deploy (2026-09-24): run immediately after
+`cf:preview:deploy`, the check failed on `/` and `/api/auth/csrf` with a 404 whose
+body was `error code: 1042`, while the other paths already redirected to Access.
+1042 is Cloudflare's edge answering that the workers.dev route is not active (the
+same answer came back for every path once the address was taken down); the
+application never answered. The address was taken down, the preview redeployed,
+and the check passed on every path. If you see 1042, the route has not
+propagated yet: take the address down anyway, redeploy, and check again.
 
 ## The domain, then public launch
 

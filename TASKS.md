@@ -1830,9 +1830,19 @@ External founder/provider tasks may block only final production enablement, not 
 > gates, refuses to ship without `AUTH_CSRF_SECRET`, logs a D1 Time Travel
 > restore point, migrates, then deploys, and gives the API token to the Wrangler
 > steps only; tests pin all of that. The runbook, with the founder-only steps, is
-> `docs/DEPLOYMENT.md`. No box above is checked by it: the database does not
-> exist yet, and the setup starts with the founder's Workers Paid purchase, Zero
-> Trust and Wrangler login.
+> `docs/DEPLOYMENT.md`.
+>
+> **Executed 2026-09-24, with the founder's explicit approval, ahead of the final
+> review of PR #33:** Workers Paid (founder), Zero Trust Free (team
+> `origintrophy`), Access for all Workers (All traffic, policy "Founder only":
+> petrko63@gmail.com, One-time PIN), Wrangler login, D1
+> `origin-trophy-production` (`c15f5004-18a3-4c14-a93e-66c2dde446a4`, EU
+> jurisdiction) with migrations 0000-0018 applied, an unreachable bootstrap
+> deploy, `AUTH_CSRF_SECRET` set through the pipe, and the founder preview on
+> `https://origin-trophy.petrko63.workers.dev` with the gate check passing on
+> every path. Deployed code: `main` `6f7f388`. No DNS, nameserver, domain or
+> live-site change. The boxes above stay unchecked until the independent review
+> accepts #33 and the founder accepts the preview.
 
 ---
 
