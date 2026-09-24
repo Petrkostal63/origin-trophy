@@ -1,0 +1,13 @@
+{
+  "target": "production",
+  "workerName": "origin-trophy",
+  "d1": {
+    "binding": "DB",
+    "databaseName": "origin-trophy-production",
+    "databaseId": "c15f5004-18a3-4c14-a93e-66c2dde446a4"
+  },
+  "vars": {
+    "APP_BASE_URL": "https://origintrophy.com",
+    "APP_ENV": "production"
+  }
+}
