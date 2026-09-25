@@ -22,10 +22,21 @@ record is in issue #39):
   single record: `MX @ smtp.google.com`, priority 1. No other record changed.
   Mail from outside reaches `office@`, and mail from `office@` reaches an
   outside inbox (not spam); both were tested that day.
-- **Authentication is not finished.** The forwarding SPF record went away with
-  the mode switch, so the domain has no SPF yet. The approved record is
-  `TXT @ "v=spf1 include:_spf.google.com ~all"`. DKIM (`google._domainkey`,
-  generated in the Admin console) and DMARC still need the founder's approval.
+- **SPF is live (2026-09-25).** `TXT @ "v=spf1 include:_spf.google.com ~all"`
+  was added in Namecheap after a full record audit, exactly as approved, and is
+  the only SPF record on the apex. Nothing else changed: the MX, the two A
+  records, `www` and the four verification TXT records are as they were.
+- **DKIM and DMARC are prepared, not written.** They need the founder:
+  - **DKIM**: Admin console → Apps → Google Workspace → Gmail → *Authenticate
+    email* → generate a 2048-bit key for `origintrophy.com`. Google then shows
+    the host (`google._domainkey`) and the value; the record goes to Namecheap,
+    and only then is *Start authentication* pressed. The key can only be
+    generated from the console, which asks for the founder's password.
+  - **DMARC**: once SPF and DKIM both pass, start at
+    `TXT _dmarc "v=DMARC1; p=none; rua=mailto:office@origintrophy.com; fo=1"`.
+    `p=none` only reports; tightening to `quarantine` and then `reject` comes
+    after the reports look clean. Neither record is written without explicit
+    approval.
 
 Nothing in this repository creates, changes or depends on provisioning
 Workspace. `lib/email/config.ts` names the primary mailbox and the planned
@@ -172,22 +183,28 @@ All of them, in the founder-only preview first:
    mail stays off: `MAIL_REPLY_TO` accepts only the four company aliases, and
    none of them exists yet. Gmail is already active on the apex MX, so replies
    will arrive once the alias exists.
-1. **Resend account and sending domain.** The founder creates or uses the
-   Resend account and adds `mail.origintrophy.com`. Resend then shows the DNS
-   records it needs (SPF and DKIM for the subdomain, plus a DMARC policy).
-   Adding them is a public DNS change and needs the founder's explicit approval.
-   The agent prepares the exact records and records the existing values first.
-2. **Secrets in a Worker secret store only.** The sending credentials,
-   `RESEND_API_KEY` and the outbox envelope key `AUTH_MAIL_ENVELOPE_KEY`, go to
-   the mail Worker only; the founder enters the API key at the
-   `wrangler secret put` prompt. The web application never holds them.
-   `RESEND_WEBHOOK_SECRET` (slice 4) can only verify incoming webhooks, so it
-   goes to the application, which receives them. None of them is ever in the
-   repository, a chat or a plain variable.
-3. **Queues, consumer and dead-letter queue exist.** The code is slice 3. The
-   queues are created, and the mail Worker is deployed switched off, as in
-   `docs/DEPLOYMENT.md` ("The mail Worker"). The application gets its queue
-   bindings in the same reviewed change that switches mail on.
+1. **Resend account and sending domain. STILL OPEN.** The founder creates or
+   uses the Resend account and adds `mail.origintrophy.com`. Resend then shows
+   the DNS records it needs (SPF and DKIM for the subdomain, plus a DMARC
+   policy). Adding them is a public DNS change and needs the founder's explicit
+   approval. The agent prepares the exact records and records the existing
+   values first. On 2026-09-25 `mail.origintrophy.com` still had no record of
+   any kind.
+2. **Secrets in a Worker secret store only. PARTLY DONE.**
+   `AUTH_MAIL_ENVELOPE_KEY` was generated and piped into the mail Worker's
+   secret store on 2026-09-25; its value was never displayed or stored
+   anywhere else. `RESEND_API_KEY` (mail Worker) and `RESEND_WEBHOOK_SECRET`
+   (application) wait on the Resend account. The sending credentials go to the
+   mail Worker only, and the web application never holds them; the webhook
+   secret can only verify, so it belongs to the application, which receives the
+   deliveries. None of them is ever in the repository, a chat or a plain
+   variable.
+3. **Queues, consumer and dead-letter queue exist. DONE 2026-09-25.**
+   `origin-trophy-mail` and `origin-trophy-mail-dlq` are created, and
+   `origin-trophy-mail` is deployed as their consumer with `MAIL_ENABLED`
+   `"false"`, as in `docs/DEPLOYMENT.md` ("The mail Worker"). The application
+   still gets no queue bindings: they arrive in the same reviewed change that
+   switches mail on.
 4. **The webhook is reachable and registered.** The code is slice 4. The
    founder then:
    - registers `<APP_BASE_URL>/api/webhooks/resend` in Resend for the `email.*`

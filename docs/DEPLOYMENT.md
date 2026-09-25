@@ -11,13 +11,23 @@ unreachable bootstrap deploy, `AUTH_CSRF_SECRET`, then the preview on
 every path. Nothing about DNS, the nameservers, the domain or the live site has
 changed.
 
-**Deployed now (2026-09-25):** `main` `9ffa93546aa3f0c69d0ba0d18765f35993d5084d`
-(the merge of #42), Worker version `f6ad8fc7-bac2-4575-b592-3faa3ef658fa`. The
-database has migrations `0000`-`0019`; the D1 Time Travel bookmark taken before
-`0019` was `00000004-00000000-000050f1-87ae9d4805c46bfc9445829d913f249e`. The
-gate check passed on `/`, `/api/auth/csrf`, `/sign-in` and a static asset: all
-four stop at the `origintrophy.cloudflareaccess.com` login. Mail is off, and the
-mail Worker is not deployed yet. The verified
+**Deployed now (2026-09-25):** `main` `1a6447dee5dad1616f195a97df54e8875fc40da5`
+(the merge of #45), Worker version `bea73436-cfc0-4d15-b0e3-27fbed5a6022`. The
+database has migrations `0000`-`0021`; the D1 Time Travel bookmark taken before
+`0020` and `0021` was
+`00000005-00000002-000050f1-4f1041f2e8378ef25c8a8cbdb081a674`. The gate check
+passed on `/`, `/api/auth/csrf`, `/sign-in` and a static asset: all four stop at
+the `origintrophy.cloudflareaccess.com` login.
+
+**The mail Worker exists and sends nothing.** The queues `origin-trophy-mail`
+(id `57691b68c6fe4d95a8ca153960b8313e`) and `origin-trophy-mail-dlq` (id
+`4a5afad00df44895b685c948c0cd9d53`) were created on 2026-09-25, and
+`origin-trophy-mail` is deployed as version
+`785bc455-3e45-4d8a-8dc6-10676db6eb73`: consumer of that queue, cron every
+minute, `MAIL_ENABLED` `"false"`. `AUTH_MAIL_ENVELOPE_KEY` is set in its secret
+store (generated and piped, never displayed); `RESEND_API_KEY` is not, because
+the Resend account does not exist yet. The application has no queue bindings, so
+nothing writes an intent, and the mail routes still answer 503. The verified
 starting state and the reasons for the move are in
 `docs/HOSTING_MIGRATION_CLOUDFLARE.md`. This file is the runbook: what gets
 deployed, the one-time setup, the founder-only preview, and how the domain and

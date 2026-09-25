@@ -2540,17 +2540,21 @@ agent.
    transaction) applied `0000`-`0018` to `origin-trophy-production` on
    2026-09-24, including the D1-compatible `0016` (see the 0016 notes in P0.3).
    Later migrations are applied the same way before each deployment.
-   **Done 2026-09-25:** `0019` applied (bookmark before it
-   `00000004-00000000-000050f1-87ae9d4805c46bfc9445829d913f249e`), and the
-   preview redeployed from `main` `9ffa935` as Worker version
-   `f6ad8fc7-bac2-4575-b592-3faa3ef658fa`. The gate check passed on all four
-   paths. `0020` and `0021` are applied the same way when the mail stack
-   merges.
+   **Done 2026-09-25:** `0019`, then `0020` and `0021` after the mail stack
+   merged (bookmark before the last two
+   `00000005-00000002-000050f1-4f1041f2e8378ef25c8a8cbdb081a674`), and the
+   preview redeployed from `main` `1a6447d` as Worker version
+   `bea73436-cfc0-4d15-b0e3-27fbed5a6022`. The gate check passed on all four
+   paths both times.
 3. **Real transactional verification delivery, or an explicitly staging-only
-   mechanism** - still open in both environments; P0.4, issue #39. The sender
-   (slice 1) is merged. The mail Worker and its queue (slice 3) are in review.
-   Real sending then waits on the gates in `docs/EMAIL.md`: the `support@`
-   alias, the Resend domain and its DNS, the secrets, and the webhook (slice 4). A new account
+   mechanism** - still open in both environments; P0.4, issue #39. Every slice
+   is merged, and the preview now has the queues `origin-trophy-mail` and
+   `origin-trophy-mail-dlq`, the mail Worker `origin-trophy-mail` deployed
+   switched off, and its envelope key in the secret store. The apex SPF is
+   live. Real sending still waits on the gates in `docs/EMAIL.md`: the Resend
+   account and its DNS on `mail.origintrophy.com`, the two Resend secrets, the
+   webhook registration and its Access bypass, the `support@` alias, and the
+   end-to-end tests. A new account
    cannot pass the generic account-email gate while no provider exists, and
    manual work-email review does NOT bypass that earlier gate, so the whole
    journey is not walkable end to end until P0.4 lands delivery or a
