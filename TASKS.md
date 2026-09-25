@@ -2027,10 +2027,11 @@ External founder/provider tasks may block only final production enablement, not 
   - Receive and send tests passed; details in issue #39.
 
   Still open:
-  - The domain has no SPF record yet. The approved record is `TXT @ "v=spf1 include:_spf.google.com ~all"`; the agent's DNS write was blocked by Claude Code's safety check.
+  - SPF is live since 2026-09-25: `TXT @ "v=spf1 include:_spf.google.com ~all"`, added after a full record audit.
   - The aliases `hello@`, `support@`, `billing@` and `legal@` are approved but not created: the Admin console asked for the founder's password again.
   - DKIM and DMARC for the apex need founder approval.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
+  Done 2026-09-25: domain created (Ireland), its three sending records live and verification running; webhook registered for the seven events the code reads; exact-path Access bypass live, gate check passing. Open: `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` (founder, at the `wrangler secret put` prompt), apex DKIM/DMARC (founder approval), then the end-to-end tests. Details: `docs/EMAIL.md` gates 1-5.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
 - [ ] Confirm VAT/tax/invoicing/refund handling with accountant/legal review.
@@ -2551,10 +2552,10 @@ agent.
    is merged, and the preview now has the queues `origin-trophy-mail` and
    `origin-trophy-mail-dlq`, the mail Worker `origin-trophy-mail` deployed
    switched off, and its envelope key in the secret store. The apex SPF is
-   live. Real sending still waits on the gates in `docs/EMAIL.md`: the Resend
-   account and its DNS on `mail.origintrophy.com`, the two Resend secrets, the
-   webhook registration and its Access bypass, the `support@` alias, and the
-   end-to-end tests. A new account
+   live. The Resend domain and its DNS on `mail.origintrophy.com`, the webhook
+   registration and its exact-path Access bypass are in place (2026-09-25).
+   Real sending still waits on the gates in `docs/EMAIL.md`: the two Resend
+   secrets, the `support@` alias, and the end-to-end tests. A new account
    cannot pass the generic account-email gate while no provider exists, and
    manual work-email review does NOT bypass that earlier gate, so the whole
    journey is not walkable end to end until P0.4 lands delivery or a
