@@ -10,10 +10,11 @@ import type { Database } from "../preseason/repository.ts";
  * - The outbox row's `delivery_status` only ever moves forward (see
  *   DELIVERY_STATUS_RANK). Events arrive out of order, and a late "sent" must
  *   not overwrite "delivered".
- * - A hard bounce or a provider suppression puts the recipient on the
+ * - A **permanent** bounce or a provider suppression puts the recipient on the
  *   suppression list, and transactional mail to that address stops
- *   (`AccountService.cancelSuppressedAuthMail`). A complaint is recorded too,
- *   for the marketing path, but it does not block account or security mail.
+ *   (`AccountService.cancelSuppressedAuthMail`). A transient or undetermined
+ *   bounce never does: see `bounceClass`. A complaint is recorded too, for the
+ *   marketing path, but it does not block account or security mail.
  * - Nothing about the person is taken from the event: the recipient comes from
  *   our own outbox row, and only the bounce classification is kept.
  */
@@ -37,9 +38,40 @@ export type DeliveryEvent={
 };
 
 /**
+ * What Resend says about a bounce. Its three documented types, and what this
+ * code does with each:
+ *
+ * - **Permanent** - a hard bounce. The mail will never be delivered to that
+ *   address, so the row is `bounced` and the address is suppressed.
+ * - **Transient** - a soft bounce (a full mailbox, a message too large, a
+ *   temporary refusal). It may work later, so the row is `delivery_delayed`
+ *   and **nothing is suppressed**.
+ * - **Undetermined** - the mail bounced, but the bounce carried too little
+ *   information for the provider to say why. The row records the failure and
+ *   **nothing is suppressed**: a permanent suppression on a guess would cut a
+ *   real member off from their own password reset.
+ *
+ * Anything else - a missing type, a value this build has not seen - is read as
+ * Undetermined, for the same reason. Only the exact word "Permanent" suppresses
+ * an address, and the comparison ignores case and surrounding space, because
+ * the provider writes the classification capitalised in webhook payloads and
+ * lower case in its API.
+ */
+export type BounceClass="permanent"|"transient"|"undetermined";
+
+export function bounceClass(bounce:DeliveryEvent["bounce"]):BounceClass {
+  const type=typeof bounce?.type==="string"?bounce.type.trim().toLowerCase():"";
+  return type==="permanent"?"permanent":type==="transient"?"transient":"undetermined";
+}
+
+/** What a bounce of each class does to the row it is about. */
+const BOUNCE_STATUS:Readonly<Record<BounceClass,DeliveryStatus>>=Object.freeze({
+  permanent:"bounced",transient:"delivery_delayed",undetermined:"failed",
+});
+
+/**
  * The status an event reports, or null for one that says nothing about
- * delivery (opened, clicked, received, scheduled, anything new). A bounce the
- * provider calls temporary is a delay, not a bounce.
+ * delivery (opened, clicked, received, scheduled, anything new).
  */
 export function statusFor(event:DeliveryEvent):DeliveryStatus|null {
   switch(event.type) {
@@ -47,14 +79,18 @@ export function statusFor(event:DeliveryEvent):DeliveryStatus|null {
     case "email.delivery_delayed": return "delivery_delayed";
     case "email.delivered": return "delivered";
     case "email.failed": return "failed";
-    case "email.bounced": return event.bounce?.type==="Temporary"?"delivery_delayed":"bounced";
+    case "email.bounced": return BOUNCE_STATUS[bounceClass(event.bounce)];
     case "email.suppressed": return "suppressed";
     case "email.complained": return "complained";
     default: return null;
   }
 }
 
-/** Why an event puts the recipient on the suppression list, if it does. */
+/**
+ * Why an event puts the recipient on the suppression list, if it does. Derived
+ * from the status, so only a permanent bounce, a provider suppression or a
+ * complaint can ever suppress; a transient or undetermined bounce cannot.
+ */
 export function suppressionFor(event:DeliveryEvent):SuppressionReason|null {
   const status=statusFor(event);
   return status==="bounced"||status==="suppressed"||status==="complained"?status:null;

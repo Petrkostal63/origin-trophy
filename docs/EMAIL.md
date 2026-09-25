@@ -95,9 +95,24 @@ Pipeline, as built and as planned:
    day) and dashboard replays change nothing. Events keep no address and no
    subject, only the bounce classification.
    The event moves its outbox row's `delivery_status` forward and never back:
-   sent → delay → delivered → failed → bounced / suppressed → complained. A
-   bounce Resend calls temporary counts as a delay.
-   A hard bounce or a provider suppression puts the address on
+   sent → delay → delivered → failed → bounced / suppressed → complained.
+
+   A bounce is read by Resend's three documented classifications, and only one
+   of them suppresses an address:
+
+   | `bounce.type` | Meaning | Row becomes | Suppressed? |
+   |---|---|---|---|
+   | `Permanent` | hard bounce; it will never arrive | `bounced` | **yes** |
+   | `Transient` | soft bounce (mailbox full, message too large, a temporary refusal) | `delivery_delayed` | no |
+   | `Undetermined` | bounced, but the reason was not stated | `failed` | no |
+   | missing or unrecognised | read as undetermined | `failed` | no |
+
+   The comparison ignores case and surrounding space, because the provider
+   writes the classification capitalised in webhook payloads and lower case in
+   its API. Suppressing on anything but `Permanent` would cut a real member off
+   from their own password reset, so the code fails towards still sending.
+
+   A permanent bounce or a provider suppression puts the address on
    `mail_suppressions`, and the next drain cancels pending account mail to it
    (`cancelSuppressedAuthMail`, status `suppressed`). A complaint is recorded
    for the future marketing path, but it does not stop account or security

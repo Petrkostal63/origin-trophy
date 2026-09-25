@@ -16,10 +16,12 @@ import type { Database, Statement } from "../lib/preseason/repository.ts";
  * The Resend webhook (P0.4 slice 4). What is pinned: the Svix signature is
  * checked on the raw body before anything is parsed, in every way it can be
  * wrong; a replayed or retried event changes nothing; a row's delivery status
- * only moves forward; a hard bounce or a provider suppression stops later
- * transactional mail to the address, and a complaint alone does not; nothing
- * about the person is stored from the event; and every answer is the one that
- * makes Resend do the right thing (200 accepted, 401 refused, 503 retry).
+ * only moves forward; **only a Permanent bounce** (Resend's word) or a provider
+ * suppression stops later transactional mail to the address, while Transient,
+ * Undetermined and anything unrecognised never do, and a complaint alone does
+ * not; nothing about the person is stored from the event; and every answer is
+ * the one that makes Resend do the right thing (200 accepted, 401 refused,
+ * 503 retry).
  */
 function migratedDatabase() {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
@@ -155,13 +157,49 @@ test("an event is recorded once, whatever Resend retries or replays, and moves i
     for(const personal of [EMAIL,EMAIL.toLowerCase(),"Reset your password"])assert.ok(!stored.includes(personal));
   }));
 
-test("a hard bounce stops later transactional mail to the address; a temporary one does not",()=>withSentMail(
-  async(sql,db,accounts)=>{
-    await post(db,delivery("msg_soft",event("email.bounced","re_1",{bounce:{type:"Temporary",subType:"MailboxFull",
-      message:"Mailbox full"}})));
-    assert.equal(statusOf(sql,"reset-request-000001").status,"delivery_delayed");
-    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM mail_suppressions").get() as {n:number}).n,0);
+test("only a Permanent bounce suppresses: Transient and Undetermined never do",()=>withSentMail(
+  async(sql,db)=>{
+    // Resend's three documented classifications, by their exact words.
+    const suppressions=()=>(sql.prepare("SELECT COUNT(*) AS n FROM mail_suppressions").get() as {n:number}).n;
+    const cases:[string,Record<string,unknown>,string][]=[
+      // Transient: a soft bounce. It may work later, so it is only a delay.
+      ["msg_transient_full",{type:"Transient",subType:"MailboxFull",message:"Mailbox full"},"delivery_delayed"],
+      ["msg_transient_big",{type:"Transient",subType:"MessageTooLarge"},"delivery_delayed"],
+      ["msg_transient_gen",{type:"Transient",subType:"General"},"delivery_delayed"],
+      // Undetermined: the provider could not say why. Recorded, never suppressed.
+      ["msg_undetermined",{type:"Undetermined",subType:"Undetermined"},"failed"],
+      // Neither of the two known words: read as undetermined, for the same reason.
+      ["msg_missing_type",{subType:"General"},"failed"],
+      ["msg_unknown_type",{type:"SomethingNew"},"failed"],
+      ["msg_empty_type",{type:""},"failed"],
+    ];
+    for(const [id,bounce,expected] of cases) {
+      await post(db,delivery(id,event("email.bounced","re_1",{bounce})));
+      assert.equal(statusOf(sql,"reset-request-000001").status,expected,id);
+      assert.equal(suppressions(),0,`${id} must not suppress the address`);
+      // Wound back, so each case is judged on its own and not on the rank of
+      // whatever the previous one left behind.
+      sql.prepare("UPDATE auth_mail_outbox SET delivery_status=NULL,delivery_status_at=NULL").run();
+    }
+    // The provider writes the classification capitalised in webhooks and lower
+    // case in its API; both mean the same thing.
+    for(const [id,type] of [["msg_lower_transient","transient"],["msg_spaced_transient"," Transient "]]) {
+      await post(db,delivery(id,event("email.bounced","re_1",{bounce:{type}})));
+      assert.equal(statusOf(sql,"reset-request-000001").status,"delivery_delayed",id);
+      assert.equal(suppressions(),0,id);
+      sql.prepare("UPDATE auth_mail_outbox SET delivery_status=NULL,delivery_status_at=NULL").run();
+    }
+    for(const [id,type] of [["msg_lower_permanent","permanent"],["msg_spaced_permanent"," Permanent "]]) {
+      await post(db,delivery(id,event("email.bounced","re_1",{bounce:{type}})));
+      assert.equal(statusOf(sql,"reset-request-000001").status,"bounced",id);
+      assert.equal(suppressions(),1,id);
+      sql.prepare("DELETE FROM mail_suppressions").run();
+      sql.prepare("UPDATE auth_mail_outbox SET delivery_status=NULL,delivery_status_at=NULL").run();
+    }
+  }));
 
+test("a Permanent bounce stops later transactional mail to the address",()=>withSentMail(
+  async(sql,db,accounts)=>{
     await post(db,delivery("msg_hard",event("email.bounced","re_1",{bounce:{type:"Permanent",subType:"General",
       message:"The mailbox does not exist"}})));
     assert.equal(statusOf(sql,"reset-request-000001").status,"bounced");

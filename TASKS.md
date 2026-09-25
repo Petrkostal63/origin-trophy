@@ -1760,10 +1760,15 @@ model already carries both participant types and separate ranking universes.
 > - Each authentic event is kept once under its `svix-id` (migration `0020`,
 >   `mail_webhook_events`), without any address or subject.
 > - The event moves the outbox row's new `delivery_status` forward only.
-> - A hard bounce or a provider suppression adds the address to
->   `mail_suppressions`. `AccountService.cancelSuppressedAuthMail` then cancels
->   pending account mail to it. A complaint is recorded but does not block
->   account mail.
+> - A bounce is read by Resend's three classifications, and only `Permanent`
+>   (a hard bounce) makes the row `bounced` and adds the address to
+>   `mail_suppressions`. `Transient` is a `delivery_delayed`, `Undetermined` a
+>   `failed`, and a missing or unrecognised type is read as undetermined:
+>   none of them suppresses. Suppressing on a guess would cut a member off from
+>   their own password reset.
+> - A provider suppression does add the address.
+>   `AccountService.cancelSuppressedAuthMail` then cancels pending account mail
+>   to it. A complaint is recorded but does not block account mail.
 >
 > The migration only adds (two tables, two columns, two indexes); nothing is
 > rebuilt. To finish, the founder registers the endpoint in Resend, sets the
