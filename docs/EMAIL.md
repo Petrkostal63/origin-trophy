@@ -31,12 +31,16 @@ record is in issue #39):
   was added in Namecheap after a full record audit, exactly as approved, and is
   the only SPF record on the apex. Nothing else changed: the MX, the two A
   records, `www` and the four verification TXT records are as they were.
-- **DKIM and DMARC are approved (2026-09-25), not yet in DNS.** The founder
-  approved both. The DKIM key is generated (2048-bit, selector `google`,
-  SHA-256 of the TXT value `266d55f6…09e0edac`). Claude Code's safety check
-  refuses the agent's DNS writes even with the founder's approval in chat, so
-  the founder adds the two TXT records in Namecheap; then *Start
-  authentication* is pressed in the Admin console. The records:
+- **DKIM and DMARC are live (2026-09-25).** The founder approved both. The DKIM
+  key was generated in the Admin console (2048-bit, selector `google`); the
+  TXT record `google._domainkey` was written in Namecheap with the session
+  switched to ask-permission mode, and read back from
+  `dns1.registrar-servers.com` with the same SHA-256 as the value Google shows
+  (`266d55f6…09e0edac`, 410 characters). *Start authentication* was then
+  pressed; the console reports "authenticating email with DKIM". DMARC is
+  `TXT _dmarc "v=DMARC1; p=none; rua=mailto:office@origintrophy.com; fo=1"`,
+  read back the same way. The MX and the apex TXT records are unchanged. How
+  they were prepared:
   - **DKIM**: Admin console → Apps → Google Workspace → Gmail → *Authenticate
     email* → generate a 2048-bit key for `origintrophy.com`. Google then shows
     the host (`google._domainkey`) and the value; the record goes to Namecheap,
