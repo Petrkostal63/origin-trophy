@@ -47,12 +47,21 @@ that subdomain only. They must never replace or shadow the apex MX.
 
 Pipeline, as built and as planned:
 
-1. A route records the request as an intent on a queue (`AUTH_RESET_QUEUE`,
-   `AUTH_VERIFICATION_QUEUE`, `BUSINESS_WORK_EMAIL_QUEUE`). Without a queue
-   binding the route answers 503 instead of promising mail.
-2. *(slice 3)* A queue consumer prepares the request: token, audit event and a
+1. A route records the request as an intent on the mail queue: its bindings
+   `AUTH_RESET_QUEUE`, `AUTH_VERIFICATION_QUEUE` and `BUSINESS_WORK_EMAIL_QUEUE`
+   all name the one queue, `origin-trophy-mail`. Without a queue binding the
+   route answers 503 instead of promising mail. The deploy overlay writes these
+   bindings only while the descriptor's `mail.vars.MAIL_ENABLED` is `"true"`,
+   so that variable is the one switch for the whole path.
+2. The mail Worker (`workers/mail`, slice 3) consumes the queue and prepares
+   each intent with the reviewed method for its kind: token, audit event and a
    sealed outbox row commit together, and a redelivered intent never mints a
-   second token.
+   second token. Settled intents are acknowledged. A failed preparation is
+   retried after 30, 60, 120 and 240 s, then goes to the dead-letter queue
+   `origin-trophy-mail-dlq`. The Worker refuses to prepare anything while mail
+   is off, misconfigured or missing its envelope key, and hands the batch back
+   to the queue instead. `lib/email/mail-consumer.ts` holds the logic; the
+   Worker only wires it to Cloudflare. The runbook is in `docs/DEPLOYMENT.md`.
 3. The outbox drain (`deliverPendingAuthMail`) opens each envelope and hands
    it to the sender (`lib/email/auth-mail-sender.ts`, slice 1). The sender renders
    the versioned template (`lib/email/templates.ts`) and calls the adapter with
@@ -71,6 +80,11 @@ Pipeline, as built and as planned:
    So do faults in our own setup (401, 403, 404, 405: the API key, an
    unverified sending domain, the endpoint), which the founder fixes rather
    than the member.
+   The mail Worker runs the drain after every batch and once a minute. A row
+   that failed waits 30 s, then 1, 2, 4, 8 and 15 minutes before its next
+   attempt, so a burst of throttling cannot use up its attempts. After 8
+   attempts it is parked as `failed`, about three quarters of an hour after the
+   first try and inside the one-hour life of a reset link.
 4. *(slice 4)* Resend webhooks, verified on the raw body before parsing, record
    delivered / bounced / complained / suppressed state idempotently.
 
@@ -98,11 +112,17 @@ All of them, in the founder-only preview first:
    records it needs (SPF and DKIM for the subdomain, plus a DMARC policy).
    Adding them is a public DNS change and needs the founder's explicit approval.
    The agent prepares the exact records and records the existing values first.
-2. **Secrets in the Worker secret store only:** `RESEND_API_KEY` (the founder
-   creates it in Resend and pipes it into `wrangler secret put`), the outbox
-   envelope key, and `RESEND_WEBHOOK_SECRET`. None is ever in the repository, a
-   chat or a plain variable.
-3. **Queues, consumer and dead-letter queue** exist and are bound (slice 3).
+2. **Secrets in a Worker secret store only.** The sending credentials,
+   `RESEND_API_KEY` and the outbox envelope key `AUTH_MAIL_ENVELOPE_KEY`, go to
+   the mail Worker only; the founder enters the API key at the
+   `wrangler secret put` prompt. The web application never holds them.
+   `RESEND_WEBHOOK_SECRET` (slice 4) can only verify incoming webhooks, so it
+   goes to the application, which receives them. None of them is ever in the
+   repository, a chat or a plain variable.
+3. **Queues, consumer and dead-letter queue exist.** The code is slice 3. The
+   queues are created, and the mail Worker is deployed switched off, as in
+   `docs/DEPLOYMENT.md` ("The mail Worker"). The application gets its queue
+   bindings in the same reviewed change that switches mail on.
 4. **The webhook** verifies signatures and handles replays idempotently, with
    tests (slice 4). The preview sits behind Access, so a webhook path would need
    an Access exception; that is a founder decision.

@@ -1,0 +1,81 @@
+import { AccountService } from "../../lib/auth/accounts.ts";
+import { AesGcmSecretProtector } from "../../lib/auth/secret-protector.ts";
+import { BusinessOnboardingService } from "../../lib/business/onboarding.ts";
+import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
+import { readMailConfig, type MailEnvironment } from "../../lib/email/config.ts";
+import { drainAuthMail, handleMailBatch, type MailServices } from "../../lib/email/mail-consumer.ts";
+import type { Database } from "../../lib/preseason/repository.ts";
+
+/**
+ * The mail Worker (P0.4 slice 3). It consumes the queue the application's auth
+ * and Business routes write mail intents to, and once a minute it drains mail
+ * that is waiting for a retry. It has no fetch handler and no public address.
+ *
+ * Its two secrets live only in this Worker's secret store, never in the web
+ * application: AUTH_MAIL_ENVELOPE_KEY, 32 random bytes in base64 that seal the
+ * links in the outbox, and RESEND_API_KEY. AUTH_MAIL_ENVELOPE_KEY_ID names the
+ * key and is a plain variable. docs/DEPLOYMENT.md has the setup.
+ *
+ * It refuses to work rather than half-work. Without a database, a valid mail
+ * configuration with sending switched on, or the envelope key, it prepares
+ * nothing and sends nothing, and the queue gets its messages back (and
+ * dead-letters them after its last retry). No token is minted for a mail that
+ * could not be sent.
+ */
+export type MailWorkerEnv=MailEnvironment&{
+  DB?:D1Database;
+  AUTH_MAIL_ENVELOPE_KEY?:string;
+  AUTH_MAIL_ENVELOPE_KEY_ID?:string;
+};
+
+/** Seconds before the queue redelivers a batch this Worker could not take. */
+export const UNAVAILABLE_RETRY_SECONDS=300;
+
+export type MailWorkerSetup={ready:true;services:MailServices}|{ready:false;reason:string};
+
+/** The services, or the reason there are none. A reason never contains a value. */
+export async function mailWorkerSetup(env:MailWorkerEnv):Promise<MailWorkerSetup> {
+  if(!env.DB)return {ready:false,reason:"no DB binding"};
+  let config:ReturnType<typeof readMailConfig>;
+  try { config=readMailConfig(env); } catch { return {ready:false,reason:"invalid mail configuration"}; }
+  if(config.MAIL_ENABLED!=="true")return {ready:false,reason:"mail is switched off"};
+  if(!env.AUTH_MAIL_ENVELOPE_KEY||!env.AUTH_MAIL_ENVELOPE_KEY_ID)return {ready:false,reason:"no envelope key"};
+  let protector:AesGcmSecretProtector;
+  try { protector=await AesGcmSecretProtector.fromBase64Key(env.AUTH_MAIL_ENVELOPE_KEY_ID,env.AUTH_MAIL_ENVELOPE_KEY); }
+  catch { return {ready:false,reason:"invalid envelope key"}; }
+  const db=env.DB as unknown as Database;
+  return {ready:true,services:{
+    accounts:new AccountService(db),
+    onboarding:new BusinessOnboardingService(db),
+    protector,
+    sender:createAuthMailSender(env),
+  }};
+}
+
+export default {
+  async queue(batch:MessageBatch<unknown>,env:MailWorkerEnv):Promise<void> {
+    const setup=await mailWorkerSetup(env);
+    if(!setup.ready) {
+      // Not acknowledged: the queue redelivers the batch later and dead-letters
+      // it after its last retry, rather than the intents being dropped here.
+      console.error(JSON.stringify({event:"mail.unavailable",reason:setup.reason,messages:batch.messages.length}));
+      batch.retryAll({delaySeconds:UNAVAILABLE_RETRY_SECONDS});
+      return;
+    }
+    const result=await handleMailBatch(batch.messages,Date.now(),setup.services);
+    console.log(JSON.stringify({event:"mail.batch",queue:batch.queue,...result}));
+  },
+
+  async scheduled(_controller:ScheduledController,env:MailWorkerEnv):Promise<void> {
+    const setup=await mailWorkerSetup(env);
+    if(!setup.ready) {
+      // Switched off is the normal state until the launch gates are met, so the
+      // minute-by-minute drain says nothing about it.
+      if(setup.reason!=="mail is switched off")
+        console.error(JSON.stringify({event:"mail.unavailable",reason:setup.reason}));
+      return;
+    }
+    const drain=await drainAuthMail(Date.now(),setup.services);
+    console.log(JSON.stringify({event:"mail.drain",...drain}));
+  },
+} satisfies ExportedHandler<MailWorkerEnv>;

@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  MIGRATIONS_DIR, PLACEHOLDER_DATABASE_ID, configPaths, previewOrigin, productionWranglerConfig,
-  type ProductionDescriptor,
+  APP_MAIL_QUEUE_BINDINGS, MAIL_WORKER_MAIN, MIGRATIONS_DIR, PLACEHOLDER_DATABASE_ID, configPaths, mailConfigPath,
+  mailWorkerWranglerConfig, previewOrigin, productionWranglerConfig,
+  type MailDescriptor, type ProductionDescriptor,
 } from "../scripts/cloudflare-production-config.ts";
 
 /**
@@ -193,6 +194,95 @@ test("migrations resolve to the repository's drizzle directory from where the co
   assert.ok(readdirSync("drizzle").some(file=>/^0000_.*\.sql$/.test(file)));
 });
 
+/** A mail section as the committed descriptors carry it, switched off. */
+const mailOff=(vars:Record<string,string>={}):MailDescriptor=>({
+  workerName:"origin-trophy-mail",queue:"origin-trophy-mail",deadLetterQueue:"origin-trophy-mail-dlq",
+  vars:{MAIL_ENABLED:"false",MAIL_PROVIDER:"resend",COMPANY_EMAIL_READY:"false",AUTH_MAIL_ENVELOPE_KEY_ID:"k1",...vars},
+});
+/** The same, switched on: the company mailboxes are confirmed and Resend sends. */
+const mailOn=(vars:Record<string,string>={})=>mailOff({MAIL_ENABLED:"true",COMPANY_EMAIL_READY:"true",...vars});
+
+test("the mail Worker gets its own config: the same database, one consumer with a dead-letter queue, a drain a minute",()=>{
+  const out=mailWorkerWranglerConfig(generated(),preview({mail:mailOff()}),"preview");
+  assert.deepEqual(out,{
+    name:"origin-trophy-mail",
+    main:MAIL_WORKER_MAIN,
+    compatibility_date:"2026-05-15",
+    compatibility_flags:["nodejs_compat"],
+    // Nothing to serve: no workers.dev address and no preview URLs.
+    workers_dev:false,
+    preview_urls:false,
+    // The application's database, without a migrations directory: only the
+    // application's deployment applies migrations.
+    d1_databases:[{binding:"DB",database_name:"origin-trophy-production",database_id:REAL_ID}],
+    queues:{consumers:[{queue:"origin-trophy-mail",max_batch_size:10,max_batch_timeout:5,max_retries:5,
+      dead_letter_queue:"origin-trophy-mail-dlq"}]},
+    triggers:{crons:["* * * * *"]},
+    // Links in mail can only point where the application is served.
+    vars:{APP_ENV:"production",APP_BASE_URL:PREVIEW_ORIGIN,MAIL_ENABLED:"false",MAIL_PROVIDER:"resend",
+      COMPANY_EMAIL_READY:"false",AUTH_MAIL_ENVELOPE_KEY_ID:"k1"},
+    observability:{enabled:true},
+  });
+  const live=mailWorkerWranglerConfig(generated(),production({mail:mailOff()}),"production");
+  assert.equal((live.vars as Record<string,string>).APP_BASE_URL,"https://origintrophy.com");
+  // Written next to nothing the build owns, and pointing at the Worker's source.
+  assert.equal(mailConfigPath("preview"),"dist/mail/wrangler.preview.json");
+  assert.equal(resolve("dist/mail",MAIL_WORKER_MAIN),resolve("workers/mail/index.ts"));
+  assert.throws(()=>mailWorkerWranglerConfig(generated(),preview(),"preview"),/no mail section/);
+});
+
+test("only when mail is switched on does the application get its queue bindings, all on the one mail queue",()=>{
+  const generatedQueues={...generated(),queues:{producers:[],consumers:[]}};
+  for(const descriptor of [preview(),preview({mail:mailOff()})]) {
+    const out=productionWranglerConfig(generatedQueues,descriptor,"preview");
+    // Nothing is bound, so the mail routes answer 503 instead of accepting
+    // requests nothing would send.
+    assert.deepEqual(out.queues,{producers:[],consumers:[]});
+  }
+  const on=productionWranglerConfig(generatedQueues,preview({mail:mailOn()}),"preview");
+  assert.deepEqual(on.queues,{consumers:[],producers:APP_MAIL_QUEUE_BINDINGS.map(binding=>({binding,
+    queue:"origin-trophy-mail"}))});
+  assert.deepEqual([...APP_MAIL_QUEUE_BINDINGS],["AUTH_RESET_QUEUE","AUTH_VERIFICATION_QUEUE","BUSINESS_WORK_EMAIL_QUEUE"]);
+  // The application reads exactly these names.
+  const runtime=readFileSync("lib/auth/runtime.ts","utf8");
+  for(const binding of APP_MAIL_QUEUE_BINDINGS)assert.match(runtime,new RegExp(`${binding}\\?:QueueBinding`));
+});
+
+test("a mail section that is wrong or unsafe is refused before anything is deployed",()=>{
+  const refused:[MailDescriptor,RegExp][]=[
+    [{...mailOff(),workerName:"origin-trophy"},/mail.workerName/],
+    [{...mailOff(),workerName:"Origin Mail"},/mail.workerName/],
+    [{...mailOff(),queue:"Origin_Mail"},/mail.queue/],
+    [{...mailOff(),deadLetterQueue:""},/mail.deadLetterQueue/],
+    [{...mailOff(),deadLetterQueue:"origin-trophy-mail"},/different queue/],
+    // Secrets never travel as variables, and the phase's own facts are not
+    // restated where they could drift.
+    [mailOff({RESEND_API_KEY:"x"}),/looks like a secret/],
+    [mailOff({AUTH_MAIL_ENVELOPE_KEY:"x"}),/looks like a secret/],
+    [mailOff({RESEND_WEBHOOK_SECRET:"x"}),/looks like a secret/],
+    [mailOff({APP_BASE_URL:"https://origintrophy.com"}),/comes from the phase/],
+    [mailOff({APP_ENV:"production"}),/comes from the phase/],
+    // One explicit switch.
+    [mailOff({MAIL_ENABLED:"yes"}),/MAIL_ENABLED/],
+    [{...mailOff(),vars:{MAIL_PROVIDER:"resend"}},/MAIL_ENABLED/],
+    // What lib/email/config.ts would refuse at run time is refused here.
+    [mailOn({COMPANY_EMAIL_READY:"false"}),/mail configuration/],
+    [mailOn({MAIL_PROVIDER:"capture"}),/mail configuration/],
+    [mailOn({MAIL_PROVIDER:"disabled"}),/mail configuration/],
+    [mailOn({MAIL_FROM:"office@origintrophy.com"}),/mail configuration/],
+    [mailOn({AUTH_MAIL_ENVELOPE_KEY_ID:""}),/AUTH_MAIL_ENVELOPE_KEY_ID/],
+  ];
+  for(const [mail,error] of refused) {
+    assert.throws(()=>productionWranglerConfig(generated(),preview({mail}),"preview"),error,JSON.stringify(mail));
+    assert.throws(()=>mailWorkerWranglerConfig(generated(),preview({mail}),"preview"),error,JSON.stringify(mail));
+  }
+  // A mail Worker is never configured for a phase whose own config is refused.
+  assert.throws(()=>mailWorkerWranglerConfig(generated(),
+    preview({mail:mailOff(),vars:{APP_BASE_URL:"https://origintrophy.com",APP_ENV:"production"}}),"preview"),
+    /APP_BASE_URL/);
+  assert.ok(mailWorkerWranglerConfig(generated(),preview({mail:mailOn()}),"preview"));
+});
+
 test("the committed descriptors are safe to commit, agree with each other, and fail closed",()=>{
   const read=(path:string)=>JSON.parse(readFileSync(path,"utf8")) as ProductionDescriptor;
   const live=read(configPaths("production").descriptor);
@@ -222,5 +312,17 @@ test("the committed descriptors are safe to commit, agree with each other, and f
       assert.throws(()=>productionWranglerConfig(generated(),descriptor,descriptor.target),/databaseId/);
     else
       assert.ok(productionWranglerConfig(generated(),descriptor,descriptor.target));
+  }
+  // Both phases have the same mail Worker, committed switched off: turning mail
+  // on is a reviewed change to these files, made once the gates in
+  // docs/EMAIL.md are met.
+  assert.deepEqual(founderOnly.mail,live.mail);
+  assert.deepEqual(founderOnly.mail,mailOff());
+  for(const descriptor of [live,founderOnly]) {
+    assert.equal(descriptor.mail?.vars.MAIL_ENABLED,"false");
+    for(const name of Object.keys(descriptor.mail?.vars??{}))
+      assert.ok(!/SECRET|TOKEN|PASSWORD/i.test(name)&&!/_KEY$/i.test(name),`${name} must not be committed`);
+    assert.ok(mailWorkerWranglerConfig(generated(),descriptor,descriptor.target));
+    assert.equal(productionWranglerConfig(generated(),descriptor,descriptor.target).queues,undefined);
   }
 });
