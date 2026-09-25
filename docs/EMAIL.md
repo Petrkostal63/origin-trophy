@@ -16,8 +16,12 @@ record is in issue #39):
 - **Aliases exist (2026-09-25).** `hello@`, `support@`, `billing@` and
   `legal@` are alternate addresses of `office@`, created in the Admin console
   after the founder confirmed the account password there, and listed on the
-  user's page. No groups. The inbound and reply test of the aliases is still to
-  be done and recorded.
+  user's page. No groups. Inbound and reply test, 2026-09-25, with the
+  founder's approval: one message from an outside Gmail address to all four
+  aliases arrived in `office@` at 12:08 UTC with no bounce, and the reply from
+  `office@` reached that outside inbox (not spam) at 12:11 UTC. This meets the
+  condition for `COMPANY_EMAIL_READY=true`, which is set in the reviewed change
+  that switches mail on.
 - **Gmail is active.** With the founder's approval, Namecheap mail settings
   went from Email Forwarding (no forwarders were defined) to Custom MX with a
   single record: `MX @ smtp.google.com`, priority 1. No other record changed.
