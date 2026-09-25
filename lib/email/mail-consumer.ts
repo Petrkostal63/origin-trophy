@@ -3,6 +3,10 @@ import type {
 } from "../auth/accounts.ts";
 import type { SecretProtector } from "../auth/secret-protector.ts";
 import type { BusinessOnboardingService, WorkEmailVerificationRequestIntent } from "../business/onboarding.ts";
+import type { Database } from "../preseason/repository.ts";
+import {
+  deliverPendingApplicationMail, projectApplicationMail, type ApplicationMailSender,
+} from "./application-mail.ts";
 
 /**
  * The mail queue consumer (P0.4 slice 3), without anything Cloudflare-specific,
@@ -20,9 +24,16 @@ import type { BusinessOnboardingService, WorkEmailVerificationRequestIntent } fr
  *    unreadable) is acknowledged; one whose preparation threw is retried with a
  *    growing delay, and the queue's dead-letter queue takes it after the last
  *    retry;
- * 3. the outbox is drained through the provider sender. A row that failed
+ * 3. both outboxes are drained through the provider sender. A row that failed
  *    waits longer before each new attempt, and one that has failed
- *    MAX_DELIVERY_ATTEMPTS times is parked as 'failed'.
+ *    MAX_DELIVERY_ATTEMPTS times is parked as 'failed'. Mail to an address the
+ *    provider reported as undeliverable is cancelled before the send, never
+ *    after.
+ *
+ * The second outbox is Business application mail (slice 5): committed
+ * `application.transition` audit rows are projected into it, then sent. It
+ * needs no queue of its own, because the transitions are already durable; the
+ * projection is what makes them mail, at most once each.
  *
  * Nothing here logs a recipient, token or link: only counts.
  */
@@ -52,11 +63,14 @@ export type MailIntent=PasswordResetRequestIntent|EmailVerificationRequestIntent
 export type IntentOutcome="prepared"|"already_processed"|"discarded"|"unknown_kind";
 
 export type MailServices={
+  /** The same database the services read; application mail is projected from it. */
+  db:Database;
   accounts:Pick<AccountService,"preparePasswordResetFulfilment"|"prepareEmailVerificationFulfilment"
-    |"deliverPendingAuthMail"|"failExhaustedAuthMail">;
+    |"deliverPendingAuthMail"|"failExhaustedAuthMail"|"cancelSuppressedAuthMail">;
   onboarding:Pick<BusinessOnboardingService,"prepareWorkEmailVerificationFulfilment">;
   protector:SecretProtector;
   sender:AuthMailSender;
+  applicationSender:ApplicationMailSender;
 };
 
 /** One intent, prepared by the reviewed method for its kind. Throws only for a transient failure. */
@@ -78,14 +92,41 @@ export async function prepareIntent(body:unknown,now:number,services:MailService
   }
 }
 
+/** `cancelled` covers both reasons a row was dropped: its lifecycle, and suppression. */
 export type DrainResult={delivered:number;failed:number;expired:number;cancelled:number;parked:number};
 
-/** Parks exhausted rows, then sends what is pending and due. */
+/**
+ * Parks exhausted rows, drops what must not be sent, then sends what is pending
+ * and due.
+ *
+ * The suppression pass comes before the send, deliberately. An address the
+ * provider reported as a hard bounce or suppressed (slice 4) cannot receive the
+ * mail, and every further attempt to it costs the sending domain's reputation.
+ */
 export async function drainAuthMail(now:number,services:MailServices):Promise<DrainResult> {
   const parked=await services.accounts.failExhaustedAuthMail(now,MAX_DELIVERY_ATTEMPTS);
+  const suppressed=await services.accounts.cancelSuppressedAuthMail(now);
   const sent=await services.accounts.deliverPendingAuthMail(now,services.protector,services.sender,25,
     {retryDelaysMs:DELIVERY_RETRY_DELAYS_MS});
-  return {...sent,parked};
+  return {...sent,cancelled:sent.cancelled+suppressed,parked};
+}
+
+export type ApplicationDrainSummary={
+  projected:number;delivered:number;failed:number;cancelled:number;parked:number;
+};
+
+/**
+ * Projects committed application transitions into their outbox, then sends what
+ * is due, under the same attempt cap and backoff as account mail.
+ * `deliverPendingApplicationMail` does its own parking, suppression and
+ * disabled-account cancelling, so the two counts are reported together.
+ */
+export async function drainApplicationMail(now:number,services:MailServices):Promise<ApplicationDrainSummary> {
+  const projected=await projectApplicationMail(services.db,now);
+  const sent=await deliverPendingApplicationMail(services.db,now,services.applicationSender,
+    {retryDelaysMs:DELIVERY_RETRY_DELAYS_MS,maxAttempts:MAX_DELIVERY_ATTEMPTS});
+  return {projected:projected.projected,delivered:sent.delivered,failed:sent.failed,
+    cancelled:sent.cancelled+projected.cancelled,parked:sent.parked};
 }
 
 /** The subset of a Cloudflare queue message this consumer uses. */
@@ -99,11 +140,13 @@ export interface QueueMessageLike {
 export type BatchResult={
   prepared:number;already_processed:number;discarded:number;unknown_kind:number;retried:number;
   drain:DrainResult|null;
+  applicationDrain:ApplicationDrainSummary|null;
 };
 
 export async function handleMailBatch(messages:readonly QueueMessageLike[],now:number,
   services:MailServices):Promise<BatchResult> {
-  const result:BatchResult={prepared:0,already_processed:0,discarded:0,unknown_kind:0,retried:0,drain:null};
+  const result:BatchResult={prepared:0,already_processed:0,discarded:0,unknown_kind:0,retried:0,drain:null,
+    applicationDrain:null};
   for(const message of messages) {
     try {
       result[await prepareIntent(message.body,now,services)]++;
@@ -115,7 +158,9 @@ export async function handleMailBatch(messages:readonly QueueMessageLike[],now:n
   }
   // The intents are settled either way. A drain that fails here leaves every
   // row pending for the next batch or the scheduled drain, so it is reported
-  // rather than allowed to undo the acknowledgements above.
+  // rather than allowed to undo the acknowledgements above. The two drains are
+  // independent: one failing must not keep the other from running.
   try { result.drain=await drainAuthMail(now,services); } catch { result.drain=null; }
+  try { result.applicationDrain=await drainApplicationMail(now,services); } catch { result.applicationDrain=null; }
   return result;
 }

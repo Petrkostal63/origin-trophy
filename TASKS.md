@@ -1716,9 +1716,8 @@ model already carries both participant types and separate ranking universes.
 > `"true"`. That variable is the one switch; the overlay refuses a combination
 > `lib/email/config.ts` would refuse. Creating the queues, deploying the Worker
 > and setting its two secrets are founder steps (`docs/DEPLOYMENT.md`, "The
-> mail Worker"). **Wiring note:** the Worker's drain does not yet call slice 4's
-> `cancelSuppressedAuthMail` or slice 5's application-mail pass. That is the
-> integration slice, once #43 and #44 are accepted.
+> mail Worker"). The integration slice below wires slice 4's suppression and
+> slice 5's application-mail pass into this Worker's drain.
 
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.
 - [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
@@ -1773,10 +1772,8 @@ model already carries both participant types and separate ranking universes.
 > The migration only adds (two tables, two columns, two indexes); nothing is
 > rebuilt. To finish, the founder registers the endpoint in Resend, sets the
 > secret on the application Worker, and decides the Access bypass for that one
-> path (`docs/EMAIL.md`, gate 4). **Wiring note:** the mail Worker's drain
-> (slice 3, now on `main`) does not call `cancelSuppressedAuthMail` yet. That is
-> the integration slice, together with slice 5's application-mail pass, once this
-> and #44 are accepted.
+> path (`docs/EMAIL.md`, gate 4). The integration slice below calls
+> `cancelSuppressedAuthMail` from the mail Worker's drain.
 
 > **P0.4 slice 5 (branch `claude/p04-application-mail`, stacked on slice 4, in
 > review): Business application mail.** Received (on submission and
@@ -1797,8 +1794,28 @@ model already carries both participant types and separate ranking universes.
 >   mail first.
 > - The webhook now applies reports to either outbox.
 >
-> **Wiring note:** the mail Worker (#42) must run `projectApplicationMail` and
-> `deliverPendingApplicationMail` in its drain once both are on `main`.
+> **Wiring:** the integration slice below runs `projectApplicationMail` and
+> `deliverPendingApplicationMail` from the mail Worker's drain.
+
+> **P0.4 integration slice (branch `claude/p04-mail-integration`, stacked on
+> slice 5, in review): the whole path, wired.** `MailServices` now carries the
+> database and the application-mail sender, so the mail Worker's drain does all
+> of it, after every queue batch and once a minute:
+> - `drainAuthMail` parks exhausted rows, then **cancels mail to a suppressed
+>   address before it sends** (slice 4's `cancelSuppressedAuthMail`), then
+>   delivers what is due;
+> - `drainApplicationMail` projects committed application transitions and sends
+>   them (slice 5), under the same 8-attempt cap and the same backoff;
+> - the two passes are independent. One failing leaves the other's work done,
+>   and every queue message stays acknowledged either way, so nothing is
+>   re-prepared and no token is minted twice.
+>
+> No schema change, no new secret, no route. `tests/mail-integration.test.ts`
+> drives the real services end to end: a hard bounce stops the next reset mail
+> before the provider is called; a real submission and change request become
+> exactly two mails through the drain, one key each; a failing account drain
+> leaves the application pass working and the queue messages acknowledged; and
+> both outboxes share the one cap and backoff.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
