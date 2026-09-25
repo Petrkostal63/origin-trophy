@@ -8,8 +8,16 @@ policy "Founder only": petrko63@gmail.com, One-time PIN login), Wrangler login,
 D1 `origin-trophy-production` (EU jurisdiction, migrations 0000-0018), an
 unreachable bootstrap deploy, `AUTH_CSRF_SECRET`, then the preview on
 `https://origin-trophy.petrko63.workers.dev`, with the gate check passing on
-every path. The deployed application code is `main` (`6f7f388`). Nothing about
-DNS, the nameservers, the domain or the live site has changed. The verified
+every path. Nothing about DNS, the nameservers, the domain or the live site has
+changed.
+
+**Deployed now (2026-09-25):** `main` `9ffa93546aa3f0c69d0ba0d18765f35993d5084d`
+(the merge of #42), Worker version `f6ad8fc7-bac2-4575-b592-3faa3ef658fa`. The
+database has migrations `0000`-`0019`; the D1 Time Travel bookmark taken before
+`0019` was `00000004-00000000-000050f1-87ae9d4805c46bfc9445829d913f249e`. The
+gate check passed on `/`, `/api/auth/csrf`, `/sign-in` and a static asset: all
+four stop at the `origintrophy.cloudflareaccess.com` login. Mail is off, and the
+mail Worker is not deployed yet. The verified
 starting state and the reasons for the move are in
 `docs/HOSTING_MIGRATION_CLOUDFLARE.md`. This file is the runbook: what gets
 deployed, the one-time setup, the founder-only preview, and how the domain and

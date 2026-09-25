@@ -2475,14 +2475,12 @@ agent.
    transaction) applied `0000`-`0018` to `origin-trophy-production` on
    2026-09-24, including the D1-compatible `0016` (see the 0016 notes in P0.3).
    Later migrations are applied the same way before each deployment.
-   **Open (2026-09-24):** `0019` (the additive `template_version` column) and
-   the redeploy of the preview from `main` `b125c8a` were not run. Claude Code's
-   own permission check refused the agent's `npm run cf:migrate` as a production
-   deploy. The founder runs the runbook's "Updating the preview" (the D1 Time
-   Travel bookmark before it was
-   `00000003-00000000-000050f0-26559cd7c15e8d48dea94e7ff1693cdf`), or allows
-   the agent to. The preview still serves `dbfc2ce`, which does not read the
-   new column, so nothing is broken in the meantime.
+   **Done 2026-09-25:** `0019` applied (bookmark before it
+   `00000004-00000000-000050f1-87ae9d4805c46bfc9445829d913f249e`), and the
+   preview redeployed from `main` `9ffa935` as Worker version
+   `f6ad8fc7-bac2-4575-b592-3faa3ef658fa`. The gate check passed on all four
+   paths. `0020` and `0021` are applied the same way when the mail stack
+   merges.
 3. **Real transactional verification delivery, or an explicitly staging-only
    mechanism** - still open in both environments; P0.4, issue #39. The sender
    (slice 1) is merged. The mail Worker and its queue (slice 3) are in review.
