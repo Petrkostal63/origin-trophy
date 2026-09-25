@@ -144,6 +144,15 @@ cap, and a permanent refusal parked at once. A disabled account or a
 suppressed address is cancelled first. The webhook applies delivery reports
 to either outbox.
 
+**One drain, both outboxes.** The mail Worker runs both passes after every
+queue batch and once a minute (`drainAuthMail`, `drainApplicationMail`). Account
+mail is parked, then cancelled where the address is suppressed, and only then
+sent, so a hard-bounced address is never written to again. Application mail is
+projected and sent in the same pass; it needs no queue, because the transitions
+it reads are already durable. The two passes are independent: one failing
+leaves the other's work done, and every queue message stays acknowledged
+either way.
+
 Links in mail are built only on `APP_BASE_URL`. In production that may be
 `https://origintrophy.com`, `https://www.origintrophy.com` or the founder
 preview `https://origin-trophy.petrko63.workers.dev`; anything else fails

@@ -1,15 +1,20 @@
 import { AccountService } from "../../lib/auth/accounts.ts";
 import { AesGcmSecretProtector } from "../../lib/auth/secret-protector.ts";
 import { BusinessOnboardingService } from "../../lib/business/onboarding.ts";
+import { createApplicationMailSender } from "../../lib/email/application-mail.ts";
 import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
 import { readMailConfig, type MailEnvironment } from "../../lib/email/config.ts";
-import { drainAuthMail, handleMailBatch, type MailServices } from "../../lib/email/mail-consumer.ts";
+import {
+  drainApplicationMail, drainAuthMail, handleMailBatch, type MailServices,
+} from "../../lib/email/mail-consumer.ts";
 import type { Database } from "../../lib/preseason/repository.ts";
 
 /**
- * The mail Worker (P0.4 slice 3). It consumes the queue the application's auth
- * and Business routes write mail intents to, and once a minute it drains mail
- * that is waiting for a retry. It has no fetch handler and no public address.
+ * The mail Worker (P0.4). It consumes the queue the application's auth and
+ * Business routes write mail intents to, and once a minute it drains mail that
+ * is waiting: account mail from its outbox, and Business application mail
+ * projected from committed application transitions. It has no fetch handler and
+ * no public address.
  *
  * Its two secrets live only in this Worker's secret store, never in the web
  * application: AUTH_MAIL_ENVELOPE_KEY, 32 random bytes in base64 that seal the
@@ -45,10 +50,12 @@ export async function mailWorkerSetup(env:MailWorkerEnv):Promise<MailWorkerSetup
   catch { return {ready:false,reason:"invalid envelope key"}; }
   const db=env.DB as unknown as Database;
   return {ready:true,services:{
+    db,
     accounts:new AccountService(db),
     onboarding:new BusinessOnboardingService(db),
     protector,
     sender:createAuthMailSender(env),
+    applicationSender:createApplicationMailSender(env),
   }};
 }
 
@@ -75,7 +82,16 @@ export default {
         console.error(JSON.stringify({event:"mail.unavailable",reason:setup.reason}));
       return;
     }
-    const drain=await drainAuthMail(Date.now(),setup.services);
-    console.log(JSON.stringify({event:"mail.drain",...drain}));
+    // Independent passes: account mail failing must not keep application mail
+    // waiting, or the other way round. Each reports its own counts.
+    const now=Date.now();
+    try {
+      const drain=await drainAuthMail(now,setup.services);
+      console.log(JSON.stringify({event:"mail.drain",...drain}));
+    } catch { console.error(JSON.stringify({event:"mail.drain.failed"})); }
+    try {
+      const drain=await drainApplicationMail(now,setup.services);
+      console.log(JSON.stringify({event:"mail.application_drain",...drain}));
+    } catch { console.error(JSON.stringify({event:"mail.application_drain.failed"})); }
   },
 } satisfies ExportedHandler<MailWorkerEnv>;
