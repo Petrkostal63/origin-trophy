@@ -269,6 +269,36 @@ export const mailSuppressions = sqliteTable("mail_suppressions", {
   sourceEventId: text("source_event_id").notNull(), createdAt: integer("created_at").notNull(),
 }, t => [check("mail_suppressions_reason",sql`${t.reason} IN ('bounced','suppressed','complained')`)]);
 
+// Mail about a Business application (P0.4 slice 5): received, changes
+// requested, approved, rejected. Each row is projected from one committed
+// `application.transition` audit event, and the event id is unique here, so
+// projecting again never mails twice, and no mail exists for a transition that
+// did not commit. The row holds what the message is rendered from (company
+// name, the reviewer's notes), fixed at projection, so a retry sends the same
+// bytes under the same idempotency key. No token or secret is involved, so
+// nothing is sealed.
+export const applicationMailOutbox = sqliteTable("application_mail_outbox", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(),
+  applicationId: text("application_id").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), purpose: text("purpose").notNull(),
+  recipientEmail: text("recipient_email").notNull(), companyName: text("company_name").notNull(),
+  notes: text("notes"), deliveryKey: text("delivery_key").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
+  providerMessageId: text("provider_message_id"), templateVersion: text("template_version"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("application_mail_outbox_event").on(t.eventId),
+  uniqueIndex("application_mail_outbox_delivery_key").on(t.deliveryKey),
+  index("application_mail_outbox_pending").on(t.state,t.createdAt),
+  index("application_mail_outbox_provider_message").on(t.providerMessageId),
+  check("application_mail_outbox_purpose",
+    sql`${t.purpose} IN ('application_received','application_changes_requested','application_approved','application_rejected')`),
+  check("application_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("application_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("application_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
 // Persistent rate-limit counters. A purely in-memory limiter would reset on
 // every isolate recycle and would not be shared between them, so it cannot
 // protect anything on a serverless edge runtime.
@@ -841,7 +871,10 @@ export const adCampaigns=sqliteTable("ad_campaigns",{
 export const auditEvents=sqliteTable("audit_events",{
   id:text("id").primaryKey(),actorId:text("actor_id"),action:text("action").notNull(),
   targetId:text("target_id").notNull(),detailsJson:text("details_json").notNull(),createdAt:integer("created_at").notNull(),
-},t=>[index("audit_target").on(t.targetId,t.createdAt)]);
+},t=>[index("audit_target").on(t.targetId,t.createdAt),
+  // Readers that follow one kind of event over time, such as the application
+  // mail projector (P0.4).
+  index("audit_action_time").on(t.action,t.createdAt)]);
 
 export const outbox=sqliteTable("outbox",{
   id:text("id").primaryKey(),deduplicationKey:text("deduplication_key").notNull(),

@@ -1778,6 +1778,28 @@ model already carries both participant types and separate ranking universes.
 > the integration slice, together with slice 5's application-mail pass, once this
 > and #44 are accepted.
 
+> **P0.4 slice 5 (branch `claude/p04-application-mail`, stacked on slice 4, in
+> review): Business application mail.** Received (on submission and
+> resubmission), changes requested (with the reviewer's notes), approved and
+> rejected.
+> - `projectApplicationMail` turns committed `application.transition` audit
+>   rows into `application_mail_outbox` rows (migration `0021`; a new index
+>   `audit_action_time`). The reviewed submission, review and workflow
+>   services are unchanged.
+> - The audit id is unique in the outbox, so a transition is mailed at most
+>   once. A transition that did not commit has no row and gets no mail.
+>   Transitions older than a day are not mailed.
+> - Picking up for review sends nothing, and the notes on an acceptance or a
+>   rejection stay out of the mail.
+> - `deliverPendingApplicationMail` sends with the account-mail rules
+>   (idempotency key, byte-identical retry, backoff, 8-attempt cap, permanent
+>   refusal parked). It cancels a disabled account's or a suppressed address's
+>   mail first.
+> - The webhook now applies reports to either outbox.
+>
+> **Wiring note:** the mail Worker (#42) must run `projectApplicationMail` and
+> `deliverPendingApplicationMail` in its drain once both are on `main`.
+
 ## P0.5 — Business payments, support ledger and launch pricing
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
