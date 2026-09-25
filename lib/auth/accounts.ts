@@ -505,6 +505,23 @@ export class AccountService {
   }
 
   /**
+   * Suppression for delivery (P0.4). A pending row whose recipient the provider
+   * reported as a hard bounce or suppressed (`mail_suppressions`) is cancelled,
+   * with `delivery_status` 'suppressed', instead of being sent: that address
+   * cannot receive it, and every attempt harms the sending domain. A complaint
+   * alone does not stop account or security mail. Nothing is minted or revoked.
+   * Run before each drain. Returns how many rows were cancelled.
+   */
+  async cancelSuppressedAuthMail(now:number):Promise<number> {
+    const cancelled=await this.db.prepare(`UPDATE auth_mail_outbox SET state='cancelled',
+      delivery_status='suppressed',delivery_status_at=?,updated_at=?
+      WHERE state='pending' AND lower(recipient_email) IN
+        (SELECT email FROM mail_suppressions WHERE reason IN ('bounced','suppressed'))
+      RETURNING id`).bind(now,now).all<{id:string}>();
+    return cancelled.results.length;
+  }
+
+  /**
    * Drains pending reset mail. Runs after the transaction committed, so every
    * row here is a reset somebody is genuinely waiting for.
    *

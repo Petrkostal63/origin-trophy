@@ -1692,8 +1692,8 @@ model already carries both participant types and separate ranking universes.
 > countdown. Provider statuses are classified as retryable (429, 409, 5xx),
 > configuration (401, 403, 404, 405) or permanent (any other 4xx).
 >
-> **Slice 3 (branch `claude/p04-mail-consumer`, in review): the mail Worker
-> and its queue.** `workers/mail/index.ts` is a separate Worker,
+> **Slice 3 (PR #42, independently accepted at exact HEAD `adc9f98` and
+> squash-merged to `main` as `9ffa935`): the mail Worker and its queue.** `workers/mail/index.ts` is a separate Worker,
 > `origin-trophy-mail`, and the only one that holds the mail secrets
 > (`AUTH_MAIL_ENVELOPE_KEY`, `RESEND_API_KEY`). The web application only writes
 > intents to the one queue `origin-trophy-mail`.
@@ -1716,10 +1716,9 @@ model already carries both participant types and separate ranking universes.
 > `"true"`. That variable is the one switch; the overlay refuses a combination
 > `lib/email/config.ts` would refuse. Creating the queues, deploying the Worker
 > and setting its two secrets are founder steps (`docs/DEPLOYMENT.md`, "The
-> mail Worker"). **Wiring note:** slice 4 (#43) adds
-> `AccountService.cancelSuppressedAuthMail`, which `drainAuthMail` must call
-> before it sends. That one-line call goes into whichever of #42 and #43 lands
-> second.
+> mail Worker"). **Wiring note:** the Worker's drain does not yet call slice 4's
+> `cancelSuppressedAuthMail` or slice 5's application-mail pass. That is the
+> integration slice, once #43 and #44 are accepted.
 
 - [ ] Implement provider-neutral transactional mail service with Resend adapter.
 - [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
@@ -1751,6 +1750,33 @@ model already carries both participant types and separate ranking universes.
 > was signed out. The page sends no Referer (`no-referrer` metadata), because
 > the code is in its URL. Sign-in links to the reset. English, like the other
 > account flows.
+
+> **P0.4 slice 4 (PR #43, branch `claude/p04-mail-webhook`, rebased onto `main`
+> `9ffa935` after #42, in review): the verified Resend webhook and delivery
+> state.** `POST /api/webhooks/resend` checks the
+> Svix signature on the raw body before parsing anything: HMAC-SHA256 with
+> `RESEND_WEBHOOK_SECRET`, constant-time compare, a 5-minute window, and a
+> 256 KiB limit.
+> - Each authentic event is kept once under its `svix-id` (migration `0020`,
+>   `mail_webhook_events`), without any address or subject.
+> - The event moves the outbox row's new `delivery_status` forward only.
+> - A bounce is read by Resend's three classifications, and only `Permanent`
+>   (a hard bounce) makes the row `bounced` and adds the address to
+>   `mail_suppressions`. `Transient` is a `delivery_delayed`, `Undetermined` a
+>   `failed`, and a missing or unrecognised type is read as undetermined:
+>   none of them suppresses. Suppressing on a guess would cut a member off from
+>   their own password reset.
+> - A provider suppression does add the address.
+>   `AccountService.cancelSuppressedAuthMail` then cancels pending account mail
+>   to it. A complaint is recorded but does not block account mail.
+>
+> The migration only adds (two tables, two columns, two indexes); nothing is
+> rebuilt. To finish, the founder registers the endpoint in Resend, sets the
+> secret on the application Worker, and decides the Access bypass for that one
+> path (`docs/EMAIL.md`, gate 4). **Wiring note:** the mail Worker's drain
+> (slice 3, now on `main`) does not call `cancelSuppressedAuthMail` yet. That is
+> the integration slice, together with slice 5's application-mail pass, once this
+> and #44 are accepted.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
