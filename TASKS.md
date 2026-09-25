@@ -2028,7 +2028,7 @@ External founder/provider tasks may block only final production enablement, not 
 
   Still open:
   - SPF is live since 2026-09-25: `TXT @ "v=spf1 include:_spf.google.com ~all"`, added after a full record audit.
-  - The aliases `hello@`, `support@`, `billing@` and `legal@` exist since 2026-09-25; their inbound and reply test is still open (it gates `COMPANY_EMAIL_READY=true`, which `MAIL_ENABLED=true` with Resend requires).
+  - The aliases `hello@`, `support@`, `billing@` and `legal@` exist since 2026-09-25; their inbound and reply test passed the same day (all four delivered to `office@`, no bounce; the reply from `office@` reached an outside inbox, not spam), so `COMPANY_EMAIL_READY=true` may be set in the reviewed change that switches mail on.
   - DKIM (`google._domainkey`, 2048-bit, generated) and DMARC (`p=none`) are approved by the founder; the founder adds both TXT records in Namecheap because the agent's DNS writes are refused by Claude Code's safety check. Then start DKIM authentication in the Admin console.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
   Done 2026-09-25: domain created (Ireland), its three sending records live and verification running; webhook registered for the seven events the code reads; exact-path Access bypass live, gate check passing. Open: `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` (founder, at the `wrangler secret put` prompt), apex DKIM/DMARC (founder approval), then the end-to-end tests. Details: `docs/EMAIL.md` gates 1-5.
