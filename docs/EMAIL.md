@@ -13,10 +13,11 @@ record is in issue #39):
 - **One user:** `office@origintrophy.com` (the founder, administrator). This is
   the primary mailbox. An earlier plan named `petr@origintrophy.com`; it was
   never created.
-- **No aliases and no groups yet.** The founder approved `hello@`, `support@`,
-  `billing@` and `legal@` as aliases of `office@`. The Admin console asked for
-  the account password again, which only the founder enters, so they are not
-  created yet.
+- **Aliases exist (2026-09-25).** `hello@`, `support@`, `billing@` and
+  `legal@` are alternate addresses of `office@`, created in the Admin console
+  after the founder confirmed the account password there, and listed on the
+  user's page. No groups. The inbound and reply test of the aliases is still to
+  be done and recorded.
 - **Gmail is active.** With the founder's approval, Namecheap mail settings
   went from Email Forwarding (no forwarders were defined) to Custom MX with a
   single record: `MX @ smtp.google.com`, priority 1. No other record changed.
@@ -26,7 +27,12 @@ record is in issue #39):
   was added in Namecheap after a full record audit, exactly as approved, and is
   the only SPF record on the apex. Nothing else changed: the MX, the two A
   records, `www` and the four verification TXT records are as they were.
-- **DKIM and DMARC are prepared, not written.** They need the founder:
+- **DKIM and DMARC are approved (2026-09-25), not yet in DNS.** The founder
+  approved both. The DKIM key is generated (2048-bit, selector `google`,
+  SHA-256 of the TXT value `266d55f6…09e0edac`). Claude Code's safety check
+  refuses the agent's DNS writes even with the founder's approval in chat, so
+  the founder adds the two TXT records in Namecheap; then *Start
+  authentication* is pressed in the Admin console. The records:
   - **DKIM**: Admin console → Apps → Google Workspace → Gmail → *Authenticate
     email* → generate a 2048-bit key for `origintrophy.com`. Google then shows
     the host (`google._domainkey`) and the value; the record goes to Namecheap,
