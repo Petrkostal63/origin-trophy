@@ -313,16 +313,29 @@ test("the committed descriptors are safe to commit, agree with each other, and f
     else
       assert.ok(productionWranglerConfig(generated(),descriptor,descriptor.target));
   }
-  // Both phases have the same mail Worker, committed switched off: turning mail
-  // on is a reviewed change to these files, made once the gates in
-  // docs/EMAIL.md are met.
-  assert.deepEqual(founderOnly.mail,live.mail);
-  assert.deepEqual(founderOnly.mail,mailOff());
+  // Both phases share one mail Worker, and each phase's switch is its own
+  // reviewed change to these files, made once the gates in docs/EMAIL.md are
+  // met for that phase. The founder-only preview was switched on on 2026-09-29;
+  // production stays off until it has been exercised there.
+  assert.equal(founderOnly.mail?.workerName,live.mail?.workerName);
+  assert.equal(founderOnly.mail?.queue,live.mail?.queue);
+  assert.equal(founderOnly.mail?.deadLetterQueue,live.mail?.deadLetterQueue);
+  assert.deepEqual(live.mail,mailOff());
+  assert.deepEqual(founderOnly.mail,mailOn());
+  // Whatever either switch says, no secret is ever committed, both phases stay
+  // deployable, and the queue bindings follow that phase's own switch: they
+  // exist only where mail is on, and always on the one mail queue.
   for(const descriptor of [live,founderOnly]) {
-    assert.equal(descriptor.mail?.vars.MAIL_ENABLED,"false");
+    const on=descriptor.mail?.vars.MAIL_ENABLED==="true";
+    assert.equal(on,descriptor.target==="preview",`${descriptor.target} switch`);
     for(const name of Object.keys(descriptor.mail?.vars??{}))
       assert.ok(!/SECRET|TOKEN|PASSWORD/i.test(name)&&!/_KEY$/i.test(name),`${name} must not be committed`);
     assert.ok(mailWorkerWranglerConfig(generated(),descriptor,descriptor.target));
-    assert.equal(productionWranglerConfig(generated(),descriptor,descriptor.target).queues,undefined);
+    const queues=productionWranglerConfig(generated(),descriptor,descriptor.target).queues;
+    if(!on) assert.equal(queues,undefined);
+    else assert.deepEqual(queues,{producers:APP_MAIL_QUEUE_BINDINGS.map(binding=>
+      ({binding,queue:descriptor.mail?.queue}))});
   }
+  // Sending is only ever claimed where the human mailbox is confirmed too.
+  assert.equal(founderOnly.mail?.vars.COMPANY_EMAIL_READY,"true");
 });

@@ -13,10 +13,15 @@ record is in issue #39):
 - **One user:** `office@origintrophy.com` (the founder, administrator). This is
   the primary mailbox. An earlier plan named `petr@origintrophy.com`; it was
   never created.
-- **No aliases and no groups yet.** The founder approved `hello@`, `support@`,
-  `billing@` and `legal@` as aliases of `office@`. The Admin console asked for
-  the account password again, which only the founder enters, so they are not
-  created yet.
+- **Aliases exist (2026-09-25).** `hello@`, `support@`, `billing@` and
+  `legal@` are alternate addresses of `office@`, created in the Admin console
+  after the founder confirmed the account password there, and listed on the
+  user's page. No groups. Inbound and reply test, 2026-09-25, with the
+  founder's approval: one message from an outside Gmail address to all four
+  aliases arrived in `office@` at 12:08 UTC with no bounce, and the reply from
+  `office@` reached that outside inbox (not spam) at 12:11 UTC. This meets the
+  condition for `COMPANY_EMAIL_READY=true`, which is set in the reviewed change
+  that switches mail on.
 - **Gmail is active.** With the founder's approval, Namecheap mail settings
   went from Email Forwarding (no forwarders were defined) to Custom MX with a
   single record: `MX @ smtp.google.com`, priority 1. No other record changed.
@@ -26,7 +31,16 @@ record is in issue #39):
   was added in Namecheap after a full record audit, exactly as approved, and is
   the only SPF record on the apex. Nothing else changed: the MX, the two A
   records, `www` and the four verification TXT records are as they were.
-- **DKIM and DMARC are prepared, not written.** They need the founder:
+- **DKIM and DMARC are live (2026-09-25).** The founder approved both. The DKIM
+  key was generated in the Admin console (2048-bit, selector `google`); the
+  TXT record `google._domainkey` was written in Namecheap with the session
+  switched to ask-permission mode, and read back from
+  `dns1.registrar-servers.com` with the same SHA-256 as the value Google shows
+  (`266d55f6…09e0edac`, 410 characters). *Start authentication* was then
+  pressed; the console reports "authenticating email with DKIM". DMARC is
+  `TXT _dmarc "v=DMARC1; p=none; rua=mailto:office@origintrophy.com; fo=1"`,
+  read back the same way. The MX and the apex TXT records are unchanged. How
+  they were prepared:
   - **DKIM**: Admin console → Apps → Google Workspace → Gmail → *Authenticate
     email* → generate a 2048-bit key for `origintrophy.com`. Google then shows
     the host (`google._domainkey`) and the value; the record goes to Namecheap,
@@ -35,7 +49,10 @@ record is in issue #39):
   - **DMARC**: once SPF and DKIM both pass, start at
     `TXT _dmarc "v=DMARC1; p=none; rua=mailto:office@origintrophy.com; fo=1"`.
     `p=none` only reports; tightening to `quarantine` and then `reject` comes
-    after the reports look clean. Neither record is written without explicit
+    after the reports look clean. Without an `sp=` tag it also covers
+    `mail.origintrophy.com`, where Resend's DKIM (`d=mail.origintrophy.com`)
+    and return path (`send.mail.origintrophy.com`) align under relaxed
+    alignment. Neither record is written without explicit
     approval.
 
 Nothing in this repository creates, changes or depends on provisioning
@@ -183,18 +200,35 @@ All of them, in the founder-only preview first:
    mail stays off: `MAIL_REPLY_TO` accepts only the four company aliases, and
    none of them exists yet. Gmail is already active on the apex MX, so replies
    will arrive once the alias exists.
-1. **Resend account and sending domain. STILL OPEN.** The founder creates or
-   uses the Resend account and adds `mail.origintrophy.com`. Resend then shows
-   the DNS records it needs (SPF and DKIM for the subdomain, plus a DMARC
-   policy). Adding them is a public DNS change and needs the founder's explicit
-   approval. The agent prepares the exact records and records the existing
-   values first. On 2026-09-25 `mail.origintrophy.com` still had no record of
-   any kind.
-2. **Secrets in a Worker secret store only. PARTLY DONE.**
+1. **Resend account and sending domain. DONE 2026-09-25 (verification
+   running).** `mail.origintrophy.com` is a domain of the Resend workspace
+   `origintrophy`, region Ireland (eu-west-1), domain id
+   `9e775295-18cc-4e5b-ae7f-505503a0bc50`. After a full record audit (the apex
+   MX, SPF, A, `www` and verification records unchanged; nothing existed under
+   `mail`), exactly the three records Resend needs for sending were added in
+   Namecheap, TTL Automatic, and read back from `dns1.registrar-servers.com`:
+   - `TXT resend._domainkey.mail`: the DKIM key Resend shows
+     (`p=MIGfMA0GCSq…IDAQAB`), copied character for character;
+   - `CNAME send.mail` → `send.forge.rmta.net`;
+   - `CNAME rsend.mail` → `rsend-euw1.forge.rmta.net`.
+
+   Two optional records Resend offers were **not** added: `MX mail` →
+   `inbound-smtp.eu-west-1.amazonaws.com` (receiving; nothing receives at
+   `mail`), and its `_dmarc` suggestion, which sits on the apex and waits for
+   the founder's DMARC decision above. Click and open tracking stay off: Resend
+   tracks only through a custom tracking subdomain, none is configured, so links
+   reach members exactly as the templates build them on `APP_BASE_URL`.
+2. **Secrets in a Worker secret store only. DONE 2026-09-29.**
    `AUTH_MAIL_ENVELOPE_KEY` was generated and piped into the mail Worker's
    secret store on 2026-09-25; its value was never displayed or stored
-   anywhere else. `RESEND_API_KEY` (mail Worker) and `RESEND_WEBHOOK_SECRET`
-   (application) wait on the Resend account. The sending credentials go to the
+   anywhere else. `RESEND_API_KEY` is on the mail Worker and
+   `RESEND_WEBHOOK_SECRET` on the application, both entered by the founder in
+   the dashboard on 2026-09-29; the API key was created in Resend with
+   *Sending access* for `mail.origintrophy.com` only. No value passed through
+   the agent, the repository or a plain variable, and the agent only ever reads
+   the secret *names*. An unused secret named `Origintrophyresend` also sits
+   on the application from an earlier attempt; nothing reads it, and it should
+   be deleted. The sending credentials go to the
    mail Worker only, and the web application never holds them; the webhook
    secret can only verify, so it belongs to the application, which receives the
    deliveries. None of them is ever in the repository, a chat or a plain
@@ -205,18 +239,39 @@ All of them, in the founder-only preview first:
    `"false"`, as in `docs/DEPLOYMENT.md` ("The mail Worker"). The application
    still gets no queue bindings: they arrive in the same reviewed change that
    switches mail on.
-4. **The webhook is reachable and registered.** The code is slice 4. The
-   founder then:
-   - registers `<APP_BASE_URL>/api/webhooks/resend` in Resend for the `email.*`
-     events;
-   - puts its signing secret into the application Worker with
-     `npx wrangler secret put RESEND_WEBHOOK_SECRET --name origin-trophy` (at
-     the prompt; the application only verifies with it, and sends nothing);
-   - decides the Access exception. The preview sits behind Access, so Resend
-     can reach that one path only with an Access *Bypass* policy for exactly
-     `/api/webhooks/resend`. Without it, nothing arrives and delivery states
-     stay empty, which is safe but blind.
-5. **Smoke tests on the preview:** create account → verification mail → verify;
+4. **The webhook is reachable and registered. DONE 2026-09-29.**
+   - Registered in Resend (webhook `8f96a883-1b5b-4da7-98e0-46f45b86ee4b`,
+     enabled) at `https://origin-trophy.petrko63.workers.dev/api/webhooks/resend`
+     for exactly the seven events the code reads: `email.sent`,
+     `email.delivered`, `email.delivery_delayed`, `email.bounced`,
+     `email.complained`, `email.failed`, `email.suppressed`.
+   - Access: a separate self-hosted application "Resend webhook (bypass, exact
+     path)" with the single destination
+     `origin-trophy.petrko63.workers.dev/api/webhooks/resend` and one policy,
+     *Bypass* for Everyone. "All Workers" and its "Founder only" policy are
+     unchanged. Checked anonymously the same day: `POST /api/webhooks/resend`
+     reaches the application (503 `webhook_unavailable` until the secret is
+     set; GET is 405); `/`, `/login`, `/api/webhooks` and
+     `/api/webhooks/resendx` still stop at the Access login, and
+     `npm run cf:verify-gate` passes on all four paths. Access matches a path
+     together with everything below it, so `/api/webhooks/resend/<anything>`
+     also skips Access; the application has no route there and answers 404.
+   - The signing secret is set (gate 2). Once it existed, an anonymous
+     `POST /api/webhooks/resend` answered **401** instead of 503: the bypass
+     reaches the application and the signature check refuses an unsigned body.
+     The application only verifies with it, and sends nothing.
+5. **Smoke tests on the preview. STILL OPEN.** Mail is switched on in the
+   founder-only preview since 2026-09-29 (PR #48): the preview descriptor
+   carries `MAIL_ENABLED=true` and `COMPANY_EMAIL_READY=true`, the mail Worker
+   was deployed first (version `78c201cd-855c-411b-a6c3-94f506288f71`) and the
+   application second with its three queue producers (version
+   `2bfa5a83-bf6c-44c5-8607-88b1fc7a99a2`). The Access gate check passes, and
+   over a cron tick the Worker logs `outcome: ok` with both drains running, so
+   the enabled configuration, the envelope key and the API key are all good.
+   What is left are the journeys themselves. They need a founder-authenticated
+   browser session, because the preview is behind Access and the agent does not
+   authenticate; and because the preview shares the production database, each
+   one needs a disposable address and a recorded cleanup: create account → verification mail → verify;
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the
    Access gate still stops anonymous visitors.
