@@ -342,12 +342,26 @@ test("a rejection for an account that exists does the same work as one for an ad
     assert.equal(audit(again).length,1,"the statement still runs");
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM audit_events").get() as {n:number}).n,before,
       "and adds no row inside the same bucket");
-    // A disabled account is recorded as disabled, not as a wrong password.
+    // The reason is part of the key, so one kind of rejection cannot hide
+    // another inside the same hour. Malformed input in the bucket that already
+    // holds an unknown-identifier row still records itself.
+    await capture({email:"also-not-an-email",password:PASSWORD},2*REJECTION_AUDIT_BUCKET_MS+7);
+    assert.deepEqual(sql.prepare(`SELECT details_json AS d FROM audit_events
+      WHERE target_id=? AND created_at BETWEEN ? AND ? ORDER BY d`)
+      .all(UNKNOWN_SIGNIN_SUBJECT,2*REJECTION_AUDIT_BUCKET_MS,3*REJECTION_AUDIT_BUCKET_MS-1)
+      .map(row=>JSON.parse((row as {d:string}).d).reason),
+      ["malformed_input","unknown_identifier"],
+      "both reasons are kept in one hour, rather than the first one winning");
+
+    // A disabled account is recorded as disabled, not as a wrong password - and
+    // it is its own row even though the account already has one this hour.
     sql.prepare("UPDATE accounts SET disabled_at=? WHERE id='account-1'").run(10);
-    await capture({email:EMAIL,password:PASSWORD},9*REJECTION_AUDIT_BUCKET_MS);
-    assert.equal((sql.prepare(`SELECT details_json AS d FROM audit_events
-      WHERE action='account.signin_rejected' ORDER BY created_at DESC LIMIT 1`).get() as {d:string}).d,
-      JSON.stringify({reason:"disabled"}));
+    await capture({email:EMAIL,password:PASSWORD},1*REJECTION_AUDIT_BUCKET_MS+9);
+    assert.deepEqual(sql.prepare(`SELECT details_json AS d FROM audit_events
+      WHERE target_id='account-1' AND created_at BETWEEN ? AND ? ORDER BY d`)
+      .all(1*REJECTION_AUDIT_BUCKET_MS,2*REJECTION_AUDIT_BUCKET_MS-1)
+      .map(row=>JSON.parse((row as {d:string}).d).reason),
+      ["disabled","invalid_credentials"]);
   } finally {sql.close();}
 });
 

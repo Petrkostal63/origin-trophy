@@ -797,12 +797,18 @@ export class AccountService {
    * limit just by guessing at an address they knew existed. Counting attempts
    * is the rate limiter's job; this table records that rejections happened, to
    * whom, and why.
+   *
+   * The reason is part of the key, not only the payload, so one kind of
+   * rejection cannot hide another inside the same hour - a disabled account
+   * masking a wrong password, or a malformed request masking real guessing at
+   * an address that does not exist. Each (subject, reason, hour) is one row,
+   * which is still a fixed small number per hour.
    */
   private async auditRejectedSignIn(accountId:string|null,reason:string,now:number):Promise<void> {
     const subject=accountId??UNKNOWN_SIGNIN_SUBJECT;
     const bucket=Math.floor(now/REJECTION_AUDIT_BUCKET_MS);
     await this.db.prepare("INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,?,?,?,?)")
-      .bind(`signin-rejected:${subject}:${bucket}`,accountId,"account.signin_rejected",
+      .bind(`signin-rejected:${subject}:${reason}:${bucket}`,accountId,"account.signin_rejected",
         subject,JSON.stringify({reason}),now).all();
   }
 }
