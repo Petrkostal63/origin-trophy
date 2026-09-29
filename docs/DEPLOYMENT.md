@@ -150,10 +150,15 @@ nameservers, the domain or the live site.
    `npx wrangler d1 create origin-trophy-production --jurisdiction eu`. The EU
    jurisdiction keeps the data stored and processed in the EU (GDPR); Workers
    reach it from anywhere. It can only be set at creation. Put the printed
-   `database_id` into **both** descriptors through a reviewed pull request (a
-   test holds them to the same database). The id identifies the database and is
-   not a secret. Done 2026-09-24: `c15f5004-18a3-4c14-a93e-66c2dde446a4`, region
-   EEUR, jurisdiction `eu`.
+   `database_id` into the **production** descriptor through a reviewed pull
+   request. The id identifies the database and is not a secret. Done 2026-09-24:
+   `c15f5004-18a3-4c14-a93e-66c2dde446a4`, region EEUR, jurisdiction `eu`.
+
+   The founder preview has its **own** database, created the same way
+   (`origin-trophy-preview`, `31a06960-5847-4097-a395-7c60b7c76f9a`, same
+   jurisdiction), named only in the preview descriptor. A test holds the two
+   descriptors to *different* databases, because sharing one meant testing
+   sign-up wrote a real account into production data.
 6. **Bootstrap deploy, unreachable**, from an up-to-date `main`: `npm run build`,
    `npm run cf:migrate`, then `npm run cf:deploy`. This deploys the *production*
    phase: no workers.dev address, no route, no domain, and Access in front of it
@@ -169,8 +174,15 @@ nameservers, the domain or the live site.
 
    `wrangler deploy --secrets-file` could set it during step 6, but it reads the
    secret from a file, and this secret is never written to one.
-8. **Open the founder preview**: `npm run cf:preview:deploy`. The Worker now
-   answers on `https://origin-trophy.petrko63.workers.dev`, behind Access.
+8. **Open the founder preview**: `npm run cf:preview:migrate`, then
+   `npm run cf:preview:deploy`. The Worker now answers on
+   `https://origin-trophy.petrko63.workers.dev`, behind Access.
+
+   The migration command matters as much as the deploy. `cf:migrate` writes the
+   *production* descriptor and applies the chain to `origin-trophy-production`;
+   only `cf:preview:migrate` applies it to `origin-trophy-preview`. Using the
+   wrong one migrates production while the preview's schema stays behind the code
+   deployed on top of it.
 9. **Check the gate from outside**, before anyone uses the address:
 
    ```bash
@@ -184,24 +196,42 @@ nameservers, the domain or the live site.
    check fails".
 10. 👤 **Test on phone and PC.** Sign in through Access, then check at least:
     the homepage and the "Where do you belong?" choice, `/api/auth/csrf` returns
-    200, sign-up and sign-in, starting a Business application, `/people`. The
-    preview is the production Worker and database, so what passes here is what
-    goes live.
+    200, sign-up and sign-in, starting a Business application, `/people`.
 
-Data created while testing stays in the production database. Accounts are
-private, and an application stays unverified, unlisted and off every board until
-the normal review, approval and payment flow says otherwise, so nothing created
-in the preview becomes public by itself.
+The preview is the same Worker code as production with its **own** database,
+`origin-trophy-preview`. Data created while testing stays there and never
+appears in `origin-trophy-production`. That is the whole point of the
+separation: testing sign-up no longer writes a real account into production
+data.
+
+What passes here is still what goes live, because the code and the migration
+chain are the same. What does *not* carry over is the data, so a check that
+depends on a row created in the preview proves nothing about production.
 
 If "Install app" does not appear in the preview, that is expected: browsers
 usually fetch the web-app manifest without cookies, so Access intercepts it.
 
 ### Updating the preview
 
-From an up-to-date `main`: `npm run build`, `npm run cf:migrate`,
+From an up-to-date `main`: `npm run build`, `npm run cf:preview:migrate`,
 `npm run cf:preview:deploy`, then the gate check again. Once the mail Worker
 exists, also `npm run cf:mail:preview:deploy`. The GitHub workflow is not used
 during the preview (below).
+
+**Never `cf:migrate` here.** It is the production command, and running it while
+updating the preview would apply a schema change to `origin-trophy-production`
+and leave `origin-trophy-preview` stale - the exact coupling the separate
+preview database exists to remove. A test pins each command to its own
+descriptor so the two cannot drift.
+
+**The mail Worker and its queue are shared between the two phases**, and that is
+deliberate while only one phase is live at a time. It also means the consumer's
+database binding is whichever phase was deployed last: `cf:mail:preview:deploy`
+binds it to the preview database, `cf:mail:deploy` to production. So while the
+founder preview is the live phase, do not deploy the production mail Worker - it
+would rebind the shared consumer to production and the preview's queued mail
+would be prepared against the wrong database. Switching phases means deploying
+both the application and the mail Worker for that phase, in that order.
 
 ## The mail Worker
 
@@ -368,4 +398,6 @@ phase is deployed.
   (the workflow prints the bookmark before migrating; by hand,
   `npx wrangler d1 time-travel info origin-trophy-production` before
   `cf:migrate`). This discards every write made after that moment, so it is a
-  founder decision and never automatic.
+  founder decision and never automatic. The preview has its own database, so the
+  same applies there with `origin-trophy-preview` and `cf:preview:migrate` -
+  take the bookmark for the database you are about to migrate, not the other one.

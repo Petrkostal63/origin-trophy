@@ -343,8 +343,10 @@ All of them, in the founder-only preview first:
    (`petrko63+ot-e2e-1@`, `petrko63+ot-e2e-2@`, `bounced@resend.dev`) are in
    the **production** database, from before the split, and still want removing.
 
-   Each journey needs a disposable address and a recorded cleanup, because the
-   preview shares the production database: create account → verification mail → verify;
+   Each journey still needs a disposable address and a recorded cleanup. Not
+   because the data would reach production - the preview has its own database
+   now - but because a real address receives real mail, and a reused one makes
+   the next run's evidence ambiguous: create account → verification mail → verify;
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the
    Access gate still stops anonymous visitors.

@@ -109,6 +109,39 @@ test("it deploys the production phase only, never the founder preview",()=>{
     /^npm run cf:preview:config && wrangler deploy --config dist\/server\/wrangler\.preview\.json$/);
 });
 
+/**
+ * The preview has its own database, so it needs its own migration command.
+ *
+ * Without one there is only `cf:migrate`, which writes the production
+ * descriptor: updating the preview would apply a schema change to
+ * `origin-trophy-production` while `origin-trophy-preview` stayed behind the
+ * code deployed on top of it. That is the coupling the separate database exists
+ * to remove, so each command is pinned to its own descriptor here rather than
+ * left to whoever reads the runbook.
+ */
+test("each phase migrates its own database, and neither command can reach the other's",()=>{
+  const scripts=JSON.parse(readFileSync("package.json","utf8")).scripts as Record<string,string>;
+  assert.match(scripts["cf:preview:migrate"],
+    /^npm run cf:preview:config && wrangler d1 migrations apply DB --remote --config dist\/server\/wrangler\.preview\.json$/);
+  assert.match(scripts["cf:preview:config"],/ --target preview$/);
+  // Neither command may name the other phase's descriptor or target.
+  for(const [name,forbidden] of [["cf:migrate",/preview/],["cf:preview:migrate",/production/]] as const)
+    assert.ok(!forbidden.test(scripts[name]),`${name} must not reach the other phase`);
+  // The runbook has to say so too: a command pinned in package.json but not in
+  // the procedure is still a production migration waiting to happen.
+  const runbook=readFileSync("docs/DEPLOYMENT.md","utf8");
+  const updating=runbook.slice(runbook.indexOf("### Updating the preview"));
+  assert.ok(updating.includes("npm run cf:preview:migrate"),
+    "the preview procedure must use the preview migration command");
+  assert.ok(!/From an up-to-date `main`: `npm run build`, `npm run cf:migrate`/.test(updating),
+    "the preview procedure must not tell anyone to run the production migration");
+  // And nothing may still claim the two share one database.
+  for(const stale of [
+    "the production Worker and database",
+    "Data created while testing stays in the production database",
+  ])assert.ok(!runbook.includes(stale),`stale: ${stale}`);
+});
+
 test("third-party actions are pinned to a commit, and the checkout keeps no credentials",()=>{
   const uses=code(WORKFLOW).split("\n").filter(line=>/^\s+(?:- )?uses: /.test(line));
   assert.ok(uses.length>=2);
