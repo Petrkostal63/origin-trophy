@@ -218,14 +218,17 @@ All of them, in the founder-only preview first:
    the founder's DMARC decision above. Click and open tracking stay off: Resend
    tracks only through a custom tracking subdomain, none is configured, so links
    reach members exactly as the templates build them on `APP_BASE_URL`.
-2. **Secrets in a Worker secret store only. PARTLY DONE.**
+2. **Secrets in a Worker secret store only. DONE 2026-09-29.**
    `AUTH_MAIL_ENVELOPE_KEY` was generated and piped into the mail Worker's
    secret store on 2026-09-25; its value was never displayed or stored
-   anywhere else. `RESEND_API_KEY` (mail Worker) and `RESEND_WEBHOOK_SECRET`
-   (application, gate 4) are STILL OPEN. The founder creates the API key in
-   Resend with *Sending access* for `mail.origintrophy.com` only, and enters
-   it at the prompt of
-   `npx wrangler secret put RESEND_API_KEY --name origin-trophy-mail`. The sending credentials go to the
+   anywhere else. `RESEND_API_KEY` is on the mail Worker and
+   `RESEND_WEBHOOK_SECRET` on the application, both entered by the founder in
+   the dashboard on 2026-09-29; the API key was created in Resend with
+   *Sending access* for `mail.origintrophy.com` only. No value passed through
+   the agent, the repository or a plain variable, and the agent only ever reads
+   the secret *names*. An unused secret named `Origintrophyresend` also sits
+   on the application from an earlier attempt; nothing reads it, and it should
+   be deleted. The sending credentials go to the
    mail Worker only, and the web application never holds them; the webhook
    secret can only verify, so it belongs to the application, which receives the
    deliveries. None of them is ever in the repository, a chat or a plain
@@ -236,7 +239,7 @@ All of them, in the founder-only preview first:
    `"false"`, as in `docs/DEPLOYMENT.md` ("The mail Worker"). The application
    still gets no queue bindings: they arrive in the same reviewed change that
    switches mail on.
-4. **The webhook is reachable and registered. PARTLY DONE 2026-09-25.**
+4. **The webhook is reachable and registered. DONE 2026-09-29.**
    - Registered in Resend (webhook `8f96a883-1b5b-4da7-98e0-46f45b86ee4b`,
      enabled) at `https://origin-trophy.petrko63.workers.dev/api/webhooks/resend`
      for exactly the seven events the code reads: `email.sent`,
@@ -253,12 +256,22 @@ All of them, in the founder-only preview first:
      `npm run cf:verify-gate` passes on all four paths. Access matches a path
      together with everything below it, so `/api/webhooks/resend/<anything>`
      also skips Access; the application has no route there and answers 404.
-   - STILL OPEN: the signing secret. The founder copies it from the webhook
-     page in Resend and enters it at the prompt of
-     `npx wrangler secret put RESEND_WEBHOOK_SECRET --name origin-trophy`.
+   - The signing secret is set (gate 2). Once it existed, an anonymous
+     `POST /api/webhooks/resend` answered **401** instead of 503: the bypass
+     reaches the application and the signature check refuses an unsigned body.
      The application only verifies with it, and sends nothing.
-5. **Smoke tests on the preview** (they need the mail path switched on in the
-   founder-only preview, which is the one switch `MAIL_ENABLED`): create account → verification mail → verify;
+5. **Smoke tests on the preview. STILL OPEN.** Mail is switched on in the
+   founder-only preview since 2026-09-29 (PR #48): the preview descriptor
+   carries `MAIL_ENABLED=true` and `COMPANY_EMAIL_READY=true`, the mail Worker
+   was deployed first (version `78c201cd-855c-411b-a6c3-94f506288f71`) and the
+   application second with its three queue producers (version
+   `2bfa5a83-bf6c-44c5-8607-88b1fc7a99a2`). The Access gate check passes, and
+   over a cron tick the Worker logs `outcome: ok` with both drains running, so
+   the enabled configuration, the envelope key and the API key are all good.
+   What is left are the journeys themselves. They need a founder-authenticated
+   browser session, because the preview is behind Access and the agent does not
+   authenticate; and because the preview shares the production database, each
+   one needs a disposable address and a recorded cleanup: create account → verification mail → verify;
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the
    Access gate still stops anonymous visitors.
