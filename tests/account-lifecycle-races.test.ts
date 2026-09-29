@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import nodeCrypto from "node:crypto";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { AccountService } from "../lib/auth/accounts.ts";
@@ -88,17 +89,24 @@ function heldAtTransaction(db:Database) {
   return {db:held,release:gate.resolve,reached:reached.promise};
 }
 
-/** Counts real key derivations, which is the cost a timing attacker measures. */
+/**
+ * Counts real key derivations, which is the cost a timing attacker measures.
+ * The derivation runs on `node:crypto` scrypt, not WebCrypto, because WebCrypto
+ * PBKDF2 is capped below this codebase's cost floor in the Workers runtime, so
+ * the counter watches that module. It also asserts each derivation asks for the
+ * configured cost, so a path that quietly spent less work could not pass as
+ * equal to one that spent it all.
+ */
 async function countingDerivations<T>(run:()=>Promise<T>):Promise<{result:T;derivations:number}> {
-  const subtle=crypto.subtle as SubtleCrypto&{deriveBits:SubtleCrypto["deriveBits"]};
-  const original=subtle.deriveBits;
+  const original=nodeCrypto.scrypt;
   let derivations=0;
-  subtle.deriveBits=function(this:SubtleCrypto,...args:Parameters<SubtleCrypto["deriveBits"]>) {
+  nodeCrypto.scrypt=function(this:unknown,...args:Parameters<typeof nodeCrypto.scrypt>) {
     derivations++;
-    return original.apply(subtle,args);
-  } as SubtleCrypto["deriveBits"];
+    assert.equal((args[3] as {N?:number})?.N,ITERATIONS,"every derivation must ask for the configured cost");
+    return (original as (...a:unknown[])=>unknown).apply(nodeCrypto,args);
+  } as typeof nodeCrypto.scrypt;
   try { return {result:await run(),derivations}; }
-  finally { subtle.deriveBits=original; }
+  finally { nodeCrypto.scrypt=original; }
 }
 
 async function setup() {

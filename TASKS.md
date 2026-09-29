@@ -2014,6 +2014,32 @@ model already carries both participant types and separate ranking universes.
 - [ ] Test expired session/verification/reset tokens and permission denial.
 - [ ] Final check/lint/build clean.
 
+> **Two Workers runtime incompatibilities found 2026-09-29 by running the
+> gate-5 smoke tests against the deployed preview, both invisible to the test
+> suite because the Node runtime is more permissive than the deployed one.**
+>
+> 1. **PBKDF2 above 100k iterations is refused on Workers** - through WebCrypto
+>    and through node:crypto alike, confirmed on the edge with an isolated
+>    Worker that called each primitive and nothing else - and the floor here was
+>    210k, so every sign-up and sign-in threw. Fixed by moving to scrypt, the
+>    standard memory-hard password KDF the same runtime does run (PR #49). The
+>    cost gained a ceiling as well as a floor, in code and as a CHECK, because
+>    scrypt's memory and time are both linear in N. Independent review then
+>    caught that the first ceiling was itself unrunnable: N=2^20 at r=8 is a
+>    1 GiB working set against a 128 MiB isolate, so a mistyped row would have
+>    passed both checks and failed inside the runtime. The bound is now the
+>    working set v1 deploys with, 16 MiB at N=2^14, which for v1 is the floor as
+>    well - a costlier configuration is a scrypt-v2 with its own measurement.
+>    **A limit is only a guard if the runtime can reach it.**
+> 2. **`fetch` rejects `redirect: "error"` at the edge**, throwing before the
+>    request is built, so no transactional mail ever reached the provider. Fixed
+>    by asking for `"manual"` and refusing the 3xx explicitly (PR #50). A test
+>    had pinned the broken value, which is how it stayed hidden.
+>
+> **Any future assumption about a platform capability needs a test that asserts
+> the limit, and a smoke run against the deployed preview: behaviour that
+> happens to work locally proves nothing about the edge.**
+
 ## P0.14 — Production cutover
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.

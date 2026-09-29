@@ -180,8 +180,25 @@ export const accountCredentials = sqliteTable("account_credentials", {
   algorithm: text("algorithm").notNull(), iterations: integer("iterations").notNull(),
   salt: text("salt").notNull(), hash: text("hash").notNull(),
   updatedAt: integer("updated_at").notNull(),
-}, t => [check("account_credentials_algorithm",sql`${t.algorithm} IN ('pbkdf2-sha256')`),
-  check("account_credentials_iterations",sql`${t.iterations} >= 210000`)]);
+}, t => [check("account_credentials_algorithm",
+    sql`${t.algorithm} IN ('pbkdf2-sha256','scrypt-v1')`),
+  // The cost column means whatever the algorithm says it means - PBKDF2's
+  // iteration count, scrypt's N - so it is bounded per algorithm. The floor
+  // stops a misconfiguration persisting a weak credential; the ceiling stops a
+  // stored or mistyped value turning one sign-in into a resource-exhaustion
+  // outage, because scrypt's memory and time are both linear in N. The code
+  // enforces both as well; this is the copy that a write bypassing the code
+  // still has to satisfy.
+  //
+  // scrypt-v1's cost is one value, not a range. The working set is 128 * N * r,
+  // so N=16384 at r=8 is 16 MiB, and a Worker isolate has 128 MiB for everything
+  // it does across concurrent requests. A wider bound would admit rows that
+  // could never be derived - the earlier ceiling of 1048576 was 1 GiB - and a
+  // ceiling nothing can run is no guard at all. A costlier configuration is a
+  // scrypt-v2 with its own measurement, never a number read back from a row.
+  check("account_credentials_iterations",
+    sql`(${t.algorithm} = 'pbkdf2-sha256' AND ${t.iterations} BETWEEN 210000 AND 4000000)
+      OR (${t.algorithm} = 'scrypt-v1' AND ${t.iterations} = 16384)`)]);
 
 // The cookie carries "<id>.<secret>". Only the secret's SHA-256 is stored, so a
 // database disclosure yields no usable session. The id is a non-secret handle,
