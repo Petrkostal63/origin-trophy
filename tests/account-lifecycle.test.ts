@@ -52,7 +52,7 @@ async function signedIn(accounts:AccountService,now:number):Promise<{identity:Se
   assert.equal(result.status,"authenticated");
   if(result.status!=="authenticated")throw new Error("unreachable");
   return {token:result.token,
-    identity:{sessionId:result.sessionId,accountId:result.accountId,email:EMAIL,expiresAt:result.expiresAt}};
+    identity:{sessionId:result.sessionId,accountId:result.accountId,email:EMAIL,expiresAt:result.expiresAt,platformRole:"user" as const}};
 }
 
 const accountRow=(sql:DatabaseSync)=>sql.prepare(

@@ -70,6 +70,15 @@ export const accounts = sqliteTable("accounts", {
   // a per-attempt marker makes that impossible: the loser's UPDATE never lands,
   // so its marker never lands, so none of its dependents apply.
   lifecycleTransitionId: text("lifecycle_transition_id"),
+  // Platform role, login name and the admin second factor (migration 0023).
+  // Their constraints are triggers rather than CHECKs, because SQLite cannot add
+  // a CHECK with ALTER TABLE and rebuilding `accounts` would mean dropping a
+  // table half the schema references. See the migration for what they enforce.
+  // `totpSecret` holds a sealed envelope, never a usable secret.
+  platformRole: text("platform_role").notNull().default("user"),
+  username: text("username"),
+  totpSecret: text("totp_secret"),
+  totpEnrolledAt: integer("totp_enrolled_at"),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email),
   check("accounts_lifecycle_state",
     sql`${t.lifecycleState} IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')`),

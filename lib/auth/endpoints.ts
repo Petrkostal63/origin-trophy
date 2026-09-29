@@ -62,8 +62,22 @@ export async function handleSignIn(request:Request,context:AuthContext):Promise<
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
+  // Two counters, because one address is the thing an attacker attacks and one
+  // source is the thing they spread out. The limit above is per source, which a
+  // botnet defeats by using many; this one is per identifier, which caps the
+  // guesses any single account can receive no matter how many sources try. It is
+  // consumed for every identifier, existing or not, and its refusal is the same
+  // 429 either way, so it cannot be used to ask whether an account exists.
+  const identifier=readField(body,"email").trim().toLowerCase();
+  const perAccount=await guardRate(context,"signInPerAccount",identifier);
+  if(perAccount)return perAccount;
   const { accounts }=services(context);
-  const result=await accounts.signIn({email:readField(body,"email"),password:readField(body,"password")},context.now());
+  const result=await accounts.signIn({email:readField(body,"email"),password:readField(body,"password"),
+    totpCode:readField(body,"totpCode")},context.now());
+  // Named separately from a rejection: it is only ever reached with a correct
+  // password, and the person needs to be told a code is wanted.
+  if(result.status==="second_factor_required")
+    return authError("second_factor_required",401);
   if(result.status!=="authenticated")return authError("invalid_credentials",401);
   // The session identity changed, so the CSRF token is re-bound to it; a token
   // minted while anonymous must not keep working against the new session.
@@ -81,7 +95,9 @@ export async function handleSignIn(request:Request,context:AuthContext):Promise<
 
 /** Revokes the server-side session; clearing the cookie alone would prove nothing. */
 export async function handleSignOut(request:Request,context:AuthContext):Promise<Response> {
-  const blocked=await guardMutation(request,context);
+  // The one mutation a read-only role may make: a session that cannot be ended
+  // would be left live on whatever machine the guest credential was used on.
+  const blocked=await guardMutation(request,context,{guestMay:"sign-out"});
   if(blocked)return blocked;
   const { accounts,authorization }=services(context);
   const identity=await authorization.optionalSession(request,context.now());

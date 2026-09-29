@@ -222,10 +222,10 @@ test("sign-out cannot end a session belonging to another account",async()=>{
 
     // account-2 presents its own account id with account-1's session id.
     await assert.rejects(
-      accounts.signOut({sessionId:target.sessionId,accountId:"account-2",email:"other@example.test",expiresAt:target.expiresAt},1_100),
+      accounts.signOut({sessionId:target.sessionId,accountId:"account-2",email:"other@example.test",expiresAt:target.expiresAt,platformRole:"user" as const},1_100),
       /does not belong/);
     await assert.rejects(
-      accounts.signOut({sessionId:"no-such-session",accountId:"account-2",email:"other@example.test",expiresAt:9_999},1_100),
+      accounts.signOut({sessionId:"no-such-session",accountId:"account-2",email:"other@example.test",expiresAt:9_999,platformRole:"user" as const},1_100),
       /does not belong/);
 
     assert.ok(await sessions.resolve(target.token,1_200),"a mismatched sign-out must not revoke the victim's session");
@@ -236,7 +236,7 @@ test("sign-out cannot end a session belonging to another account",async()=>{
 
     // The rightful owner can still sign out, and repeating it is idempotent
     // rather than an error, keeping the original revocation reason.
-    const identity={sessionId:target.sessionId,accountId:"account-1",email:EMAIL,expiresAt:target.expiresAt};
+    const identity={sessionId:target.sessionId,accountId:"account-1",email:EMAIL,expiresAt:target.expiresAt,platformRole:"user" as const};
     await accounts.signOut(identity,1_300);
     await accounts.signOut(identity,1_400);
     const row=sql.prepare("SELECT revoked_at AS revokedAt,revoked_reason AS reason FROM auth_sessions WHERE id=?").get(target.sessionId) as Record<string,unknown>;
@@ -326,7 +326,7 @@ test("sign-out revokes only its own session and disabling an account kills every
     assert.equal(a.status,"authenticated");assert.equal(b.status,"authenticated");
     const first=a as Extract<typeof a,{status:"authenticated"}>,second=b as Extract<typeof b,{status:"authenticated"}>;
 
-    await accounts.signOut({sessionId:first.sessionId,accountId:"account-1",email:EMAIL,expiresAt:first.expiresAt},1_100);
+    await accounts.signOut({sessionId:first.sessionId,accountId:"account-1",email:EMAIL,expiresAt:first.expiresAt,platformRole:"user" as const},1_100);
     assert.equal(await sessions.resolve(first.token,1_200),null);
     assert.ok(await sessions.resolve(second.token,1_200),"signing out one session must not affect the others");
 

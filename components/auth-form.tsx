@@ -23,6 +23,10 @@ export function AuthForm({mode}:{mode:Mode}) {
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
   const [problem,setProblem]=useState<CredentialProblem|null>(null);
+  // Only ever turned on by the server answering that a code is wanted, never
+  // guessed from the identifier: the form must not say which accounts have one.
+  const [secondFactor,setSecondFactor]=useState(false);
+  const [totpCode,setTotpCode]=useState("");
   const emailRef=useRef<HTMLInputElement>(null);
   const passwordRef=useRef<HTMLInputElement>(null);
   const working=state.kind==="working";
@@ -59,7 +63,8 @@ export function AuthForm({mode}:{mode:Mode}) {
     }
     setState({kind:"working"});
     const path=mode==="sign-in"?"/api/auth/sign-in":"/api/auth/sign-up";
-    const result=await apiPost<{status?:string}>(path,{email,password});
+    const result=await apiPost<{status?:string}>(path,
+      secondFactor?{email,password,totpCode}:{email,password});
     if(!result.ok) {
       setState({kind:"error",message:authErrorMessage(result.error,result.status)});
       return;
@@ -76,7 +81,8 @@ export function AuthForm({mode}:{mode:Mode}) {
   return <form className="flow-form" onSubmit={submit} noValidate>
     <label className="flow-field">
       <span>{t.email}</span>
-      <input ref={emailRef} name="email" type="email" inputMode="email" autoComplete="email" required
+      <input ref={emailRef} name="email" type={mode==="sign-in"?"text":"email"}
+        inputMode={mode==="sign-in"?"text":"email"} autoComplete={mode==="sign-in"?"username":"email"} required
         autoCapitalize="none" spellCheck={false} value={email} disabled={working}
         aria-invalid={problem?.field==="email"||undefined}
         aria-describedby={problem?.field==="email"?errorId:undefined}
@@ -92,6 +98,14 @@ export function AuthForm({mode}:{mode:Mode}) {
         onChange={event=>edit("password",event.target.value)}/>
       {mode==="sign-up"&&<small>{t.passwordHint}</small>}
     </label>
+
+    {secondFactor&&<label className="flow-field">
+      <span>{t.secondFactor}</span>
+      <input name="totpCode" type="text" inputMode="numeric" autoComplete="one-time-code"
+        pattern="[0-9]*" maxLength={6} required value={totpCode} disabled={working}
+        onChange={event=>setTotpCode(event.target.value.replace(/[^0-9]/g,""))}/>
+      <small>{t.secondFactorHint}</small>
+    </label>}
 
     {state.kind==="error"&&<p id={errorId} className="flow-message flow-error" role="alert">{state.message}</p>}
     {state.kind==="done"&&<p className="flow-message flow-success" role="status">{state.message}</p>}

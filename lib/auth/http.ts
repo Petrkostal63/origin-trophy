@@ -4,6 +4,7 @@ import type { WorkEmailVerificationScheduler } from "../business/onboarding.ts";
 import { CsrfProtection, CSRF_HEADER_NAME, CSRF_COOKIE_NAME, ANONYMOUS_BINDING, originAllowed } from "./csrf.ts";
 import { AUTH_RATE_RULES, trustedClientIdentity, type RateLimitRule, type RateLimiter } from "./rate-limit.ts";
 import { AuthorizationError, AuthorizationService } from "./guards.ts";
+import { canMutate, GUEST_PERMITTED_MUTATIONS, type GuestPermittedMutation } from "./roles.ts";
 
 export const MAX_AUTH_BODY_BYTES=8192;
 
@@ -111,7 +112,8 @@ export const readField=(body:Record<string,unknown>|null,name:string):string=>
  * allowed Origin, and a valid session-bound CSRF token. Returns a Response when
  * the request must be refused, or null when it may proceed.
  */
-export async function guardMutation(request:Request,context:AuthContext):Promise<Response|null> {
+export async function guardMutation(request:Request,context:AuthContext,
+  options:{guestMay?:GuestPermittedMutation}={}):Promise<Response|null> {
   if(request.method!=="POST")return authError("method_not_allowed",405,{Allow:"POST"});
   if(!originAllowed(request,context.appOrigin))return authError("csrf_origin_rejected",403);
   // The binding comes from the SAME validated resolution the rest of the system
@@ -125,7 +127,16 @@ export async function guardMutation(request:Request,context:AuthContext):Promise
   catch { return authError("session_unavailable",503,{"Retry-After":"30"}); }
   const valid=await context.csrf.verify(readCookie(request,CSRF_COOKIE_NAME),
     request.headers.get(CSRF_HEADER_NAME),identity?.sessionId??ANONYMOUS_BINDING);
-  return valid?null:authError("csrf_failed",403);
+  if(!valid)return authError("csrf_failed",403);
+  // A guest may read the whole product and change none of it. This is the one
+  // place every state-changing endpoint already passes through, so a mutation
+  // written tomorrow is refused for a guest without anyone remembering to add a
+  // check - which is the only way a read-only role stays read-only. The few
+  // exceptions are named by the caller, never inferred from the path.
+  if(identity&&!canMutate(identity.platformRole)
+    &&!(options.guestMay&&GUEST_PERMITTED_MUTATIONS.includes(options.guestMay)))
+    return authError("read_only_role",403);
+  return null;
 }
 
 /**

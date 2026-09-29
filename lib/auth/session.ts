@@ -1,13 +1,16 @@
 import { z } from "zod";
 import type { Database } from "../preseason/repository.ts";
 import { timingSafeEqual } from "./password.ts";
+import { readPlatformRole, type PlatformRole } from "./roles.ts";
 
 // 30 days is the outer bound; P0.2B adds rotation and idle timeout on top.
 export const SESSION_LIFETIME_MS=30*24*60*60*1000;
 const SECRET_BYTES=32;
 const identifier=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
-export type SessionIdentity={sessionId:string;accountId:string;email:string;expiresAt:number};
+export type SessionIdentity={sessionId:string;accountId:string;email:string;expiresAt:number;
+  /** Read here so every guard has it without a second query. */
+  platformRole:PlatformRole};
 export type RevocationReason="signed_out"|"signed_out_all"|"password_changed"|"account_disabled"|"rotated";
 
 const base64url=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -55,16 +58,17 @@ export class SessionService {
     const parsed=parseSessionCookie(cookieValue);
     if(!parsed)return null;
     const row=await this.db.prepare(`SELECT s.token_hash AS tokenHash,s.account_id AS accountId,s.expires_at AS expiresAt,
-      s.revoked_at AS revokedAt,a.email,a.disabled_at AS disabledAt
+      s.revoked_at AS revokedAt,a.email,a.disabled_at AS disabledAt,a.platform_role AS platformRole
       FROM auth_sessions s JOIN accounts a ON a.id=s.account_id WHERE s.id=?`)
-      .bind(parsed.id).first<{tokenHash:string;accountId:string;expiresAt:number;revokedAt:number|null;email:string;disabledAt:number|null}>();
+      .bind(parsed.id).first<{tokenHash:string;accountId:string;expiresAt:number;revokedAt:number|null;email:string;disabledAt:number|null;platformRole:string|null}>();
     const presented=await hashToken(parsed.secret);
     // Compare before any of the cheap boolean checks so that a wrong secret and
     // a revoked or expired session are indistinguishable from outside.
     const matches=Boolean(row)&&timingSafeEqual(new TextEncoder().encode(presented),new TextEncoder().encode(row!.tokenHash));
     if(!row||!matches||row.revokedAt!==null||row.expiresAt<=now||row.disabledAt!==null)return null;
     await this.db.prepare("UPDATE auth_sessions SET last_seen_at=? WHERE id=? AND revoked_at IS NULL").bind(now,parsed.id).all();
-    return {sessionId:parsed.id,accountId:row.accountId,email:row.email,expiresAt:row.expiresAt};
+    return {sessionId:parsed.id,accountId:row.accountId,email:row.email,expiresAt:row.expiresAt,
+      platformRole:readPlatformRole(row.platformRole)};
   }
 
   /**

@@ -1,4 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
+import { readLoginIdentifier, readSealedSecret } from "./login-identifier.ts";
+import { verifyTotp } from "./totp.ts";
 import { SessionService, type SessionIdentity } from "./session.ts";
 import {
   DEFAULT_ITERATIONS, emailSchema, equalizeVerificationCost, hashPassword, passwordSchema,
@@ -148,6 +150,13 @@ function readSealedPayload(plaintext:string):SealedResetPayload|null {
 export type SignUpResult={status:"verification_pending"};
 export type SignInResult=
   |{status:"authenticated";token:string;sessionId:string;accountId:string;expiresAt:number}
+  /**
+   * The password was right, a second factor is enrolled, and no code was
+   * presented. This is the only thing a sign-in ever says beyond "rejected", and
+   * it is reachable only with a correct password, so it tells an attacker
+   * nothing they did not already have.
+   */
+  |{status:"second_factor_required"}
   |{status:"rejected"};
 
 type CredentialRow=StoredCredential&{accountId:string;disabledAt:number|null};
@@ -157,8 +166,16 @@ export class AccountService {
   private readonly sessions:SessionService;
   private readonly tokens:AuthTokenService;
   private readonly iterations:number;
-  constructor(db:Database,iterations=DEFAULT_ITERATIONS) {
+  /**
+   * `protector` is only needed to open an enrolled second factor. Without one,
+   * an account that has a second factor enrolled cannot sign in at all, which is
+   * the safe direction: a misconfigured deployment locks the administrator out
+   * rather than waving the factor through.
+   */
+  private readonly protector?:SecretProtector;
+  constructor(db:Database,iterations=DEFAULT_ITERATIONS,protector?:SecretProtector) {
     this.db=db;this.sessions=new SessionService(db);this.tokens=new AuthTokenService(db);this.iterations=iterations;
+    this.protector=protector;
   }
 
   async signUp(input:{email:string;password:string},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
@@ -207,15 +224,24 @@ export class AccountService {
    * disabled account, credential-less account - and comparable work in each
    * case, so neither the response nor its timing distinguishes them.
    */
-  async signIn(input:{email:string;password:string},now:number):Promise<SignInResult> {
-    const parsedEmail=emailSchema.safeParse(input.email);
-    if(!parsedEmail.success||typeof input.password!=="string") {
+  async signIn(input:{email:string;password:string;totpCode?:string},now:number):Promise<SignInResult> {
+    // The field is still called `email` on the wire, but it identifies an
+    // account by address *or* by login name: the two operational accounts
+    // (`admin-origin`, `guest`) have no mailbox and sign in by name. Which kind
+    // it is decides only which column is matched, never how much work is spent
+    // or what a failure looks like.
+    const identifier=readLoginIdentifier(input.email);
+    if(!identifier||typeof input.password!=="string") {
       await equalizeVerificationCost(this.iterations);
       return {status:"rejected"};
     }
-    const row=await this.db.prepare(`SELECT c.account_id AS accountId,c.algorithm,c.iterations,c.salt,c.hash,a.disabled_at AS disabledAt
-      FROM accounts a LEFT JOIN account_credentials c ON c.account_id=a.id WHERE a.email=?`)
-      .bind(parsedEmail.data).first<CredentialRow|null>();
+    const row=await this.db.prepare(`SELECT c.account_id AS accountId,c.algorithm,c.iterations,c.salt,c.hash,
+      a.disabled_at AS disabledAt,a.platform_role AS platformRole,
+      a.totp_secret AS totpSecret,a.totp_enrolled_at AS totpEnrolledAt
+      FROM accounts a LEFT JOIN account_credentials c ON c.account_id=a.id
+      WHERE ${identifier.kind==="email"?"a.email=?":"a.username=?"}`)
+      .bind(identifier.value).first<CredentialRow&{platformRole:string|null;
+        totpSecret:string|null;totpEnrolledAt:number|null}|null>();
     if(!row||!row.accountId) {
       await equalizeVerificationCost(this.iterations);
       return {status:"rejected"};
@@ -227,6 +253,28 @@ export class AccountService {
       await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
         {reason:valid?"disabled":"invalid_credentials"},now);
       return {status:"rejected"};
+    }
+    // A second factor, where one is enrolled. The password is verified first and
+    // always, so a wrong password and a wrong code cost the same and neither
+    // reveals which half was wrong: both answer `rejected`. Only the separate
+    // `second_factor_required` answer - reached with a correct password and no
+    // code presented - tells the person a code is wanted, which is the one thing
+    // they need to know to finish signing in.
+    if(row.totpEnrolledAt!==null) {
+      const secret=row.totpSecret===null?null:await this.protector?.open(
+        readSealedSecret(row.totpSecret),`totp:${row.accountId}`);
+      if(secret===null||secret===undefined) {
+        await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
+          {reason:"second_factor_unreadable"},now);
+        return {status:"rejected"};
+      }
+      const presented=typeof input.totpCode==="string"?input.totpCode.trim():"";
+      if(presented==="")return {status:"second_factor_required"};
+      if(!await verifyTotp(secret,presented,now)) {
+        await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
+          {reason:"second_factor_invalid"},now);
+        return {status:"rejected"};
+      }
     }
     const session=await this.sessions.create(row.accountId,now);
     await this.audit(`signin:${session.sessionId}`,row.accountId,"account.signin",{sessionId:session.sessionId},now);
