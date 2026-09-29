@@ -1,10 +1,9 @@
 import { z } from "zod";
+import nodeCrypto from "node:crypto";
 
-// PBKDF2-HMAC-SHA256 is the only password KDF available in WebCrypto, which is
-// the one crypto surface shared by the Cloudflare Workers runtime and the Node
-// test runner. Argon2id or scrypt would be preferable and both are absent here
-// without a WASM dependency, so the algorithm is stored per credential and
-// verification dispatches on it.
+// scrypt (RFC 7914) through node:crypto, which the Cloudflare Workers runtime
+// supports under nodejs_compat and which the Node test runner has natively. The
+// algorithm is stored per credential and verification dispatches on it.
 //
 // Adding 'argon2id' later therefore needs three things, not one: this module
 // gains a second derivation path, existing rows upgrade through
@@ -14,33 +13,61 @@ import { z } from "zod";
 // straight to the database, and the migration is the accepted cost of keeping
 // it. Existing rows are not rewritten by that migration.
 //
-// OWASP's current PBKDF2-HMAC-SHA256 guidance is 600k iterations, which costs
-// roughly 140ms of CPU per hash in this runtime. That is affordable on a paid
-// Workers plan and exceeds the free-tier CPU budget, so the count is
-// configurable, with a floor low enough to stay defensible and high enough that
-// a misconfiguration cannot silently weaken stored passwords.
-//
-// Workers refuses a single PBKDF2 call above 100k iterations outright
+// PBKDF2 was the original choice because WebCrypto offers nothing else, but the
+// deployed runtime refuses a single PBKDF2 call above 100k iterations
 // ("NotSupportedError: Pbkdf2 failed: iteration counts above 100000 are not
-// supported"), which is below even the floor above. A one-shot derivation
-// therefore threw on every sign-up and sign-in in the deployed application. The
-// count is not lowered to fit - that would weaken every stored password to
-// below the floor. Instead the work is spent as a chain of calls that each stay
-// within the cap, and the total is exactly the requested iteration count.
+// supported"), and that is below the floor this codebase requires, so every
+// sign-up and sign-in threw. It is not a WebCrypto detail: node:crypto's pbkdf2
+// and pbkdf2Sync hit the same cap, confirmed on the edge with an isolated Worker
+// that called each primitive and nothing else. Lowering the count to fit would
+// have put every stored password below the floor, so the algorithm changed.
 //
-// The chain is sequential and each link's 256-bit output is the next link's
-// input keying material, so an attacker guessing a password has to walk the
-// same chain and spends the same work. Nothing is gained by starting in the
-// middle: reaching a link's input already requires the full password guess.
-// A 256-bit intermediate is far wider than any password's entropy, so the chain
-// cannot collapse the search space the way a narrow intermediate would.
-export const PASSWORD_ALGORITHM="pbkdf2-sha256-chained";
-/** What one `deriveBits` call may ask for in this runtime. */
-export const MAX_ITERATIONS_PER_CALL=100_000;
-export const DEFAULT_ITERATIONS=600_000;
-export const MINIMUM_ITERATIONS=210_000;
+// scrypt is the answer rather than a workaround for that: it is a standard,
+// memory-hard password KDF, better suited to passwords than PBKDF2 because the
+// memory cost denies an attacker the cheap parallelism GPUs and ASICs give them
+// against PBKDF2. The same probe confirmed it runs on Workers at every rung of
+// the OWASP ladder, up to N=2^17 (128 MiB).
+//
+// The parameters are OWASP's minimum-equivalent configuration at the smallest
+// memory footprint: N=2^14, r=8, p=5, which is 16 MiB per derivation. A Worker
+// isolate has 128 MiB for everything, so this is the rung that leaves room for
+// concurrent sign-ins; the stronger-looking rungs buy their memory from the same
+// budget and would make a handful of concurrent requests the limit. OWASP lists
+// this configuration as equivalent in strength to N=2^17, r=8, p=1.
+//
+// The name carries a version because r, p and the output length are pinned by it
+// rather than stored. Changing any of them is a new version and a new name, so a
+// credential can never be replayed under parameters it was not written with. A
+// row under any other name is refused at verification rather than reinterpreted,
+// which is what the algorithm CHECK in the schema backs up: defence in depth
+// against a downgrade written straight to the database.
+export const PASSWORD_ALGORITHM="scrypt-v1";
+/** Pinned by v1. Changing either is a new version, never a silent reparameterisation. */
+export const SCRYPT_BLOCK_SIZE=8;
+export const SCRYPT_PARALLELISM=5;
+/**
+ * The cost parameter, stored per credential in the `iterations` column: scrypt's
+ * N. It keeps that column and these names because it is the same thing the
+ * column always held, the knob that says how much work one derivation costs.
+ *
+ * The floor is OWASP's minimum for this configuration. The ceiling exists so a
+ * stored or mistyped value cannot turn one request into an outage: scrypt's cost
+ * is linear in N for both memory and time, so an unbounded N read from a row is
+ * a resource-exhaustion primitive. Both bounds are enforced here and again as a
+ * CHECK in the schema, so neither a bug in this module nor a write that bypasses
+ * it can leave an unusable or dangerous row behind.
+ */
+export const DEFAULT_ITERATIONS=16_384;
+export const MINIMUM_ITERATIONS=16_384;
+export const MAXIMUM_ITERATIONS=1_048_576;
+/**
+ * The per-call iteration ceiling WebCrypto PBKDF2 imposes in the Workers
+ * runtime. Nothing derives through it any more; the number is kept so the
+ * regression test can state the limit that made the change necessary.
+ */
+export const WEBCRYPTO_MAX_ITERATIONS_PER_CALL=100_000;
 const SALT_BYTES=16;
-const DERIVED_BITS=256;
+const DERIVED_BYTES=32;
 
 // Long enough to matter, bounded so a huge body cannot turn one request into a
 // CPU exhaustion primitive. No composition rules: length beats character classes.
@@ -67,24 +94,35 @@ export function timingSafeEqual(a:Uint8Array,b:Uint8Array):boolean {
   return difference===0;
 }
 
-async function derive(password:string,salt:Uint8Array,iterations:number):Promise<Uint8Array> {
-  if(!Number.isSafeInteger(iterations)||iterations<MINIMUM_ITERATIONS)throw new Error("Refusing to derive below the password iteration floor");
-  // Spend `iterations` in full, in calls no larger than the runtime allows. The
-  // last call takes the remainder, so the total is the requested count exactly
-  // and never a rounded-up multiple that would make the same stored iteration
-  // number mean different work on different runtimes.
-  let material:BufferSource=encode(password);
-  let spent=0;
-  let bits=new Uint8Array(DERIVED_BITS/8);
-  while(spent<iterations) {
-    const round=Math.min(MAX_ITERATIONS_PER_CALL,iterations-spent);
-    const key=await crypto.subtle.importKey("raw",material,"PBKDF2",false,["deriveBits"]);
-    bits=new Uint8Array(await crypto.subtle.deriveBits(
-      {name:"PBKDF2",salt:salt as BufferSource,iterations:round,hash:"SHA-256"},key,DERIVED_BITS));
-    material=bits as BufferSource;
-    spent+=round;
-  }
-  return bits;
+/**
+ * Refuses a cost this module will not spend, before spending any of it. The
+ * floor keeps a misconfiguration from silently weakening stored passwords; the
+ * ceiling keeps a stored or mistyped N from making one request an outage; and
+ * scrypt itself requires N to be a power of two, so a value that is not one is
+ * rejected here rather than becoming an opaque provider error.
+ */
+export function refuseCostOutsidePolicy(cost:number):void {
+  if(!Number.isSafeInteger(cost)||cost<MINIMUM_ITERATIONS)
+    throw new Error("Refusing to derive below the password cost floor");
+  if(cost>MAXIMUM_ITERATIONS)
+    throw new Error("Refusing to derive above the password cost ceiling");
+  if((cost&(cost-1))!==0)throw new Error("Refusing to derive with a cost that is not a power of two");
+}
+
+async function derive(password:string,salt:Uint8Array,cost:number):Promise<Uint8Array> {
+  refuseCostOutsidePolicy(cost);
+  // scrypt's working set is 128 * N * r bytes, plus a little for p. `maxmem` is
+  // stated rather than left to the default so the ceiling above is what bounds
+  // the memory, not a library default that could change under us. It is called
+  // through the module object rather than a destructured binding so a test can
+  // count derivations, which is how the timing-equalisation guarantees are
+  // checked.
+  const maxmem=128*cost*SCRYPT_BLOCK_SIZE+128*SCRYPT_BLOCK_SIZE*SCRYPT_PARALLELISM+1024*1024;
+  return await new Promise<Uint8Array>((resolve,reject)=>{
+    nodeCrypto.scrypt(encode(password),salt,DERIVED_BYTES,
+      {N:cost,r:SCRYPT_BLOCK_SIZE,p:SCRYPT_PARALLELISM,maxmem},
+      (error,derived)=>{ if(error)reject(error); else resolve(new Uint8Array(derived)); });
+  });
 }
 
 export async function hashPassword(password:string,iterations=DEFAULT_ITERATIONS):Promise<StoredCredential> {

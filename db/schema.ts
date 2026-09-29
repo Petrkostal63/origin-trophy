@@ -181,8 +181,17 @@ export const accountCredentials = sqliteTable("account_credentials", {
   salt: text("salt").notNull(), hash: text("hash").notNull(),
   updatedAt: integer("updated_at").notNull(),
 }, t => [check("account_credentials_algorithm",
-    sql`${t.algorithm} IN ('pbkdf2-sha256','pbkdf2-sha256-chained')`),
-  check("account_credentials_iterations",sql`${t.iterations} >= 210000`)]);
+    sql`${t.algorithm} IN ('pbkdf2-sha256','scrypt-v1')`),
+  // The cost column means whatever the algorithm says it means - PBKDF2's
+  // iteration count, scrypt's N - so it is bounded per algorithm. The floor
+  // stops a misconfiguration persisting a weak credential; the ceiling stops a
+  // stored or mistyped value turning one sign-in into a resource-exhaustion
+  // outage, because scrypt's memory and time are both linear in N. The code
+  // enforces both as well; this is the copy that a write bypassing the code
+  // still has to satisfy.
+  check("account_credentials_iterations",
+    sql`(${t.algorithm} = 'pbkdf2-sha256' AND ${t.iterations} BETWEEN 210000 AND 4000000)
+      OR (${t.algorithm} = 'scrypt-v1' AND ${t.iterations} BETWEEN 16384 AND 1048576)`)]);
 
 // The cookie carries "<id>.<secret>". Only the secret's SHA-256 is stored, so a
 // database disclosure yields no usable session. The id is a non-secret handle,

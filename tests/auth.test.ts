@@ -6,7 +6,8 @@ import path from "node:path";
 import { AccountService } from "../lib/auth/accounts.ts";
 import { SessionService, parseSessionCookie } from "../lib/auth/session.ts";
 import {
-  DEFAULT_ITERATIONS, MAX_ITERATIONS_PER_CALL, MINIMUM_ITERATIONS, hashPassword, needsRehash, timingSafeEqual, verifyPassword,
+  DEFAULT_ITERATIONS, MAXIMUM_ITERATIONS, MINIMUM_ITERATIONS, PASSWORD_ALGORITHM, SCRYPT_BLOCK_SIZE, SCRYPT_PARALLELISM,
+  WEBCRYPTO_MAX_ITERATIONS_PER_CALL, hashPassword, needsRehash, timingSafeEqual, verifyPassword,
 } from "../lib/auth/password.ts";
 import {
   SESSION_COOKIE_NAME, clearedSessionCookie, isSecureContext, readSessionCookie, sessionCookie,
@@ -57,7 +58,7 @@ async function registerAndSignIn(sql:DatabaseSync,accounts:AccountService,now=1_
 
 test("password hashing verifies, rejects malformed material and refuses a weak iteration count",async()=>{
   const stored=await hashPassword(PASSWORD,ITERATIONS);
-  assert.equal(stored.algorithm,"pbkdf2-sha256-chained");
+  assert.equal(stored.algorithm,"scrypt-v1");
   assert.notEqual(stored.hash,PASSWORD);
   assert.ok(!stored.hash.includes(PASSWORD));
   assert.equal(await verifyPassword(PASSWORD,stored),true);
@@ -72,7 +73,7 @@ test("password hashing verifies, rejects malformed material and refuses a weak i
   assert.equal(needsRehash(stored,ITERATIONS),false);
   assert.equal(needsRehash(stored,ITERATIONS*4),true);
   assert.equal(needsRehash({...stored,algorithm:"md5"},ITERATIONS),true);
-  await assert.rejects(hashPassword(PASSWORD,1000),/iteration floor/);
+  await assert.rejects(hashPassword(PASSWORD,1000),/cost floor/);
   await assert.rejects(hashPassword("short",ITERATIONS));
   assert.equal(timingSafeEqual(new Uint8Array([1,2]),new Uint8Array([1,2])),true);
   assert.equal(timingSafeEqual(new Uint8Array([1,2]),new Uint8Array([1,3])),false);
@@ -107,7 +108,7 @@ test("sign-up persists no plaintext password anywhere in the database",async()=>
     }
     assert.ok(scanned>0,"scan must actually have inspected stored values");
     const credential=sql.prepare("SELECT algorithm,iterations,salt,hash FROM account_credentials WHERE account_id='account-1'").get() as Record<string,unknown>;
-    assert.equal(credential.algorithm,"pbkdf2-sha256-chained");
+    assert.equal(credential.algorithm,"scrypt-v1");
     assert.equal(credential.iterations,ITERATIONS);
     assert.ok(String(credential.salt).length>0);
     assert.notEqual(credential.hash,PASSWORD);
@@ -417,13 +418,13 @@ test("auth failures never surface the password, session secret or hash",async()=
 });
 
 /**
- * Workers refuses a single PBKDF2 call above 100k iterations, which is below the
- * floor this codebase requires. A one-shot derivation therefore threw on every
- * sign-up and sign-in in the deployed application while passing here, where
- * node:crypto has no such cap. This holds the derivation to what the runtime
- * actually accepts, and holds the work spent to the full requested count.
+ * The deployed Workers runtime refuses any PBKDF2 call above 100k iterations,
+ * through WebCrypto and through node:crypto alike, and that is below the floor
+ * this codebase requires: every sign-up and sign-in threw while the Node test
+ * runner, which has no such cap, saw nothing. These hold the properties of the
+ * scrypt derivation that replaced it, including the ones the runtime forced.
  */
-test("no PBKDF2 call exceeds the runtime cap, and the chain still spends every iteration",async()=>{
+test("the derivation never touches the PBKDF2 path the deployed runtime caps",async()=>{
   const asked:number[]=[];
   const real=crypto.subtle.deriveBits.bind(crypto.subtle);
   const spy=((algorithm:AlgorithmIdentifier&{iterations?:number},...rest:unknown[])=>{
@@ -432,37 +433,59 @@ test("no PBKDF2 call exceeds the runtime cap, and the chain still spends every i
   }) as typeof crypto.subtle.deriveBits;
   Object.defineProperty(crypto.subtle,"deriveBits",{value:spy,configurable:true,writable:true});
   try {
-    for(const iterations of [MINIMUM_ITERATIONS,DEFAULT_ITERATIONS,MAX_ITERATIONS_PER_CALL*3]) {
-      asked.length=0;
-      const stored=await hashPassword(PASSWORD,iterations);
-      assert.ok(asked.length>0,"the derivation ran");
-      for(const count of asked)
-        assert.ok(count<=MAX_ITERATIONS_PER_CALL,`${count} iterations is above what one call may ask for`);
-      assert.equal(asked.reduce((total,count)=>total+count,0),iterations,
-        "the chain spends exactly the iteration count the credential records");
-      assert.equal(asked.length,Math.ceil(iterations/MAX_ITERATIONS_PER_CALL));
-      // The chain is still a password check: the right password verifies, a
-      // wrong one does not, and the stored count is what gets replayed.
-      asked.length=0;
-      assert.equal(await verifyPassword(PASSWORD,stored),true);
-      assert.equal(asked.reduce((total,count)=>total+count,0),iterations);
-      assert.equal(await verifyPassword(PASSWORD+"x",stored),false);
-    }
-    // A count that is not a whole number of full calls is spent exactly, not
-    // rounded up, so the same stored count means the same work everywhere.
-    asked.length=0;
-    await hashPassword(PASSWORD,MINIMUM_ITERATIONS+1);
-    assert.deepEqual(asked,[MAX_ITERATIONS_PER_CALL,MAX_ITERATIONS_PER_CALL,10_001]);
+    const stored=await hashPassword(PASSWORD,MINIMUM_ITERATIONS);
+    assert.equal(await verifyPassword(PASSWORD,stored),true);
+    assert.deepEqual(asked,[],
+      `the derivation asked WebCrypto for ${asked.join(", ")} iterations; the runtime refuses anything above ${WEBCRYPTO_MAX_ITERATIONS_PER_CALL}`);
   } finally {
     Object.defineProperty(crypto.subtle,"deriveBits",{value:real,configurable:true,writable:true});
   }
 });
 
-test("a credential written by the old one-shot derivation is refused, never silently accepted",async()=>{
+test("the cost is bounded at both ends, and the ceiling is what stops one row exhausting a Worker",async()=>{
+  // scrypt's memory and time are both linear in N, so an unbounded N read back
+  // from a row is a resource-exhaustion primitive: one mistyped write would take
+  // the next sign-in down. Refused before any of it is spent.
+  await assert.rejects(hashPassword(PASSWORD,MAXIMUM_ITERATIONS*2),/cost ceiling/);
+  await assert.rejects(hashPassword(PASSWORD,Number.MAX_SAFE_INTEGER),/cost ceiling/);
+  await assert.rejects(hashPassword(PASSWORD,MINIMUM_ITERATIONS/2),/cost floor/);
+  await assert.rejects(hashPassword(PASSWORD,0),/cost floor/);
+  await assert.rejects(hashPassword(PASSWORD,-1),/cost floor/);
+  await assert.rejects(hashPassword(PASSWORD,1.5),/cost floor/);
+  // scrypt requires a power of two, so anything else is refused here rather than
+  // surfacing as an opaque runtime error.
+  await assert.rejects(hashPassword(PASSWORD,MINIMUM_ITERATIONS+1),/power of two/);
+  // Verification of a row outside the policy fails closed; it never throws and
+  // never derives.
   const stored=await hashPassword(PASSWORD,MINIMUM_ITERATIONS);
-  // Same material, the superseded algorithm name: it cannot be replayed by this
-  // code, so it fails closed and the account goes through password reset.
-  const legacy={...stored,algorithm:"pbkdf2-sha256"};
-  assert.equal(await verifyPassword(PASSWORD,legacy),false);
-  assert.equal(needsRehash(legacy,MINIMUM_ITERATIONS),true);
+  assert.equal(await verifyPassword(PASSWORD,{...stored,iterations:MAXIMUM_ITERATIONS*2}),false);
+  assert.equal(await verifyPassword(PASSWORD,{...stored,iterations:1}),false);
+  assert.equal(await verifyPassword(PASSWORD,{...stored,iterations:MINIMUM_ITERATIONS+1}),false);
+});
+
+test("the algorithm name is versioned, and a row under any other name is refused",async()=>{
+  const stored=await hashPassword(PASSWORD,MINIMUM_ITERATIONS);
+  assert.equal(stored.algorithm,"scrypt-v1");
+  assert.equal(PASSWORD_ALGORITHM,"scrypt-v1");
+  assert.match(PASSWORD_ALGORITHM,/-v\d+$/,"the version is part of the name, so parameters can change safely");
+  // r, p and the output length are pinned by the version rather than stored, so
+  // the version is the only thing that can make them mean something else.
+  assert.equal(SCRYPT_BLOCK_SIZE,8);
+  assert.equal(SCRYPT_PARALLELISM,5);
+  assert.equal(Buffer.from(stored.hash,"base64").length,32);
+  // The superseded name, and anything unknown, fails closed rather than being
+  // replayed under the new parameters.
+  for(const algorithm of ["pbkdf2-sha256","pbkdf2-sha256-chained","scrypt","scrypt-v2","md5"])
+    assert.equal(await verifyPassword(PASSWORD,{...stored,algorithm}),false,algorithm);
+  assert.equal(needsRehash({...stored,algorithm:"pbkdf2-sha256"},MINIMUM_ITERATIONS),true);
+});
+
+test("the default cost is the one the deployed runtime actually runs",async()=>{
+  const stored=await hashPassword(PASSWORD,DEFAULT_ITERATIONS);
+  assert.equal(stored.iterations,DEFAULT_ITERATIONS);
+  assert.equal(await verifyPassword(PASSWORD,stored),true);
+  assert.equal(await verifyPassword(PASSWORD+"x",stored),false);
+  // 128 * N * r is the working set: the rung that leaves room in a 128 MiB
+  // isolate for more than one request at a time.
+  assert.equal(128*DEFAULT_ITERATIONS*SCRYPT_BLOCK_SIZE,16*1024*1024);
 });
