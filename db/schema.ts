@@ -180,8 +180,7 @@ export const accountCredentials = sqliteTable("account_credentials", {
   algorithm: text("algorithm").notNull(), iterations: integer("iterations").notNull(),
   salt: text("salt").notNull(), hash: text("hash").notNull(),
   updatedAt: integer("updated_at").notNull(),
-}, t => [check("account_credentials_algorithm",
-    sql`${t.algorithm} IN ('pbkdf2-sha256','pbkdf2-sha256-chained')`),
+}, t => [check("account_credentials_algorithm",sql`${t.algorithm} IN ('pbkdf2-sha256')`),
   check("account_credentials_iterations",sql`${t.iterations} >= 210000`)]);
 
 // The cookie carries "<id>.<secret>". Only the secret's SHA-256 is stored, so a

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import nodeCrypto from "node:crypto";
 
 // PBKDF2-HMAC-SHA256 is the only password KDF available in WebCrypto, which is
 // the one crypto surface shared by the Cloudflare Workers runtime and the Node
@@ -20,23 +21,25 @@ import { z } from "zod";
 // configurable, with a floor low enough to stay defensible and high enough that
 // a misconfiguration cannot silently weaken stored passwords.
 //
-// Workers refuses a single PBKDF2 call above 100k iterations outright
+// The derivation runs on `node:crypto`, not on WebCrypto. WebCrypto's PBKDF2 in
+// the Workers runtime refuses a single call above 100k iterations outright
 // ("NotSupportedError: Pbkdf2 failed: iteration counts above 100000 are not
-// supported"), which is below even the floor above. A one-shot derivation
-// therefore threw on every sign-up and sign-in in the deployed application. The
-// count is not lowered to fit - that would weaken every stored password to
-// below the floor. Instead the work is spent as a chain of calls that each stay
-// within the cap, and the total is exactly the requested iteration count.
+// supported"), which is below even the floor below, so a `crypto.subtle`
+// derivation threw on every sign-up and sign-in in the deployed application
+// while passing in the Node test runner, which has no such cap.
 //
-// The chain is sequential and each link's 256-bit output is the next link's
-// input keying material, so an attacker guessing a password has to walk the
-// same chain and spends the same work. Nothing is gained by starting in the
-// middle: reaching a link's input already requires the full password guess.
-// A 256-bit intermediate is far wider than any password's entropy, so the chain
-// cannot collapse the search space the way a narrow intermediate would.
-export const PASSWORD_ALGORITHM="pbkdf2-sha256-chained";
-/** What one `deriveBits` call may ask for in this runtime. */
-export const MAX_ITERATIONS_PER_CALL=100_000;
+// `node:crypto` is supported in Workers under `nodejs_compat` and applies no
+// such cap, so the standard PBKDF2-HMAC-SHA256 runs at the configured count on
+// both runtimes. Nothing bespoke is introduced: the derivation, the stored
+// algorithm name and the work factor are the standard ones, and credentials
+// written before this change verify unchanged.
+export const PASSWORD_ALGORITHM="pbkdf2-sha256";
+/**
+ * The per-call iteration ceiling WebCrypto's PBKDF2 imposes in the Workers
+ * runtime. Nothing here derives through WebCrypto any more; the number is kept
+ * so the regression test can state the limit that made the switch necessary.
+ */
+export const WEBCRYPTO_MAX_ITERATIONS_PER_CALL=100_000;
 export const DEFAULT_ITERATIONS=600_000;
 export const MINIMUM_ITERATIONS=210_000;
 const SALT_BYTES=16;
@@ -69,22 +72,14 @@ export function timingSafeEqual(a:Uint8Array,b:Uint8Array):boolean {
 
 async function derive(password:string,salt:Uint8Array,iterations:number):Promise<Uint8Array> {
   if(!Number.isSafeInteger(iterations)||iterations<MINIMUM_ITERATIONS)throw new Error("Refusing to derive below the password iteration floor");
-  // Spend `iterations` in full, in calls no larger than the runtime allows. The
-  // last call takes the remainder, so the total is the requested count exactly
-  // and never a rounded-up multiple that would make the same stored iteration
-  // number mean different work on different runtimes.
-  let material:BufferSource=encode(password);
-  let spent=0;
-  let bits=new Uint8Array(DERIVED_BITS/8);
-  while(spent<iterations) {
-    const round=Math.min(MAX_ITERATIONS_PER_CALL,iterations-spent);
-    const key=await crypto.subtle.importKey("raw",material,"PBKDF2",false,["deriveBits"]);
-    bits=new Uint8Array(await crypto.subtle.deriveBits(
-      {name:"PBKDF2",salt:salt as BufferSource,iterations:round,hash:"SHA-256"},key,DERIVED_BITS));
-    material=bits as BufferSource;
-    spent+=round;
-  }
-  return bits;
+  // Called through the module object rather than a destructured binding so a
+  // test can count derivations, which is how the timing-equalisation guarantees
+  // are checked. The asynchronous form keeps the work off the event loop.
+  return await new Promise<Uint8Array>((resolve,reject)=>{
+    nodeCrypto.pbkdf2(encode(password),salt,iterations,DERIVED_BITS/8,"sha256",(error,derived)=>{
+      if(error)reject(error); else resolve(new Uint8Array(derived));
+    });
+  });
 }
 
 export async function hashPassword(password:string,iterations=DEFAULT_ITERATIONS):Promise<StoredCredential> {

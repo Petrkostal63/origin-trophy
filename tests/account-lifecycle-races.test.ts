@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import nodeCrypto from "node:crypto";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { AccountService } from "../lib/auth/accounts.ts";
@@ -89,27 +90,23 @@ function heldAtTransaction(db:Database) {
 }
 
 /**
- * Counts the key-derivation work, which is the cost a timing attacker measures.
- * One derivation is spent as a chain of calls that each stay under the runtime's
- * PBKDF2 cap, so the calls are summed by the iterations they ask for and
- * reported as whole derivations. Counting calls instead would make the same work
- * look different whenever the iteration count crosses a multiple of the cap.
+ * Counts real key derivations, which is the cost a timing attacker measures.
+ * The derivation runs on `node:crypto`, not WebCrypto, because WebCrypto's
+ * PBKDF2 is capped below this codebase's iteration floor in the Workers runtime,
+ * so the counter watches that module rather than `crypto.subtle`. It also
+ * asserts each derivation asks for the configured count, so a path that quietly
+ * spent less work would not pass as equal.
  */
 async function countingDerivations<T>(run:()=>Promise<T>):Promise<{result:T;derivations:number}> {
-  const subtle=crypto.subtle as SubtleCrypto&{deriveBits:SubtleCrypto["deriveBits"]};
-  const original=subtle.deriveBits;
-  let iterations=0;
-  subtle.deriveBits=function(this:SubtleCrypto,...args:Parameters<SubtleCrypto["deriveBits"]>) {
-    const algorithm=args[0] as {iterations?:number};
-    iterations+=typeof algorithm?.iterations==="number"?algorithm.iterations:0;
-    return original.apply(subtle,args);
-  } as SubtleCrypto["deriveBits"];
-  try {
-    const result=await run();
-    assert.equal(iterations%ITERATIONS,0,"every derivation must spend the configured iteration count in full");
-    return {result,derivations:iterations/ITERATIONS};
-  }
-  finally { subtle.deriveBits=original; }
+  const original=nodeCrypto.pbkdf2;
+  let derivations=0;
+  nodeCrypto.pbkdf2=function(this:unknown,...args:Parameters<typeof nodeCrypto.pbkdf2>) {
+    derivations++;
+    assert.equal(args[2],ITERATIONS,"every derivation must ask for the configured iteration count");
+    return (original as (...a:unknown[])=>unknown).apply(nodeCrypto,args);
+  } as typeof nodeCrypto.pbkdf2;
+  try { return {result:await run(),derivations}; }
+  finally { nodeCrypto.pbkdf2=original; }
 }
 
 async function setup() {
