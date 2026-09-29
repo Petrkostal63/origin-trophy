@@ -2811,7 +2811,8 @@ Not done, and not claimed:
   application's own code, which on this base is PBKDF2 at 600k iterations - the
   derivation the Workers runtime refuses. A credential written before #49 could
   never be verified in the deployed application.
-- Migration is numbered `0023` so it sits after #49's `0022` with no renumbering.
+- Migration is numbered `0024`, after #49's `0022` and `0023`, so nothing renumbers
+  when this branch is rebased.
 
 Resume point: after #49, #50 and #51 are merged and the preview is verified,
 rebase this branch onto `main`, re-run the gates, open the pull request, and only

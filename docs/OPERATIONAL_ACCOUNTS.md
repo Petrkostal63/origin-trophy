@@ -38,7 +38,7 @@ company membership and neither implies the other.
    at 600k iterations, which the Workers runtime refuses — a credential written
    now could never be verified in the deployed app. After #49 it is scrypt, and
    it works. This is an ordering requirement, not a preference.
-2. **Migration `0023_platform_roles.sql` must be applied to the target
+2. **Migration `0024_platform_roles.sql` must be applied to the target
    database**, along with everything before it.
 3. **Wrangler must be signed in** as the account that owns the database.
 4. **For `admin-origin` only:** `AUTH_MAIL_ENVELOPE_KEY` must be in your
