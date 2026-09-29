@@ -2031,7 +2031,7 @@ External founder/provider tasks may block only final production enablement, not 
   - The aliases `hello@`, `support@`, `billing@` and `legal@` exist since 2026-09-25; their inbound and reply test passed the same day (all four delivered to `office@`, no bounce; the reply from `office@` reached an outside inbox, not spam), so `COMPANY_EMAIL_READY=true` may be set in the reviewed change that switches mail on.
   - DKIM (`google._domainkey`, 2048-bit) and DMARC (`p=none`, reports to `office@`) are live since 2026-09-25, approved by the founder, read back from the authoritative server; DKIM authentication is started in the Admin console. Tightening DMARC to `quarantine`/`reject` waits for clean reports.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
-  Done 2026-09-25: domain created (Ireland), its three sending records live and verification running; webhook registered for the seven events the code reads; exact-path Access bypass live, gate check passing. Open: `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` (founder, at the `wrangler secret put` prompt), apex DKIM/DMARC (founder approval), then the end-to-end tests. Details: `docs/EMAIL.md` gates 1-5.
+  Done 2026-09-29: the domain is **Verified**, its three sending records are live on the `mail` subdomain, apex DKIM and DMARC are live, both Resend secrets are in the Worker secret stores, and the webhook is registered behind an exact-path Access bypass. Mail is switched on in the founder-only preview (PR #48, `3a1b64a`), deployed consumer-first; the gate check passes and the Worker's cron drain runs clean. Open: the gate 5 user journeys, which need a founder-authenticated Access session, and the decision on test data in the shared production database. Production `MAIL_ENABLED` stays `false`. Details: `docs/EMAIL.md` gates 1-5.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
 - [ ] Confirm VAT/tax/invoicing/refund handling with accountant/legal review.
@@ -2552,10 +2552,14 @@ agent.
    is merged, and the preview now has the queues `origin-trophy-mail` and
    `origin-trophy-mail-dlq`, the mail Worker `origin-trophy-mail` deployed
    switched off, and its envelope key in the secret store. The apex SPF is
-   live. The Resend domain and its DNS on `mail.origintrophy.com`, the webhook
-   registration and its exact-path Access bypass are in place (2026-09-25).
-   Real sending still waits on the gates in `docs/EMAIL.md`: the two Resend
-   secrets, the `support@` alias, and the end-to-end tests. A new account
+   live. Every gate in `docs/EMAIL.md` except the smoke tests is met, and
+   the founder-only preview sends since 2026-09-29 (PR #48): the verified
+   Resend domain and its DNS on `mail.origintrophy.com`, the aliases and their
+   passing inbound/reply test, apex SPF/DKIM/DMARC, both Resend secrets in the
+   Worker secret stores, and the webhook behind an exact-path Access bypass.
+   What is left is gate 5, the user journeys themselves, which need a
+   founder-authenticated Access session. Until they pass, production stays
+   switched off. A new account
    cannot pass the generic account-email gate while no provider exists, and
    manual work-email review does NOT bypass that earlier gate, so the whole
    journey is not walkable end to end until P0.4 lands delivery or a
