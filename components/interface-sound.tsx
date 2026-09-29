@@ -69,4 +69,3 @@ export function InterfaceSound({ label, unavailable }: { label: string; unavaila
     {error && <span className="sound-error" role="status">{unavailable}</span>}
   </div>;
 }
-

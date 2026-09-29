@@ -270,4 +270,3 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
   .nav-cta,.flow-primary-link,.flow-button-primary,.artifact-fallback { transition:none; }
   .nav-cta:hover,.flow-primary-link:hover,.flow-button-primary:hover { transform:none; }
 }
-

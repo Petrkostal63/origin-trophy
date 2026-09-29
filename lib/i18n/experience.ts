@@ -25,4 +25,3 @@ const labels: Record<Locale, [string, string]> = {
 export function experienceLabels(locale: Locale) {
   return { sound: labels[locale][0], unavailable: labels[locale][1] };
 }
-

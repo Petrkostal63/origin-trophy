@@ -55,4 +55,3 @@ export function TrophyArtifact() {
     <span className="artifact-signature" translate="no">O R I G I N<span>—</span>T R O P H Y</span>
   </div>;
 }
-
