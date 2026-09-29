@@ -18,7 +18,7 @@ export async function SiteHeader() {
         be a new catalogue key in all twenty languages, and a wrong name is worse
         than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
     <div className="header-controls"><nav>
-      <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{t.entry}</SiteLink>
+      <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>
     </nav>
     {/* Rendered from the resolved session, so it can never show a sign-in the
         server would not honour, and never shows an action the API would refuse. */}
@@ -29,8 +29,8 @@ export async function SiteHeader() {
             <span className="account-chip-email">{viewer.email}</span>
             {!viewer.emailVerified&&<span className="account-chip-flag">{flows.accountNotVerified}</span>}
           </SiteLink><SignOutButton className="header-signout"/></>
-        :<><SiteLink href="/sign-in" className="header-signin">{flows.signIn}</SiteLink>
-          <SiteLink href="/sign-up" className="header-register">{flows.register}</SiteLink></>}
+        :<><SiteLink href="/sign-in" className="header-signin">{sound.signIn}</SiteLink>
+          <SiteLink href="/sign-up" className="header-register">{sound.register}</SiteLink></>}
     </div>
     <InterfaceSound label={sound.sound} unavailable={sound.unavailable}/><LanguagePicker locale={locale} label={t.language}/></div>
   </header>;

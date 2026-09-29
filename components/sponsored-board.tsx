@@ -1,3 +1,4 @@
+import { experienceLabels } from "@/lib/i18n/experience";
 import { SiteLink } from "@/components/site-link";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import type { BoardRow } from "@/lib/preseason/rules";
@@ -14,7 +15,7 @@ export async function SponsoredDisclosure() {
 export async function SponsoredBoard({rows,state,podium=false}:{rows:BoardRow[];state:"ready"|"unavailable";podium?:boolean}) {
   const {t,locale}=await getLanguage();
   if(state==="unavailable")return <div className="board-empty" role="status"><h2>{t.unavailable}</h2><p>{t.retry}</p></div>;
-  const emptyCopy=<><p className="eyebrow">{t.chapter}</p><h2>{t.empty}</h2><p>{t.emptyDesc}</p><SiteLink className="nav-cta" href="/join">{t.discover}</SiteLink></>;
+  const emptyCopy=<><p className="eyebrow">{t.chapter}</p><h2>{t.empty}</h2><p>{t.emptyDesc}</p><SiteLink className="nav-cta" href="/join">{experienceLabels(locale).join}</SiteLink></>;
   // Where the podium would stand, the empty podium: the fact the copy states,
   // drawn. Only on the surface that shows a podium once companies exist.
   if(!rows.length)return podium

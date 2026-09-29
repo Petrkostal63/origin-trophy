@@ -5,6 +5,7 @@ import { experienceLabels } from "../lib/i18n/experience.ts";
 import { locales } from "../lib/i18n/locales.ts";
 function fixture() {
   let state: AudioContextState = "suspended", created = 0, disconnected = 0;
+  const times: number[] = [];
   const starts: number[] = [], stops: number[] = [], gains: number[] = [];
   const oscillators: { onended: (() => void) | null }[] = [];
   const context = {
@@ -12,14 +13,14 @@ function fixture() {
     async resume() { state = "running"; }, async suspend() { state = "suspended"; }, async close() { state = "closed"; },
     createOscillator() {
       const oscillator = { type: "sine", frequency: { setValueAtTime(v: number) { starts.push(v); }, exponentialRampToValueAtTime() {} },
-        connect() {}, disconnect() { disconnected++; }, start() {}, stop(at: number) { stops.push(at); }, onended: null as (() => void) | null };
+        connect() {}, disconnect() { disconnected++; }, start(at:number) { times.push(at); }, stop(at: number) { stops.push(at); }, onended: null as (() => void) | null };
       oscillators.push(oscillator); return oscillator;
     },
     createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime(v: number) { gains.push(v); }, exponentialRampToValueAtTime() {} },
       connect() {}, disconnect() { disconnected++; } }; },
   };
   const engine = new InterfaceAudio(() => { created++; return context as unknown as AudioContext; });
-  return { engine, context, starts, stops, gains, oscillators, created: () => created, disconnected: () => disconnected };
+  return { engine, context, starts, times, stops, gains, oscillators, created: () => created, disconnected: () => disconnected };
 }
 test("audio is silent and creates no context until an explicit enable", async () => {
   const f = fixture();
@@ -28,15 +29,16 @@ test("audio is silent and creates no context until an explicit enable", async ()
   assert.equal(await f.engine.enable(), true); assert.equal(f.created(), 1);
   f.engine.dispose();
 });
-test("glass and metal are short quiet local tones, cooldown bounds hover bursts, nodes disconnect", async () => {
+test("harp tones are quiet local harmonics, cooldown bounds hover bursts, nodes disconnect", async () => {
   const f = fixture(); await f.engine.enable();
   assert.equal(f.engine.play("glass", 1000), true);
   assert.equal(f.engine.play("glass", 1179), false);
   assert.equal(f.engine.play("metal", 1180), true);
-  assert.equal(f.starts.length, 6); assert.ok(f.starts[0] > f.starts[3]);
-  assert.ok(f.gains.every(gain => gain <= .018)); assert.ok(f.stops.every(at => at <= 3.28));
+  assert.equal(f.starts.length, 32); assert.ok(f.starts[0] > f.starts[8]);
+  assert.ok(new Set(f.times).size > 3, "notes and their reflections are staggered");
+  assert.ok(f.gains.every(gain => gain <= .018)); assert.ok(f.stops.every(at => at <= 3.83));
   for (const oscillator of f.oscillators) oscillator.onended?.();
-  assert.equal(f.disconnected(), 12); f.engine.dispose();
+  assert.equal(f.disconnected(), 64); f.engine.dispose();
 });
 test("hidden documents, muted preferences and disposed engines never play", async () => {
   const f = fixture(); await f.engine.enable();
@@ -64,4 +66,21 @@ test("every locale has a sound toggle label and an unavailable message", () => {
     assert.ok(copy.sound.trim().length > 0, locale); assert.ok(copy.unavailable.trim().length > 0, locale);
   }
   assert.equal(experienceLabels("cs").sound, "Zvuky rozhraní");
+});
+
+test("mute immediately stops all scheduled plucks and echoes; resume cannot replay them", async()=>{
+  const f=fixture();await f.engine.enable();f.engine.play("metal",1000);
+  const voices=f.oscillators.length;assert.ok(voices>0);const scheduled=f.stops.length;
+  f.engine.disable();assert.equal(f.stops.length,scheduled+voices);
+  assert.equal(f.disconnected(),voices*2);
+  await f.engine.enable();assert.equal(f.oscillators.length,voices);
+  f.engine.dispose();assert.equal(f.disconnected(),voices*2);
+});
+test("every locale has actionable navigation, motion and cinematic labels",()=>{
+  for(const [locale] of locales){
+    const c=experienceLabels(locale);
+    for(const key of ["join","viewBoard","signIn","register","pause","resume","invitation"] as const) assert.ok(c[key].trim(),locale+"/"+key);
+    assert.notEqual(c.pause,c.resume);
+  }
+  assert.equal(experienceLabels("cs").join,"Jak se zapojit");
 });

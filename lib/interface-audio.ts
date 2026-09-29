@@ -6,6 +6,16 @@ export class InterfaceAudio {
   private disposed = false;
   private generation = 0;
   private lastPlayed = -Infinity;
+  private note = 0;
+  private readonly voices = new Map<OscillatorNode, GainNode>();
+  private silenceVoices() {
+    for (const [oscillator,gain] of this.voices) {
+      oscillator.onended=null;
+      try { oscillator.stop(); } catch { /* An ended voice is already silent. */ }
+      oscillator.disconnect(); gain.disconnect();
+    }
+    this.voices.clear();
+  }
   private readonly createContext: () => AudioContext;
   constructor(createContext: () => AudioContext) { this.createContext = createContext; }
   /** Call only from a trusted user gesture, never from mount or hover. */
@@ -25,28 +35,35 @@ export class InterfaceAudio {
   disable() {
     this.enabled = false;
     this.generation++;
+    this.silenceVoices();
     if (this.context && this.context.state !== "closed") void this.context.suspend().catch(() => {});
   }
   play(tone: InterfaceTone, now: number, visible = true): boolean {
     const ctx = this.context;
     if (!this.enabled || !ctx || ctx.state !== "running" || !visible || now - this.lastPlayed < 180) return false;
     this.lastPlayed = now;
-    const frequencies = tone === "glass" ? [1046.5, 1569.75, 2490] : [220, 443, 682];
-    const length = tone === "glass" ? .26 : .14;
-    frequencies.forEach((frequency, index) => {
-      const oscillator = ctx.createOscillator();
-      const gain = ctx.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, ctx.currentTime);
-      oscillator.frequency.exponentialRampToValueAtTime(frequency * .995, ctx.currentTime + length);
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(.018 / (index + 1), ctx.currentTime + .006);
-      gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + length);
-      oscillator.connect(gain);
-      gain.connect(ctx.destination);
-      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-      oscillator.start();
-      oscillator.stop(ctx.currentTime + length + .02);
+    // Plucked harmonics in C major, staggered like a small harp. A quiet delayed
+    // repeat supplies room depth without samples, network requests or a reverb tail.
+    const notes = tone === "glass" ? [[523.251,659.255,783.991,1046.502][this.note++ % 4]] : [261.626,391.995,523.251];
+    notes.forEach((note, index) => {
+      [1,2,3,4].forEach(harmonic => {
+        [0,1].forEach(echo => {
+          const oscillator = ctx.createOscillator(), gain = ctx.createGain();
+          const start = ctx.currentTime + index * .055 + echo * .12;
+          const length = .58 / Math.sqrt(harmonic);
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(note * harmonic, start);
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(.014 / Math.pow(harmonic, 1.8) * (echo ? .14 : 1), start + .005);
+          gain.gain.exponentialRampToValueAtTime(.00001, start + length);
+          oscillator.connect(gain); gain.connect(ctx.destination);
+          this.voices.set(oscillator,gain);
+          oscillator.onended = () => {
+            if(this.voices.delete(oscillator)){oscillator.disconnect();gain.disconnect();}
+          };
+          oscillator.start(start); oscillator.stop(start + length + .015);
+        });
+      });
     });
     return true;
   }
@@ -54,6 +71,7 @@ export class InterfaceAudio {
     this.enabled = false;
     this.disposed = true;
     this.generation++;
+    this.silenceVoices();
     if (this.context && this.context.state !== "closed") void this.context.close().catch(() => {});
   }
 }

@@ -90,3 +90,21 @@ test("every language has the question and the individuals' page",()=>{
   assert.doesNotMatch(catalogs.en.peopleDisclosure,/company/i);
   assert.ok(PAGE_CHECKS.some(([route,key])=>route==="/people"&&key==="peopleBoard"));
 });
+
+test("the cinematic arrival is available for returning visitors and preserves a no-JavaScript exit",async()=>{
+  const {BrandIntro}=await load();
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  const arrival={locale:"cs",imagine:cs.visionImagine,people:cs.visionPeople,one:cs.visionOne,
+    invitation:"Toto místo může být tvoje.",proceed:cs.visionContinue,skip:cs.skip,
+    pause:"Pozastavit pohyb",resume:"Spustit pohyb",disclosure:cs.boardDesc,sound:"Zvuky",unavailable:"Nedostupné"};
+  const markup=renderToStaticMarkup(React.createElement(BrandIntro,{skip:cs.skip,replay:cs.replay,arrival}));
+  assert.match(markup,/role="dialog" aria-modal="true" aria-labelledby="arrival-title"/);
+  assert.match(markup,/arrival-sequence arrival-birth/);
+  assert.match(markup,/<noscript><style>/);
+  assert.match(markup,/population.un.org\/wpp/);
+  assert.match(markup,/aria-pressed="false"/);
+  assert.ok(markup.includes(cs.skip));assert.ok(markup.includes(cs.replay));
+  assert.ok(!markup.includes(cs.visionFree));assert.ok(!markup.includes(cs.chooseTitle));
+  assert.doesNotMatch(markup,/<canvas|<audio|<iframe/);
+});

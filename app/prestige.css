@@ -270,3 +270,106 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
   .nav-cta,.flow-primary-link,.flow-button-primary,.artifact-fallback { transition:none; }
   .nav-cta:hover,.flow-primary-link:hover,.flow-button-primary:hover { transform:none; }
 }
+/* A world emerging from darkness: a finite, skippable cinematic introduction. */
+.prestige-home .preseason-hero { position:relative; isolation:isolate; background:radial-gradient(ellipse at 85% 80%,#26304722,transparent 65%); }
+.prestige-home .hero-stage { position:relative; z-index:1; pointer-events:none; grid-template-columns:1.15fr .85fr; }
+.prestige-home .hero-content { pointer-events:auto; max-width:690px; }
+.prestige-home .hero-stage h1 { font-family:Georgia,"Times New Roman",serif; font-weight:400; letter-spacing:-.055em; text-shadow:0 2px 30px #0008; }
+.prestige-home .hero-stage h1 em { color:#e9cb89; font-weight:400; }
+.prestige-home .hero-content .lede { color:#c2c3cb; }
+.prestige-home .hero-bottom { position:relative; z-index:2; }
+.orbital-planet { position:relative; width:100%; aspect-ratio:1; isolation:isolate; }
+.planet-fallback,.planet-canvas { position:absolute; inset:0; }
+.planet-canvas canvas { width:100%; height:100%; display:block; }
+.planet-fallback { inset:7%; border-radius:50%; background:radial-gradient(circle at 20% 25%,#ffffff12,transparent 45%),
+  url("/brand/world-map.svg") 45% 50% / 190% 90% no-repeat,#111723;
+  box-shadow:inset -70px -25px 80px #030407, inset 7px 4px 14px #b4cfea55,0 0 45px #6b88b21c; }
+.planet-ready .planet-fallback { opacity:0; }
+.planet-motion { position:absolute; bottom:3%; inset-inline-end:12%; z-index:3; min-height:40px; padding:8px 14px; border:1px solid #c1d0e833;
+  border-radius:30px; background:#090b11dc; color:#c9ccd5; font:400 .68rem var(--font-sans); cursor:pointer; }
+.prestige-home .preseason-hero>.orbital-planet { position:absolute; width:min(94vw,1120px); right:-16%; top:-100px; z-index:0; }
+.prestige-home .preseason-hero::after { content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:linear-gradient(90deg,#090a0ef7 0%,#090a0ead 36%,transparent 64%),linear-gradient(0deg,#0a0a0c,transparent 23%); }
+.prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:20%; inset-inline-end:22%; }
+.trophy-artifact { align-self:end; justify-self:end; width:65%; height:360px; margin-bottom:0; pointer-events:auto; }
+.artifact-render { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 10px 25px #0008);
+  transition:transform .45s ease; }
+.artifact-halo { inset:10% 10% 3%; background:radial-gradient(ellipse,#e8ca8920,transparent 65%); }
+.artifact-signature { bottom:0; font-size:7px; }
+.brand-intro-arrival { padding:0; background:#050609; }
+.brand-intro-arrival>.intro-art,.brand-intro-arrival>.intro-world { display:none; }
+.arrival-sequence { position:relative; isolation:isolate; min-height:100dvh; width:100%; display:flex; align-items:center; justify-content:center;
+  padding:80px 24px 100px; overflow:clip; background:radial-gradient(ellipse at 50% 65%,#101825,transparent 72%),#050609; }
+.arrival-sequence>.orbital-planet { position:absolute; z-index:-1; width:min(105vw,1150px); top:50%; left:50%; transform:translate(-50%,-50%);
+  opacity:.65; transition:opacity 1.6s ease,transform 2s ease; }
+.arrival-birth>.orbital-planet { opacity:0; transform:translate(-50%,-50%) scale(.72); }
+.arrival-sequence .planet-motion { inset-inline-end:12%; bottom:15%; pointer-events:auto; }
+.arrival-content { position:relative; z-index:1; text-align:center; width:min(980px,100%); text-shadow:0 2px 25px #000; }
+.brand-intro .arrival-brand { color:#b8b6b1; font:500 .7rem var(--font-sans); letter-spacing:.4em; margin:0 0 35px; padding:0; }
+.arrival-content h2 { margin:0 0 10px; font:400 clamp(1.7rem,4vw,3.2rem)/1.1 Georgia,serif; color:#f1eee7; }
+.brand-intro .arrival-label { min-height:1.5em; margin:20px 0 4px; padding:0; font:400 .75rem var(--font-sans); letter-spacing:.14em; color:#cbc9c5; }
+.brand-intro .arrival-number { padding:0; margin:0; font:300 clamp(2rem,7.5vw,6rem)/1.2 var(--font-sans); letter-spacing:-.035em; color:#f5ecd7; font-variant-numeric:tabular-nums; }
+.arrival-birth .arrival-number,.arrival-birth .arrival-label { visibility:hidden; }
+.arrival-landed .arrival-number { font-size:clamp(7rem,18vw,13rem); line-height:.95; color:#eed49c; }
+.arrival-reveal { min-height:170px; visibility:hidden; }
+.arrival-landed .arrival-reveal { visibility:visible; }
+.brand-intro .arrival-invitation { margin:22px 0 16px; padding:0; font:400 clamp(1.5rem,3.5vw,3rem)/1.15 Georgia,serif; letter-spacing:-.02em; }
+.brand-intro .arrival-disclosure { max-width:520px; margin:0 auto 26px; padding:0; font:400 .79rem/1.6 var(--font-sans); color:#c4c4ca; letter-spacing:0; }
+.arrival-controls { position:absolute; bottom:28px; right:clamp(20px,4vw,70px); display:flex; gap:12px; }
+.arrival-controls button { min-height:44px; border:1px solid #9b9eaa44; border-radius:24px; background:#090b11dc; color:#d9d9df; font:.75rem var(--font-sans); padding:10px 16px; cursor:pointer; }
+.arrival-controls button[aria-pressed=true] { color:#f0d69b; border-color:#f0d69b88; }
+.arrival-source { position:absolute; bottom:42px; left:clamp(20px,4vw,70px); color:#b4b4be; font-size:.6rem; letter-spacing:.06em; }
+.brand-intro .arrival-sound-error { position:absolute; bottom:80px; padding:10px; color:#ddd; font-size:.8rem; }
+.origin-birth { position:absolute; inset:0; z-index:0; pointer-events:none; display:grid; place-items:center; }
+.origin-birth>* { position:absolute; border-radius:50%; opacity:0; }
+.origin-birth span { width:10px; height:10px; background:#ebd39f; box-shadow:0 0 25px #dfbd6c,0 0 90px #cfaa6570; }
+.origin-birth i { width:90px; height:90px; border:1px solid #f0d6a377; box-shadow:0 0 30px #e3bf6840,inset 0 0 30px #e3bf6820; }
+.origin-birth b { width:150px; height:150px; background:radial-gradient(circle,#b78e4a38,transparent 68%); }
+@media (prefers-reduced-motion:no-preference) {
+  .origin-birth span { animation:origin-seed 2.2s ease-out both; }
+  .origin-birth i { animation:origin-wave 2.4s .4s cubic-bezier(.2,.5,.3,1) both; }
+  .origin-birth b { animation:origin-wave 2.1s .6s ease-out both; }
+  .arrival-landed .arrival-reveal { animation:arrival-reveal .7s ease both; }
+}
+@keyframes origin-seed { 0% { opacity:0; transform:scale(.2); } 30%,55% { opacity:.9; } 100% { opacity:0; transform:scale(2); } }
+@keyframes origin-wave { 0% { opacity:0; transform:scale(.1); } 24% { opacity:.65; } 100% { opacity:0; transform:scale(8); } }
+@keyframes arrival-reveal { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@media(max-width:850px) {
+  .prestige-home .hero-stage { grid-template-columns:1fr; }
+  .prestige-home .preseason-hero>.orbital-planet { width:115vw; right:-34%; top:-20px; opacity:.7; }
+  .prestige-home .hero-content { padding-bottom:15px; }
+  .trophy-artifact { width:170px; height:235px; margin:0 5% 0 auto; }
+  .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:5%; inset-inline-end:30%; }
+  .arrival-sequence .planet-motion { bottom:6%; inset-inline-end:30%; }
+}
+@media(max-width:600px) {
+  .prestige-home .preseason-hero>.orbital-planet { top:100px; }
+  .prestige-home .hero-content .lede { max-width:90%; }
+  .prestige-home .hero-secondary { display:flex; margin:6px 0 0; }
+  .arrival-sequence { padding:80px 20px 130px; }
+  .arrival-sequence>.orbital-planet { width:155vw; top:44%; }
+  .arrival-reveal { min-height:210px; }
+  .arrival-source { bottom:90px; left:20px; }
+  .arrival-controls { bottom:25px; left:20px; right:20px; justify-content:space-between; }
+  .arrival-controls button { font-size:.68rem; padding:10px 12px; }
+  .arrival-sequence .planet-motion { bottom:7%; inset-inline-end:28%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .artifact-render,.arrival-sequence>.orbital-planet { transition:none; }
+  .origin-birth { display:none; }
+}
+#arrival-title:focus { outline:none; }
+/* Keep the pause control in the hero while its decorative globe overflows. */
+.prestige-home .preseason-hero>.orbital-planet { inset:0; width:100%; height:100%; aspect-ratio:auto; }
+.prestige-home .preseason-hero>.orbital-planet .planet-canvas,
+.prestige-home .preseason-hero>.orbital-planet .planet-fallback { inset:auto; width:min(94vw,1120px); height:min(94vw,1120px); right:-16%; top:-100px; }
+.prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:85px; inset-inline-end:30px; }
+@media(max-width:850px) {
+ .prestige-home .preseason-hero>.orbital-planet .planet-canvas,
+ .prestige-home .preseason-hero>.orbital-planet .planet-fallback { width:115vw; height:115vw; right:-34%; top:-20px; }
+}
+@media(max-width:600px) {
+ .prestige-home .preseason-hero>.orbital-planet .planet-canvas,
+ .prestige-home .preseason-hero>.orbital-planet .planet-fallback { top:100px; }
+ .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:85px; inset-inline-end:auto; inset-inline-start:24px; }
+}

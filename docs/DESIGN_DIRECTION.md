@@ -23,16 +23,31 @@ becomes a zero-participant claim. There is no guaranteed slot or position.
 
 ## Interaction and performance
 
-- The local Three.js sculpture is a lazy enhancement. A server-rendered inline
-  SVG remains when WebGL fails, while JavaScript loads, or with reduced motion.
-- Rendering follows the pointer (or deliberate touch drag), stops when settled,
-  and pauses offscreen/while hidden. No gyroscope permission or constant idle
-  animation. Pixel ratio is capped at 1.5. No remote model, HDR, font or texture.
-- Glass hover tones are attached only to actual TOP 3 rows/podium cards. Metal
-  tones accompany primary actions. Audio defaults off; a labelled keyboard
-  operable toggle is translated into every supported locale. The preference is
-  stored locally. AudioContext is created only after activation; hidden/muted
-  pages cannot play. Short envelopes and a shared 180ms cooldown limit overlap.
+- The cinematic arrival is a 6.4-second artistic sequence: a gold seed and
+  expanding soft wave, Earth appearing, a held approximate population estimate,
+  then an abstract descent to 1 and an invitation. Returning visits can see it
+  and replay/skip it. The first-visit world choice follows it, without a duplicate
+  countdown. Reduced motion shows the final invitation immediately. With
+  JavaScript disabled the overlay is hidden and normal navigation stays usable.
+- The opening 8.2 billion is the **2024 UN estimate**, not a live population
+  counter or a count of members. Source: https://population.un.org/wpp/
+  Intermediate numbers have no population/participation label. No launch date,
+  reservation or guaranteed sponsored position is implied.
+- The lazy Three.js Earth uses the existing Natural Earth map, recoloured locally
+  into blue stone and warm borders. No city/activity pins. Rendering is capped
+  at 30fps and 1.25 DPR, paused offscreen/while hidden, and manually pausable.
+  Reduced motion or WebGL failure keeps a static CSS Earth. The secondary trophy
+  is an original generated concept render with mouse parallax, not an award
+  promise. It remains visible without JavaScript and has no idle animation.
+- Local plucked harmonics and quiet staggered reflections replace the old beeps.
+  TOP 3 hover cycles four C-major harp notes; primary actions use an arpeggio.
+  Audio defaults off and requires a gesture. The intro has its own optional
+  sound button; page sound remains its existing local preference.
+  Hidden/muted/unmounted players stop scheduled voices immediately, so old
+  echoes cannot resume after unmuting. A shared 180ms cooldown bounds bursts.
+- Public join links name their purpose (e.g. Czech "Jak se zapojit"), with header
+  sign-in/account creation and motion/audio controls translated into 20 locales.
+  Auth form copy itself remains the separate existing English flow.
 - Real public company cards retain actual rank/support and the commercial
   disclosure. Self-contained SVG stays available; 3840 × 2016 PNG is generated
   locally on demand, with busy/error/retry states. No third-party share SDK or
@@ -43,7 +58,7 @@ becomes a zero-participant claim. There is no guaranteed slot or position.
 No prices, payments, eligibility, rank/tie-break calculations, account permissions,
 provider transport or persisted company data change. The founding seal on the
 homepage is campaign decoration, not an awarded participant badge. Actual badge
-issuance remains P0.5. No fictitious countdown, activity feed, celebrity, occupied
+issuance remains P0.5. No fictitious deadline, activity feed, celebrity, occupied
 slot or map pin. There is no speculative constellation rank UI in this slice;
 the accessible table preserves a clearly readable paid ordering.
 
@@ -51,3 +66,11 @@ P0.9 remains open: this visual slice does not certify the full launch flow or
 complete every public/legal/help surface. Real phone Safari/Android GPU/audio
 checks and independent diff review remain necessary before deployment. The
 existing account flow copy is still English as documented by that subsystem.
+
+## Artwork provenance
+
+Original trophy concept: built-in imagegen tool, converted to a 133 kB
+transparent WebP at 800 × 1200: public/brand/trophy-origin-v2.webp.
+Prompt: docs/TROPHY_RENDER_PROMPT.txt. Decorative exploration, not the final
+physical Games award. The OT logo is retained; refinements need a separate
+visual proposal.

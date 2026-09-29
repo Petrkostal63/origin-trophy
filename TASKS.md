@@ -1948,7 +1948,10 @@ model already carries both participant types and separate ranking universes.
 > **Founder-requested glass/metal visual slice (2026-09-29), branch
 > `codex/p09-glass-metal-audio`, awaiting review.** Homepage founding offer
 > uses the existing approved prices and Founding Ten meaning. Lazy pointer-driven
-> WebGL trophy with static/reduced-motion fallback; opt-in local glass/metal
+> WebGL Earth with static/reduced-motion fallback; a skippable, replayable
+> planet-birth/population-to-one artistic intro (2024 UN estimate, never member
+> activity); clear translated navigation actions; secondary trophy concept;
+> opt-in local harp
 > audio; actual board/country counts only; shared profile/form materials;
 > self-contained social SVG and on-demand 4K PNG export. No live data, auth,
 > money, provider or badge-award behavior changes. No P0.9 checkbox is completed

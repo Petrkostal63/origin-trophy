@@ -1,0 +1,59 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { OrbitalPlanet } from "./orbital-planet";
+import { InterfaceAudio } from "@/lib/interface-audio";
+import { arrivalFrame, POPULATION_ESTIMATE } from "@/lib/arrival-timeline";
+export type ArrivalCopy = {
+  locale:string; imagine:string; people:string; one:string; invitation:string;
+  proceed:string; skip:string; pause:string; resume:string; disclosure:string; sound:string; unavailable:string;
+};
+/** A skippable artistic metaphor. Never a launch timer, reservation or site-member count. */
+export function ArrivalSequence({copy,onProceed}:{copy:ArrivalCopy;onProceed:()=>void}) {
+  const [frame,setFrame]=useState(()=>arrivalFrame(0));
+  const [sound,setSound]=useState(false),[soundError,setSoundError]=useState(false);
+  const audio=useRef<InterfaceAudio|null>(null);
+  useEffect(()=>{
+    const engine=new InterfaceAudio(()=>new AudioContext());audio.current=engine;
+    let raf=0,start:number|undefined;
+    const query=matchMedia("(prefers-reduced-motion: reduce)");
+    const finish=()=>{cancelAnimationFrame(raf);setFrame(arrivalFrame(6400));engine.play("metal",performance.now(),!document.hidden);};
+    const change=()=>{if(query.matches)finish();};
+    const tick=(now:number)=>{
+      start??=now;const next=arrivalFrame(now-start);setFrame(next);
+      if(next.phase==="landed")finish();else raf=requestAnimationFrame(tick);
+    };
+    if(query.matches)finish();else raf=requestAnimationFrame(tick);
+    const silence=()=>{if(document.hidden){engine.disable();setSound(false);}};
+    query.addEventListener("change",change);document.addEventListener("visibilitychange",silence);
+    return()=>{cancelAnimationFrame(raf);query.removeEventListener("change",change);document.removeEventListener("visibilitychange",silence);engine.dispose();audio.current=null;};
+  },[]);
+  async function toggleSound(){
+    setSoundError(false);
+    if(sound){audio.current?.disable();setSound(false);return;}
+    const ready=await audio.current?.enable();setSound(Boolean(ready));setSoundError(!ready);
+    if(ready)audio.current?.play("glass",performance.now());
+  }
+  const finished=frame.phase==="landed";
+  return <div className={"arrival-sequence arrival-"+frame.phase}>
+    <div className="origin-birth" aria-hidden="true"><span/><i/><b/></div>
+    <OrbitalPlanet pause={copy.pause} resume={copy.resume}/>
+    <div className="arrival-content">
+      <p className="arrival-brand" translate="no">ORIGIN TROPHY</p>
+      <h2 id="arrival-title" tabIndex={-1}>{copy.imagine}</h2>
+      <p className="arrival-label">{finished?copy.one:frame.phase==="population"?copy.people:"\u00a0"}</p>
+      <p className="arrival-number" dir="ltr" aria-hidden="true">{frame.phase==="population"?"≈ ":""}{new Intl.NumberFormat(copy.locale).format(frame.value)}</p>
+      <p className="sr-only">{copy.people}: ≈ {new Intl.NumberFormat(copy.locale).format(POPULATION_ESTIMATE)}. {copy.one}</p>
+      <div className="arrival-reveal" aria-hidden={!finished} inert={!finished}>
+        <p className="arrival-invitation">{copy.invitation}</p>
+        <p className="arrival-disclosure">{copy.disclosure}</p>
+        <button type="button" className="nav-cta" onClick={onProceed}>{copy.proceed}<span aria-hidden="true">↗</span></button>
+      </div>
+    </div>
+    <a className="arrival-source" href="https://population.un.org/wpp/" target="_blank" rel="noreferrer">UN · 2024 · ≈ 8.2 × 10⁹</a>
+    <div className="arrival-controls">
+      <button type="button" data-audio-toggle aria-pressed={sound} onClick={toggleSound}>{sound?"♫":"♪"} {copy.sound}</button>
+      <button type="button" onClick={onProceed}>{copy.skip} ↗</button>
+    </div>
+    {soundError&&<p className="arrival-sound-error" role="status">{copy.unavailable}</p>}
+  </div>;
+}
