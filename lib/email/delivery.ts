@@ -57,11 +57,23 @@ export async function deliverTransactional(
   let response:Response;
   try {
     response=await transport("https://api.resend.com/emails",{
-      method:"POST",redirect:"error",signal:AbortSignal.timeout(8000),
+      // A redirect is never followed: the bearer token must not be replayed to
+      // whatever host a redirect names, and this API does not redirect in normal
+      // operation. Workers refuses `redirect:"error"` outright ("won't be
+      // implemented since it does not make sense at the edge"), and that TypeError
+      // is thrown before the request is built, so every send failed there and no
+      // request ever reached the provider. "manual" hands the 3xx back instead,
+      // and the status check below is what refuses it.
+      method:"POST",redirect:"manual",signal:AbortSignal.timeout(8000),
       headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":message.idempotencyKey},
       body:JSON.stringify({from:config.MAIL_FROM_NAME+" <"+config.MAIL_FROM+">",to:[message.to],subject:message.subject,text:message.text,html:message.html,reply_to:config.MAIL_REPLY_TO}),
     });
   } catch { throw new MailDeliveryError("unknown"); }
+  // An unexpected redirect is our endpoint being wrong, not the message being
+  // wrong, so it is classified like the other setup faults rather than as a
+  // refusal that would park the row for ever. `response.ok` is false for a 3xx
+  // anyway; this only gives it the right classification.
+  if(response.status>=300&&response.status<400)throw new MailDeliveryError("configuration");
   if(!response.ok)throw new MailDeliveryError(failureOf(response.status));
   // Never include a provider error body, recipient or token in thrown errors.
   const data=await response.json().catch(()=>null) as {id?:unknown}|null;

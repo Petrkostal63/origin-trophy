@@ -20,7 +20,10 @@ test("delivery carries stable idempotency, sender and reply-to; returns accepted
     assert.deepEqual(body.to,["member@example.org"]);
     assert.equal(body.reply_to,"support@origintrophy.com");
     assert.equal(body.from,"Origin Trophy <notifications@mail.origintrophy.com>");
-    assert.equal(init?.redirect,"error");
+    // "manual", never "error": the deployed runtime throws a TypeError for
+    // "error" before the request is built. This line used to pin "error", which
+    // is how a total delivery failure passed the suite.
+    assert.equal(init?.redirect,"manual");
     return Response.json({id:"provider-123"});
   }) as typeof fetch;
   assert.deepEqual(await deliverTransactional(env,message,transport),{status:"accepted",providerId:"provider-123"});
@@ -64,4 +67,41 @@ test("a refusal says whose problem it is: the message's, this deployment's, or a
   for(const status of [401,403,404,405])assert.equal(await codeFor(status),"configuration",String(status));
   // Throttled, still in flight under the same key, or the provider is down.
   for(const status of [409,429,500,502,503])assert.equal(await codeFor(status),"retryable",String(status));
+});
+
+/**
+ * The Workers runtime rejects `redirect:"error"` outright - "won't be
+ * implemented since it does not make sense at the edge; use 'manual' and check
+ * the response status code" - and throws that TypeError while building the
+ * request, before anything is sent. The adapter used it, so every send failed
+ * there: the provider never saw a request, its API key showed no activity at
+ * all, and the outbox looked like a provider outage. Node's fetch accepts
+ * `"error"`, so nothing here noticed.
+ *
+ * The intent behind `"error"` still holds - a redirect must never be followed,
+ * or the bearer token would be replayed to whatever host it names - so the
+ * request asks for "manual" and the status check refuses the 3xx instead.
+ */
+test("the request never asks for a redirect mode the deployed runtime refuses",async()=>{
+  let init:RequestInit|undefined;
+  const transport=(async(_url:string|URL|Request,got?:RequestInit)=>{
+    init=got;
+    return Response.json({id:"re_abc"});
+  }) as unknown as typeof fetch;
+  assert.deepEqual(await deliverTransactional(env,message,transport),{status:"accepted",providerId:"re_abc"});
+  assert.equal(init?.redirect,"manual",
+    "Workers throws a TypeError for redirect:\"error\" before the request is built");
+  assert.notEqual(init?.redirect,"error");
+  // Still never followed: "manual" hands the 3xx back rather than chasing it.
+  assert.notEqual(init?.redirect,"follow");
+});
+
+test("an unexpected redirect is a setup fault, not a refusal of the message",async()=>{
+  // 3xx means the endpoint is wrong, so the row stays retryable for the founder
+  // to fix rather than being parked as a message that will never be accepted.
+  for(const status of [301,302,307,308]) {
+    const transport=(async()=>new Response(null,{status,headers:{location:"https://elsewhere.example/"}})) as typeof fetch;
+    await assert.rejects(()=>deliverTransactional(env,message,transport),
+      (error:unknown)=>error instanceof MailDeliveryError&&error.code==="configuration",String(status));
+  }
 });
