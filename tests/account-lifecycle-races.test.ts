@@ -88,16 +88,27 @@ function heldAtTransaction(db:Database) {
   return {db:held,release:gate.resolve,reached:reached.promise};
 }
 
-/** Counts real key derivations, which is the cost a timing attacker measures. */
+/**
+ * Counts the key-derivation work, which is the cost a timing attacker measures.
+ * One derivation is spent as a chain of calls that each stay under the runtime's
+ * PBKDF2 cap, so the calls are summed by the iterations they ask for and
+ * reported as whole derivations. Counting calls instead would make the same work
+ * look different whenever the iteration count crosses a multiple of the cap.
+ */
 async function countingDerivations<T>(run:()=>Promise<T>):Promise<{result:T;derivations:number}> {
   const subtle=crypto.subtle as SubtleCrypto&{deriveBits:SubtleCrypto["deriveBits"]};
   const original=subtle.deriveBits;
-  let derivations=0;
+  let iterations=0;
   subtle.deriveBits=function(this:SubtleCrypto,...args:Parameters<SubtleCrypto["deriveBits"]>) {
-    derivations++;
+    const algorithm=args[0] as {iterations?:number};
+    iterations+=typeof algorithm?.iterations==="number"?algorithm.iterations:0;
     return original.apply(subtle,args);
   } as SubtleCrypto["deriveBits"];
-  try { return {result:await run(),derivations}; }
+  try {
+    const result=await run();
+    assert.equal(iterations%ITERATIONS,0,"every derivation must spend the configured iteration count in full");
+    return {result,derivations:iterations/ITERATIONS};
+  }
   finally { subtle.deriveBits=original; }
 }
 

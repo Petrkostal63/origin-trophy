@@ -19,7 +19,24 @@ import { z } from "zod";
 // Workers plan and exceeds the free-tier CPU budget, so the count is
 // configurable, with a floor low enough to stay defensible and high enough that
 // a misconfiguration cannot silently weaken stored passwords.
-export const PASSWORD_ALGORITHM="pbkdf2-sha256";
+//
+// Workers refuses a single PBKDF2 call above 100k iterations outright
+// ("NotSupportedError: Pbkdf2 failed: iteration counts above 100000 are not
+// supported"), which is below even the floor above. A one-shot derivation
+// therefore threw on every sign-up and sign-in in the deployed application. The
+// count is not lowered to fit - that would weaken every stored password to
+// below the floor. Instead the work is spent as a chain of calls that each stay
+// within the cap, and the total is exactly the requested iteration count.
+//
+// The chain is sequential and each link's 256-bit output is the next link's
+// input keying material, so an attacker guessing a password has to walk the
+// same chain and spends the same work. Nothing is gained by starting in the
+// middle: reaching a link's input already requires the full password guess.
+// A 256-bit intermediate is far wider than any password's entropy, so the chain
+// cannot collapse the search space the way a narrow intermediate would.
+export const PASSWORD_ALGORITHM="pbkdf2-sha256-chained";
+/** What one `deriveBits` call may ask for in this runtime. */
+export const MAX_ITERATIONS_PER_CALL=100_000;
 export const DEFAULT_ITERATIONS=600_000;
 export const MINIMUM_ITERATIONS=210_000;
 const SALT_BYTES=16;
@@ -52,9 +69,22 @@ export function timingSafeEqual(a:Uint8Array,b:Uint8Array):boolean {
 
 async function derive(password:string,salt:Uint8Array,iterations:number):Promise<Uint8Array> {
   if(!Number.isSafeInteger(iterations)||iterations<MINIMUM_ITERATIONS)throw new Error("Refusing to derive below the password iteration floor");
-  const key=await crypto.subtle.importKey("raw",encode(password),"PBKDF2",false,["deriveBits"]);
-  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:salt as BufferSource,iterations,hash:"SHA-256"},key,DERIVED_BITS);
-  return new Uint8Array(bits);
+  // Spend `iterations` in full, in calls no larger than the runtime allows. The
+  // last call takes the remainder, so the total is the requested count exactly
+  // and never a rounded-up multiple that would make the same stored iteration
+  // number mean different work on different runtimes.
+  let material:BufferSource=encode(password);
+  let spent=0;
+  let bits=new Uint8Array(DERIVED_BITS/8);
+  while(spent<iterations) {
+    const round=Math.min(MAX_ITERATIONS_PER_CALL,iterations-spent);
+    const key=await crypto.subtle.importKey("raw",material,"PBKDF2",false,["deriveBits"]);
+    bits=new Uint8Array(await crypto.subtle.deriveBits(
+      {name:"PBKDF2",salt:salt as BufferSource,iterations:round,hash:"SHA-256"},key,DERIVED_BITS));
+    material=bits as BufferSource;
+    spent+=round;
+  }
+  return bits;
 }
 
 export async function hashPassword(password:string,iterations=DEFAULT_ITERATIONS):Promise<StoredCredential> {
