@@ -4,8 +4,11 @@ import { flows } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 import { LanguagePicker } from "./language-picker";
 import { SignOutButton } from "./sign-out-button";
+import { InterfaceSound } from "./interface-sound";
+import { experienceLabels } from "@/lib/i18n/experience";
 export async function SiteHeader() {
   const [{locale,t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const sound=experienceLabels(locale);
   return <header className="site-header">
     <SiteLink href="/" className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></SiteLink>
     {/* Deliberately unlabelled. This is the page's only navigation landmark, so
@@ -29,6 +32,6 @@ export async function SiteHeader() {
         :<><SiteLink href="/sign-in" className="header-signin">{flows.signIn}</SiteLink>
           <SiteLink href="/sign-up" className="header-register">{flows.register}</SiteLink></>}
     </div>
-    <LanguagePicker locale={locale} label={t.language}/></div>
+    <InterfaceSound label={sound.sound} unavailable={sound.unavailable}/><LanguagePicker locale={locale} label={t.language}/></div>
   </header>;
 }

@@ -1945,6 +1945,15 @@ model already carries both participant types and separate ranking universes.
 > tests pin that, the borders file's identity with the map, and that it is
 > only ever used as a mask.
 
+> **Founder-requested glass/metal visual slice (2026-09-29), branch
+> `codex/p09-glass-metal-audio`, awaiting review.** Homepage founding offer
+> uses the existing approved prices and Founding Ten meaning. Lazy pointer-driven
+> WebGL trophy with static/reduced-motion fallback; opt-in local glass/metal
+> audio; actual board/country counts only; shared profile/form materials;
+> self-contained social SVG and on-demand 4K PNG export. No live data, auth,
+> money, provider or badge-award behavior changes. No P0.9 checkbox is completed
+> by this visual pass. Direction and boundaries: `docs/DESIGN_DIRECTION.md`.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.

@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getLanguage } from "@/lib/i18n/server";
 import "./globals.css";
+import "./prestige.css";
 export const dynamic="force-dynamic";
 export async function generateMetadata():Promise<Metadata> {
   const {t}=await getLanguage();
