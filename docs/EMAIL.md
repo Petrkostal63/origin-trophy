@@ -253,9 +253,24 @@ All of them, in the founder-only preview first:
      reaches the application (503 `webhook_unavailable` until the secret is
      set; GET is 405); `/`, `/login`, `/api/webhooks` and
      `/api/webhooks/resendx` still stop at the Access login, and
-     `npm run cf:verify-gate` passes on all four paths. Access matches a path
-     together with everything below it, so `/api/webhooks/resend/<anything>`
-     also skips Access; the application has no route there and answers 404.
+     `npm run cf:verify-gate` passes on all four paths.
+
+     The exact shape of the exception, probed anonymously on 2026-09-29:
+
+     | request | answer | Access |
+     |---|---|---|
+     | `POST /api/webhooks/resend` | 401 (unsigned), 413 (over 256 KiB), 405 for GET | bypassed |
+     | `POST /api/webhooks/resend/` | 401 | bypassed |
+     | `POST /api/webhooks/resend/x` | 404 | bypassed |
+     | `POST /api/webhooks/RESEND`, `/Api/Webhooks/Resend` | 404 | bypassed |
+     | `POST /api/webhooks/resendx`, `/api/webhooks`, `/api/auth/csrf`, `/account` | 302 to the Access login | protected |
+
+     So the exception is matched **case-insensitively and together with
+     everything below the path**, which is wider than the one route. It is
+     still safe: the application serves nothing else under that prefix and
+     answers 404, and the one live handler refuses anything without a valid
+     signature. It is recorded here because "exactly this path" is how the
+     policy reads, not how it matches.
    - The signing secret is set (gate 2). Once it existed, an anonymous
      `POST /api/webhooks/resend` answered **401** instead of 503: the bypass
      reaches the application and the signature check refuses an unsigned body.
@@ -268,10 +283,70 @@ All of them, in the founder-only preview first:
    `2bfa5a83-bf6c-44c5-8607-88b1fc7a99a2`). The Access gate check passes, and
    over a cron tick the Worker logs `outcome: ok` with both drains running, so
    the enabled configuration, the envelope key and the API key are all good.
-   What is left are the journeys themselves. They need a founder-authenticated
-   browser session, because the preview is behind Access and the agent does not
-   authenticate; and because the preview shares the production database, each
-   one needs a disposable address and a recorded cleanup: create account → verification mail → verify;
+   **The queue path is proven end to end (2026-09-29).** With a
+   founder-authenticated session, `POST /api/auth/password-reset/request`
+   answered **202** `{"status":"reset_requested"}`, and `wrangler tail` on the
+   mail Worker showed the batch arrive and settle: `batchSize 1`, `outcome ok`,
+   no exceptions, twice. The address belonged to no account, so nothing was
+   minted and the drain counters stayed at zero - which is the neutral answer
+   the route promises. Route → queue → consumer → prepare is therefore live;
+   what is still unproven is delivery through Resend, which needs a real
+   account.
+
+   **Running these tests found a P0 blocker that had nothing to do with mail**:
+   PBKDF2 above 100k iterations is refused on Workers, so every sign-up and
+   sign-in in the deployed application threw. Fixed in PR #49; until it is
+   reviewed and merged, no account can be created, so the journeys below are
+   blocked behind it. The preview currently runs a local integration of PR #48
+   and PR #49 together, which is the only way to exercise them.
+
+   **Gate 5, run on 2026-09-29 once both blockers were fixed.** The whole path
+   works end to end on the founder-only preview:
+
+   | journey | result |
+   |---|---|
+   | sign-up | `202 verification_pending`; the account exists |
+   | password reset requested | `202 reset_requested`; the queue batch is consumed and the row `prepared` |
+   | the mail itself | `Reset your password` from `notifications@mail.origintrophy.com` reached the inbox, not spam; Resend reports **Delivered** |
+   | the link | on `https://origin-trophy.petrko63.workers.dev/reset-password?token=…`, **not** rewritten through any tracking domain, with the expiry written as a fixed UTC moment |
+   | reset completed | the new password signs in (`200`) |
+   | the token is single-use | replaying it answers `400` |
+   | the old password | `401`: the old credential is dead and every session was signed out |
+   | **Permanent bounce** | sending to `bounced@resend.dev` bounced; the webhook delivered `email.bounced` with `"type": "Permanent"`, `subType: "General"`, and the application answered **200 `{"status":"recorded"}`** on the first attempt |
+   | **suppression before send** | the next reset for that address was `prepared: 1` and then `cancelled: 1`, `delivered: 0`, `failed: 0` - and Resend's log still shows exactly one message to it, so the provider was never called a second time |
+
+   Not covered live: a **Transient** bounce, because the provider offers no test
+   address that produces one, and the Business work-email journey. Transient
+   handling stays covered by the unit tests, which walk all three
+   classifications. Both remain open for gate 5.
+
+   **Re-run on the separated preview database, same day.** The preview no
+   longer shares production's database (`origin-trophy-preview`, all migrations
+   0000-0022 applied), so these runs wrote nothing to production data:
+
+   - sign-up 202, sign-in 200, wrong password 401, unknown address 401,
+     duplicate sign-up 202 (neutral), short password 400 - each round trip
+     around 400 ms, and the two rejections within 30 ms of each other, so the
+     derivation cost does not tell an attacker whether the address exists.
+   - reset mail delivered, the link completed the reset (200), replaying the
+     token answered 400, the new password signed in (200) and the old one 401.
+   - the hard-bounce address bounced, and the next mail to it was
+     `prepared: 1`, `cancelled: 1`, `delivered: 0`.
+   - a credential left in the superseded `pbkdf2-sha256` format answers **401**
+     in 381 ms against an unknown address's 404 ms: it fails closed rather than
+     erroring, and the timing does not distinguish the two.
+   - the provider's log shows exactly one message per prepared row, so retries
+     under the same idempotency key never duplicate a send.
+
+   Test data on the **preview** database (not production): `petrko63+ot-s1@gmail.com`
+   and `bounced@resend.dev`. The three accounts from the earlier runs
+   (`petrko63+ot-e2e-1@`, `petrko63+ot-e2e-2@`, `bounced@resend.dev`) are in
+   the **production** database, from before the split, and still want removing.
+
+   Each journey still needs a disposable address and a recorded cleanup. Not
+   because the data would reach production - the preview has its own database
+   now - but because a real address receives real mail, and a reused one makes
+   the next run's evidence ambiguous: create account → verification mail → verify;
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the
    Access gate still stops anonymous visitors.

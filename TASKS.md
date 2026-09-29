@@ -2057,7 +2057,7 @@ External founder/provider tasks may block only final production enablement, not 
   - The aliases `hello@`, `support@`, `billing@` and `legal@` exist since 2026-09-25; their inbound and reply test passed the same day (all four delivered to `office@`, no bounce; the reply from `office@` reached an outside inbox, not spam), so `COMPANY_EMAIL_READY=true` may be set in the reviewed change that switches mail on.
   - DKIM (`google._domainkey`, 2048-bit) and DMARC (`p=none`, reports to `office@`) are live since 2026-09-25, approved by the founder, read back from the authoritative server; DKIM authentication is started in the Admin console. Tightening DMARC to `quarantine`/`reject` waits for clean reports.
 - [ ] Create/verify Resend account + `mail.origintrophy.com` DNS/SPF/DKIM/DMARC.
-  Done 2026-09-29: the domain is **Verified**, its three sending records are live on the `mail` subdomain, apex DKIM and DMARC are live, both Resend secrets are in the Worker secret stores, and the webhook is registered behind an exact-path Access bypass. Mail is switched on in the founder-only preview (PR #48, `3a1b64a`), deployed consumer-first; the gate check passes and the Worker's cron drain runs clean. Open: the gate 5 user journeys, which need a founder-authenticated Access session, and the decision on test data in the shared production database. Production `MAIL_ENABLED` stays `false`. Details: `docs/EMAIL.md` gates 1-5.
+  Done 2026-09-29: the domain is **Verified**, its three sending records are live on the `mail` subdomain, apex DKIM and DMARC are live, both Resend secrets are in the Worker secret stores, and the webhook is registered behind an exact-path Access bypass. Mail is switched on in the founder-only preview (PR #48, `3a1b64a`), deployed consumer-first; the gate check passes and the Worker's cron drain runs clean. Open: the gate 5 user journeys, which need a founder-authenticated Access session. The preview no longer shares production's database (PR #51), so new test data lands in `origin-trophy-preview`; the three accounts written before the split are still in production data and still want removing. Production `MAIL_ENABLED` stays `false`. Details: `docs/EMAIL.md` gates 1-5.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
 - [ ] Confirm VAT/tax/invoicing/refund handling with accountant/legal review.
@@ -2566,7 +2566,10 @@ agent.
    `npm run cf:migrate` (`wrangler d1 migrations apply --remote`, each file one
    transaction) applied `0000`-`0018` to `origin-trophy-production` on
    2026-09-24, including the D1-compatible `0016` (see the 0016 notes in P0.3).
-   Later migrations are applied the same way before each deployment.
+   Later production migrations are applied the same way before each deployment.
+   The founder preview now has its own database and its own command,
+   `npm run cf:preview:migrate`; `cf:migrate` is the production one and must not
+   be used to update the preview.
    **Done 2026-09-25:** `0019`, then `0020` and `0021` after the mail stack
    merged (bookmark before the last two
    `00000005-00000002-000050f1-4f1041f2e8378ef25c8a8cbdb081a674`), and the
