@@ -4,6 +4,7 @@ import type { WorkEmailVerificationScheduler } from "../business/onboarding.ts";
 import { CsrfProtection, CSRF_HEADER_NAME, CSRF_COOKIE_NAME, ANONYMOUS_BINDING, originAllowed } from "./csrf.ts";
 import { AUTH_RATE_RULES, trustedClientIdentity, type RateLimitRule, type RateLimiter } from "./rate-limit.ts";
 import { AuthorizationError, AuthorizationService } from "./guards.ts";
+import type { SecretProtector } from "./secret-protector.ts";
 import { canMutate, GUEST_PERMITTED_MUTATIONS, type GuestPermittedMutation } from "./roles.ts";
 
 export const MAX_AUTH_BODY_BYTES=8192;
@@ -33,6 +34,13 @@ export type AuthContext={
   verificationScheduler?:VerificationRequestScheduler;
   /** Durable hand-off for Business work-email claim requests. Absent means unconfigured. */
   workEmailScheduler?:WorkEmailVerificationScheduler;
+  /**
+   * Opens sealed per-account secrets - today only the administrator second
+   * factor. Absent means an account with a factor enrolled cannot sign in at
+   * all, which is the safe direction: a deployment that lost the envelope key
+   * locks the administrator out rather than waving the second factor through.
+   */
+  protector?:SecretProtector;
 };
 
 /** Uniform, account-independent refusal when a transport is not configured. */

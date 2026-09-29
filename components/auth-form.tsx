@@ -66,6 +66,15 @@ export function AuthForm({mode}:{mode:Mode}) {
     const result=await apiPost<{status?:string}>(path,
       secondFactor?{email,password,totpCode}:{email,password});
     if(!result.ok) {
+      // The server asks for a code only when the password was right, so this is
+      // the one refusal that reveals the next step rather than hiding it. The
+      // field appears because the server asked, never because the identifier
+      // looked like an account that might have one.
+      if(result.error==="second_factor_required") {
+        setSecondFactor(true);
+        setState({kind:"error",message:t.secondFactorWanted});
+        return;
+      }
       setState({kind:"error",message:authErrorMessage(result.error,result.status)});
       return;
     }

@@ -18,7 +18,7 @@ import {
  * P0.2B services that already passed review.
  */
 const services=(context:AuthContext)=>({
-  accounts:new AccountService(context.db,context.iterations),
+  accounts:new AccountService(context.db,context.iterations,context.protector),
   authorization:new AuthorizationService(context.db),
   lifecycle:new AccountLifecycleService(context.db,context.iterations),
   notifications:new NotificationPreferenceService(context.db),
