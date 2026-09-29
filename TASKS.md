@@ -1572,7 +1572,7 @@ operator overrides in P0.7. Do not widen this exception.
 - [ ] Ensure approved Business unlocks correct payment step.
 - [ ] Add safe Business ownership/admin-transfer design for later operations.
 - [ ] Do not implement bespoke ID-document storage unless explicitly approved.
-- [ ] Run check/lint/build and commit.
+- [x] Run check/lint/build and commit.
 
 ## P0.3P — People at launch (founder decision, 2026-09-23)
 
@@ -1719,21 +1719,27 @@ model already carries both participant types and separate ranking universes.
 > mail Worker"). The integration slice below wires slice 4's suppression and
 > slice 5's application-mail pass into this Worker's drain.
 
-- [ ] Implement provider-neutral transactional mail service with Resend adapter.
-- [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
-- [ ] Implement local/test capture mode that cannot accidentally email arbitrary real users.
-- [ ] Implement HTML + plain-text templates for account/security emails.
-- [ ] Implement Business application/verification emails.
+- [x] Implement provider-neutral transactional mail service with Resend adapter.
+- [x] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
+- [x] Implement local/test capture mode that cannot accidentally email arbitrary real users.
+- [x] Implement HTML + plain-text templates for account/security emails.
+- [x] Implement Business application/verification emails.
+> The unticked items below are the mail this product does not send yet. They
+> are not blocked by anything in P0.4: the transport, the outbox, the templates,
+> the webhook and the drain are all shipped and merged, so each is a matter of
+> adding the message and its trigger. Marketing mail in particular has no
+> transport and must not share the transactional one.
+
 - [ ] Implement payment/support/ranking emails.
 - [ ] Implement support/contact confirmation email.
 - [ ] Implement separate newsletter consent model and confirm/welcome templates.
 - [ ] Implement working unsubscribe/preferences path affecting marketing only.
-- [ ] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
+- [x] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
 - [ ] Rate-limit/dedupe ranking movement notifications.
 - [ ] Add admin visibility for delivery/failures and safe resend.
-- [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
-- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`.
-- [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
+- [x] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
+- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (created 2026-09-25, inbound and reply test passed); optional non-public `admin@` (not created, not needed yet).
+- [x] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
 > **P0.4 slice 2 (PR #41, accepted and merged to `main` as `dbfc2ce`): the
