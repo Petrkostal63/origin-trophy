@@ -253,9 +253,24 @@ All of them, in the founder-only preview first:
      reaches the application (503 `webhook_unavailable` until the secret is
      set; GET is 405); `/`, `/login`, `/api/webhooks` and
      `/api/webhooks/resendx` still stop at the Access login, and
-     `npm run cf:verify-gate` passes on all four paths. Access matches a path
-     together with everything below it, so `/api/webhooks/resend/<anything>`
-     also skips Access; the application has no route there and answers 404.
+     `npm run cf:verify-gate` passes on all four paths.
+
+     The exact shape of the exception, probed anonymously on 2026-09-29:
+
+     | request | answer | Access |
+     |---|---|---|
+     | `POST /api/webhooks/resend` | 401 (unsigned), 413 (over 256 KiB), 405 for GET | bypassed |
+     | `POST /api/webhooks/resend/` | 401 | bypassed |
+     | `POST /api/webhooks/resend/x` | 404 | bypassed |
+     | `POST /api/webhooks/RESEND`, `/Api/Webhooks/Resend` | 404 | bypassed |
+     | `POST /api/webhooks/resendx`, `/api/webhooks`, `/api/auth/csrf`, `/account` | 302 to the Access login | protected |
+
+     So the exception is matched **case-insensitively and together with
+     everything below the path**, which is wider than the one route. It is
+     still safe: the application serves nothing else under that prefix and
+     answers 404, and the one live handler refuses anything without a valid
+     signature. It is recorded here because "exactly this path" is how the
+     policy reads, not how it matches.
    - The signing secret is set (gate 2). Once it existed, an anonymous
      `POST /api/webhooks/resend` answered **401** instead of 503: the bypass
      reaches the application and the signature check refuses an unsigned body.
