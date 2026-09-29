@@ -320,9 +320,28 @@ All of them, in the founder-only preview first:
    handling stays covered by the unit tests, which walk all three
    classifications. Both remain open for gate 5.
 
-   Test data written to the shared production database, to be cleaned up:
-   `petrko63+ot-e2e-1@gmail.com`, `petrko63+ot-e2e-2@gmail.com` (never
-   completed) and `bounced@resend.dev`, all created 2026-09-29.
+   **Re-run on the separated preview database, same day.** The preview no
+   longer shares production's database (`origin-trophy-preview`, all migrations
+   0000-0022 applied), so these runs wrote nothing to production data:
+
+   - sign-up 202, sign-in 200, wrong password 401, unknown address 401,
+     duplicate sign-up 202 (neutral), short password 400 - each round trip
+     around 400 ms, and the two rejections within 30 ms of each other, so the
+     derivation cost does not tell an attacker whether the address exists.
+   - reset mail delivered, the link completed the reset (200), replaying the
+     token answered 400, the new password signed in (200) and the old one 401.
+   - the hard-bounce address bounced, and the next mail to it was
+     `prepared: 1`, `cancelled: 1`, `delivered: 0`.
+   - a credential left in the superseded `pbkdf2-sha256` format answers **401**
+     in 381 ms against an unknown address's 404 ms: it fails closed rather than
+     erroring, and the timing does not distinguish the two.
+   - the provider's log shows exactly one message per prepared row, so retries
+     under the same idempotency key never duplicate a send.
+
+   Test data on the **preview** database (not production): `petrko63+ot-s1@gmail.com`
+   and `bounced@resend.dev`. The three accounts from the earlier runs
+   (`petrko63+ot-e2e-1@`, `petrko63+ot-e2e-2@`, `bounced@resend.dev`) are in
+   the **production** database, from before the split, and still want removing.
 
    Each journey needs a disposable address and a recorded cleanup, because the
    preview shares the production database: create account → verification mail → verify;
