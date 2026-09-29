@@ -297,11 +297,21 @@ test("the committed descriptors are safe to commit, agree with each other, and f
   assert.equal(founderOnly.workersDevSubdomain,"petrko63");
   assert.equal(previewOrigin(founderOnly),founderOnly.vars.APP_BASE_URL);
   assert.equal(live.workersDevSubdomain,undefined);
-  // One Worker, one database, the same runtime mode: the preview differs from
-  // production in its address and nothing else.
+  // One Worker and the same runtime mode; the preview differs from production in
+  // its address and its database.
   assert.equal(founderOnly.workerName,live.workerName);
-  assert.deepEqual(founderOnly.d1,live.d1);
   assert.deepEqual({...founderOnly.vars,APP_BASE_URL:undefined},{...live.vars,APP_BASE_URL:undefined});
+  // Separate databases, and not by accident. The preview is where smoke tests
+  // run, so it writes real rows: accounts, tokens, outbox entries, audit events.
+  // While it shared production's database those rows landed in production data,
+  // and a migration rehearsed on the preview was a migration already applied to
+  // production. The binding stays `DB` so nothing in the application knows the
+  // difference.
+  assert.equal(founderOnly.d1.binding,live.d1.binding);
+  assert.notEqual(founderOnly.d1.databaseName,live.d1.databaseName);
+  assert.notEqual(founderOnly.d1.databaseId,live.d1.databaseId);
+  assert.equal(live.d1.databaseName,"origin-trophy-production");
+  assert.equal(founderOnly.d1.databaseName,"origin-trophy-preview");
   for(const descriptor of [live,founderOnly]) {
     assert.equal(descriptor.vars.APP_ENV,"production");
     for(const name of Object.keys(descriptor.vars))
@@ -314,8 +324,8 @@ test("the committed descriptors are safe to commit, agree with each other, and f
       assert.ok(productionWranglerConfig(generated(),descriptor,descriptor.target));
   }
   // Both phases share one mail Worker, and each phase's switch is its own
-  // reviewed change to these files, made once the gates in docs/EMAIL.md are
-  // met for that phase. The founder-only preview was switched on on 2026-09-29;
+  // reviewed change to these files, made once the gates in docs/EMAIL.md are met
+  // for that phase. The founder-only preview was switched on on 2026-09-29;
   // production stays off until it has been exercised there.
   assert.equal(founderOnly.mail?.workerName,live.mail?.workerName);
   assert.equal(founderOnly.mail?.queue,live.mail?.queue);
