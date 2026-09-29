@@ -2014,6 +2014,19 @@ model already carries both participant types and separate ranking universes.
 - [ ] Test expired session/verification/reset tokens and permission denial.
 - [ ] Final check/lint/build clean.
 
+> **Found 2026-09-29 while running the P0.4 gate-5 smoke tests against the
+> deployed preview, fixed in PR #49 (`45de826`): PBKDF2 above 100k iterations is
+> refused on Workers**, so `crypto.subtle.deriveBits` threw on every sign-up and
+> sign-in in the deployed application - `POST /api/auth/sign-up` answered 400 for
+> a valid new address and `POST /api/auth/sign-in` answered 500 instead of 401.
+> The iteration count was not lowered; the same work is spent as a chain of calls
+> that each stay under the cap, under a new algorithm name with migration 0022
+> widening the pinned CHECK. Verified on the preview: sign-in now answers 401.
+> `node:crypto` has no such cap, which is why the whole suite passed while the
+> deployed application could not register or sign in anyone. **Any future
+> platform-capability assumption needs the same treatment: a test that asserts
+> the limit, not just behaviour that happens to work locally.**
+
 ## P0.14 — Production cutover
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.
