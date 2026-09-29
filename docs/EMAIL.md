@@ -268,10 +268,25 @@ All of them, in the founder-only preview first:
    `2bfa5a83-bf6c-44c5-8607-88b1fc7a99a2`). The Access gate check passes, and
    over a cron tick the Worker logs `outcome: ok` with both drains running, so
    the enabled configuration, the envelope key and the API key are all good.
-   What is left are the journeys themselves. They need a founder-authenticated
-   browser session, because the preview is behind Access and the agent does not
-   authenticate; and because the preview shares the production database, each
-   one needs a disposable address and a recorded cleanup: create account → verification mail → verify;
+   **The queue path is proven end to end (2026-09-29).** With a
+   founder-authenticated session, `POST /api/auth/password-reset/request`
+   answered **202** `{"status":"reset_requested"}`, and `wrangler tail` on the
+   mail Worker showed the batch arrive and settle: `batchSize 1`, `outcome ok`,
+   no exceptions, twice. The address belonged to no account, so nothing was
+   minted and the drain counters stayed at zero - which is the neutral answer
+   the route promises. Route → queue → consumer → prepare is therefore live;
+   what is still unproven is delivery through Resend, which needs a real
+   account.
+
+   **Running these tests found a P0 blocker that had nothing to do with mail**:
+   PBKDF2 above 100k iterations is refused on Workers, so every sign-up and
+   sign-in in the deployed application threw. Fixed in PR #49; until it is
+   reviewed and merged, no account can be created, so the journeys below are
+   blocked behind it. The preview currently runs a local integration of PR #48
+   and PR #49 together, which is the only way to exercise them.
+
+   Each journey needs a disposable address and a recorded cleanup, because the
+   preview shares the production database: create account → verification mail → verify;
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the
    Access gate still stops anonymous visitors.
