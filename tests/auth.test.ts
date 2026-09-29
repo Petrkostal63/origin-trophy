@@ -2,12 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
+import nodeCrypto from "node:crypto";
 import path from "node:path";
 import { AccountService } from "../lib/auth/accounts.ts";
 import { SessionService, parseSessionCookie } from "../lib/auth/session.ts";
 import {
   DEFAULT_ITERATIONS, MAXIMUM_ITERATIONS, MINIMUM_ITERATIONS, PASSWORD_ALGORITHM, SCRYPT_BLOCK_SIZE, SCRYPT_PARALLELISM,
-  WEBCRYPTO_MAX_ITERATIONS_PER_CALL, hashPassword, needsRehash, timingSafeEqual, verifyPassword,
+  MAXIMUM_WORKING_SET_BYTES, WEBCRYPTO_MAX_ITERATIONS_PER_CALL, hashPassword, needsRehash,
+  timingSafeEqual, verifyPassword, workingSetBytes,
 } from "../lib/auth/password.ts";
 import {
   SESSION_COOKIE_NAME, clearedSessionCookie, isSecureContext, readSessionCookie, sessionCookie,
@@ -461,6 +463,73 @@ test("the cost is bounded at both ends, and the ceiling is what stops one row ex
   assert.equal(await verifyPassword(PASSWORD,{...stored,iterations:MAXIMUM_ITERATIONS*2}),false);
   assert.equal(await verifyPassword(PASSWORD,{...stored,iterations:1}),false);
   assert.equal(await verifyPassword(PASSWORD,{...stored,iterations:MINIMUM_ITERATIONS+1}),false);
+});
+
+/**
+ * The ceiling has to be a cost the runtime can actually hold, or it is not a
+ * guard.
+ *
+ * scrypt's working set is 128 * N * r bytes. A Worker isolate has 128 MiB for
+ * everything it does, across concurrent requests, so a derivation that reached
+ * for a large share of it would take the isolate down under a handful of
+ * simultaneous sign-ins. An earlier ceiling of N=2^20 was 1 GiB at r=8: a
+ * mistyped row would have passed both the code check and the database CHECK, and
+ * then failed inside the runtime - which is exactly the resource exhaustion the
+ * ceiling exists to prevent.
+ *
+ * So this asserts the one property that matters: `nodeCrypto.scrypt` is never
+ * reached with a cost the runtime cannot hold. Not "it throws eventually" -
+ * never called at all.
+ */
+test("a cost the runtime cannot hold never reaches scrypt at all",async()=>{
+  const sound=await hashPassword(PASSWORD,DEFAULT_ITERATIONS);
+  const original=nodeCrypto.scrypt;
+  const asked:unknown[]=[];
+  nodeCrypto.scrypt=function(this:unknown,...args:Parameters<typeof nodeCrypto.scrypt>) {
+    asked.push((args[3] as {N?:number})?.N);
+    return (original as (...a:unknown[])=>unknown).apply(nodeCrypto,args);
+  } as typeof nodeCrypto.scrypt;
+  try {
+    // 32 MiB, 64 MiB, 256 MiB, 1 GiB, and a number no machine could serve.
+    for(const cost of [32_768,65_536,262_144,1_048_576,Number.MAX_SAFE_INTEGER]) {
+      await assert.rejects(hashPassword(PASSWORD,cost),/cost ceiling/,`hash at N=${cost}`);
+      assert.equal(await verifyPassword(PASSWORD,{...sound,iterations:cost}),false,`verify at N=${cost}`);
+    }
+    assert.deepEqual(asked,[],
+      `the runtime was asked to derive at N=${asked.join(", ")}, which it cannot hold`);
+  } finally { nodeCrypto.scrypt=original; }
+
+  // The ceiling is the memory budget expressed as a cost, not a round number,
+  // and for v1 it is the floor as well: one value, pinned by the version exactly
+  // as r, p and the output length are.
+  assert.equal(workingSetBytes(MAXIMUM_ITERATIONS),MAXIMUM_WORKING_SET_BYTES);
+  assert.equal(MAXIMUM_WORKING_SET_BYTES,16*1024*1024);
+  assert.equal(MAXIMUM_ITERATIONS,MINIMUM_ITERATIONS);
+  assert.equal(MAXIMUM_ITERATIONS,DEFAULT_ITERATIONS);
+  // What the superseded ceiling would have asked the runtime for.
+  assert.equal(workingSetBytes(1_048_576),1024*1024*1024);
+});
+
+test("the database refuses a scrypt cost the runtime cannot hold",async()=>{
+  const sql=migratedDatabase();
+  const stored=await hashPassword(PASSWORD,DEFAULT_ITERATIONS);
+  sql.prepare(`INSERT INTO accounts(id,provider,subject,email,created_at)
+    VALUES('a','password','a@example.test','a@example.test',1)`).run();
+  const write=(algorithm:string,iterations:number)=>
+    sql.prepare(`INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at)
+      VALUES('a',?,?,?,?,1)`).run(algorithm,iterations,stored.salt,stored.hash);
+  // Above the runtime-safe ceiling, below the floor, and the superseded
+  // algorithm's own bound - none of them can be written even by a caller that
+  // bypasses this module entirely.
+  for(const iterations of [32_768,1_048_576,2_097_152,1024,0])
+    assert.throws(()=>write("scrypt-v1",iterations),
+      /account_credentials_iterations/,`scrypt-v1 at N=${iterations}`);
+  assert.throws(()=>write("argon2id",DEFAULT_ITERATIONS),/account_credentials_algorithm/);
+  assert.throws(()=>write("pbkdf2-sha256",100_000),/account_credentials_iterations/);
+  // And the one value v1 does deploy with is accepted.
+  write("scrypt-v1",DEFAULT_ITERATIONS);
+  assert.equal((sql.prepare("SELECT iterations AS n FROM account_credentials").get() as {n:number}).n,
+    DEFAULT_ITERATIONS);
 });
 
 test("the algorithm name is versioned, and a row under any other name is refused",async()=>{

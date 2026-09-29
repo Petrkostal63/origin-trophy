@@ -56,10 +56,28 @@ export const SCRYPT_PARALLELISM=5;
  * a resource-exhaustion primitive. Both bounds are enforced here and again as a
  * CHECK in the schema, so neither a bug in this module nor a write that bypasses
  * it can leave an unusable or dangerous row behind.
+ *
+ * The ceiling is the runtime's, not a round number. scrypt's working set is
+ * 128 * N * r bytes; a Worker isolate has 128 MiB for everything it does and
+ * serves concurrent requests from that one budget, so a derivation that reached
+ * for even a large fraction of it would take the isolate down under a handful of
+ * simultaneous sign-ins. An earlier ceiling of N=2^20 was 1 GiB at r=8 - it
+ * could never have run, which made it no guard at all: a mistyped row would have
+ * passed the CHECK and then failed inside the runtime.
+ *
+ * So the ceiling is the working set v1 actually deploys with, 16 MiB, and the
+ * floor is the same number. v1's cost is not a range: r, p and the output length
+ * are already pinned by the version, and N is pinned with them. Spending more
+ * memory per derivation is a real choice with a real cost in concurrency, and it
+ * belongs in a v2 with its own measurement, not in a value read from a row.
  */
 export const DEFAULT_ITERATIONS=16_384;
 export const MINIMUM_ITERATIONS=16_384;
-export const MAXIMUM_ITERATIONS=1_048_576;
+/** One derivation's share of the isolate. The ceiling below is whatever N fits it. */
+export const MAXIMUM_WORKING_SET_BYTES=16*1024*1024;
+/** scrypt's working set for a cost, which is what the ceiling is really about. */
+export const workingSetBytes=(cost:number)=>128*cost*SCRYPT_BLOCK_SIZE;
+export const MAXIMUM_ITERATIONS=MAXIMUM_WORKING_SET_BYTES/(128*SCRYPT_BLOCK_SIZE);
 /**
  * The per-call iteration ceiling WebCrypto PBKDF2 imposes in the Workers
  * runtime. Nothing derives through it any more; the number is kept so the
@@ -95,18 +113,26 @@ export function timingSafeEqual(a:Uint8Array,b:Uint8Array):boolean {
 }
 
 /**
- * Refuses a cost this module will not spend, before spending any of it. The
- * floor keeps a misconfiguration from silently weakening stored passwords; the
- * ceiling keeps a stored or mistyped N from making one request an outage; and
- * scrypt itself requires N to be a power of two, so a value that is not one is
- * rejected here rather than becoming an opaque provider error.
+ * Refuses a cost this module will not spend, before spending any of it - before
+ * `nodeCrypto.scrypt` is called at all, so a dangerous value never reaches the
+ * runtime to be refused there or, worse, attempted.
+ *
+ * The floor keeps a misconfiguration from silently weakening stored passwords;
+ * the ceiling keeps a stored or mistyped N from making one request an outage;
+ * and scrypt itself requires N to be a power of two, so a value that is not one
+ * is rejected here rather than becoming an opaque provider error.
  */
 export function refuseCostOutsidePolicy(cost:number):void {
   if(!Number.isSafeInteger(cost)||cost<MINIMUM_ITERATIONS)
     throw new Error("Refusing to derive below the password cost floor");
-  if(cost>MAXIMUM_ITERATIONS)
+  // A value that is not a power of two is not a scrypt cost at all, so it is
+  // named for what it is rather than reported as out of range. `log2` rather
+  // than a bitwise test because JavaScript's bitwise operators truncate to 32
+  // bits, and a cost read from a row can be larger than that.
+  if(!Number.isInteger(Math.log2(cost)))
+    throw new Error("Refusing to derive with a cost that is not a power of two");
+  if(cost>MAXIMUM_ITERATIONS||workingSetBytes(cost)>MAXIMUM_WORKING_SET_BYTES)
     throw new Error("Refusing to derive above the password cost ceiling");
-  if((cost&(cost-1))!==0)throw new Error("Refusing to derive with a cost that is not a power of two");
 }
 
 async function derive(password:string,salt:Uint8Array,cost:number):Promise<Uint8Array> {
@@ -117,7 +143,7 @@ async function derive(password:string,salt:Uint8Array,cost:number):Promise<Uint8
   // through the module object rather than a destructured binding so a test can
   // count derivations, which is how the timing-equalisation guarantees are
   // checked.
-  const maxmem=128*cost*SCRYPT_BLOCK_SIZE+128*SCRYPT_BLOCK_SIZE*SCRYPT_PARALLELISM+1024*1024;
+  const maxmem=workingSetBytes(cost)+128*SCRYPT_BLOCK_SIZE*SCRYPT_PARALLELISM+1024*1024;
   return await new Promise<Uint8Array>((resolve,reject)=>{
     nodeCrypto.scrypt(encode(password),salt,DERIVED_BYTES,
       {N:cost,r:SCRYPT_BLOCK_SIZE,p:SCRYPT_PARALLELISM,maxmem},
