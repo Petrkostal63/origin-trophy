@@ -2770,3 +2770,49 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+---
+
+## Platform roles, `admin-origin` and `guest` — PARKED, no pull request
+
+Branch `claude/p0-admin-guest-roles`, based on `main` at `589aa53`. Requested by
+the founder; deliberately **not** opened as a pull request, because the founder
+asked that #49, #50 and #51 be finished first.
+
+Implemented and gated on the branch (check pass, lint 0 errors, 546 tests pass,
+build pass):
+
+- [x] `platform_role` of `user` / `admin` / `guest`, one source of truth in
+      `lib/auth/roles.ts`, with database triggers refusing any other value.
+- [x] A login name, so the two operational accounts sign in as `admin-origin`
+      and `guest` on the ordinary `/sign-in` page rather than as an address.
+- [x] `/admin`, which answers 404 to everyone who is not an administrator so the
+      surface cannot be enumerated. It renders no operational tools yet: those
+      are their own reviewed slices.
+- [x] The guest read-only guarantee at `guardMutation`, the single gate every
+      state-changing endpoint already passes through, so a mutation written later
+      is refused for a guest without anyone remembering to add a check.
+      Sign-out is the one named exception.
+- [x] A required TOTP second factor for the administrator, the secret sealed with
+      the deployment's envelope key so a database read alone yields nothing.
+- [x] Per-account sign-in rate limiting in addition to the per-client limit.
+- [x] `scripts/bootstrap-operational-account.ts` and
+      `docs/OPERATIONAL_ACCOUNTS.md` — the password is typed at a terminal with
+      echo off, hashed locally, and only the hash is written. It is never in the
+      repository, an argument, a file, a log or a GitHub Secret.
+- [x] Authorization tests for all three roles, and the bootstrap SQL exercised
+      against the real migrated schema.
+
+Not done, and not claimed:
+
+- Nothing from this branch is deployed anywhere, and the bootstrap has never
+  been run against a real database.
+- **It cannot be run until #49 merges.** The bootstrap hashes with the
+  application's own code, which on this base is PBKDF2 at 600k iterations - the
+  derivation the Workers runtime refuses. A credential written before #49 could
+  never be verified in the deployed application.
+- Migration is numbered `0023` so it sits after #49's `0022` with no renumbering.
+
+Resume point: after #49, #50 and #51 are merged and the preview is verified,
+rebase this branch onto `main`, re-run the gates, open the pull request, and only
+then ask the founder to run the two bootstrap commands.
