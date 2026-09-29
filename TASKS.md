@@ -2014,18 +2014,25 @@ model already carries both participant types and separate ranking universes.
 - [ ] Test expired session/verification/reset tokens and permission denial.
 - [ ] Final check/lint/build clean.
 
-> **Found 2026-09-29 while running the P0.4 gate-5 smoke tests against the
-> deployed preview, fixed in PR #49 (`45de826`): PBKDF2 above 100k iterations is
-> refused on Workers**, so `crypto.subtle.deriveBits` threw on every sign-up and
-> sign-in in the deployed application - `POST /api/auth/sign-up` answered 400 for
-> a valid new address and `POST /api/auth/sign-in` answered 500 instead of 401.
-> The iteration count was not lowered; the same work is spent as a chain of calls
-> that each stay under the cap, under a new algorithm name with migration 0022
-> widening the pinned CHECK. Verified on the preview: sign-in now answers 401.
-> `node:crypto` has no such cap, which is why the whole suite passed while the
-> deployed application could not register or sign in anyone. **Any future
-> platform-capability assumption needs the same treatment: a test that asserts
-> the limit, not just behaviour that happens to work locally.**
+> **Two Workers runtime incompatibilities found 2026-09-29 by running the
+> gate-5 smoke tests against the deployed preview, both invisible to the test
+> suite because the Node runtime is more permissive than the deployed one.**
+>
+> 1. **PBKDF2 above 100k iterations is refused on Workers** - through WebCrypto
+>    and through node:crypto alike, confirmed on the edge with an isolated
+>    Worker that called each primitive and nothing else - and the floor here was
+>    210k, so every sign-up and sign-in threw. Fixed by moving to scrypt, the
+>    standard memory-hard password KDF the same runtime does run (PR #49). The
+>    cost gained a ceiling as well as a floor, in code and as a CHECK, because
+>    scrypt's memory and time are both linear in N.
+> 2. **`fetch` rejects `redirect: "error"` at the edge**, throwing before the
+>    request is built, so no transactional mail ever reached the provider. Fixed
+>    by asking for `"manual"` and refusing the 3xx explicitly (PR #50). A test
+>    had pinned the broken value, which is how it stayed hidden.
+>
+> **Any future assumption about a platform capability needs a test that asserts
+> the limit, and a smoke run against the deployed preview: behaviour that
+> happens to work locally proves nothing about the edge.**
 
 ## P0.14 — Production cutover
 
