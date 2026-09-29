@@ -300,6 +300,30 @@ All of them, in the founder-only preview first:
    blocked behind it. The preview currently runs a local integration of PR #48
    and PR #49 together, which is the only way to exercise them.
 
+   **Gate 5, run on 2026-09-29 once both blockers were fixed.** The whole path
+   works end to end on the founder-only preview:
+
+   | journey | result |
+   |---|---|
+   | sign-up | `202 verification_pending`; the account exists |
+   | password reset requested | `202 reset_requested`; the queue batch is consumed and the row `prepared` |
+   | the mail itself | `Reset your password` from `notifications@mail.origintrophy.com` reached the inbox, not spam; Resend reports **Delivered** |
+   | the link | on `https://origin-trophy.petrko63.workers.dev/reset-password?token=…`, **not** rewritten through any tracking domain, with the expiry written as a fixed UTC moment |
+   | reset completed | the new password signs in (`200`) |
+   | the token is single-use | replaying it answers `400` |
+   | the old password | `401`: the old credential is dead and every session was signed out |
+   | **Permanent bounce** | sending to `bounced@resend.dev` bounced; the webhook delivered `email.bounced` with `"type": "Permanent"`, `subType: "General"`, and the application answered **200 `{"status":"recorded"}`** on the first attempt |
+   | **suppression before send** | the next reset for that address was `prepared: 1` and then `cancelled: 1`, `delivered: 0`, `failed: 0` - and Resend's log still shows exactly one message to it, so the provider was never called a second time |
+
+   Not covered live: a **Transient** bounce, because the provider offers no test
+   address that produces one, and the Business work-email journey. Transient
+   handling stays covered by the unit tests, which walk all three
+   classifications. Both remain open for gate 5.
+
+   Test data written to the shared production database, to be cleaned up:
+   `petrko63+ot-e2e-1@gmail.com`, `petrko63+ot-e2e-2@gmail.com` (never
+   completed) and `bounced@resend.dev`, all created 2026-09-29.
+
    Each journey needs a disposable address and a recorded cleanup, because the
    preview shares the production database: create account → verification mail → verify;
    password reset, including a same-request retry; Business work email →
