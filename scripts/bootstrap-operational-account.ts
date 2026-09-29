@@ -8,6 +8,7 @@ import { hashPassword, passwordSchema } from "../lib/auth/password.ts";
 import { generateTotpSecret, totpUri } from "../lib/auth/totp.ts";
 import { usernameSchema } from "../lib/auth/login-identifier.ts";
 import { PLATFORM_ROLES, type PlatformRole } from "../lib/auth/roles.ts";
+import { operationalAccountEmail, operationalAccountSql } from "../lib/auth/operational-account.ts";
 
 /**
  * Creates or re-credentials one operational account - the administrator or the
@@ -47,10 +48,8 @@ function readOptions(argv:string[]):Options {
   if(role==="user")
     throw new Error("--role user is not an operational account; ordinary accounts are created by signing up");
   if(!/^[a-z0-9-]{3,64}$/.test(database))throw new Error("--database must be a D1 database name");
-  // These accounts receive no mail and must not: the address exists because the
-  // column is NOT NULL and unique, not because anything sends to it.
   return {username,role:role as PlatformRole,database,totp:!argv.includes("--no-totp"),
-    email:`${username}@accounts.invalid`};
+    email:operationalAccountEmail(username)};
 }
 
 /** Reads a line with the terminal's echo off, so nothing appears on screen. */
@@ -87,7 +86,26 @@ async function confirm(question:string):Promise<boolean> {
   } finally { rl.close(); }
 }
 
-const quote=(value:string)=>`'${value.replace(/'/g,"''")}'`;
+
+/**
+ * The account's own id, read from the database rather than assumed.
+ *
+ * It matters because the second-factor envelope is bound to the account id: an
+ * envelope sealed against a freshly invented id would never open for a row that
+ * already exists, and the administrator would be refused for ever with no way to
+ * tell why. So a re-credentialling run keeps the row's real id, and only a
+ * genuinely new account gets a new one.
+ */
+function existingAccountId(database:string,email:string):string|null {
+  const output=execFileSync("npx",["wrangler","d1","execute",database,"--remote","--json",
+    "--command",`SELECT id FROM accounts WHERE email='${email.replace(/'/g,"''")}'`],
+    {encoding:"utf8",stdio:["ignore","pipe","inherit"],shell:process.platform==="win32"});
+  const start=output.indexOf("[");
+  if(start<0)throw new Error("Could not read the account state: wrangler returned no JSON");
+  const parsed=JSON.parse(output.slice(start)) as {results?:{id?:unknown}[]}[];
+  const found=parsed[0]?.results?.[0]?.id;
+  return typeof found==="string"?found:null;
+}
 
 async function main() {
   const options=readOptions(process.argv.slice(2));
@@ -108,7 +126,9 @@ async function main() {
   // The one place the password is used, and the only thing that leaves it.
   const credential=await hashPassword(password);
 
-  let totpSql="totp_secret=NULL,totp_enrolled_at=NULL";
+  const id=existingAccountId(options.database,options.email)??randomUUID();
+
+  let sealedTotp:string|null=null;
   let secret:string|null=null;
   if(options.totp) {
     secret=generateTotpSecret();
@@ -116,27 +136,14 @@ async function main() {
     if(!key)throw new Error("AUTH_MAIL_ENVELOPE_KEY must be in the environment to seal the second factor");
     const { AesGcmSecretProtector }=await import("../lib/auth/secret-protector.ts");
     const protector=await AesGcmSecretProtector.fromBase64Key(process.env.AUTH_MAIL_ENVELOPE_KEY_ID??"k1",key);
-    const sealed=await protector.seal(secret,`totp:${options.username}`);
-    totpSql=`totp_secret=${quote(JSON.stringify(sealed))},totp_enrolled_at=${Date.now()}`;
+    // The same binding the sign-in path opens it with, which is the account id.
+    sealedTotp=JSON.stringify(await protector.seal(secret,`totp:${id}`));
   }
 
-  const id=randomUUID();
-  const now=Date.now();
-  const sql=[
-    `INSERT INTO accounts(id,provider,subject,email,created_at,platform_role,username,email_verified_at)`,
-    `VALUES(${quote(id)},'password',${quote(options.email)},${quote(options.email)},${now},`,
-    `${quote(options.role)},${quote(options.username)},${now})`,
-    `ON CONFLICT(username) DO UPDATE SET platform_role=excluded.platform_role;`,
-    `UPDATE accounts SET ${totpSql} WHERE username=${quote(options.username)};`,
-    `INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at)`,
-    `SELECT id,${quote(credential.algorithm)},${credential.iterations},${quote(credential.salt)},`,
-    `${quote(credential.hash)},${now} FROM accounts WHERE username=${quote(options.username)}`,
-    `ON CONFLICT(account_id) DO UPDATE SET algorithm=excluded.algorithm,iterations=excluded.iterations,`,
-    `salt=excluded.salt,hash=excluded.hash,updated_at=excluded.updated_at;`,
-    // Any session that existed under the old credential dies with it.
-    `UPDATE auth_sessions SET revoked_at=${now},revocation_reason='password_changed'`,
-    `WHERE revoked_at IS NULL AND account_id IN (SELECT id FROM accounts WHERE username=${quote(options.username)});`,
-  ].join("\n");
+  const sql=operationalAccountSql({
+    id,username:options.username,role:options.role,email:options.email,
+    credential,sealedTotp,now:Date.now(),
+  });
 
   const directory=mkdtempSync(join(tmpdir(),"ot-bootstrap-"));
   const file=join(directory,"bootstrap.sql");

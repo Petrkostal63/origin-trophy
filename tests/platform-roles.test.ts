@@ -10,7 +10,9 @@ import { SESSION_COOKIE_NAME } from "../lib/auth/cookies.ts";
 import { MINIMUM_ITERATIONS, hashPassword } from "../lib/auth/password.ts";
 import { handleCsrfToken, handleSignIn, handleSignOut, handlePasswordChange } from "../lib/auth/endpoints.ts";
 import { handleSaveBusinessDraft } from "../lib/business/endpoints.ts";
-import { canAdminister, canMutate, readPlatformRole, PLATFORM_ROLES } from "../lib/auth/roles.ts";
+import { canAdminister, canMutate, readPlatformRole, PLATFORM_ROLES,
+  type PlatformRole } from "../lib/auth/roles.ts";
+import { operationalAccountEmail, operationalAccountSql } from "../lib/auth/operational-account.ts";
 import { readLoginIdentifier } from "../lib/auth/login-identifier.ts";
 import { generateTotpSecret, totpCode, verifyTotp } from "../lib/auth/totp.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
@@ -277,4 +279,105 @@ test("the database refuses a role it does not know and a login name that is not 
   await seed(sql,{id:"user-3",role:"user"});
   const nameless=sql.prepare("SELECT COUNT(*) AS n FROM accounts WHERE username IS NULL").get() as {n:number};
   assert.equal(nameless.n,2);
+});
+
+/**
+ * The bootstrap path, exercised as SQL against the real migrated schema.
+ *
+ * This is the only way the two operational accounts ever come into being, it is
+ * run by hand against the remote database, and everything it can get wrong is
+ * invisible until the day it is needed. Both failures it has already had were of
+ * that kind: an upsert SQLite refuses outright, and a second-factor envelope
+ * sealed under a binding the sign-in path does not open with.
+ */
+async function bootstrap(sql:DatabaseSync,options:{username:string;role:PlatformRole;
+  password:string;id?:string;totpSecret?:string;now?:number}) {
+  const email=operationalAccountEmail(options.username);
+  const existing=sql.prepare("SELECT id FROM accounts WHERE email=?").get(email) as {id:string}|undefined;
+  const id=existing?.id??options.id??`bootstrap-${options.username}`;
+  const credential=await hashPassword(options.password,ITERATIONS);
+  const sealed=options.totpSecret===undefined?null
+    :JSON.stringify(await PROTECTOR.seal(options.totpSecret,`totp:${id}`));
+  sql.exec(operationalAccountSql({id,username:options.username,role:options.role,email,
+    credential,sealedTotp:sealed,now:options.now??10_000}));
+  return {id,email};
+}
+
+test("the bootstrap SQL creates an operational account the application can actually use",async()=>{
+  const {sql,context}=setup();
+  const secret=generateTotpSecret();
+  const admin=await bootstrap(sql,{username:"admin-origin",role:"admin",password:PASSWORD,totpSecret:secret});
+
+  const row=sql.prepare(`SELECT platform_role AS role,username,email,email_verified_at AS verified,
+    totp_enrolled_at AS enrolled FROM accounts WHERE id=?`).get(admin.id) as
+    {role:string;username:string;email:string;verified:number|null;enrolled:number|null};
+  assert.equal(row.role,"admin");
+  assert.equal(row.username,"admin-origin");
+  // Reserved, unresolvable, and marked verified so no mail is ever needed.
+  assert.equal(row.email,"admin-origin@accounts.invalid");
+  assert.ok(row.verified!==null&&row.enrolled!==null);
+
+  // The password really verifies, and the second factor really opens: the
+  // envelope is bound to the account id, which is what the sign-in path opens
+  // it with. Sealed under anything else this is a permanent lockout.
+  const jar=await anonymousJar(context);
+  const refused=await handleSignIn(await post("/api/auth/sign-in",
+    {body:{email:"admin-origin",password:PASSWORD},cookies:jar}),context);
+  assert.equal(refused.status,401);
+  assert.equal((await refused.json() as {error:string}).error,"second_factor_required");
+  const accepted=await handleSignIn(await post("/api/auth/sign-in",
+    {body:{email:"admin-origin",password:PASSWORD,totpCode:await totpCode(secret,context.now())},
+      cookies:jar}),context);
+  assert.equal(accepted.status,200);
+
+  // A guest is bootstrapped by the same path with no second factor, and signs in
+  // with the password alone.
+  await bootstrap(sql,{username:"guest",role:"guest",password:PASSWORD});
+  const guest=await handleSignIn(await post("/api/auth/sign-in",
+    {body:{email:"guest",password:PASSWORD},cookies:await anonymousJar(context)}),context);
+  assert.equal(guest.status,200);
+  assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM accounts").get() as {n:number}).n,2);
+});
+
+test("running the bootstrap again re-credentials the same account and ends its sessions",async()=>{
+  const {sql,context}=setup();
+  await bootstrap(sql,{username:"guest",role:"guest",password:PASSWORD});
+  await signedIn(context,"guest");
+  const live=()=>(sql.prepare("SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NULL")
+    .get() as {n:number}).n;
+  assert.equal(live(),1,"the first run must leave a usable session");
+  const before=sql.prepare("SELECT hash FROM account_credentials").get() as {hash:string};
+
+  // The second run must not fail on a unique index and must not make a second
+  // account: one row, a new credential, and nothing still signed in.
+  const again=await bootstrap(sql,{username:"guest",role:"guest",password:"a different long password",
+    now:20_000});
+  assert.equal(again.id,`bootstrap-guest`);
+  assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM accounts").get() as {n:number}).n,1);
+  assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM account_credentials").get() as {n:number}).n,1);
+  assert.notEqual((sql.prepare("SELECT hash FROM account_credentials").get() as {hash:string}).hash,
+    before.hash);
+  assert.equal(live(),0,"the old password's sessions must not survive it");
+  assert.equal((sql.prepare(`SELECT revoked_reason AS reason FROM auth_sessions`)
+    .get() as {reason:string}).reason,"password_changed");
+
+  // The old password is gone and the new one works.
+  assert.equal((await handleSignIn(await post("/api/auth/sign-in",
+    {body:{email:"guest",password:PASSWORD},cookies:await anonymousJar(context)}),context)).status,401);
+  assert.equal((await handleSignIn(await post("/api/auth/sign-in",
+    {body:{email:"guest",password:"a different long password"},cookies:await anonymousJar(context)}),
+    context)).status,200);
+});
+
+test("the bootstrap path cannot invent a role or an ordinary account",async()=>{
+  const {sql}=setup();
+  // The triggers still stand in this path: it is a plain INSERT and UPDATE, not
+  // an upsert that could slip past them.
+  await assert.rejects(()=>bootstrap(sql,{username:"admin-origin",
+    role:"superadmin" as PlatformRole,password:PASSWORD}),/platform_role/);
+  // And the builder refuses to bootstrap an ordinary account at all: those are
+  // created by signing up, with a password nobody else has typed.
+  assert.throws(()=>operationalAccountSql({id:"x",username:"someone",role:"user",
+    email:operationalAccountEmail("someone"),sealedTotp:null,now:10_000,
+    credential:{algorithm:"x",iterations:1,salt:"s",hash:"h"}}),/ordinary account/);
 });
