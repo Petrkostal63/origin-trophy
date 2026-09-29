@@ -226,11 +226,19 @@ export class AccountService {
    * "The same work" is meant literally, and it did not used to be. Every path
    * spent the same derivation, but only a rejection for an account that
    * *exists* had an audit row to write, so that path awaited a database write
-   * the others did not. On the deployed runtime that was worth 60-80 ms on a
-   * ~300 ms request - median 342 ms against 266 ms over five samples each -
-   * which is a usable account-existence oracle for anyone able to send two
-   * requests. Now every rejection executes the same bucketed audit statement,
-   * whether or not there is an account behind it.
+   * the others did not. Measured on the deployed preview, four samples each
+   * after a warm-up request: a wrong password took 307-360 ms and an unknown
+   * address 298-317 ms, medians 334 against 304. Thirty milliseconds is small
+   * but it was consistent, and consistent is all an account-existence oracle
+   * needs. Now every rejection executes the same bucketed audit statement,
+   * whether or not there is an account behind it, and the same measurement puts
+   * the existing account at 379 ms against 429 ms for the unknown one - the
+   * sign reversed and the difference inside the spread.
+   *
+   * The timing is evidence, not the guarantee. Edge latency varies too much to
+   * prove the absence of a small gap, so the test counts the statements each
+   * path executes instead. That is the invariant; the numbers only show it
+   * holding where it matters.
    */
   async signIn(input:{email:string;password:string},now:number):Promise<SignInResult> {
     const parsedEmail=emailSchema.safeParse(input.email);
