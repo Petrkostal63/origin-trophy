@@ -1,13 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import nodeCrypto from "node:crypto";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { AccountService } from "../lib/auth/accounts.ts";
 import { SessionService, parseSessionCookie } from "../lib/auth/session.ts";
 import {
-  DEFAULT_ITERATIONS, MINIMUM_ITERATIONS, WEBCRYPTO_MAX_ITERATIONS_PER_CALL, hashPassword, needsRehash, timingSafeEqual, verifyPassword,
+  DEFAULT_ITERATIONS, MAX_ITERATIONS_PER_CALL, MINIMUM_ITERATIONS, hashPassword, needsRehash, timingSafeEqual, verifyPassword,
 } from "../lib/auth/password.ts";
 import {
   SESSION_COOKIE_NAME, clearedSessionCookie, isSecureContext, readSessionCookie, sessionCookie,
@@ -58,7 +57,7 @@ async function registerAndSignIn(sql:DatabaseSync,accounts:AccountService,now=1_
 
 test("password hashing verifies, rejects malformed material and refuses a weak iteration count",async()=>{
   const stored=await hashPassword(PASSWORD,ITERATIONS);
-  assert.equal(stored.algorithm,"pbkdf2-sha256");
+  assert.equal(stored.algorithm,"pbkdf2-sha256-chained");
   assert.notEqual(stored.hash,PASSWORD);
   assert.ok(!stored.hash.includes(PASSWORD));
   assert.equal(await verifyPassword(PASSWORD,stored),true);
@@ -108,7 +107,7 @@ test("sign-up persists no plaintext password anywhere in the database",async()=>
     }
     assert.ok(scanned>0,"scan must actually have inspected stored values");
     const credential=sql.prepare("SELECT algorithm,iterations,salt,hash FROM account_credentials WHERE account_id='account-1'").get() as Record<string,unknown>;
-    assert.equal(credential.algorithm,"pbkdf2-sha256");
+    assert.equal(credential.algorithm,"pbkdf2-sha256-chained");
     assert.equal(credential.iterations,ITERATIONS);
     assert.ok(String(credential.salt).length>0);
     assert.notEqual(credential.hash,PASSWORD);
@@ -418,38 +417,13 @@ test("auth failures never surface the password, session secret or hash",async()=
 });
 
 /**
- * The derivation runs on `node:crypto`, not on WebCrypto, because WebCrypto's
- * PBKDF2 in the Workers runtime refuses a single call above 100k iterations and
- * the floor here is 210k: every sign-up and sign-in in the deployed application
- * threw, while the Node test runner, which has no such cap, saw nothing.
- *
- * This holds the two things that switch depends on. First, that the two
- * implementations agree byte for byte, so a credential written by either one
- * verifies under the other and nothing needs rewriting. Second, that the
- * production path makes no `crypto.subtle.deriveBits` call at all, so nobody can
- * quietly move it back under the cap that broke it.
+ * Workers refuses a single PBKDF2 call above 100k iterations, which is below the
+ * floor this codebase requires. A one-shot derivation therefore threw on every
+ * sign-up and sign-in in the deployed application while passing here, where
+ * node:crypto has no such cap. This holds the derivation to what the runtime
+ * actually accepts, and holds the work spent to the full requested count.
  */
-test("the Node and WebCrypto PBKDF2 derivations agree byte for byte",async()=>{
-  // Small enough that WebCrypto will run it in any runtime, including the one
-  // that imposes the cap.
-  const iterations=1_000;
-  assert.ok(iterations<WEBCRYPTO_MAX_ITERATIONS_PER_CALL);
-  const password="correct horse battery staple";
-  const salt=new Uint8Array([9,8,7,6,5,4,3,2,1,0,10,11,12,13,14,15]);
-  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password.normalize("NFKC")),
-    "PBKDF2",false,["deriveBits"]);
-  const web=new Uint8Array(await crypto.subtle.deriveBits(
-    {name:"PBKDF2",salt:salt as BufferSource,iterations,hash:"SHA-256"},key,256));
-  const node=new Uint8Array(await new Promise<Buffer>((resolve,reject)=>
-    nodeCrypto.pbkdf2(new TextEncoder().encode(password.normalize("NFKC")),salt,iterations,32,"sha256",
-      (error,derived)=>error?reject(error):resolve(derived))));
-  assert.equal(node.length,32);
-  assert.deepEqual([...node],[...web],"a stored credential must verify the same under either implementation");
-});
-
-test("hashing never derives through WebCrypto, whose Workers cap is below the iteration floor",async()=>{
-  assert.ok(MINIMUM_ITERATIONS>WEBCRYPTO_MAX_ITERATIONS_PER_CALL,
-    "the floor is above the cap, which is why WebCrypto cannot be the path");
+test("no PBKDF2 call exceeds the runtime cap, and the chain still spends every iteration",async()=>{
   const asked:number[]=[];
   const real=crypto.subtle.deriveBits.bind(crypto.subtle);
   const spy=((algorithm:AlgorithmIdentifier&{iterations?:number},...rest:unknown[])=>{
@@ -458,21 +432,37 @@ test("hashing never derives through WebCrypto, whose Workers cap is below the it
   }) as typeof crypto.subtle.deriveBits;
   Object.defineProperty(crypto.subtle,"deriveBits",{value:spy,configurable:true,writable:true});
   try {
-    const stored=await hashPassword(PASSWORD,MINIMUM_ITERATIONS);
-    assert.equal(await verifyPassword(PASSWORD,stored),true);
-    assert.equal(await verifyPassword(PASSWORD+"x",stored),false);
-    assert.equal(stored.iterations,MINIMUM_ITERATIONS,"the full configured count is what gets stored");
-    assert.deepEqual(asked,[],
-      `hashing asked WebCrypto for ${asked.join(", ")} iterations; the deployed runtime refuses anything above ${WEBCRYPTO_MAX_ITERATIONS_PER_CALL}`);
+    for(const iterations of [MINIMUM_ITERATIONS,DEFAULT_ITERATIONS,MAX_ITERATIONS_PER_CALL*3]) {
+      asked.length=0;
+      const stored=await hashPassword(PASSWORD,iterations);
+      assert.ok(asked.length>0,"the derivation ran");
+      for(const count of asked)
+        assert.ok(count<=MAX_ITERATIONS_PER_CALL,`${count} iterations is above what one call may ask for`);
+      assert.equal(asked.reduce((total,count)=>total+count,0),iterations,
+        "the chain spends exactly the iteration count the credential records");
+      assert.equal(asked.length,Math.ceil(iterations/MAX_ITERATIONS_PER_CALL));
+      // The chain is still a password check: the right password verifies, a
+      // wrong one does not, and the stored count is what gets replayed.
+      asked.length=0;
+      assert.equal(await verifyPassword(PASSWORD,stored),true);
+      assert.equal(asked.reduce((total,count)=>total+count,0),iterations);
+      assert.equal(await verifyPassword(PASSWORD+"x",stored),false);
+    }
+    // A count that is not a whole number of full calls is spent exactly, not
+    // rounded up, so the same stored count means the same work everywhere.
+    asked.length=0;
+    await hashPassword(PASSWORD,MINIMUM_ITERATIONS+1);
+    assert.deepEqual(asked,[MAX_ITERATIONS_PER_CALL,MAX_ITERATIONS_PER_CALL,10_001]);
   } finally {
     Object.defineProperty(crypto.subtle,"deriveBits",{value:real,configurable:true,writable:true});
   }
 });
 
-test("the default iteration count is what the deployed runtime actually runs",async()=>{
-  // The count that threw in production. It must complete here, not be avoided.
-  const stored=await hashPassword(PASSWORD,DEFAULT_ITERATIONS);
-  assert.equal(stored.algorithm,"pbkdf2-sha256");
-  assert.equal(stored.iterations,DEFAULT_ITERATIONS);
-  assert.equal(await verifyPassword(PASSWORD,stored),true);
+test("a credential written by the old one-shot derivation is refused, never silently accepted",async()=>{
+  const stored=await hashPassword(PASSWORD,MINIMUM_ITERATIONS);
+  // Same material, the superseded algorithm name: it cannot be replayed by this
+  // code, so it fails closed and the account goes through password reset.
+  const legacy={...stored,algorithm:"pbkdf2-sha256"};
+  assert.equal(await verifyPassword(PASSWORD,legacy),false);
+  assert.equal(needsRehash(legacy,MINIMUM_ITERATIONS),true);
 });
