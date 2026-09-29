@@ -2770,3 +2770,35 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+---
+
+## Sign-in timing oracle — found and fixed 2026-09-29
+
+Found while producing the preview smoke evidence for the scrypt ceiling fix,
+not by a test: every unit test passed, because the difference only exists where
+a database write costs a network round trip.
+
+`signIn` answered every failure with the same `401 invalid_credentials` and
+spent the same derivation on every path. But only a rejection for an account
+that **exists** had an audit row to write, so that path awaited a D1 write the
+others did not. On the deployed preview, five samples each:
+
+- wrong password, known address: 483, 357, 314, 342 ms — median **342**
+- unknown address: 266, 280, 290 ms — median **266**
+
+Roughly 60-80 ms on a ~300 ms request, consistent enough to tell an attacker
+whether an address has an account — which is exactly what answering sign-up and
+sign-in neutrally is meant to prevent.
+
+Fixed by making every rejection run the same bucketed audit statement
+(one row per subject per hour, subject `unknown-identifier` and `actor_id` NULL
+when there is no account). The bucket is what makes the paths identical rather
+than similar: an unknown identifier has no per-attempt subject to name, so a
+per-attempt row was only ever possible where the account exists. It also stops
+an unauthenticated caller growing `audit_events` without limit by guessing at a
+known address. The attempted address is never stored.
+
+**A comment claiming two paths do comparable work is not a guarantee.** The
+comment was already there and was already wrong. The regression test counts the
+statements each path executes.
