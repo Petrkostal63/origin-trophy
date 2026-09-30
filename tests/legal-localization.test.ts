@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { locales } from "../lib/i18n/locales.ts";
+import { legalUi } from "../lib/i18n/legal-ui.ts";
 import {
   APPROVED_LEGAL_TRANSLATIONS,
   CANONICAL_LEGAL_SURFACES,
@@ -65,4 +66,13 @@ test("representative attestation wording and version now live together",()=>{
   assert.ok(ATTESTATION_VERSION.startsWith("business-representative-attestation-"));
   assert.match(ATTESTATION_STATEMENT,/authorised to represent this company/i);
   assert.match(ATTESTATION_STATEMENT,/details above are accurate/i);
+});
+
+test("canonical-English fallback notice exists in every supported locale",()=>{
+  for(const [locale] of locales){
+    const notice=legalUi[locale].canonicalEnglishNotice;
+    assert.ok(notice.trim().length>30,locale);
+    assert.ok(!notice.includes("\uFFFD"),locale);
+    if(locale!=="en")assert.notEqual(notice,legalUi.en.canonicalEnglishNotice,locale);
+  }
 });
