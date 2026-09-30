@@ -195,8 +195,10 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
       .bind(ids.companyId,slug,now,...proved),
     // The participant mirrors the company row that was just created, so the
     // canonical identity and the company can never describe different things.
+    // A submitted Business has not passed human moderation yet, so it starts in
+    // 'review'. Reviewer acceptance is the only path that clears it.
     db.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at)
-      SELECT c.id,'business',c.slug,c.name,c.country,c.sector,'draft','private','pending','clear',0,?,? ${won}`)
+      SELECT c.id,'business',c.slug,c.name,c.country,c.sector,'draft','private','pending','review',0,?,? ${won}`)
       .bind(now,now,ids.companyId),
     db.prepare(`INSERT INTO business_participants(participant_id,company_id) SELECT c.id,c.id ${won}`)
       .bind(ids.companyId),
