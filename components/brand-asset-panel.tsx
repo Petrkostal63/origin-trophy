@@ -99,7 +99,7 @@ export function BrandAssetPanel({companyId,initial,legal}:{
   // Local preview only: this improves the answer before upload, but never
   // replaces the server's byte-sniffing and dimension validation.
   useEffect(()=>{
-    if(!file){setLocalPreview(null);return;}
+    if(!file)return;
     const url=URL.createObjectURL(file);
     let active=true;
     const image=new Image();
@@ -190,7 +190,7 @@ export function BrandAssetPanel({companyId,initial,legal}:{
       <label className="flow-field">
         <span>{t.brandChoose}</span>
         <input type="file" accept={ACCEPT} disabled={working}
-          onChange={event=>{setFile(event.target.files?.[0]??null);setUpload({kind:"idle"});}}/>
+          onChange={event=>{setFile(event.target.files?.[0]??null);setLocalPreview(null);setUpload({kind:"idle"});}}/>
         <small>{t.brandLimits}</small>
       </label>
       {file&&<p className="flow-note">{t.brandSelected} {file.name} · {Math.ceil(file.size/1024)} KB
