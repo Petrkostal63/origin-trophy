@@ -87,6 +87,64 @@ function oneLine(value:string,max=120):string {
 }
 
 function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTemplateId]):Parts {
+  const common=mailCommon[locale];
+  if(locale!=="en"&&locale!=="cs") {
+    const recovery=recoveryFlows[locale],business=businessApplicationUi[locale];
+    const status=businessStatusUi[locale],join=joinFlows[locale];
+    switch(id) {
+      case "email_verification": {
+        const d=data as LinkMail;
+        return {subject:recovery.verifyEmailTitle,heading:recovery.verifyEmailTitle,
+          paragraphs:[recovery.verifyEmailIntro,`${common.expires}: ${moment(locale,d.expiresAt)}.`],
+          action:{label:recovery.verifyEmailCta,href:d.link},after:[common.unexpected]};
+      }
+      case "password_reset": {
+        const d=data as LinkMail;
+        return {subject:recovery.forgotTitle,heading:recovery.forgotTitle,
+          paragraphs:[recovery.forgotIntro,`${common.expires}: ${moment(locale,d.expiresAt)}.`],
+          action:{label:recovery.resetTitle,href:d.link},after:[common.unexpected]};
+      }
+      case "work_email_verification": {
+        const d=data as LinkMail;
+        return {subject:business.claimTitle,heading:business.claimTitle,
+          paragraphs:[business.claimIntro,`${common.expires}: ${moment(locale,d.expiresAt)}.`],
+          action:{label:business.claimSend,href:d.link},after:[common.unexpected]};
+      }
+      case "security_password_changed": {
+        const d=data as MailTemplateData["security_password_changed"];
+        return {subject:common.passwordChangedTitle,heading:common.passwordChangedTitle,
+          paragraphs:[common.passwordChangedBody,`${moment(locale,d.changedAt)}.`,common.passwordChangedOwn],
+          action:{label:recovery.resetTitle,href:d.resetLink},after:[common.passwordChangedAlert]};
+      }
+      case "application_received": {
+        const d=data as ApplicationMail,name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.submittedTitle}`,heading:status.submittedTitle,
+          paragraphs:[name,status.submittedLead,status.submittedIntro],
+          action:{label:join.joinBusinessView,href:d.link},after:[]};
+      }
+      case "application_changes_requested": {
+        const d=data as MailTemplateData["application_changes_requested"],name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.changesTitle}`,heading:status.changesTitle,
+          paragraphs:[name,status.changesLead,status.changesNotesLabel],quote:d.notes,
+          action:{label:join.joinBusinessView,href:d.link},after:[status.changesWhatNow]};
+      }
+      case "application_approved": {
+        const d=data as ApplicationMail,name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.stateLabels.accepted}`,heading:status.stateLabels.accepted,
+          paragraphs:[name],action:{label:join.joinBusinessView,href:d.link},after:[]};
+      }
+      case "application_rejected": {
+        const d=data as ApplicationMail,name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.stateLabels.rejected}`,heading:status.stateLabels.rejected,
+          paragraphs:[name],action:{label:join.joinBusinessView,href:d.link},after:[]};
+      }
+      case "account_welcome": {
+        const d=data as MailTemplateData["account_welcome"];
+        return {subject:common.welcomeTitle,heading:common.welcomeTitle,paragraphs:[common.welcomeBody],
+          action:{label:common.welcomeAction,href:d.link},after:[]};
+      }
+    }
+  }
   const cs=locale==="cs";
   switch(id) {
     case "email_verification": {
@@ -200,7 +258,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
         paragraphs:[`The application for ${name} was not approved.`,"If you have questions, reply to this email."],
         action:{label:"Open your application",href:d.link},after:[],
       };
+    }    case "account_welcome": {
+      const d=data as MailTemplateData["account_welcome"];
+      return {subject:common.welcomeTitle,heading:common.welcomeTitle,paragraphs:[common.welcomeBody],
+        action:{label:common.welcomeAction,href:d.link},after:[]};
     }
+
   }
 }
 
