@@ -20,6 +20,8 @@ empty: Podium masih kosong. Untuk saat ini.
 emptyDesc: Begitu perusahaan pertama disetujui dan membayar, Anda akan melihatnya di sini. Kami tidak mengarang siapa pun, begitu pula urutannya.
 unavailable: Saat ini tidak tersedia
 retry: Silakan coba lagi sebentar.
+notFoundTitle: Halaman ini tidak ada di sini.
+notFoundDesc: Alamatnya mungkin berubah atau halaman ini tidak lagi bersifat publik.
 sponsored: BERSPONSOR / KOMERSIAL
 disclosure: Posisi mencerminkan total dukungan promosi berbayar yang memenuhi syarat dan terkonfirmasi, bukan kualitas perusahaan. Dukungan lebih besar memberi posisi lebih tinggi. Jika sama, waktu konfirmasi total saat ini yang lebih awal diutamakan, lalu ID perusahaan. Pengembalian dana dan sanggahan pembayaran menghapus dukungan yang tidak memenuhi syarat. Pembayaran tidak membeli hasil Games atau trofi tahunan.
 next: BAB BERIKUTNYA · DALAM PENGEMBANGAN
