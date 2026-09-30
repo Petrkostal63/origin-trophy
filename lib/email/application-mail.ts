@@ -102,7 +102,7 @@ export async function projectApplicationMail(db:Database,now:number,limit=50):
 /** The provider side of one application mail. Same contract as `AuthMailSender`. */
 export interface ApplicationMailSender {
   send(message:{purpose:ApplicationMailPurpose;deliveryKey:string;email:string;companyName:string;
-    notes:string|null;locale:string}):Promise<{providerMessageId:string;templateVersion?:string}>;
+    notes:string|null;locale?:string}):Promise<{providerMessageId:string;templateVersion?:string}>;
 }
 
 export type ApplicationDrainResult={delivered:number;failed:number;cancelled:number;parked:number};
@@ -181,8 +181,8 @@ export function createApplicationMailSender(env:MailEnvironment,options:Applicat
         try { link=mailAppUrl(env,APPLICATION_MAIL_PATH); }
         catch { throw new MailDeliveryError("configuration"); }
         const rendered=purpose==="application_changes_requested"
-          ?renderMail(purpose,locale,{companyName,notes:notes??"",link})
-          :renderMail(purpose,locale,{companyName,link});
+          ?renderMail(purpose,locale??options.locale,{companyName,notes:notes??"",link})
+          :renderMail(purpose,locale??options.locale,{companyName,link});
         const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
           html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
         if(result.status==="accepted")
