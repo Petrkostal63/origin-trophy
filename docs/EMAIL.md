@@ -93,10 +93,16 @@ not allowed.
 Launch-localization priority is explicit in metadata:
 
 - **launch-critical** — account/security actions, Business verification/review,
-  brand decisions and money movement. These should reach all supported product
-  locales before a global public launch.
+  brand decisions and money movement. These templates are available in all 20
+  supported product locales. English and the existing Czech copy remain on
+  their reviewed paths; the other 18 locales use the same versioned renderer,
+  locale-aware UTC date formatting and the same escaping/link rules.
 - **fallback-ok** — ranking notifications, contact acknowledgement and
-  newsletter mail may temporarily use the canonical English fallback.
+  newsletter mail intentionally remain canonical-English fallback for now.
+
+Arabic launch-critical mail renders with `lang="ar" dir="rtl"`. If an Arabic
+visitor requests a fallback-ok template, the complete message falls back to
+English and is labelled `lang="en"`; mixed-language mail is not emitted.
 
 Marketing remains structurally separate. Newsletter templates are marked
 `delivery:"marketing"`, use a marketing footer, and must not be routed through
