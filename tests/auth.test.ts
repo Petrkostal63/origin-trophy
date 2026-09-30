@@ -558,3 +558,25 @@ test("the default cost is the one the deployed runtime actually runs",async()=>{
   // isolate for more than one request at a time.
   assert.equal(128*DEFAULT_ITERATIONS*SCRYPT_BLOCK_SIZE,16*1024*1024);
 });
+
+test("account locale changes only on successful authenticated flows",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const db=adapter(sql);
+    const accounts=new AccountService(db,MINIMUM_ITERATIONS);
+    await accounts.signUp({email:"locale@example.test",password:"correct horse battery staple",locale:"ja"},1_000,"locale-account");
+    assert.equal(sql.prepare("SELECT locale FROM accounts WHERE id='locale-account'").get()?.locale,"ja");
+
+    assert.equal((await accounts.signIn({email:"locale@example.test",password:"wrong password value",locale:"de"},1_100)).status,"rejected");
+    assert.equal(sql.prepare("SELECT locale FROM accounts WHERE id='locale-account'").get()?.locale,"ja",
+      "a rejected sign-in must not change the account preference");
+
+    assert.equal((await accounts.signIn({email:"locale@example.test",password:"correct horse battery staple",locale:"de"},1_200)).status,"authenticated");
+    assert.equal(sql.prepare("SELECT locale FROM accounts WHERE id='locale-account'").get()?.locale,"de");
+
+    assert.deepEqual(await accounts.updateLocale("locale-account","ar"),{status:"updated"});
+    assert.equal(sql.prepare("SELECT locale FROM accounts WHERE id='locale-account'").get()?.locale,"ar");
+    assert.deepEqual(await accounts.updateLocale("locale-account","not-a-locale"),{status:"rejected"});
+    assert.equal(sql.prepare("SELECT locale FROM accounts WHERE id='locale-account'").get()?.locale,"ar");
+  } finally {sql.close();}
+});
