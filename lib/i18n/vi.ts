@@ -20,6 +20,8 @@ empty: Bục vinh quang còn trống. Tạm thời thôi.
 emptyDesc: Khi những doanh nghiệp đầu tiên được duyệt và đã thanh toán, bạn sẽ thấy họ ở đây. Chúng tôi không bịa ra ai, cũng không bịa thứ hạng.
 unavailable: Hiện không khả dụng
 retry: Vui lòng thử lại sau ít phút.
+notFoundTitle: Trang này không có ở đây.
+notFoundDesc: Địa chỉ có thể đã thay đổi hoặc trang không còn công khai.
 sponsored: ĐƯỢC TÀI TRỢ / THƯƠNG MẠI
 disclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp lệ đã xác nhận, không phải chất lượng doanh nghiệp. Hỗ trợ nhiều hơn có vị trí cao hơn. Nếu bằng nhau, ưu tiên thời điểm xác nhận tổng hiện tại sớm hơn, rồi ID doanh nghiệp. Hoàn tiền và bồi hoàn loại bỏ hỗ trợ không hợp lệ. Thanh toán không mua được kết quả Games hay cúp thường niên.
 next: CHƯƠNG TIẾP THEO · ĐANG PHÁT TRIỂN
