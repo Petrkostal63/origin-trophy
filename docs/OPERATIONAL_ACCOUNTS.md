@@ -33,15 +33,12 @@ company membership and neither implies the other.
 
 ## Before the first run
 
-1. **PR #49 must be merged.** The bootstrap hashes the password with the same
-   code the application verifies it with. Until #49 is in, that code is PBKDF2
-   at 600k iterations, which the Workers runtime refuses — a credential written
-   now could never be verified in the deployed app. After #49 it is scrypt, and
-   it works. This is an ordering requirement, not a preference.
-2. **Migration `0024_platform_roles.sql` must be applied to the target
-   database**, along with everything before it.
-3. **Wrangler must be signed in** as the account that owns the database.
-4. **For `admin-origin` only:** `AUTH_MAIL_ENVELOPE_KEY` must be in your
+1. **Migration `0024_platform_roles.sql` must be applied to the target
+   database**, along with everything before it. For the founder preview that is
+   `npm run cf:preview:migrate`; `cf:migrate` is the production command and must
+   not be used for the preview.
+2. **Wrangler must be signed in** as the account that owns the database.
+3. **For `admin-origin` only:** `AUTH_MAIL_ENVELOPE_KEY` must be in your
    environment, the same key the deployment holds. The second-factor secret is
    sealed with it, so a database read alone yields nothing usable — and a
    deployment without that key locks the administrator out rather than waving the

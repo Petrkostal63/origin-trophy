@@ -2773,11 +2773,11 @@ Open items requiring founder or reviewer action:
 
 ---
 
-## Platform roles, `admin-origin` and `guest` — PARKED, no pull request
+## Platform roles, `admin-origin` and `guest`
 
-Branch `claude/p0-admin-guest-roles`, based on `main` at `589aa53`. Requested by
-the founder; deliberately **not** opened as a pull request, because the founder
-asked that #49, #50 and #51 be finished first.
+Branch `claude/p0-admin-guest-roles`, rebased onto `main` at `fe46b65`.
+Requested by the founder so they and a tester can walk the real product from a
+real session without being able to change anything.
 
 Implemented and gated on the branch (check pass, lint 0 errors, 546 tests pass,
 build pass):
@@ -2806,14 +2806,14 @@ build pass):
 Not done, and not claimed:
 
 - Nothing from this branch is deployed anywhere, and the bootstrap has never
-  been run against a real database.
-- **It cannot be run until #49 merges.** The bootstrap hashes with the
-  application's own code, which on this base is PBKDF2 at 600k iterations - the
-  derivation the Workers runtime refuses. A credential written before #49 could
-  never be verified in the deployed application.
-- Migration is numbered `0024`, after #49's `0022` and `0023`, so nothing renumbers
-  when this branch is rebased.
+  been run against a real database. It is runnable now - the ordering blocker
+  was #49, which is merged, so the bootstrap hashes with scrypt at the cost the
+  deployed runtime accepts.
+- `/admin` deliberately renders no operational tools. The Business review
+  queue, delivery and suppression state and the support ledger are their own
+  reviewed slices.
 
-Resume point: after #49, #50 and #51 are merged and the preview is verified,
-rebase this branch onto `main`, re-run the gates, open the pull request, and only
-then ask the founder to run the two bootstrap commands.
+Next: independent review, merge, apply `0024` to the preview database with
+`npm run cf:preview:migrate`, deploy, and only then ask the founder to run the
+two bootstrap commands - the passwords are theirs to choose and nobody else
+ever sees them.
