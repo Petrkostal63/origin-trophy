@@ -7,6 +7,7 @@ import {
 } from "../auth/tokens.ts";
 import type { SecretProtector } from "../auth/secret-protector.ts";
 import { ATTESTATION_VERSION } from "./representative-attestation.ts";
+import { analyzeBusinessPublicContent, type ContentSafetyReason } from "../moderation/content-safety.ts";
 export { ATTESTATION_VERSION } from "./representative-attestation.ts";
 
 /**
@@ -142,6 +143,7 @@ export type BusinessDraftView=BusinessDraft&{
 export type SaveDraftResult=
   |{status:"saved";draft:BusinessDraftView}
   |{status:"rejected";reason:"invalid_field";field:string}
+  |{status:"rejected";reason:"content_blocked";field:"displayName"|"summary";reasons:ContentSafetyReason[]}
   |{status:"rejected";reason:"revision_conflict"|"invalid_request"|"account_unavailable"
       |"already_submitted"|"claim_locked"};
 
@@ -386,6 +388,20 @@ export class BusinessOnboardingService {
       return {status:"rejected",reason:"claim_locked"};
     const after=(field:BusinessDraftField):string|null=>
       values.has(field)?values.get(field)??null:before(field);
+
+    // Public identity/content is analysed on the complete proposed state, not
+    // only on the one field in this patch. That prevents an old blocked value
+    // from surviving forever just because the next save changed another field.
+    // Only high-confidence block findings stop a draft save; ambiguous language
+    // is left for the human review every Business application already receives.
+    const contentSafety=analyzeBusinessPublicContent({
+      displayName:after("displayName"),summary:after("summary"),
+    });
+    if(contentSafety.decision==="block") {
+      const field=contentSafety.fields.displayName.decision==="block"?"displayName":"summary";
+      return {status:"rejected",reason:"content_blocked",field,
+        reasons:contentSafety.fields[field].reasons};
+    }
 
     // Clearing the domain takes the address that lived on it with it: a work
     // email without its domain is neither storable nor meaningful. This applies
