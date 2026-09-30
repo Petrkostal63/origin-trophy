@@ -86,7 +86,7 @@ test("a password reset goes out through the adapter, is recorded, retried under 
     row=sql.prepare(`SELECT state,attempts,provider_message_id AS id,template_version AS version
       FROM auth_mail_outbox WHERE request_id=?`).get(requestId) as Record<string,unknown>;
     // The sent row names the exact wording it carried.
-    assert.deepEqual({...row},{state:"delivered",attempts:1,id:"re_1",version:"password_reset.v1"});
+    assert.deepEqual({...row},{state:"delivered",attempts:1,id:"re_1",version:"password_reset.v2"});
     assert.deepEqual(provider.keys,[`password_reset:${requestId}`,`password_reset:${requestId}`]);
     // And the retry, a pass later, repeats the throttled request byte for byte,
     // which is what lets the provider recognise it under that key.
@@ -157,7 +157,7 @@ test("a provider refusal parks the row at once; throttling and outages keep it f
       assert.deepEqual(rowOf(requestId),{state:"pending",attempts:1,version:null},String(status));
       const recovered=answering(200);
       await accounts.deliverPendingAuthMail(3_200,PROTECTOR,recovered.sender);
-      assert.deepEqual(rowOf(requestId),{state:"delivered",attempts:1,version:"password_reset.v1"},String(status));
+      assert.deepEqual(rowOf(requestId),{state:"delivered",attempts:1,version:"password_reset.v2"},String(status));
       assert.deepEqual([...transient.keys,...recovered.keys],[`password_reset:${requestId}`,`password_reset:${requestId}`]);
     }
   } finally {sql.close();}
