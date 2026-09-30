@@ -11,6 +11,7 @@ import {
 } from "./brand-assets.ts";
 import { DatabaseBrandAssetStore } from "./brand-storage.ts";
 import { MAX_BRAND_ASSET_BYTES } from "./brand-image.ts";
+import { requestLocale } from "../i18n/request-locale.ts";
 
 /**
  * The brand-asset HTTP boundary.
@@ -95,7 +96,7 @@ export async function handleSubmitBrandAsset(request:Request,context:AuthContext
     maxBytes:MAX_BRAND_ASSET_BYTES},413);
   const result=await assets.submit(account.accountId,readField(body,"companyId"),
     {data:body.data,permissionVersion:body.permissionVersion,
-      permissionAccepted:body.permissionAccepted},context.now());
+      permissionAccepted:body.permissionAccepted,permissionLocale:requestLocale(request)},context.now());
   if(result.status==="submitted")return authResponse({status:"submitted",asset:result.asset},201);
   if(result.reason==="forbidden")return authError("forbidden",403);
   if(result.reason==="conflict")return authError("conflict",409);
