@@ -1,11 +1,12 @@
 import { SiteLink } from "@/components/site-link";
 import { getLanguage } from "@/lib/i18n/server";
-import { flows } from "@/lib/i18n/flows-en";
+import { authFlows } from "@/lib/i18n/auth-flows";
 import { readViewer } from "@/lib/auth/viewer";
 import { LanguagePicker } from "./language-picker";
 import { SignOutButton } from "./sign-out-button";
 export async function SiteHeader() {
   const [{locale,t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const auth=authFlows[locale];
   return <header className="site-header">
     <SiteLink href="/" className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></SiteLink>
     {/* Deliberately unlabelled. This is the page's only navigation landmark, so
@@ -22,12 +23,12 @@ export async function SiteHeader() {
     <div className="header-account">
       {viewer
         ?<><SiteLink href="/account" className="account-chip" title={viewer.email}>
-            <span className="account-chip-label">{flows.account}</span>
+            <span className="account-chip-label">{auth.account}</span>
             <span className="account-chip-email">{viewer.email}</span>
-            {!viewer.emailVerified&&<span className="account-chip-flag">{flows.accountNotVerified}</span>}
-          </SiteLink><SignOutButton className="header-signout"/></>
-        :<><SiteLink href="/sign-in" className="header-signin">{flows.signIn}</SiteLink>
-          <SiteLink href="/sign-up" className="header-register">{flows.register}</SiteLink></>}
+            {!viewer.emailVerified&&<span className="account-chip-flag">{auth.accountNotVerified}</span>}
+          </SiteLink><SignOutButton className="header-signout" label={auth.signOut} workingLabel={auth.submitting}/></>
+        :<><SiteLink href="/sign-in" className="header-signin">{auth.signIn}</SiteLink>
+          <SiteLink href="/sign-up" className="header-register">{auth.register}</SiteLink></>}
     </div>
     <LanguagePicker locale={locale} label={t.language}/></div>
   </header>;
