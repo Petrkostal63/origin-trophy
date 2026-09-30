@@ -39,7 +39,7 @@ export const businessApplicationUi:Record<Locale,BusinessApplicationUi>={
     claimSend:"Send confirmation to the work email", claimSent:"Confirmation sent to the work email.",
     claimPending:"Confirmation pending", claimVerified:"Work email confirmed",
     claimUnverified:"Not confirmed yet", claimManual:"Manual review requested",
-    claimNeedsEmail:"Enter the company domain and a work email on that domain first.",
+    claimNeedsEmail:"Enter the company domain and a work email on it first.",
   },
   cs:{
     applicationTitle:"Business přihláška",
