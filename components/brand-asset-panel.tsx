@@ -121,7 +121,7 @@ export function BrandAssetPanel({
       setUpload({kind:"error",message:copy.malformed});}};
     image.src=url;
     return ()=>{active=false;URL.revokeObjectURL(url);};
-  },[file]);
+  },[file,copy]);
 
 
   // Before submission there is no company record for a logo to belong to. Said
