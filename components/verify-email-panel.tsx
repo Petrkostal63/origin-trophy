@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { apiPost } from "@/lib/client/api";
-import type { AuthFlowMessages } from "@/lib/i18n/auth-flows";
-import type { RecoveryFlowMessages } from "@/lib/i18n/recovery-flows";
+import { authFlows, type AuthFlowMessages } from "@/lib/i18n/auth-flows";
+import { recoveryFlows, type RecoveryFlowMessages } from "@/lib/i18n/recovery-flows";
 
 type State={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}|{kind:"error";message:string};
 
@@ -15,7 +15,7 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}|{kind:
  * rather than as a failure the person could fix by trying again. Sending mail is
  * P0.4 work; this control is honest about that instead of pretending.
  */
-export function VerifyEmailPanel({auth,recovery}:{auth:AuthFlowMessages;recovery:RecoveryFlowMessages}) {
+export function VerifyEmailPanel({auth=authFlows.en,recovery=recoveryFlows.en}:{auth?:AuthFlowMessages;recovery?:RecoveryFlowMessages}={}) {
   const [state,setState]=useState<State>({kind:"idle"});
   const working=state.kind==="working";
 
