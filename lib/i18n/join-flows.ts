@@ -1,7 +1,7 @@
-import type { Locale } from "./locales";
-import type { BusinessJoinStep } from "../business/onboarding";
-import { authFlows } from "./auth-flows";
-import { recoveryFlows } from "./recovery-flows";
+import type { Locale } from "./locales.ts";
+import type { BusinessJoinStep } from "../business/onboarding.ts";
+import { authFlows } from "./auth-flows.ts";
+import { recoveryFlows } from "./recovery-flows.ts";
 
 export type JoinFlowMessages={
   joinTitleNew:string; joinIntroNew:string;
