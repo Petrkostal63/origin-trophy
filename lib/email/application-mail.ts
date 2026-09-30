@@ -67,7 +67,7 @@ export async function projectApplicationMail(db:Database,now:number,limit=50):
   const rows=await db.prepare(`SELECT e.id AS eventId,e.target_id AS applicationId,e.created_at AS eventAt,
       json_extract(e.details_json,'$.to') AS toState,json_extract(e.details_json,'$.notes') AS notes,
       app.company_id AS companyId,app.applicant_id AS accountId,c.name AS companyName,
-      a.email AS email,a.disabled_at AS disabledAt
+      a.email AS email,a.locale,a.disabled_at AS disabledAt
     FROM audit_events e
     JOIN applications app ON app.id=e.target_id
     JOIN companies c ON c.id=app.company_id
@@ -78,7 +78,7 @@ export async function projectApplicationMail(db:Database,now:number,limit=50):
     ORDER BY e.created_at,e.id LIMIT ?`)
     .bind(now-MAX_APPLICATION_MAIL_AGE_MS,Math.min(Math.max(limit,1),200))
     .all<{eventId:string;applicationId:string;eventAt:number;toState:string;notes:unknown;companyId:string;
-      accountId:string;companyName:string;email:string;disabledAt:number|null}>();
+      accountId:string;companyName:string;email:string;locale:string;disabledAt:number|null}>();
   let projected=0,cancelled=0;
   for(const row of rows.results) {
     const purpose=APPLICATION_MAIL_FOR[row.toState];
@@ -88,11 +88,11 @@ export async function projectApplicationMail(db:Database,now:number,limit=50):
     const notes=purpose==="application_changes_requested"&&typeof row.notes==="string"?row.notes:null;
     const state=row.disabledAt===null?"pending":"cancelled";
     const inserted=await db.prepare(`INSERT OR IGNORE INTO application_mail_outbox(id,event_id,application_id,
-        company_id,account_id,purpose,recipient_email,company_name,notes,delivery_key,state,attempts,event_at,
+        company_id,account_id,purpose,recipient_email,company_name,notes,delivery_key,locale,state,attempts,event_at,
         created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?) RETURNING id`)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?, ?,0,?,?,?) RETURNING id`)
       .bind(`application-mail:${row.eventId}`,row.eventId,row.applicationId,row.companyId,row.accountId,purpose,
-        row.email,row.companyName,notes,`application_mail:${row.eventId}`,state,row.eventAt,now,now)
+        row.email,row.companyName,notes,`application_mail:${row.eventId}`,row.locale,state,row.eventAt,now,now)
       .all<{id:string}>();
     if(inserted.results.length===1) { if(state==="pending")projected++; else cancelled++; }
   }
@@ -102,7 +102,7 @@ export async function projectApplicationMail(db:Database,now:number,limit=50):
 /** The provider side of one application mail. Same contract as `AuthMailSender`. */
 export interface ApplicationMailSender {
   send(message:{purpose:ApplicationMailPurpose;deliveryKey:string;email:string;companyName:string;
-    notes:string|null}):Promise<{providerMessageId:string;templateVersion?:string}>;
+    notes:string|null;locale:string}):Promise<{providerMessageId:string;templateVersion?:string}>;
 }
 
 export type ApplicationDrainResult={delivered:number;failed:number;cancelled:number;parked:number};
@@ -135,16 +135,16 @@ export async function deliverPendingApplicationMail(db:Database,now:number,sende
     `CASE ${delays.slice(0,-1).map((_,i)=>`WHEN attempts<=${i+1} THEN ?`).join(" ")} ELSE ? END`;
   const backoff=delays.length===0?"":` AND (last_error_at IS NULL OR last_error_at<=?-(${delay}))`;
   const rows=await db.prepare(`SELECT id,purpose,delivery_key AS deliveryKey,recipient_email AS email,
-      company_name AS companyName,notes
+      company_name AS companyName,notes,locale
     FROM application_mail_outbox WHERE state='pending'${backoff} ORDER BY created_at LIMIT ?`)
     .bind(...(delays.length===0?[]:[now,...delays]),Math.min(Math.max(options.limit??25,1),100))
     .all<{id:string;purpose:ApplicationMailPurpose;deliveryKey:string;email:string;companyName:string;
-      notes:string|null}>();
+      notes:string|null;locale:string}>();
   let delivered=0,failed=0;
   for(const row of rows.results) {
     try {
       const accepted=await sender.send({purpose:row.purpose,deliveryKey:row.deliveryKey,email:row.email,
-        companyName:row.companyName,notes:row.notes});
+        companyName:row.companyName,notes:row.notes,locale:row.locale});
       await db.prepare(`UPDATE application_mail_outbox SET state='delivered',delivered_at=?,provider_message_id=?,
         template_version=?,updated_at=? WHERE id=? AND state='pending'`)
         .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();
@@ -175,14 +175,14 @@ export type ApplicationMailSenderOptions={
 export function createApplicationMailSender(env:MailEnvironment,options:ApplicationMailSenderOptions={}):
   ApplicationMailSender {
   return {
-    async send({purpose,deliveryKey,email,companyName,notes}) {
+    async send({purpose,deliveryKey,email,companyName,notes,locale}) {
       try {
         let link:string;
         try { link=mailAppUrl(env,APPLICATION_MAIL_PATH); }
         catch { throw new MailDeliveryError("configuration"); }
         const rendered=purpose==="application_changes_requested"
-          ?renderMail(purpose,options.locale,{companyName,notes:notes??"",link})
-          :renderMail(purpose,options.locale,{companyName,link});
+          ?renderMail(purpose,locale,{companyName,notes:notes??"",link})
+          :renderMail(purpose,locale,{companyName,link});
         const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
           html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
         if(result.status==="accepted")
