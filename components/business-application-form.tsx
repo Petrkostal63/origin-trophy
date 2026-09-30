@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
 import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
-import { businessFormFlows, type BusinessFormMessages } from "@/lib/i18n/business-form-flows";
+import type { BusinessFormMessages } from "@/lib/i18n/business-form-flows";
 import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
   type BusinessDraftView,
@@ -80,7 +80,7 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
  * the server returned and offers the two paths the server actually supports:
  * ask for confirmation mail, or ask for manual review.
  */
-export function BusinessApplicationForm({initialDraft,ui=businessFormFlows.en}:{initialDraft:BusinessDraftView|null;ui?:BusinessFormMessages}) {
+export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:BusinessDraftView|null;ui:BusinessFormMessages}) {
   const [draft,setDraft]=useState<BusinessDraftView|null>(initialDraft);
   const [values,setValues]=useState(valuesOf(initialDraft));
   const [attested,setAttested]=useState(initialDraft?.attestedAt!=null);
