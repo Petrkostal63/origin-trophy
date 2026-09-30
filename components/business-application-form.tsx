@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
-import { flows as defaultCopy, applicationStateLabels } from "@/lib/i18n/flows-en";
+import { flows as defaultCopy } from "@/lib/i18n/flows-en";
 import { businessApplicationUi, type BusinessApplicationUi } from "@/lib/i18n/business-application-ui";
+import { businessStatusUi, type BusinessStatusUi } from "@/lib/i18n/business-status-ui";
 import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
   type BusinessDraftView,
@@ -67,13 +68,16 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
  * the server returned and offers the two paths the server actually supports:
  * ask for confirmation mail, or ask for manual review.
  */
-export function BusinessApplicationForm({initialDraft,copy=businessApplicationUi.en}:{
-  initialDraft:BusinessDraftView|null;copy?:BusinessApplicationUi;
+export function BusinessApplicationForm({
+  initialDraft,copy=businessApplicationUi.en,status=businessStatusUi.en,
+}:{
+  initialDraft:BusinessDraftView|null;copy?:BusinessApplicationUi;status?:BusinessStatusUi;
 }) {
   // Only the safe product/UI layer is overridden here. Legal attestation,
   // participation terms and submission disclosures deliberately remain sourced
   // from the reviewed English flow until they have a separate legal-language pass.
-  const t={...defaultCopy,...copy};
+  const t={...defaultCopy,...copy,...status};
+  const applicationStateLabels=status.stateLabels;
   const FIELDS=[
     {name:"legalName",label:t.legalName,hint:t.legalNameHint,type:"text",autoComplete:"organization"},
     {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,type:"text",autoComplete:"off"},
