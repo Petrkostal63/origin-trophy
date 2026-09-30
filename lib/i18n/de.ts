@@ -20,6 +20,8 @@ empty: Das Podest ist leer. Noch.
 emptyDesc: Sobald die ersten Unternehmen freigegeben sind und bezahlt haben, sehen Sie sie hier. Wir erfinden niemanden, auch keine Reihenfolge.
 unavailable: Derzeit nicht verfügbar
 retry: Bitte versuchen Sie es in Kürze erneut.
+notFoundTitle: Diese Seite ist nicht hier.
+notFoundDesc: Die Adresse hat sich möglicherweise geändert oder die Seite ist nicht mehr öffentlich.
 sponsored: GESPONSERT / KOMMERZIELL
 disclosure: Die Position richtet sich nach der gesamten bestätigten anrechenbaren Werbeunterstützung, nicht nach Unternehmensqualität. Mehr Unterstützung bedeutet eine höhere Position. Bei Gleichstand zählt der frühere Bestätigungszeitpunkt des aktuellen Gesamtbetrags, danach die Unternehmens-ID. Erstattungen und Rückbuchungen reduzieren die anrechenbare Unterstützung. Zahlungen kaufen weder künftige Games-Ergebnisse noch die Jahrestrophäe.
 next: DAS NÄCHSTE KAPITEL · IN ENTWICKLUNG
