@@ -18,6 +18,7 @@ boardDesc: Globalna widoczność według potwierdzonego kwalifikowanego wsparcia
 all: Wszystkie firmy
 empty: Podium jest puste. Na razie.
 emptyDesc: Gdy pierwsze firmy przejdą weryfikację i zapłacą, zobaczysz je tutaj. Nikogo nie wymyślamy, kolejności też nie.
+noMatches: Żaden profil Business nie pasuje do tych filtrów.
 unavailable: Obecnie niedostępne
 retry: Spróbuj ponownie za chwilę.
 sponsored: SPONSOROWANE / KOMERCYJNE

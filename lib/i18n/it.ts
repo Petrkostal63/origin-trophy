@@ -18,6 +18,7 @@ boardDesc: Visibilità globale ordinata per sostegno promozionale ammissibile co
 all: Tutte le aziende
 empty: Il podio è vuoto. Per ora.
 emptyDesc: Appena le prime aziende saranno approvate e avranno pagato, le vedrai qui. Non inventiamo nessuno, né alcun ordine.
+noMatches: Nessun profilo Business corrisponde a questi filtri.
 unavailable: Momentaneamente non disponibile
 retry: Riprova tra poco.
 sponsored: SPONSORIZZATO / COMMERCIALE

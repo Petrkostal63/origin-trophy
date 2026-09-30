@@ -18,6 +18,7 @@ boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat 
 all: Semua perusahaan
 empty: Podium masih kosong. Untuk saat ini.
 emptyDesc: Begitu perusahaan pertama disetujui dan membayar, Anda akan melihatnya di sini. Kami tidak mengarang siapa pun, begitu pula urutannya.
+noMatches: Tidak ada profil Business yang cocok dengan filter ini.
 unavailable: Saat ini tidak tersedia
 retry: Silakan coba lagi sebentar.
 sponsored: BERSPONSOR / KOMERSIAL
