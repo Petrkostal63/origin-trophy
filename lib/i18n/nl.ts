@@ -18,6 +18,7 @@ boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promoti
 all: Alle bedrijven
 empty: Het podium is leeg. Nog wel.
 emptyDesc: Zodra de eerste bedrijven zijn goedgekeurd en betaald hebben, ziet u ze hier. We verzinnen niemand, en ook geen volgorde.
+noMatches: Geen enkel Business-profiel voldoet aan deze filters.
 unavailable: Momenteel niet beschikbaar
 retry: Probeer het over enkele ogenblikken opnieuw.
 sponsored: GESPONSORD / COMMERCIEEL
