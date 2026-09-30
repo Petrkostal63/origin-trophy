@@ -300,6 +300,33 @@ export const mailSuppressions = sqliteTable("mail_suppressions", {
 // name, the reviewer's notes), fixed at projection, so a retry sends the same
 // bytes under the same idempotency key. No token or secret is involved, so
 // nothing is sealed.
+// One-time service mail projected from account lifecycle audit events.
+//
+// Welcome mail is deliberately not sent inline from the verification HTTP request.
+// The durable account.email_verified audit event is projected here, so a crash,
+// retry or repeated token submission cannot produce duplicate welcome messages.
+export const accountMailOutbox = sqliteTable("account_mail_outbox", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(),
+  accountId: text("account_id").notNull().references(()=>accounts.id),
+  purpose: text("purpose").notNull(), recipientEmail: text("recipient_email").notNull(),
+  deliveryKey: text("delivery_key").notNull(), locale: text("locale").notNull().default("en"),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
+  providerMessageId: text("provider_message_id"), templateVersion: text("template_version"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(), createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("account_mail_outbox_event").on(t.eventId),
+  uniqueIndex("account_mail_outbox_delivery_key").on(t.deliveryKey),
+  index("account_mail_outbox_pending").on(t.state,t.createdAt),
+  index("account_mail_outbox_provider_message").on(t.providerMessageId),
+  check("account_mail_outbox_purpose",sql`${t.purpose} IN ('account_welcome')`),
+  check("account_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("account_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("account_mail_outbox_locale",
+    sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`),
+  check("account_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
 export const applicationMailOutbox = sqliteTable("application_mail_outbox", {
   id: text("id").primaryKey(), eventId: text("event_id").notNull(),
   applicationId: text("application_id").notNull(), companyId: text("company_id").notNull(),
