@@ -4,6 +4,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
 import esbuild from "esbuild";
+import { legalPresentation } from "../lib/i18n/legal-presentations.ts";
+import { legalUi } from "../lib/i18n/legal-ui.ts";
 import {
   BRAND_ASSET_LIMITS, BRAND_ASSET_PERMISSION_DISCLOSURE, BRAND_ASSET_PERMISSION_STATEMENT,
   BRAND_ASSET_PERMISSION_VERSION, type BrandAssetView,
@@ -80,4 +82,20 @@ test("afterUpload from an existing status preserves the currently approved asset
   const status=afterUpload("company-1",prior,asset);
   assert.equal(status.approved,approved);
   assert.equal(status.current,asset);
+});
+
+test("an unreviewed locale explains the fallback while the logo permission stays English LTR",async()=>{
+  const {BrandAssetPanel}=await loadPanel();
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  const presentation=legalPresentation("business_brand_asset_confirmation","ar");
+
+  const markup=renderToStaticMarkup(React.createElement(BrandAssetPanel,{
+    companyId:"company-1",initial:null,
+    legal:{presentation,notice:legalUi.ar.canonicalEnglishNotice},
+  }));
+
+  assert.ok(markup.includes(legalUi.ar.canonicalEnglishNotice));
+  assert.match(markup,/lang="en" dir="ltr">I am authorised to upload this file/);
+  assert.match(markup,/lang="en" dir="ltr">Uploading is not approval:/);
 });

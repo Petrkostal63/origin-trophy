@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { flows as defaultCopy } from "@/lib/i18n/flows-en";
 import { businessApplicationUi } from "@/lib/i18n/business-application-ui";
 import { businessStatusUi } from "@/lib/i18n/business-status-ui";
+import { legalPresentation } from "@/lib/i18n/legal-presentations";
+import { legalUi } from "@/lib/i18n/legal-ui";
 import { getLanguage } from "@/lib/i18n/server";
 import { readViewer } from "@/lib/auth/viewer";
 import { readBrandAssetFor, readDraftFor, readPaymentStepFor } from "@/lib/business/server";
@@ -27,6 +29,10 @@ export default async function BusinessApplicationPage() {
   const copy=businessApplicationUi[locale];
   const status=businessStatusUi[locale];
   const t={...defaultCopy,...copy,...status};
+  const legalCopy=legalUi[locale];
+  const attestationLegal=legalPresentation("business_representative_attestation",locale);
+  const termsLegal=legalPresentation("business_participation_terms",locale);
+  const brandLegal=legalPresentation("business_brand_asset_confirmation",locale);
   // The logo belongs to the company record, which only exists after submission,
   // so before that the panel says so rather than offering an upload with nothing
   // to attach it to.
@@ -54,9 +60,11 @@ export default async function BusinessApplicationPage() {
     <p className="flow-intro">{lead}</p>
     {draft&&!submitted&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
 
-    <BusinessApplicationForm initialDraft={draft} copy={copy} status={status}/>
+    <BusinessApplicationForm initialDraft={draft} copy={copy} status={status}
+      legal={{attestation:attestationLegal,terms:termsLegal,notice:legalCopy.canonicalEnglishNotice}}/>
 
-    <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
+    <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}
+      legal={{presentation:brandLegal,notice:legalCopy.canonicalEnglishNotice}}/>
 
     {/* The payment step, reported from the server's own unlock decision. There
         is still no checkout in it: what this closes is the boundary, not P0.5,

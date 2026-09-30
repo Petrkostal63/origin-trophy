@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { apiPost } from "@/lib/client/api";
 import { flows as t } from "@/lib/i18n/flows-en";
+import type { LegalPresentation } from "@/lib/i18n/legal-presentations";
 import {
   BRAND_ASSET_LIMITS, BRAND_ASSET_PERMISSION_DISCLOSURE, BRAND_ASSET_PERMISSION_STATEMENT,
   BRAND_ASSET_PERMISSION_VERSION,
@@ -80,8 +81,16 @@ function AssetSummary({asset}:{asset:BrandAssetView}) {
   </div>;
 }
 
-export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initial:BrandAssetStatus|null}) {
+export function BrandAssetPanel({companyId,initial,legal}:{
+  companyId:string|null;initial:BrandAssetStatus|null;
+  legal?:{presentation:LegalPresentation;notice:string};
+}) {
   const [brand,setBrand]=useState<BrandAssetStatus|null>(initial);
+  const permissionStatement=legal?.presentation.content.statement??BRAND_ASSET_PERMISSION_STATEMENT;
+  const permissionDisclosure=legal?.presentation.content.disclosure??BRAND_ASSET_PERMISSION_DISCLOSURE;
+  const permissionLocale=legal?.presentation.displayLocale??"en";
+  const permissionFallback=legal?.presentation.status==="canonical_fallback";
+  const permissionDir=permissionLocale==="ar"?"rtl":"ltr";
   const [file,setFile]=useState<File|null>(null);
   const [permitted,setPermitted]=useState(false);
   const [upload,setUpload]=useState<Upload>({kind:"idle"});
@@ -154,6 +163,7 @@ export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initi
       {file&&<p className="flow-note">{t.brandSelected} {file.name} · {Math.ceil(file.size/1024)} KB</p>}
 
       <h3 className="flow-subhead">{t.brandPermissionLabel}</h3>
+      {permissionFallback&&legal&&<p className="flow-note">{legal.notice}</p>}
       <label className="flow-check">
         <input type="checkbox" checked={permitted} disabled={working}
           onChange={event=>setPermitted(event.target.checked)}/>
@@ -162,12 +172,12 @@ export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initi
             person confirms about themselves and consents to once approved, and
             nothing more: it is not a licence, and it grants Origin Trophy no
             broader right. */}
-        <span>{BRAND_ASSET_PERMISSION_STATEMENT}</span>
+        <span lang={permissionLocale} dir={permissionDir}>{permissionStatement}</span>
       </label>
       {/* What the product then does with it, from the same source: what a
           reviewer decides, what approval publishes, and - plainly - that no
           brand-use agreement exists yet for this to be mistaken for. */}
-      <p className="flow-note">{BRAND_ASSET_PERMISSION_DISCLOSURE}</p>
+      <p className="flow-note" lang={permissionLocale} dir={permissionDir}>{permissionDisclosure}</p>
 
       {upload.kind==="done"&&<p className="flow-message flow-success" role="status">{t.brandSubmitted}</p>}
       {upload.kind==="error"&&<p className="flow-message flow-error" role="alert">{upload.message}</p>}
