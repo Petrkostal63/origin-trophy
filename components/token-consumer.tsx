@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import type { AuthFlowMessages } from "@/lib/i18n/auth-flows";
 
 type State={kind:"idle"}|{kind:"working"}|{kind:"done"}|{kind:"error";message:string};
 
@@ -23,10 +23,11 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"done"}|{kind:"error";message:st
  * as "Confirm email", naming the wrong mailbox on the one screen where the two
  * are deliberately different proofs.
  */
-export function TokenConsumer({path,initialToken,label,cta,doneMessage,failedMessage,doneHref,doneCta}:{
+export function TokenConsumer({path,initialToken,label,cta,doneMessage,failedMessage,doneHref,doneCta,auth}:{
   path:string; initialToken:string; label:string; cta:string;
   doneMessage:string; failedMessage:string;
   doneHref?:string; doneCta?:string;
+  auth:Pick<AuthFlowMessages,"offline"|"rateLimited"|"submitting">;
 }) {
   const [token,setToken]=useState(initialToken);
   const [state,setState]=useState<State>({kind:"idle"});
@@ -38,8 +39,8 @@ export function TokenConsumer({path,initialToken,label,cta,doneMessage,failedMes
     setState({kind:"working"});
     const result=await apiPost(path,{token:token.trim()});
     if(result.ok) { setState({kind:"done"}); return; }
-    if(result.status===0) { setState({kind:"error",message:t.offline}); return; }
-    if(result.error==="rate_limited") { setState({kind:"error",message:t.rateLimited}); return; }
+    if(result.status===0) { setState({kind:"error",message:auth.offline}); return; }
+    if(result.error==="rate_limited") { setState({kind:"error",message:auth.rateLimited}); return; }
     setState({kind:"error",message:failedMessage});
   }
 
@@ -59,7 +60,7 @@ export function TokenConsumer({path,initialToken,label,cta,doneMessage,failedMes
     </label>
     {state.kind==="error"&&<p id={errorId} className="flow-message flow-error" role="alert">{state.message}</p>}
     <button type="submit" className="flow-primary" disabled={working||token.trim()===""}>
-      {working?t.submitting:cta}
+      {working?auth.submitting:cta}
     </button>
   </form>;
 }
