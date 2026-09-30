@@ -581,3 +581,12 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
 .podium-preview-input:focus { outline:none; border-color:#e2c887; box-shadow:0 0 0 3px #e2c88726; }
 .board-empty-copy .podium-preview-note { margin:8px 0 0; font-size:.72rem; line-height:1.6; color:#8d8f9c; }
 .empty-podium-tag { letter-spacing:.32em; }
+
+/* A soft light under the pointer on the cards marked data-glow
+   (components/cursor-glow.tsx): only with a mouse or trackpad, only where the
+   pointer is, and faint - a lamp carried across a dark room, not a spotlight. */
+[data-glow] { position:relative; isolation:isolate; }
+[data-glow]::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; opacity:0;
+  background:radial-gradient(300px circle at var(--glow-x,50%) var(--glow-y,50%),#e2c8871c,transparent 70%); transition:opacity .35s ease; }
+@media (hover:hover) and (pointer:fine) { [data-glow]:hover::after { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { [data-glow]::after { transition:none; } }

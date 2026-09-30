@@ -18,7 +18,7 @@ export function PodiumPreview({locale,copy,children,action}:{locale:string;copy:
   const [name,setName]=useState("");
   const id=useId();
   const shown=name.trim().replace(/\s+/g," ").slice(0,40);
-  return <div className="board-empty board-empty-stage">
+  return <div className="board-empty board-empty-stage" data-glow>
     <EmptyPodium locale={locale} claimant={shown||undefined} tag={shown?copy.tag:undefined}/>
     <div className="board-empty-copy">
       {children}
