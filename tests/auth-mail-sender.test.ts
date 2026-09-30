@@ -50,7 +50,7 @@ test("the outbox delivery key is the provider idempotency key, and acceptance is
     const sender=createAuthMailSender(preview,{transport});
     const deliveryKey=`${purpose}:req_0123456789abcdef`;
     const result=await sender.send({purpose,deliveryKey,email:"member@example.org",token:TOKEN,expiresAt:NOW+3_600_000});
-    assert.deepEqual(result,{providerMessageId:"re_"+purpose,templateVersion:`${purpose}.v1`});
+    assert.deepEqual(result,{providerMessageId:"re_"+purpose,templateVersion:`${purpose}.v2`});
     assert.equal(calls.length,1);
     const [call]=calls;
     assert.equal(call.url,"https://api.resend.com/emails");

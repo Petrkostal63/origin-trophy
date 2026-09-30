@@ -44,6 +44,8 @@ test("every template renders in all 20 supported locales, as HTML and text, unde
       assert.match(mail.html,new RegExp(`^<!doctype html>\\n<html lang="${locale}" dir="${locale==="ar"?"rtl":"ltr"}">`));
       assert.ok(mail.text.length<=40_000&&mail.html.length<=80_000,`${id}/${locale} size`);
       assert.match(mail.text,/--\nOrigin Trophy\n/);
+      const footer=mail.text.trimEnd().split("\n").at(-1)!;
+      assert.ok(mail.html.includes(escapeHtml(footer)),`${id}/${locale}: same localized footer in HTML and text`);
     }
 });
 

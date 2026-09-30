@@ -304,7 +304,7 @@ function renderHtml(p:Parts,locale:MailLocale):string {
 ${p.paragraphs.map(para).join("\n")}
 ${quote}${action}
 ${p.after.map(para).join("\n")}
-<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#777777;">${escapeHtml(FOOTER[locale])}</p>
+<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#777777;">${escapeHtml(mailCommon[locale].footer)}</p>
 </div>
 </body></html>
 `;
