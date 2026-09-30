@@ -21,8 +21,8 @@ import { mailCommon } from "./copy.ts";
  * - Account and security mail stays plain and calm: someone reading a reset or
  *   a "password changed" notice may be worried, so there is no wit here. Czech
  *   speaks as "ty", like the rest of the site, and is written gender-neutral.
- * - English is the default. The account flows are English-only for now
- *   (lib/i18n/flows-en.ts), so Czech is used only when a caller asks for it.
+ * - The same 20 locales as the web app are supported. The concrete locale is
+ *   snapshotted into the outbox so a retry cannot change bytes after a preference change.
  */
 
 export type MailLocale=Locale;
@@ -33,14 +33,14 @@ export type MailTemplateId=
 
 /** Bumped whenever a template's wording or structure changes. */
 export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Object.freeze({
-  email_verification:"email_verification.v1",
-  password_reset:"password_reset.v1",
-  work_email_verification:"work_email_verification.v1",
-  security_password_changed:"security_password_changed.v1",
-  application_received:"application_received.v1",
-  application_changes_requested:"application_changes_requested.v1",
-  application_approved:"application_approved.v1",
-  application_rejected:"application_rejected.v1",
+  email_verification:"email_verification.v2",
+  password_reset:"password_reset.v2",
+  work_email_verification:"work_email_verification.v2",
+  security_password_changed:"security_password_changed.v2",
+  application_received:"application_received.v2",
+  application_changes_requested:"application_changes_requested.v2",
+  application_approved:"application_approved.v2",
+  application_rejected:"application_rejected.v2",
   account_welcome:"account_welcome.v1",
 });
 
