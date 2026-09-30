@@ -438,8 +438,12 @@ test("the public profile page asks only the public question",()=>{
   // company-scoped service - which would hand it pending and rejected assets.
   assert.match(page,/readPublicLogoFor/);
   for(const forbidden of ["BrandAssetService","BrandAssetReviewService","brandAssetStorageKey",
-    "readBrandAssetFor","storage_key","company.website"])
+    "readBrandAssetFor","storage_key","legalName","registrationNumber","workEmail"])
     assert.equal(page.includes(forbidden),false,`the public profile must not use ${forbidden}`);
+  // Website is now an explicitly approved public profile field. The page may
+  // render it only through the public-profile read and its http(s) guard.
+  assert.match(page,/readPublicBusinessProfile/);
+  assert.match(page,/publicWebsite\(company\.website\)/);
   // The component is handed the public shape and nothing else.
   assert.match(component,/PublicBrandLogo/);
   for(const forbidden of ["BrandAssetView","BrandAssetStatus","checksum","reviewNotes"])
