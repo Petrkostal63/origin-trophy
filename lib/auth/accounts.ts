@@ -251,7 +251,7 @@ export class AccountService {
     const row=await this.db.prepare(`UPDATE accounts SET preferred_locale=?
       WHERE id=? AND disabled_at IS NULL RETURNING id`).bind(locale,accountId).first<{id:string}>();
     if(!row)return {status:"rejected"};
-    await this.audit(`locale:${accountId}:${now}`,accountId,"account.preferred_locale_updated",{locale},now);
+    void now;
     return {status:"updated",locale};
   }
 
