@@ -4,8 +4,8 @@ language: Bahasa
 rankings: Peringkat
 countries: Negara
 sectors: Sektor
-entry: Perusahaan pendiri
-chapter: BAB PENDIRIAN
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Tempat Anda di
 titleB: panggung dunia.
 hero: Dunia akan memperhatikan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
@@ -13,7 +13,7 @@ discover: Saya ingin terlihat
 preparing: Segera diluncurkan. Hal besar butuh waktu.
 ambition: SEGELINTIR NAMA. SATU PODIUM.
 explore: Lihat podium
-board: Peringkat Pendiri Bersponsor
+board: Business Ranking
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
 all: Semua perusahaan
 empty: Podium masih kosong. Untuk saat ini.
@@ -52,7 +52,7 @@ eligibilityText: Partisipasi berbayar memerlukan email kerja terverifikasi, peni
 refundsText: Versi ini tidak menerima pembayaran. Ketentuan pengembalian, pembatalan, faktur, dan pajak akan terbit sebelum pembayaran. Pengembalian dan sanggahan yang dikonfirmasi menghapus dukungan terkait yang tidak memenuhi syarat; riwayat audit tetap disimpan.
 verificationText: Kontrol email, hubungan domain, data badan hukum, dan wewenang perwakilan merupakan pemeriksaan terpisah. Email terverifikasi saja tidak membuktikan kewenangan perusahaan. Profil terverifikasi menandakan peninjauan platform selesai, bukan penilaian independen kualitas, solvabilitas, atau kinerja kompetitif.
 position: Posisi bersponsor
-company: Perusahaan
+company: Business
 support: Dukungan yang memenuhi syarat
 companyCount: Perusahaan
 clear: Hapus filter
@@ -70,14 +70,14 @@ installLater: Anda dapat menambahkan Origin Trophy melalui menu browser.
 skip: Lewati pembuka
 replay: Putar ulang pembuka
 chooseTitle: Di mana tempat Anda?
-chooseBusiness: Perusahaan
+chooseBusiness: Business
 chooseBusinessDesc: Merek yang ingin terlihat
-choosePerson: Individu
+choosePerson: People
 choosePersonDesc: Seseorang yang ingin terlihat
 chooseLater: Hanya mengintip
-peopleNav: Individu
+peopleNav: People
 peopleHero: Kebanyakan orang hanya menonton. Anda tidak. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
-peopleBoard: Peringkat bersponsor individu
+peopleBoard: People Ranking
 peopleEmpty: Tempat nomor satu masih kosong. Mengejutkan.
 peopleEmptyDesc: Individu memiliki peringkat sendiri, tidak pernah dicampur dengan perusahaan. Belum ada yang terdaftar, dan kami tidak menampilkan profil contoh.
 peopleOpening: Profil individu segera dibuka. Anda sudah bisa membuat akun sekarang. Lihat saja nanti.
