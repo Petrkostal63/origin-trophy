@@ -108,3 +108,47 @@ test("the cinematic arrival is available for returning visitors and preserves a 
   assert.ok(!markup.includes(cs.visionFree));assert.ok(!markup.includes(cs.chooseTitle));
   assert.doesNotMatch(markup,/<canvas|<audio|<iframe/);
 });
+
+const czechArrival={locale:"cs",imagine:cs.visionImagine,people:cs.visionPeople,one:cs.visionOne,
+  invitation:"Toto místo může být tvoje.",proceed:cs.visionContinue,skip:cs.skip,
+  pause:"Pozastavit pohyb",resume:"Spustit pohyb",disclosure:cs.boardDesc,sound:"Zvuky",unavailable:"Nedostupné"};
+
+test("a first-time visitor answers where the arrival lands, not on a page of its own after it",async()=>{
+  const {BrandIntro}=await load();
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  const markup=renderToStaticMarkup(React.createElement(BrandIntro,{skip:cs.skip,replay:cs.replay,arrival:czechArrival,choice:czechChoice}));
+  assert.match(markup,/class="arrival-sequence arrival-birth[^"]*arrival-asking"/);
+  assert.match(markup,/<h3 id="intro-choice-title" class="arrival-choice-title" tabindex="-1">Kam patříš\?<\/h3>/);
+  for(const label of [cs.chooseBusiness,cs.chooseBusinessDesc,cs.choosePerson,cs.choosePersonDesc,cs.chooseLater])
+    assert.ok(markup.includes(label),label);
+  // The answer replaces "continue": the only ways on are an answer or "just looking".
+  assert.ok(!markup.includes(cs.visionContinue),"no way past the question but an answer");
+  // Until the arrival lands, the question is in the page but hidden and inert.
+  assert.match(markup,/class="arrival-reveal" aria-hidden="true" inert=""/);
+  // And it is asked once: not again on the old page of its own.
+  assert.doesNotMatch(markup,/intro-choice-options|intro-choice-later/);
+  // Skipping is still there before it lands; it goes to the question.
+  assert.ok(markup.includes(cs.skip));
+});
+
+test("a returning visitor's arrival still ends in a plain way on, with no question",async()=>{
+  const {BrandIntro}=await load();
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  const markup=renderToStaticMarkup(React.createElement(BrandIntro,{skip:cs.skip,replay:cs.replay,arrival:czechArrival}));
+  assert.ok(markup.includes(cs.visionContinue));
+  assert.doesNotMatch(markup,/arrival-asking|arrival-choice/);
+});
+
+test("the homepage keeps the fork for everyone, in the question's own words",()=>{
+  const page=fs.readFileSync(path.join(root,"app/page.tsx"),"utf8");
+  const section=/<section className="world-choice"[\s\S]*?<\/section>/.exec(page)?.[0]??"";
+  assert.ok(section,"the section is on the page");
+  for(const key of ["chooseTitle","chooseBusiness","chooseBusinessDesc","choosePerson","choosePersonDesc"])
+    assert.ok(section.includes(`{t.${key}}`),key);
+  assert.match(section,/href="\/join"/,"the companies' way in");
+  assert.match(section,/href="\/people"/,"the individuals' own board");
+  // Straight after the hero, before anything is offered to companies alone.
+  assert.ok(page.indexOf('className="world-choice"')<page.indexOf('className="founding-offer"'));
+});

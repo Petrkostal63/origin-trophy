@@ -446,3 +446,57 @@ footer .sky-credit a { color:inherit; text-decoration:underline; text-underline-
 .arrival-reveal::before { content:""; position:absolute; inset:-28px -8%; z-index:-1; pointer-events:none;
   background:radial-gradient(ellipse at center,#03050ab8 0%,#03050a66 45%,transparent 72%); }
 .brand-intro .arrival-invitation,.brand-intro .arrival-disclosure,.brand-intro .arrival-label { text-shadow:0 0 2px #000d,0 1px 10px #000,0 0 26px #000; }
+
+/* The question where the arrival lands (arrival-sequence.tsx): company,
+   individual, or just looking - asked over the real Earth at the moment the
+   count reaches one, not on a page of its own once the film is over. */
+.arrival-choice { width:min(560px,100%); margin:0 auto; }
+.brand-intro .arrival-choice-title { margin:0 0 12px; padding:0; font:500 .68rem/1.4 var(--font-sans); letter-spacing:.3em; text-transform:uppercase; color:#e2c887; }
+.arrival-choice-title:focus { outline:none; }
+.arrival-choice-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.arrival-choice-options button { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:5px; min-height:78px;
+  padding:14px 16px; border:1px solid #ffffff2e; border-radius:12px; background:#0a0c12b8; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  color:#f4f0e6; text-align:start; text-shadow:none; cursor:pointer; transition:border-color .2s ease,background-color .2s ease,transform .2s ease; }
+.arrival-choice-options button:hover,.arrival-choice-options button:focus-visible { border-color:#e2c887; background:#16130cd6; transform:translateY(-2px); }
+.arrival-choice-options strong { font:500 1.02rem/1.2 var(--font-sans); letter-spacing:-.01em; }
+.brand-intro .arrival-choice-options span { padding:0; font:400 .74rem/1.4 var(--font-sans); letter-spacing:0; color:#c2c2ca; }
+.arrival-choice-later { margin-top:12px; padding:8px 10px; border:0; background:none; color:#bab8b1; font:400 .8rem var(--font-sans);
+  text-decoration:underline; text-decoration-color:#ffffff45; text-underline-offset:4px; cursor:pointer; }
+.arrival-choice-later:hover,.arrival-choice-later:focus-visible { color:#f4f0e6; }
+.brand-intro .arrival-asking .arrival-disclosure { margin-bottom:18px; }
+/* The question makes the landed arrival taller; on a short phone the one and
+   the gaps give way, so nothing slides under the controls at the bottom. */
+@media (max-width:600px) and (max-height:760px) {
+  .brand-intro .arrival-asking.arrival-landed .arrival-number { font-size:clamp(4.5rem,16vw,6.5rem); }
+  .brand-intro .arrival-asking .arrival-brand { margin-bottom:16px; }
+  .brand-intro .arrival-asking .arrival-invitation { margin:10px 0 8px; }
+  .arrival-asking .arrival-reveal { min-height:0; }
+}
+
+/* The same fork on the homepage (page.tsx): two doors in the question's own words. */
+.world-choice { margin:56px var(--space-page) 0; }
+.world-choice h2 { margin:0 0 22px; font:400 clamp(1.9rem,3vw,2.8rem)/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.04em; color:#f1eee7; }
+html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
+.world-doors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.world-door { position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; min-height:210px; padding:30px 32px;
+  border:1px solid #ffffff1c; border-radius:var(--radius); overflow:hidden; isolation:isolate; color:#f3efe6; text-decoration:none;
+  background:#0e1016; transition:border-color .25s ease,transform .25s ease; }
+.world-door::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; }
+.world-door-business::before { background:radial-gradient(90% 120% at 100% 0%,#d8b86a26,transparent 60%); }
+.world-door-person::before { background:radial-gradient(90% 120% at 100% 0%,#8fb0ff1f,transparent 60%); }
+.world-door strong { font:400 clamp(2rem,3.4vw,3rem)/1 Georgia,"Times New Roman",serif; letter-spacing:-.045em; }
+.world-door span { color:#b6b7c2; font-size:.92rem; line-height:1.5; }
+.world-door i { position:absolute; top:24px; inset-inline-end:26px; font-style:normal; font-size:1.1rem; color:#e2c887; transition:transform .25s ease; }
+.world-door:hover,.world-door:focus-visible { border-color:#d8bc7570; transform:translateY(-3px); }
+.world-door:hover i,.world-door:focus-visible i { transform:translate(3px,-3px); }
+@media (max-width:600px) {
+  .world-choice { margin-top:40px; }
+  .world-doors { grid-template-columns:1fr; gap:12px; }
+  .world-door { min-height:0; padding:26px 22px 22px; }
+  .world-door strong { font-size:1.9rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .arrival-choice-options button,.world-door,.world-door i { transition:none; }
+  .arrival-choice-options button:hover,.arrival-choice-options button:focus-visible,
+  .world-door:hover,.world-door:focus-visible,.world-door:hover i,.world-door:focus-visible i { transform:none; }
+}

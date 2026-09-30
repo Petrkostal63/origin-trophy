@@ -27,7 +27,9 @@ export function worldCookie(world:World,secure:boolean):string {
  * The intro, and on a first visit the question that follows it.
  *
  * A visitor who has not yet said whether they are here as a company or as an
- * individual is asked once the mark has drawn itself. The answer only decides
+ * individual is asked once the mark has drawn itself - or, with the arrival,
+ * where the arrival lands, over the real Earth as the count reaches one,
+ * rather than on a page of its own after it. The answer only decides
  * where they go. It is not an account and it grants nothing. A company or an
  * individual is then shown the vision - picture yourself at number one - and
  * from there goes on: a company to the join page or the companies' board, an
@@ -75,7 +77,8 @@ export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;repl
     const timer=setTimeout(()=>document.getElementById(heading)?.focus({preventScroll:true}),reduced||stage==="vision"||stage==="arrival"?100:2000);
     const onKey=(event:KeyboardEvent)=>{
       if(event.key!=="Escape")return;
-      if(stage==="arrival")finishArrival();else if(stage==="ask")choose("browse");else proceed();
+      // An arrival carrying the question handles Escape itself (arrival-sequence.tsx).
+      if(stage==="arrival"){if(!choice)finishArrival();}else if(stage==="ask")choose("browse");else proceed();
     };
     document.addEventListener("keydown",onKey);
     return ()=>{
@@ -109,7 +112,8 @@ export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;repl
         </svg>
         <span className="intro-name" translate="no">ORIGIN TROPHY</span>
       </div>
-      {stage==="arrival"&&arrival?<ArrivalSequence key={iteration} copy={arrival} onProceed={finishArrival}/>:stage==="ask"&&choice
+      {stage==="arrival"&&arrival?<ArrivalSequence key={iteration} copy={arrival} onProceed={finishArrival}
+          choice={choice?{...choice,onChoose:choose}:undefined}/>:stage==="ask"&&choice
         ?<div className="intro-choice">
             <h2 id="intro-choice-title" tabIndex={-1}>{choice.title}</h2>
             <div className="intro-choice-options">

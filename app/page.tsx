@@ -50,6 +50,17 @@ export default async function Home() {
       </div>
       <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{experience.viewBoard} ↓</a></div>
     </section>
+    {/* The fork the arrival's question offers, kept on the page for everyone
+        who answered it long ago, said "just looking", or never saw it: the
+        companies' way in and the individuals' own board. The question's own
+        words, so it reads the same in every language. */}
+    <section className="world-choice" aria-labelledby="world-choice-title">
+      <h2 id="world-choice-title">{t.chooseTitle}</h2>
+      <div className="world-doors">
+        <SiteLink href="/join" className="world-door world-door-business"><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+        <SiteLink href="/people" className="world-door world-door-person"><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+      </div>
+    </section>
     <section className="founding-offer" aria-labelledby="founding-offer-title">
       <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
       <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.entry}</h2><p>{t.prices}</p></div>
