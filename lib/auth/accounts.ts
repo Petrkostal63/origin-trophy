@@ -103,7 +103,7 @@ export interface AuthMailSender {
    * `PermanentMailRejection` when the provider refused this message for good;
    * any other error is treated as transient and retried under the same key.
    */
-  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number;locale:string}):
+  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number;locale?:string}):
     Promise<{providerMessageId:string;templateVersion?:string}>;
 }
 
