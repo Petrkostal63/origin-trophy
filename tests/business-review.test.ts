@@ -10,6 +10,7 @@ import {
 } from "../lib/business/onboarding.ts";
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { BusinessReviewService } from "../lib/business/review.ts";
+import { CompanyWorkflow } from "../lib/preseason/company-workflow.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
 
@@ -775,5 +776,78 @@ test("a stale request cannot change the attestation of a round it never saw",asy
       "changes_requested");
     assert.equal(row(sql,"SELECT id FROM application_change_requests WHERE resolved_at IS NULL")?.id,
       roundTwo.changeRequest!.id);
+  } finally {sql.close();}
+});
+
+
+test("content-safety flags reach the reviewer and acceptance explicitly clears reviewed content",async()=>{
+  const {sql,db,onboarding,submission,review}=await setup();
+  try {
+    const saved=await onboarding.save("applicant",
+      {...COMPLETE,summary:"Guaranteed profit for every customer",attested:true},null,20_000);
+    assert.equal(saved.status,"saved");
+    await proveWorkEmail(onboarding,sql,20_100);
+    const draft=await onboarding.read("applicant");
+    assert.ok(draft);
+    const submitted=await submission.submit("applicant",draft.revision,ACCEPTED_TERMS,20_200);
+    assert.equal(submitted.status,"submitted");
+    if(submitted.status!=="submitted")throw new Error("unreachable");
+
+    const participant=row(sql,`SELECT moderation_state AS moderationState
+      FROM participants WHERE id=?`,submitted.companyId);
+    assert.equal(participant?.moderationState,"review");
+    assert.equal(count(sql,
+      "SELECT COUNT(*) AS n FROM audit_events WHERE action='participant.content_safety_flagged'"),1);
+
+    const queued=(await review.queue("reviewer")).find(item=>item.companyId===submitted.companyId);
+    assert.ok(queued);
+    assert.equal(queued.moderationState,"review");
+    assert.equal(queued.contentSafety.decision,"manual_review");
+    assert.ok(queued.contentSafety.reasons.includes("scam_or_fraud_pattern"));
+
+    const picked=await review.startReview("reviewer",submitted.companyId,2,"Review started",20_300);
+    assert.equal(picked.status,"reviewing");
+
+    const workflow=new CompanyWorkflow(db);
+    await assert.rejects(
+      workflow.transition("reviewer",submitted.companyId,3,"accepted",{
+        notes:"Company checks done.",
+        checks:{legalEntity:true,domain:true,authority:true,contentSafety:false},
+      },20_400),
+      /All company checks must be confirmed/,
+    );
+
+    await workflow.transition("reviewer",submitted.companyId,3,"accepted",{
+      notes:"Company and public content reviewed.",
+      checks:{legalEntity:true,domain:true,authority:true,contentSafety:true},
+    },20_500);
+
+    const accepted=row(sql,`SELECT moderation_state AS moderationState,
+      publication_state AS publicationState,verification_state AS verificationState
+      FROM participants WHERE id=?`,submitted.companyId);
+    assert.deepEqual(
+      [accepted?.moderationState,accepted?.publicationState,accepted?.verificationState],
+      ["clear","published","verified"],
+    );
+  } finally {sql.close();}
+});
+
+test("a platform moderation block cannot be bypassed by ordinary Business acceptance",async()=>{
+  const {sql,db,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await submittedApplication(sql,onboarding,submission);
+    const picked=await review.startReview("reviewer",companyId,2,"Review started",21_000);
+    assert.equal(picked.status,"reviewing");
+    sql.prepare("UPDATE participants SET moderation_state='blocked' WHERE id=?").run(companyId);
+
+    const workflow=new CompanyWorkflow(db);
+    await assert.rejects(
+      workflow.transition("reviewer",companyId,3,"accepted",{
+        notes:"Attempted ordinary acceptance.",
+        checks:{legalEntity:true,domain:true,authority:true,contentSafety:true},
+      },21_100),
+      /Content moderation blocks acceptance/,
+    );
+    assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)?.state,"under_review");
   } finally {sql.close();}
 });
