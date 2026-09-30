@@ -17,8 +17,9 @@ export type { MailTemplateId } from "./template-catalog.ts";
  * - Account and security mail stays plain and calm: someone reading a reset or
  *   a "password changed" notice may be worried, so there is no wit here. Czech
  *   speaks as "ty", like the rest of the site, and is written gender-neutral.
- * - English is the default. The account flows are English-only for now
- *   (lib/i18n/flows-en.ts), so Czech is used only when a caller asks for it.
+ * - English is the canonical fallback. Locale coverage is template-specific:
+ *   a translation is rendered only after that exact template is marked reviewed
+ *   in the canonical catalogue. Otherwise the whole mail stays English.
  */
 
 export type MailLocale="en"|"cs";
