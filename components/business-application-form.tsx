@@ -258,7 +258,7 @@ export function BusinessApplicationForm({initialDraft,ui=businessFormFlows.en}:{
       setTermsAccepted(false);
       setSubmit({kind:"error",message:t.submitTermsStale}); return;
     }
-    if(result.status===409) { setSubmit({kind:"error",message:t.conflict}); return; }
+    if(result.status===409) { setSubmit({kind:"error",message:ui.conflict}); return; }
     if(result.error==="rate_limited") { setSubmit({kind:"error",message:t.rateLimited}); return; }
     if(result.status===401||result.status===403) { setSubmit({kind:"error",message:t.unauthorized}); return; }
     const reasons:Record<string,string>={
@@ -290,13 +290,13 @@ export function BusinessApplicationForm({initialDraft,ui=businessFormFlows.en}:{
       {stateLabel}</span></h2>
     <p className="flow-note">{t.submittedIntro}</p>
     <dl className="flow-summary">
-      <div><dt>{t.displayName}</dt><dd>{draft?.displayName}</dd></div>
-      <div><dt>{t.legalName}</dt><dd>{draft?.legalName}</dd></div>
-      <div><dt>{t.registrationNumber}</dt><dd>{draft?.registrationNumber}</dd></div>
-      <div><dt>{t.domain}</dt><dd>{draft?.domain}</dd></div>
-      <div><dt>{t.workEmail}</dt><dd>{draft?.workEmail}</dd></div>
-      <div><dt>{t.country}</dt><dd>{draft?.country}</dd></div>
-      <div><dt>{t.sector}</dt><dd>{draft?.sector}</dd></div>
+      <div><dt>{ui.displayName}</dt><dd>{draft?.displayName}</dd></div>
+      <div><dt>{ui.legalName}</dt><dd>{draft?.legalName}</dd></div>
+      <div><dt>{ui.registrationNumber}</dt><dd>{draft?.registrationNumber}</dd></div>
+      <div><dt>{ui.domain}</dt><dd>{draft?.domain}</dd></div>
+      <div><dt>{ui.workEmail}</dt><dd>{draft?.workEmail}</dd></div>
+      <div><dt>{ui.country}</dt><dd>{draft?.country}</dd></div>
+      <div><dt>{ui.sector}</dt><dd>{draft?.sector}</dd></div>
     </dl>
   </section>;
   }
@@ -365,7 +365,7 @@ export function BusinessApplicationForm({initialDraft,ui=businessFormFlows.en}:{
       {save.kind==="field"&&<p className="flow-message flow-error" role="alert">{ui.fieldInvalid}</p>}
 
       {draft&&draft.missingFields.length>0&&
-        <p className="flow-note">{ui.missing} {draft.missingFields.join(", ")}</p>}
+        <p className="flow-note">{ui.missing} {draft.missingFields.map(name=>{const field=FIELD_DEFS.find(item=>item.name===name);return field?ui[field.labelKey]:name;}).join(", ")}</p>}
 
       <button type="submit" className="flow-primary" disabled={working}>
         {working?t.submitting:ui.saveDraft}
