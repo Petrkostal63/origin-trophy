@@ -2,6 +2,8 @@ import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
 import { businessFormFlows } from "@/lib/i18n/business-form-flows";
+import { businessReviewFlows, businessReviewStateLabels } from "@/lib/i18n/business-review-flows";
+import { authFlows } from "@/lib/i18n/auth-flows";
 import { joinFlows } from "@/lib/i18n/join-flows";
 import { readViewer } from "@/lib/auth/viewer";
 import { readBrandAssetFor, readDraftFor, readPaymentStepFor } from "@/lib/business/server";
@@ -23,6 +25,9 @@ export default async function BusinessApplicationPage() {
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
   const ui=businessFormFlows[locale];
+  const review=businessReviewFlows[locale];
+  const stateLabels=businessReviewStateLabels[locale];
+  const system=authFlows[locale];
   const join=joinFlows[locale];
   const draft=await readDraftFor(viewer.accountId);
   // The logo belongs to the company record, which only exists after submission,
@@ -52,7 +57,7 @@ export default async function BusinessApplicationPage() {
     <p className="flow-intro">{lead}</p>
     {draft&&!submitted&&<p className="flow-message flow-success" role="status">{ui.resumed}</p>}
 
-    <BusinessApplicationForm initialDraft={draft} ui={ui}/>
+    <BusinessApplicationForm initialDraft={draft} ui={ui} review={review} stateLabels={stateLabels} system={system}/>
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
 
