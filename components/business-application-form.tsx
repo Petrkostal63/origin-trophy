@@ -5,6 +5,7 @@ import { apiGet, apiPost } from "@/lib/client/api";
 import { flows as defaultCopy } from "@/lib/i18n/flows-en";
 import { businessApplicationUi, type BusinessApplicationUi } from "@/lib/i18n/business-application-ui";
 import { businessStatusUi, type BusinessStatusUi } from "@/lib/i18n/business-status-ui";
+import type { LegalPresentation } from "@/lib/i18n/legal-presentations";
 import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
   type BusinessDraftView,
@@ -69,15 +70,28 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
  * ask for confirmation mail, or ask for manual review.
  */
 export function BusinessApplicationForm({
-  initialDraft,copy=businessApplicationUi.en,status=businessStatusUi.en,
+  initialDraft,copy=businessApplicationUi.en,status=businessStatusUi.en,legal,
 }:{
   initialDraft:BusinessDraftView|null;copy?:BusinessApplicationUi;status?:BusinessStatusUi;
+  legal?:{
+    attestation:LegalPresentation;
+    terms:LegalPresentation;
+    notice:string;
+  };
 }) {
   // Only the safe product/UI layer is overridden here. Legal attestation,
   // participation terms and submission disclosures deliberately remain sourced
   // from the reviewed English flow until they have a separate legal-language pass.
   const t={...defaultCopy,...copy,...status};
   const applicationStateLabels=status.stateLabels;
+  const attestationText=legal?.attestation.content.statement??t.attestation;
+  const attestationLocale=legal?.attestation.displayLocale??"en";
+  const attestationFallback=legal?.attestation.status==="canonical_fallback";
+  const termsDocument=legal?.terms.content.document??BUSINESS_PARTICIPATION_TERMS;
+  const termsStatement=legal?.terms.content.statement??BUSINESS_PARTICIPATION_TERMS_STATEMENT;
+  const termsLocale=legal?.terms.displayLocale??"en";
+  const termsFallback=legal?.terms.status==="canonical_fallback";
+  const legalDir=(locale:string)=>locale==="ar"?"rtl":"ltr";
   const FIELDS=[
     {name:"legalName",label:t.legalName,hint:t.legalNameHint,type:"text",autoComplete:"organization"},
     {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,type:"text",autoComplete:"off"},
@@ -355,10 +369,11 @@ export function BusinessApplicationForm({
       {/* Stays editable on purpose. The statement covers the details as they
           are, so changing them withdraws it server-side and the person has to
           give it again; a permanently disabled box would hide that. */}
+      {attestationFallback&&legal&&<p className="flow-note">{legal.notice}</p>}
       <label className="flow-check">
         <input type="checkbox" checked={attested} disabled={working}
           onChange={event=>{setAttested(event.target.checked);if(event.target.checked)setWithdrawn(false);}}/>
-        <span>{t.attestation}</span>
+        <span lang={attestationLocale} dir={legalDir(attestationLocale)}>{attestationText}</span>
       </label>
       {withdrawn&&<p className="flow-message flow-warn" role="status">{t.attestationWithdrawn}</p>}
       {!withdrawn&&draft?.attestedAt!=null&&<p className="flow-note">{t.attestationRecorded}</p>}
@@ -417,8 +432,9 @@ export function BusinessApplicationForm({
     <section className="flow-panel">
       <h2>{t.submitTitle}</h2>
       <p className="flow-note">{t.submitIntro}</p>
-      <ul className="policy-points">
-        {BUSINESS_PARTICIPATION_TERMS.summary.map((point,index)=><li key={index}>{point}</li>)}
+      {termsFallback&&legal&&<p className="flow-note">{legal.notice}</p>}
+      <ul className="policy-points" lang={termsLocale} dir={legalDir(termsLocale)}>
+        {termsDocument.summary.map((point,index)=><li key={index}>{point}</li>)}
       </ul>
 
       {/* The participation terms, immediately before the control they are a
@@ -445,7 +461,7 @@ export function BusinessApplicationForm({
         <input type="checkbox" name="termsAccepted" checked={termsAccepted}
           disabled={submitting||working}
           onChange={event=>setTermsAccepted(event.target.checked)}/>
-        <span>{BUSINESS_PARTICIPATION_TERMS_STATEMENT}</span>
+        <span lang={termsLocale} dir={legalDir(termsLocale)}>{termsStatement}</span>
       </label>
 
       {submit.kind==="error"&&<p className="flow-message flow-error" role="alert">{submit.message}</p>}
