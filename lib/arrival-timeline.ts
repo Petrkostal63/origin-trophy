@@ -1,15 +1,18 @@
+import { ORIGIN } from "./sky/origin-timeline.ts";
 /** Artistic transition: the population estimate is not live participation data. */
 export const POPULATION_ESTIMATE = 8_200_000_000;
 export const ARRIVAL_DURATION_MS = 6400;
 /**
- * How far the camera has flown in towards the Earth, 0..1. It starts once the
- * gold seed has appeared and lands with the count, so the descent from eight
- * billion to one is also a descent through space to the planet. Kept apart
- * from arrivalFrame so that frame's shape stays exactly what it was.
+ * How far the camera has flown in towards the Earth, 0..1. It begins when the
+ * origin hands over to the real sky - the Earth does not exist on screen
+ * before that - and lands with the count, so the descent from eight billion to
+ * one is also a descent through space to the planet. Kept apart from
+ * arrivalFrame so that frame's shape stays exactly what it was.
  */
 export function arrivalApproach(elapsed: number) {
   const time = Math.max(0, Number.isFinite(elapsed) ? elapsed : 0);
-  return Math.min(1, Math.max(0, (time - 600) / (ARRIVAL_DURATION_MS - 600)));
+  const start = ORIGIN.realSky * 1000;
+  return Math.min(1, Math.max(0, (time - start) / (ARRIVAL_DURATION_MS - start)));
 }
 export function arrivalFrame(elapsed: number) {
   const time = Math.max(0, Number.isFinite(elapsed) ? elapsed : 0);

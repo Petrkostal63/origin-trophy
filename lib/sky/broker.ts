@@ -22,6 +22,12 @@ export type Host={
   shift:number;
   /** Stand the Earth in the middle of a tall screen. */
   centre:boolean;
+  /**
+   * Seconds into the arrival's opening, or Infinity for none. A host with an
+   * opening is ready as soon as the scene exists: the opening needs no
+   * textures, and waiting for them would miss the bang.
+   */
+  origin:number;
   onReady(ready:boolean):void;
 };
 
@@ -37,7 +43,8 @@ function choose() {
   if(!scene)return;
   let best:Host|undefined;
   for(const host of hosts)if(!best||host.priority>best.priority)best=host;
-  if(best!==owner) {
+  const fresh=best!==owner;
+  if(fresh) {
     owner?.onReady(false);
     owner=best;
     resizer?.disconnect();
@@ -51,7 +58,14 @@ function choose() {
       void scene.ready.then(()=>owner?.onReady(true),()=>owner?.onReady(false));
     }
   }
-  if(owner){scene.setApproach(owner.approach);scene.setShift(owner.shift);scene.setCentre(owner.centre);scene.setActive(owner.visible&&!owner.paused);}
+  if(owner) {
+    scene.setApproach(owner.approach); scene.setShift(owner.shift); scene.setCentre(owner.centre);
+    scene.setOrigin(owner.origin); scene.setActive(owner.visible&&!owner.paused);
+    // An opening needs no textures, so its host is ready once it has drawn a
+    // first frame - which compiled its shaders. The arrival's clock starts
+    // after that pause, never during the bang.
+    if(fresh&&Number.isFinite(owner.origin))owner.onReady(true);
+  }
 }
 
 /**

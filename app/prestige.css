@@ -383,8 +383,22 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .arrival-sequence>.orbital-planet,
 .prestige-home .preseason-hero>.orbital-planet { inset:0; top:0; left:0; right:0; width:auto; height:auto; aspect-ratio:auto; transform:none; }
 .arrival-sequence>.orbital-planet { opacity:1; transition:opacity 1.4s ease; }
-.arrival-birth>.orbital-planet { opacity:0; transform:none; }
+/* Hidden through the birth unless the sky can draw the opening itself, which
+   begins from a single point on black and so shows from the first frame. */
+.arrival-birth:not(.arrival-live)>.orbital-planet { opacity:0; transform:none; }
 .planet-canvas { transition:opacity .9s ease; }
+.arrival-live>.orbital-planet,.arrival-live .planet-canvas { transition-duration:.3s; }
+/* The gold seed stands in while the sky loads, breathing where the
+   singularity will be, and gives way to it the moment it can draw. Where the
+   sky never comes, the seed's own short animation is the whole opening. */
+.arrival-live .origin-birth { display:none; }
+.arrival-waiting .origin-birth span { animation:origin-wait 1.6s ease-in-out infinite; }
+.arrival-waiting .origin-birth :is(i,b) { animation:none; }
+@keyframes origin-wait { 0%,100% { opacity:.45; transform:scale(.5); } 50% { opacity:.9; transform:scale(.75); } }
+/* The veil that keeps the words legible over the Earth would dim the bang;
+   it gathers only as the Earth arrives. */
+.arrival-sequence::before { transition:opacity 1.2s ease; }
+.arrival-live.arrival-birth::before { opacity:.3; }
 /* The canvas fills its host at every width. The earlier refinement sized it
    as a 1120px square pushed off the right edge, which cut the sky into a box
    and the Earth at the screen's edge; the camera places the Earth now. */

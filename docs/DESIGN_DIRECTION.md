@@ -130,3 +130,35 @@ for over a second.
 and prompt remain in `public/brand/` and `docs/` as design material.
 
 Sources, licences and hashes: `public/sky/ATTRIBUTION.md`.
+
+## The origin and the phone (30 September, founder review)
+
+**The origin.** Origin Trophy is named for a beginning, so the arrival now
+opens at the beginning of everything, in the same 6.4 seconds it already had:
+a single gold point (0-0.55 s); a flash, a shock wave and streaks of light;
+matter bursting outward and swirling into a spiral galaxy (to 2.3 s); a dive
+into the galaxy's heart (2.4-3.4 s), out of which the real sky and the real
+Earth appear while the count falls from eight billion to one. **It is an
+artistic metaphor and never presented as anything else**: it is not the real
+universe, not live data and not a simulation. Everything from the dive onwards
+is the real sky of this moment. Guardrails kept: one spectacle, about three
+seconds; gold and white only; no post-processing chain (additive sprites and
+one full-screen pass of analytic light); particle motion computed entirely on
+the GPU; a third of the particles on a phone. Measured on the founder's
+integrated AMD GPU at 1920 x 911: median 0.1-0.6 ms a frame through the whole
+opening, 95th percentile at most 5.9 ms (the dive). With reduced motion there
+is no opening at all. The clock waits (at most 1.5 s) until the sky can draw,
+so a slow first load never starts the story halfway through its bang; where
+WebGL is missing, the earlier gold seed in CSS is the whole opening.
+
+**The phone.** The header's links no longer scroll sideways with the gold
+entry cut off at the edge: the links spread across one row and the entry sits
+beside the language. In the arrival the Earth stands in the middle of a tall
+screen with the Moon above it - the camera is where it was, only its aim moved,
+so every direction and the light are unchanged. The pause control is a small
+round icon; behind a phone's full-width hero text the sky holds still.
+
+**Taking hold of the sky.** A drag turns the view round the Earth, coasts, and
+after five idle seconds eases back. The camera flies round the planet; the
+planet never spins faster than the real one, so the night side a drag brings
+round is tonight's, lights and all.

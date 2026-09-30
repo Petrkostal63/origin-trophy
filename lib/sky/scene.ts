@@ -5,6 +5,8 @@ import { MILKY_WAY_GLSL } from "./galactic.ts";
 import {
   framedView, MARS_DISPLAY_DISTANCE, MARS_RADIUS, MOON_DISPLAY_DISTANCE, MOON_RADIUS,
 } from "./composition.ts";
+import { createOrigin, type Origin } from "./origin.ts";
+import { ORIGIN, originState } from "./origin-timeline.ts";
 
 /**
  * The sky as it is at this moment, drawn once per page.
@@ -35,6 +37,12 @@ export type SkyScene={
   setShift(x:number):void;
   /** On a tall screen, stand the Earth in the middle with the Moon above it (see composition.ts). */
   setCentre(value:boolean):void;
+  /**
+   * Seconds into the arrival, for its opening (origin.ts): until the dive is
+   * over the origin is drawn and the real sky fades in beneath it. Infinity,
+   * the default, is the real sky alone.
+   */
+  setOrigin(seconds:number):void;
   setActive(value:boolean):void;
   /**
    * The visitor takes hold of the view. While held, turn() carries the camera
@@ -95,7 +103,7 @@ void main(){
 
 const EARTH_FRAGMENT=`
 uniform sampler2D dayMap; uniform sampler2D nightMap;
-uniform vec3 sunDirection; uniform vec3 cameraAt; uniform float nightReady;
+uniform vec3 sunDirection; uniform vec3 cameraAt; uniform float nightReady; uniform float fade;
 varying vec2 vUv; varying vec3 vNormal; varying vec3 vPosition;
 void main(){
   vec3 N=normalize(vNormal), V=normalize(cameraAt-vPosition), S=normalize(sunDirection);
@@ -133,13 +141,13 @@ void main(){
   // Sun, in the halo below.
   float rim=pow(1.0-max(dot(N,V),0.0),3.4);
   color+=vec3(0.30,0.54,1.0)*rim*smoothstep(-0.18,0.30,light)*0.75;
-  gl_FragColor=vec4(color,1.0);
+  gl_FragColor=vec4(color*fade,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
 const HALO_FRAGMENT=`
-uniform vec3 sunDirection; uniform vec3 cameraAt;
+uniform vec3 sunDirection; uniform vec3 cameraAt; uniform float fade;
 varying vec2 vUv; varying vec3 vNormal; varying vec3 vPosition;
 void main(){
   vec3 N=normalize(vNormal), V=normalize(cameraAt-vPosition), S=normalize(sunDirection);
@@ -152,7 +160,7 @@ void main(){
   // astronauts photograph. Looking away from it, there is only the blue haze.
   float forward=pow(max(dot(-V,S),0.0),10.0)*smoothstep(-0.2,0.1,dot(N,S));
   vec3 color=vec3(0.32,0.57,1.0)*glow*lit*0.85+vec3(1.0,0.76,0.48)*glow*forward*2.2;
-  gl_FragColor=vec4(color,1.0);
+  gl_FragColor=vec4(color*fade,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -165,10 +173,10 @@ void main(){
   gl_PointSize=size*pixelScale;
 }`;
 const STAR_FRAGMENT=`
-varying vec3 vColor;
+varying vec3 vColor; uniform float fade;
 void main(){
   vec2 c=gl_PointCoord-0.5; float r2=dot(c,c)*4.0;
-  float a=exp(-r2*3.2); if(a<0.02)discard;
+  float a=exp(-r2*3.2)*fade; if(a<0.02)discard;
   gl_FragColor=vec4(vColor*a,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -223,7 +231,7 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   milkyWay.renderOrder=-3; sky.add(milkyWay);
 
   const starGeometry=new THREE.BufferGeometry();
-  const starMaterial=new THREE.ShaderMaterial({uniforms:{pixelScale:{value:1}},vertexShader:STAR_VERTEX,
+  const starMaterial=new THREE.ShaderMaterial({uniforms:{pixelScale:{value:1},fade:{value:1}},vertexShader:STAR_VERTEX,
     fragmentShader:STAR_FRAGMENT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   const stars=new THREE.Points(starGeometry,starMaterial); stars.renderOrder=-2; sky.add(stars);
   // The sky surrounds the camera, so culling it is meaningless - and harmful:
@@ -240,18 +248,20 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   const earthGeometry=new THREE.SphereGeometry(1,160,80);
   const earthMaterial=new THREE.ShaderMaterial({
     uniforms:{dayMap:{value:null},nightMap:{value:null},sunDirection:{value:new THREE.Vector3()},
-      cameraAt:{value:new THREE.Vector3()},nightReady:{value:0}},
+      cameraAt:{value:new THREE.Vector3()},nightReady:{value:0},fade:{value:1}},
     vertexShader:EARTH_VERTEX,fragmentShader:EARTH_FRAGMENT});
   const earth=new THREE.Mesh(earthGeometry,earthMaterial); scene.add(earth);
   const halo=new THREE.Mesh(earthGeometry,new THREE.ShaderMaterial({
-    uniforms:{sunDirection:earthMaterial.uniforms.sunDirection,cameraAt:earthMaterial.uniforms.cameraAt},
+    uniforms:{sunDirection:earthMaterial.uniforms.sunDirection,cameraAt:earthMaterial.uniforms.cameraAt,
+      fade:earthMaterial.uniforms.fade},
     vertexShader:EARTH_VERTEX,fragmentShader:HALO_FRAGMENT,side:THREE.BackSide,transparent:true,
     depthWrite:false,blending:THREE.AdditiveBlending}));
   halo.scale.setScalar(1.045); scene.add(halo);
 
-  const moonMaterial=new THREE.MeshStandardMaterial({color:0x8a8a8a,roughness:1,metalness:0});
+  // Transparent only so they can fade in after the origin; at rest they are opaque.
+  const moonMaterial=new THREE.MeshStandardMaterial({color:0x8a8a8a,roughness:1,metalness:0,transparent:true});
   const moon=new THREE.Mesh(new THREE.SphereGeometry(MOON_RADIUS,64,32),moonMaterial); scene.add(moon);
-  const marsMaterial=new THREE.MeshStandardMaterial({color:0x8a4a30,roughness:1,metalness:0});
+  const marsMaterial=new THREE.MeshStandardMaterial({color:0x8a4a30,roughness:1,metalness:0,transparent:true});
   const mars=new THREE.Mesh(new THREE.SphereGeometry(MARS_RADIUS,48,24),marsMaterial); scene.add(mars);
   // Sunlight for the Moon and Mars; the Earth's own shader lights itself.
   const sunlight=new THREE.DirectionalLight(0xfff4e8,3.1); scene.add(sunlight,sunlight.target);
@@ -260,6 +270,9 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   scene.add(new THREE.AmbientLight(0x6f86b0,0.035));
 
   let width=1,height=1,approach=1,shift=0,centre=false,active=false,disposed=false,frame=0,lastFrame=0;
+  // The arrival's opening, while it runs; see setOrigin. `loaded` is whether
+  // the real sky has its textures - until then there is nothing true to show.
+  let originAt=Infinity,origin:Origin|undefined,loaded=false;
   // The visitor's hold on the view, in radians round the Earth. It is the
   // camera that flies round the planet: the Earth, the Sun and the sky stay
   // where they really are, so the night side a drag brings round is tonight's,
@@ -332,12 +345,31 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     if(shift!==0)camera.setViewOffset(width,height,-shift*width*0.5,0,width,height); else camera.clearViewOffset();
   };
 
+  const sunMaterial=sun.material as THREE.SpriteMaterial;
+  const milkyUniforms=(milkyWay.material as THREE.ShaderMaterial).uniforms;
+  // How much of the real sky shows: all of it, except while the origin hands
+  // over to it - and none of it before its textures arrive, since a sky
+  // without them would be a black Earth among no stars.
+  const showSky=(amount:number)=>{
+    const shown=loaded?amount:0;
+    starMaterial.uniforms.fade.value=shown; milkyUniforms.strength.value=1.6*shown; sunMaterial.opacity=shown;
+    earthMaterial.uniforms.fade.value=shown; moonMaterial.opacity=shown; marsMaterial.opacity=shown;
+    earth.visible=halo.visible=moon.visible=mars.visible=shown>0.002;
+  };
+
   const render=()=>{
     if(disposed)return;
     const started=performance.now();
     if(started-lastSky>10_000){updateSky(Date.now()+timeOffset);lastSky=started;}
+    const opening=originState(originAt);
+    showSky(opening.sky);
     place();
     renderer.render(scene,camera);
+    // The origin is drawn over the sky with its own camera, adding light.
+    if(origin&&opening.visible>0) {
+      origin.update(originAt,opening,width,height,pixelRatio);
+      renderer.autoClear=false; renderer.render(origin.scene,origin.camera); renderer.autoClear=true;
+    }
     renderMs+=performance.now()-started; frames++;
   };
 
@@ -396,14 +428,13 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     earthMaterial.uniforms.nightReady.value=1;
     moonMaterial.map=moonMap; moonMaterial.color.set(0xffffff); moonMaterial.needsUpdate=true;
     marsMaterial.map=marsMap; marsMaterial.color.set(0xffffff); marsMaterial.needsUpdate=true;
-    (milkyWay.material as THREE.ShaderMaterial).uniforms.map.value=milky;
-    (milkyWay.material as THREE.ShaderMaterial).uniforms.strength.value=1.6;
+    milkyUniforms.map.value=milky;
     const field=decodeStars(starFile);
     starGeometry.setAttribute("position",new THREE.BufferAttribute(field.directions.map(v=>v*SKY_RADIUS*0.9),3));
     starGeometry.setAttribute("color",new THREE.BufferAttribute(field.colors,3));
     starGeometry.setAttribute("size",new THREE.BufferAttribute(field.sizes,1));
     for(const t of [day,night,moonMap,marsMap,milky])renderer.initTexture(t);
-    lastSky=-Infinity; render();
+    loaded=true; lastSky=-Infinity; render();
     // Then sharpen the day side to 4K in the background; only the upload,
     // about 17 ms, touches the main thread.
     void loadTexture("/sky/earth-day-4k.webp",renderer,texturing,controller.signal).then(sharp=>{
@@ -434,7 +465,24 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     setApproach(value){approach=value; if(!active)render();},
     setShift(value){if(value!==shift){shift=value;lastSky=-Infinity;} if(!active)render();},
     setCentre(value){if(value!==centre){centre=value;lastSky=-Infinity;} if(!active)render();},
-    setActive(value){active=value&&!reducedMotion; cancelAnimationFrame(frame); frame=0; start(); if(!active)render();},
+    setOrigin(seconds){
+      const at=Number.isFinite(seconds)?seconds:Infinity;
+      if(at===originAt)return;
+      originAt=at;
+      // Built when the opening starts and released the moment it is over.
+      // A phone-sized screen gets a third of the particles: the same picture,
+      // since each covers more of a small screen, for far less work.
+      if(at<ORIGIN.diveEnd)origin??=createOrigin(Math.min(width,height)<700?{particles:22000,streaks:150}:{particles:60000,streaks:260});
+      else if(origin){origin.dispose();origin=undefined;}
+      if(!active)render();
+    },
+    // Called on every change a host makes; only a real change restarts the loop,
+    // or the arrival, which updates every frame, would reset it every frame.
+    setActive(value){
+      const next=value&&!reducedMotion;
+      if(next===active&&(!next||frame))return;
+      active=next; cancelAnimationFrame(frame); frame=0; start(); if(!active)render();
+    },
     grab(){holding=true; spinYaw=0; spinPitch=0; lastMove=lastTouch=performance.now();},
     turn(dx,dy){
       if(disposed||!holding)return;
@@ -485,7 +533,7 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
       return {medianMs:at(0.5),p95Ms:at(0.95),maxMs:at(1),pixels:canvas.width+"x"+canvas.height};
     },
     dispose(){
-      disposed=true; controller.abort(); cancelAnimationFrame(frame);
+      disposed=true; controller.abort(); cancelAnimationFrame(frame); origin?.dispose(); origin=undefined;
       document.removeEventListener("visibilitychange",onVisibility); canvas.removeEventListener("webglcontextlost",onLost);
       scene.traverse(object=>{const mesh=object as THREE.Mesh;mesh.geometry?.dispose();
         const material=mesh.material as THREE.Material|undefined;material?.dispose();});

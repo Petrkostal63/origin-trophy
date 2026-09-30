@@ -19,7 +19,7 @@ function subscribeWide(notify:()=>void){const query=matchMedia("(min-width: 900p
  * optional, so it has no keyboard equivalent and the canvas stays hidden from
  * assistive technology.
  */
-export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre=false,drift="always"}:{
+export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre=false,drift="always",origin=Infinity,onLive}:{
   pause:string;resume:string;
   /** Higher holds the canvas. The arrival uses 1 so it wins while open. */
   priority?:number;
@@ -35,6 +35,10 @@ export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre
    * nowhere to put a pause control that does not sit on the words.
    */
   drift?:"always"|"wide";
+  /** Seconds into the arrival's opening (lib/sky/origin.ts); Infinity for the real sky alone. */
+  origin?:number;
+  /** Told when the canvas can draw - for the arrival, as soon as the scene exists. */
+  onLive?:(live:boolean)=>void;
 }) {
   const reduced=useSyncExternalStore(subscribeMotion,()=>matchMedia("(prefers-reduced-motion: reduce)").matches,()=>true);
   const wide=useSyncExternalStore(subscribeWide,()=>matchMedia("(min-width: 900px)").matches,()=>true);
@@ -46,7 +50,7 @@ export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre
   useEffect(()=>{
     const node=element.current;
     if(!node)return;
-    const current:Host={element:node,priority,visible:false,paused:false,approach:1,shift:0,centre:false,onReady:setReady};
+    const current:Host={element:node,priority,visible:false,paused:false,approach:1,shift:0,centre:false,origin:Infinity,onReady:setReady};
     host.current=current;
     const observer=new IntersectionObserver(entries=>{current.visible=entries[0]?.isIntersecting??false;update(current);});
     observer.observe(node);
@@ -59,8 +63,11 @@ export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre
     const current=host.current;
     if(!current)return;
     current.paused=paused||!moving; current.approach=approach; current.shift=wide?shift:0; current.centre=centre;
+    current.origin=origin;
     update(current);
-  },[paused,moving,approach,shift,wide,centre]);
+  },[paused,moving,approach,shift,wide,centre,origin]);
+
+  useEffect(()=>{onLive?.(ready);},[ready,onLive]);
 
   const down=(event:PointerEvent<HTMLDivElement>)=>{
     const current=host.current;
