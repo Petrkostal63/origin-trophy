@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/locales.ts";
+
 /**
  * Canonical Origin Trophy mail catalogue.
  *
@@ -55,7 +57,7 @@ export type MailTemplateSpec={
    * the recipient must understand an action, security event or money movement.
    */
   localizationPriority:"launch_critical"|"fallback_ok";
-  reviewedLocales:readonly ("en"|"cs")[];
+  reviewedLocales:readonly Locale[];
 };
 
 const both=["en","cs"] as const;
