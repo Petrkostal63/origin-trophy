@@ -20,6 +20,8 @@ empty: Het podium is leeg. Nog wel.
 emptyDesc: Zodra de eerste bedrijven zijn goedgekeurd en betaald hebben, ziet u ze hier. We verzinnen niemand, en ook geen volgorde.
 unavailable: Momenteel niet beschikbaar
 retry: Probeer het over enkele ogenblikken opnieuw.
+notFoundTitle: Deze pagina is hier niet.
+notFoundDesc: Het adres is mogelijk gewijzigd of de pagina is niet meer openbaar.
 sponsored: GESPONSORD / COMMERCIEEL
 disclosure: De positie weerspiegelt bevestigde meetellende betaalde promotionele steun, niet bedrijfskwaliteit. Meer steun betekent een hogere positie. Bij gelijke bedragen telt de vroegste bevestiging van het huidige totaal, daarna het bedrijfs-ID. Terugbetalingen en terugboekingen verwijderen niet-meetellende steun. Betaling koopt geen Games-resultaat of jaarlijkse trofee.
 next: HET VOLGENDE HOOFDSTUK · IN ONTWIKKELING
