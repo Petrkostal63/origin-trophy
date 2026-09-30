@@ -34,8 +34,8 @@ step2: Desteğinizi seçin
 step2Desc: Ödeme öncesinde giriş alt sınırını, koşulları ve ek desteğin sıralama etkisini inceleyin.
 step3: Sponsorlu sıralamaya katılın
 step3Desc: Kabul edilen şirketler uygun ödeme onaylandıktan sonra görünür.
-closed: Kayıt henüz açılmadı
-closedDesc: Güvenli kayıt ve ödeme işlemleri hazırlanıyor. Bu site ödeme almıyor.
+closed: Ödemeler henüz açık değil
+closedDesc: Hesap kaydı ve Business başvuruları açık. Ödeme işlemleri hâlâ hazırlanıyor ve bu site şu anda ödeme kabul etmiyor.
 prices: Planlanan asgari tutarlar: ilk 10 ödeme yapan şirkete 25 EUR, 11–50 arasına 50 EUR, sonrasında 100 EUR. Founding Ten sıralamayı değil giriş sırasını tanır; sıralama desteği veya Games avantajı sağlamaz. Ek uygun destek konumu iyileştirebilir. Nihai koşullar ve geçerli fiyat sürümü ödeme öncesi gösterilecek.
 terms: Katılım koşulları
 privacy: Gizlilik
@@ -44,9 +44,9 @@ preseason: Sezon öncesi kuralları
 refunds: İadeler
 verification: Şirket doğrulama
 draft: LANSMAN ÖNCESİ TASLAK · İNCELEMEYE TABİ
-draftDesc: Bu sayfa planlanan ürünü açıklar. İncelenmiş nihai koşullar kayıt ve ödemeler açılmadan yayımlanacak.
+draftDesc: Bu sayfa ürünün lansman öncesindeki güncel durumunu açıklar. Ücretli katılımın incelenmiş koşulları ödemeler açılmadan önce yayımlanacak.
 termsText: İşletmeci kimliği, iletişim bilgileri, sözleşme koşulları ve uyuşmazlık süreçleri ücretli katılım öncesi yayımlanacak. Sezon öncesi, belirtilmiş tanıtım görünürlüğü sunar; Games ve yıllık rekabet kupası ayrıdır.
-privacyText: Veri sorumlusu, sağlayıcılar, amaçlar, saklama süreleri ve gizlilik iletişim bilgileri hazırlanıyor. Bu sürüm başvuru veya ödeme almıyor. Barındırma teknik istek verilerini işleyebilir. Dil seçiminiz tercih çerezinde saklanır; nihai politika bu süreçleri açıklayacak.
+privacyText: Veri sorumlusu, sağlayıcılar, amaçlar, saklama süreleri ve gizlilik iletişim bilgileri hazırlanıyor. Bu sürüm hesap kayıtlarını ve Business başvurularını kabul ediyor, ancak ödeme almıyor. Barındırma teknik istek verilerini işleyebilir. Dil seçiminiz tercih çerezinde saklanır; nihai politika bu süreçleri açıklayacak.
 adsText: Reklam, sıralama desteğinden ayrıdır. Teklif ayrı bir uygun destek bileşenini açıkça belirtmedikçe reklam alımı sıralama desteği sağlamaz.
 eligibilityText: Ücretli giriş için doğrulanmış iş e-postası, şirket incelemesi ve temsil yetkisi gerekir. Nihai uygunluk kategorileri ve kampanya tarihleri ödemeler açılmadan yayımlanacak.
 refundsText: Bu sürüm ödeme almıyor. İade, iptal, fatura ve vergi koşulları ödemelerden önce yayımlanacak. Onaylanmış iadeler ve ters ibrazlar ilgili uygunsuz desteği kaldırır; ödeme ve sıralama denetim geçmişi korunur.

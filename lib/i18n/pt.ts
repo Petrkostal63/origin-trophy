@@ -34,8 +34,8 @@ step2: Escolha seu apoio
 step2Desc: Confira o mínimo de entrada, as condições e o efeito de contribuições adicionais antes de pagar.
 step3: Entre na classificação patrocinada
 step3Desc: Empresas aprovadas aparecem após a confirmação de um pagamento elegível.
-closed: As inscrições ainda não estão abertas
-closedDesc: O cadastro seguro e os pagamentos estão em preparação. Este site não recebe pagamentos.
+closed: Os pagamentos ainda não estão abertos
+closedDesc: O cadastro de contas e as inscrições Business estão abertos. O processamento de pagamentos ainda está em preparação e este site não recebe pagamentos neste momento.
 prices: Mínimos previstos: 25 EUR para as primeiras 10 empresas pagantes, 50 EUR para empresas 11–50 e depois 100 EUR. Founding Ten reconhece a ordem de entrada, não a posição, e não concede crédito na classificação nem vantagem em Games. Apoio elegível adicional pode melhorar a posição. As condições finais e a versão de preços serão mostradas antes do pagamento.
 terms: Condições de participação
 privacy: Privacidade
@@ -44,9 +44,9 @@ preseason: Regras da pré-temporada
 refunds: Reembolsos
 verification: Verificação de empresas
 draft: RASCUNHO PRÉ-LANÇAMENTO · SUJEITO A REVISÃO
-draftDesc: Esta página descreve o produto planejado. As condições finais revisadas serão publicadas antes de abrir inscrições e pagamentos.
+draftDesc: Esta página descreve o estado atual do produto antes do lançamento. As condições revisadas de participação paga serão publicadas antes da abertura dos pagamentos.
 termsText: Identidade do operador, contatos, condições contratuais e solução de disputas serão publicados antes da participação paga. A pré-temporada oferece visibilidade promocional identificada; Games e o troféu competitivo anual são separados.
-privacyText: Responsável, fornecedores, finalidades, prazos de retenção e contatos de privacidade estão sendo documentados. Esta versão não recebe solicitações nem pagamentos. A hospedagem pode tratar dados técnicos de requisições. O idioma escolhido fica em um cookie de preferência; a política final descreverá esses processos.
+privacyText: Responsável, fornecedores, finalidades, prazos de retenção e contatos de privacidade estão sendo documentados. Esta versão aceita cadastro de contas e inscrições Business, mas não pagamentos. A hospedagem pode processar dados técnicos de solicitações. O idioma escolhido fica em um cookie de preferência; a política final descreverá esses processos.
 adsText: Publicidade é separada do apoio à classificação. Comprar anúncios não gera crédito, salvo quando a oferta identifica explicitamente um componente separado de apoio elegível.
 eligibilityText: A entrada paga exige e-mail profissional verificado, análise da empresa e autorização do representante. Categorias elegíveis e datas da campanha serão publicadas antes dos pagamentos.
 refundsText: Esta versão não recebe pagamentos. Condições de reembolso, cancelamento, faturamento e tributos serão publicadas antes dos pagamentos. Reembolsos e estornos confirmados removem o apoio inelegível correspondente; o histórico de auditoria permanece.

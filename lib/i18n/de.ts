@@ -34,8 +34,8 @@ step2: Unterstützung wählen
 step2Desc: Prüfen Sie Mindestbetrag, Bedingungen und Ranglistenwirkung zusätzlicher Beiträge vor der Zahlung.
 step3: In die Rangliste eintreten
 step3Desc: Freigegebene Unternehmen erscheinen nach Bestätigung einer anrechenbaren Zahlung.
-closed: Anmeldung noch nicht geöffnet
-closedDesc: Sichere Anmeldung und Zahlungsabwicklung sind in Vorbereitung. Diese Website nimmt keine Zahlungen an.
+closed: Zahlungen sind noch nicht geöffnet
+closedDesc: Kontoregistrierung und Business-Anträge sind geöffnet. Die Zahlungsabwicklung wird noch vorbereitet; diese Website nimmt derzeit keine Zahlungen an.
 prices: Geplante Mindestbeträge: 25 EUR für die ersten 10 zahlenden Unternehmen, 50 EUR für Unternehmen 11–50, danach 100 EUR. Founding Ten würdigt die Eintrittsreihenfolge, nicht den Rang, und gewährt weder Ranglistenguthaben noch Games-Vorteile. Zusätzliche anrechenbare Unterstützung kann die Position verbessern. Endgültige Bedingungen und Preisversion werden vor Zahlung angezeigt.
 terms: Teilnahmebedingungen
 privacy: Datenschutz
@@ -44,9 +44,9 @@ preseason: Vorsaison-Regeln
 refunds: Erstattungen
 verification: Unternehmensprüfung
 draft: ENTWURF VOR DEM START · IN PRÜFUNG
-draftDesc: Diese Seite beschreibt das geplante Produkt. Geprüfte endgültige Bedingungen erscheinen vor Öffnung von Anmeldung und Zahlungen.
+draftDesc: Diese Seite beschreibt den aktuellen Vorabstand des Produkts. Geprüfte Bedingungen für die bezahlte Teilnahme werden veröffentlicht, bevor Zahlungen geöffnet werden.
 termsText: Betreiberidentität, Kontaktdaten, Vertragsbedingungen und Streitbeilegung werden vor bezahlter Teilnahme veröffentlicht. Die Vorsaison bietet gekennzeichnete Werbesichtbarkeit; Games und die jährliche Wettbewerbstrophäe sind getrennt.
-privacyText: Verantwortlicher, Dienstleister, Zwecke, Speicherfristen und Datenschutzkontakte werden dokumentiert. Diese Version nimmt keine Anträge oder Zahlungen an. Hosting kann technische Anfragedaten verarbeiten. Die Sprachwahl wird in einem Präferenz-Cookie gespeichert; die endgültigen Hinweise erläutern diese Vorgänge.
+privacyText: Verantwortlicher, Dienstleister, Zwecke, Speicherfristen und Datenschutzkontakte werden dokumentiert. Diese Version nimmt Kontoregistrierungen und Business-Anträge an, aber keine Zahlungen. Hosting kann technische Anfragedaten verarbeiten. Ihre Sprachwahl wird in einem Präferenz-Cookie gespeichert; die endgültigen Hinweise erläutern diese Vorgänge.
 adsText: Werbung ist von Ranglistenunterstützung getrennt. Ein Anzeigenkauf bringt keine Ranglistengutschrift, sofern das Angebot keinen separaten anrechenbaren Unterstützungsanteil ausweist.
 eligibilityText: Bezahlter Eintritt erfordert verifizierte Geschäfts-E-Mail, Unternehmensprüfung und bestätigte Vertretungsberechtigung. Endgültige Zulassungskategorien und Kampagnentermine erscheinen vor Zahlungsöffnung.
 refundsText: Diese Version nimmt keine Zahlungen an. Erstattungs-, Stornierungs-, Rechnungs- und Steuerbedingungen erscheinen vor Zahlungsöffnung. Bestätigte Erstattungen und Rückbuchungen entfernen entsprechende nicht anrechenbare Unterstützung; Zahlungs- und Ranglistenprüfverläufe bleiben erhalten.

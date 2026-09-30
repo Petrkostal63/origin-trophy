@@ -34,8 +34,8 @@ step2: Chọn mức hỗ trợ
 step2Desc: Xem mức tham gia tối thiểu, điều khoản và tác động của hỗ trợ bổ sung trước khi trả tiền.
 step3: Vào bảng xếp hạng tài trợ
 step3Desc: Doanh nghiệp được duyệt xuất hiện khi thanh toán hợp lệ được xác nhận.
-closed: Chưa mở đăng ký
-closedDesc: Đang chuẩn bị đăng ký an toàn và xử lý thanh toán. Trang web này chưa thu tiền.
+closed: Thanh toán chưa mở
+closedDesc: Đăng ký tài khoản và hồ sơ Business đã mở. Hệ thống xử lý thanh toán vẫn đang được chuẩn bị và trang này hiện chưa nhận thanh toán.
 prices: Mức tối thiểu dự kiến: 25 EUR cho 10 doanh nghiệp thanh toán đầu tiên, 50 EUR cho doanh nghiệp 11–50, sau đó 100 EUR. Founding Ten ghi nhận thứ tự tham gia, không phải thứ hạng, không cộng điểm xếp hạng hay lợi thế Games. Hỗ trợ hợp lệ bổ sung có thể cải thiện vị trí. Điều khoản cuối cùng và phiên bản giá sẽ hiển thị trước khi thanh toán.
 terms: Điều khoản tham gia
 privacy: Quyền riêng tư
@@ -44,9 +44,9 @@ preseason: Quy tắc tiền mùa giải
 refunds: Hoàn tiền
 verification: Xác minh doanh nghiệp
 draft: BẢN NHÁP TRƯỚC RA MẮT · CHỜ RÀ SOÁT
-draftDesc: Trang này mô tả sản phẩm dự kiến. Điều khoản cuối cùng đã rà soát sẽ công bố trước khi mở đăng ký và thanh toán.
+draftDesc: Trang này mô tả trạng thái hiện tại của sản phẩm trước khi ra mắt. Các điều khoản đã được rà soát cho việc tham gia trả phí sẽ được công bố trước khi mở thanh toán.
 termsText: Danh tính đơn vị vận hành, liên hệ, hợp đồng và giải quyết tranh chấp sẽ công bố trước khi tham gia trả phí. Tiền mùa giải cung cấp hiển thị quảng bá được ghi rõ; Games và cúp tranh tài thường niên độc lập.
-privacyText: Đang lập tài liệu về bên kiểm soát dữ liệu, nhà cung cấp, mục đích, thời gian lưu và liên hệ quyền riêng tư. Bản này không nhận đơn hay thanh toán. Hosting có thể xử lý dữ liệu kỹ thuật yêu cầu. Ngôn ngữ đã chọn được lưu bằng cookie tùy chọn; chính sách cuối cùng sẽ mô tả các quy trình này.
+privacyText: Đang lập tài liệu về bên kiểm soát dữ liệu, nhà cung cấp, mục đích, thời gian lưu và liên hệ quyền riêng tư. Bản này nhận đăng ký tài khoản và hồ sơ Business, nhưng chưa nhận thanh toán. Hosting có thể xử lý dữ liệu kỹ thuật của yêu cầu. Ngôn ngữ đã chọn được lưu bằng cookie tùy chọn; chính sách cuối cùng sẽ mô tả các quy trình này.
 adsText: Quảng cáo tách biệt với hỗ trợ xếp hạng. Mua quảng cáo không cộng hỗ trợ trừ khi đề nghị ghi rõ một phần hỗ trợ hợp lệ riêng.
 eligibilityText: Tham gia trả phí cần email công việc đã xác minh, rà soát doanh nghiệp và xác nhận quyền đại diện. Nhóm đủ điều kiện và ngày chiến dịch sẽ công bố trước khi mở thanh toán.
 refundsText: Bản này chưa thu tiền. Điều kiện hoàn tiền, hủy, hóa đơn và thuế sẽ công bố trước khi thanh toán. Hoàn tiền và bồi hoàn đã xác nhận loại bỏ phần hỗ trợ không hợp lệ tương ứng; lịch sử kiểm toán được giữ lại.

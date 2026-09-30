@@ -34,8 +34,8 @@ step2: Pilih dukungan Anda
 step2Desc: Tinjau minimum masuk, ketentuan, dan pengaruh tambahan dukungan terhadap peringkat sebelum membayar.
 step3: Masuk ke peringkat bersponsor
 step3Desc: Perusahaan yang disetujui tampil setelah pembayaran yang memenuhi syarat dikonfirmasi.
-closed: Pendaftaran belum dibuka
-closedDesc: Pendaftaran aman dan pemrosesan pembayaran sedang disiapkan. Situs ini tidak menerima pembayaran.
+closed: Pembayaran belum dibuka
+closedDesc: Pendaftaran akun dan pengajuan Business sudah dibuka. Pemrosesan pembayaran masih disiapkan dan situs ini saat ini belum menerima pembayaran.
 prices: Minimum rencana: 25 EUR untuk 10 perusahaan pembayar pertama, 50 EUR untuk perusahaan 11–50, lalu 100 EUR. Founding Ten mengakui urutan masuk, bukan peringkat, tanpa kredit peringkat atau keuntungan Games. Dukungan tambahan yang memenuhi syarat dapat meningkatkan posisi. Ketentuan akhir dan versi harga akan ditampilkan sebelum pembayaran.
 terms: Ketentuan partisipasi
 privacy: Privasi
@@ -44,9 +44,9 @@ preseason: Aturan pramusim
 refunds: Pengembalian dana
 verification: Verifikasi perusahaan
 draft: DRAF PRAPELUNCURAN · DALAM PENINJAUAN
-draftDesc: Halaman ini menjelaskan produk yang direncanakan. Ketentuan akhir yang ditinjau akan terbit sebelum pendaftaran dan pembayaran dibuka.
+draftDesc: Halaman ini menjelaskan kondisi produk saat ini sebelum peluncuran. Ketentuan partisipasi berbayar yang telah ditinjau akan diterbitkan sebelum pembayaran dibuka.
 termsText: Identitas operator, kontak, ketentuan kontrak, dan penyelesaian sengketa akan diterbitkan sebelum partisipasi berbayar. Pramusim menawarkan visibilitas promosi yang diungkapkan; Games dan trofi kompetitif tahunan terpisah.
-privacyText: Pengendali data, penyedia, tujuan, masa penyimpanan, dan kontak privasi sedang didokumentasikan. Versi ini tidak menerima permohonan atau pembayaran. Hosting dapat memproses data teknis permintaan. Bahasa pilihan disimpan dalam cookie preferensi; kebijakan akhir akan menjelaskan proses ini.
+privacyText: Pengendali data, penyedia, tujuan, masa penyimpanan, dan kontak privasi sedang didokumentasikan. Versi ini menerima pendaftaran akun dan pengajuan Business, tetapi belum menerima pembayaran. Hosting dapat memproses data teknis permintaan. Bahasa pilihan disimpan dalam cookie preferensi; kebijakan final akan menjelaskan proses ini.
 adsText: Iklan terpisah dari dukungan peringkat. Pembelian iklan tidak menambah kredit kecuali penawarannya secara jelas menyebut komponen dukungan terpisah yang memenuhi syarat.
 eligibilityText: Partisipasi berbayar memerlukan email kerja terverifikasi, peninjauan perusahaan, dan konfirmasi wewenang perwakilan. Kategori kelayakan dan tanggal kampanye akan terbit sebelum pembayaran dibuka.
 refundsText: Versi ini tidak menerima pembayaran. Ketentuan pengembalian, pembatalan, faktur, dan pajak akan terbit sebelum pembayaran. Pengembalian dan sanggahan yang dikonfirmasi menghapus dukungan terkait yang tidak memenuhi syarat; riwayat audit tetap disimpan.

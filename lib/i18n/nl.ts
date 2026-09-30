@@ -34,8 +34,8 @@ step2: Kies uw steun
 step2Desc: Bekijk het minimumbedrag, de voorwaarden en het effect van extra bijdragen voordat u betaalt.
 step3: Verschijn op de gesponsorde ranglijst
 step3Desc: Goedgekeurde bedrijven verschijnen na bevestiging van een meetellende betaling.
-closed: Registratie is nog niet geopend
-closedDesc: Veilige registratie en betalingen worden voorbereid. Deze website neemt geen betalingen aan.
+closed: Betalingen zijn nog niet geopend
+closedDesc: Accountregistratie en Business-aanvragen zijn geopend. De betalingsverwerking wordt nog voorbereid en deze site accepteert momenteel geen betalingen.
 prices: Geplande minima: 25 EUR voor de eerste 10 betalende bedrijven, 50 EUR voor bedrijven 11–50, daarna 100 EUR. Founding Ten erkent de toetredingsvolgorde, niet de rang, zonder extra ranglijststeun of Games-voordeel. Extra meetellende steun kan de positie verbeteren. Definitieve voorwaarden en prijsversie worden vóór betaling getoond.
 terms: Deelnamevoorwaarden
 privacy: Privacy
@@ -44,9 +44,9 @@ preseason: Regels voorseizoen
 refunds: Terugbetalingen
 verification: Bedrijfsverificatie
 draft: CONCEPT VÓÓR LANCERING · ONDER VOORBEHOUD VAN CONTROLE
-draftDesc: Deze pagina beschrijft het geplande product. Definitieve gecontroleerde voorwaarden verschijnen vóór registratie en betalingen openen.
+draftDesc: Deze pagina beschrijft de huidige pre-launchversie van het product. Gecontroleerde voorwaarden voor betaalde deelname worden gepubliceerd voordat betalingen openen.
 termsText: Exploitant, contactgegevens, contractvoorwaarden en geschillenprocedure worden vóór betaalde deelname gepubliceerd. Het voorseizoen biedt aangeduide promotionele zichtbaarheid; Games en de jaarlijkse competitietrofee staan los daarvan.
-privacyText: Verwerkingsverantwoordelijke, leveranciers, doeleinden, bewaartermijnen en privacycontacten worden vastgelegd. Deze versie accepteert geen aanvragen of betalingen. Hosting kan technische verzoekgegevens verwerken. Uw taalkeuze wordt in een voorkeurcookie opgeslagen; het definitieve beleid beschrijft deze processen.
+privacyText: Verwerkingsverantwoordelijke, leveranciers, doeleinden, bewaartermijnen en privacycontacten worden vastgelegd. Deze versie accepteert accountregistraties en Business-aanvragen, maar geen betalingen. Hosting kan technische verzoekgegevens verwerken. Uw taalkeuze wordt in een voorkeurcookie opgeslagen; het definitieve beleid beschrijft deze processen.
 adsText: Advertenties staan los van ranglijststeun. Een advertentieaankoop telt niet mee tenzij het aanbod expliciet een afzonderlijk meetellend steundeel vermeldt.
 eligibilityText: Betaalde deelname vereist geverifieerde zakelijke e-mail, bedrijfscontrole en bevestigde vertegenwoordigingsbevoegdheid. Definitieve toelatingscategorieën en campagnedata verschijnen vóór betalingen openen.
 refundsText: Deze versie neemt geen betalingen aan. Voorwaarden voor terugbetaling, annulering, facturering en belastingen verschijnen vóór betalingen openen. Bevestigde terugbetalingen en terugboekingen verwijderen bijbehorende niet-meetellende steun; de auditgeschiedenis blijft bewaard.

@@ -34,8 +34,8 @@ step2: Wybierz wsparcie
 step2Desc: Przed płatnością sprawdź minimum wejścia, warunki i wpływ dodatkowych wpłat na ranking.
 step3: Dołącz do sponsorowanego rankingu
 step3Desc: Zatwierdzone firmy pojawią się po potwierdzeniu kwalifikowanej płatności.
-closed: Rejestracja nie jest jeszcze otwarta
-closedDesc: Przygotowujemy bezpieczną rejestrację i płatności. Ta strona nie przyjmuje płatności.
+closed: Płatności nie są jeszcze otwarte
+closedDesc: Rejestracja kont i zgłoszenia Business są otwarte. Obsługa płatności jest nadal przygotowywana i ta strona obecnie nie przyjmuje płatności.
 prices: Planowane minima: 25 EUR dla pierwszych 10 płacących firm, 50 EUR dla firm 11–50, następnie 100 EUR. Founding Ten wyróżnia kolejność wejścia, nie pozycję, i nie daje dodatkowego wsparcia rankingowego ani przewagi w Games. Dodatkowe kwalifikowane wsparcie może poprawić pozycję. Ostateczne warunki i wersja cennika pojawią się przed płatnością.
 terms: Warunki uczestnictwa
 privacy: Prywatność
@@ -44,9 +44,9 @@ preseason: Zasady przedsezonu
 refunds: Zwroty
 verification: Weryfikacja firm
 draft: PROJEKT PRZED STARTEM · DO WERYFIKACJI
-draftDesc: Ta strona opisuje planowany produkt. Ostateczne sprawdzone warunki opublikujemy przed uruchomieniem rejestracji i płatności.
+draftDesc: Ta strona opisuje aktualny produkt przed uruchomieniem. Sprawdzone warunki płatnego udziału zostaną opublikowane przed otwarciem płatności.
 termsText: Tożsamość operatora, kontakt, warunki umowne i procedury sporów pojawią się przed płatnym udziałem. Przedsezon oferuje oznaczoną widoczność promocyjną; Games i roczne trofeum sportowe są oddzielne.
-privacyText: Dokumentujemy administratora, dostawców, cele, okresy przechowywania i kontakt dotyczący prywatności. Ta wersja nie przyjmuje zgłoszeń ani płatności. Hosting może przetwarzać techniczne dane żądań. Wybrany język zapisujemy w pliku cookie preferencji; ostateczna polityka opisze te procesy.
+privacyText: Dokumentujemy administratora, dostawców, cele, okresy przechowywania i kontakt dotyczący prywatności. Ta wersja przyjmuje rejestracje kont i zgłoszenia Business, ale nie płatności. Hosting może przetwarzać techniczne dane żądań. Wybrany język zapisujemy w pliku cookie preferencji; ostateczna polityka opisze te procesy.
 adsText: Reklama jest oddzielna od wsparcia rankingu. Zakup reklamy nie daje uznania w rankingu, chyba że oferta wyraźnie wskazuje osobny kwalifikowany składnik wsparcia.
 eligibilityText: Płatny udział wymaga zweryfikowanego służbowego e-maila, kontroli firmy i potwierdzenia uprawnień przedstawiciela. Kategorie uprawnionych firm i daty kampanii pojawią się przed płatnościami.
 refundsText: Ta wersja nie przyjmuje płatności. Warunki zwrotów, anulowania, faktur i podatków opublikujemy przed płatnościami. Potwierdzone zwroty i obciążenia zwrotne usuwają odpowiednie niekwalifikowane wsparcie; historia audytowa pozostaje.
