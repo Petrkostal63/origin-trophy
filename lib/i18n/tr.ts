@@ -20,6 +20,8 @@ empty: Kürsü boş. Şimdilik.
 emptyDesc: İlk şirketler onaylanıp ödeme yaptığında onları burada göreceksiniz. Kimseyi uydurmuyoruz, sıralamayı da.
 unavailable: Şu anda kullanılamıyor
 retry: Lütfen biraz sonra tekrar deneyin.
+notFoundTitle: Bu sayfa burada değil.
+notFoundDesc: Adres değişmiş olabilir veya sayfa artık herkese açık olmayabilir.
 sponsored: SPONSORLU / TİCARİ
 disclosure: Konum, şirket kalitesini değil onaylanmış uygun ücretli tanıtım desteğini yansıtır. Daha fazla destek daha yüksek konum demektir. Eşitlikte mevcut toplamın daha erken onaylandığı zaman, ardından şirket kimliği kullanılır. İadeler ve ters ibrazlar uygun olmayan desteği kaldırır. Ödeme Games sonuçlarını veya yıllık kupayı satın alamaz.
 next: SONRAKİ BÖLÜM · GELİŞTİRİLİYOR
