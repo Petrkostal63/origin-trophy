@@ -5,6 +5,9 @@ import type { SecretProtector } from "../auth/secret-protector.ts";
 import type { BusinessOnboardingService, WorkEmailVerificationRequestIntent } from "../business/onboarding.ts";
 import type { Database } from "../preseason/repository.ts";
 import {
+  deliverPendingAccountMail, projectAccountMail, type AccountMailSender,
+} from "./account-mail.ts";
+import {
   deliverPendingApplicationMail, projectApplicationMail, type ApplicationMailSender,
 } from "./application-mail.ts";
 
@@ -71,6 +74,7 @@ export type MailServices={
   protector:SecretProtector;
   sender:AuthMailSender;
   applicationSender:ApplicationMailSender;
+  accountSender:AccountMailSender;
 };
 
 /** One intent, prepared by the reviewed method for its kind. Throws only for a transient failure. */
@@ -111,6 +115,18 @@ export async function drainAuthMail(now:number,services:MailServices):Promise<Dr
   return {...sent,cancelled:sent.cancelled+suppressed,parked};
 }
 
+export type AccountDrainSummary={
+  projected:number;delivered:number;failed:number;cancelled:number;parked:number;
+};
+
+export async function drainAccountMail(now:number,services:MailServices):Promise<AccountDrainSummary> {
+  const projected=await projectAccountMail(services.db,now);
+  const sent=await deliverPendingAccountMail(services.db,now,services.accountSender,
+    {retryDelaysMs:DELIVERY_RETRY_DELAYS_MS,maxAttempts:MAX_DELIVERY_ATTEMPTS});
+  return {projected:projected.projected,delivered:sent.delivered,failed:sent.failed,
+    cancelled:sent.cancelled+projected.cancelled,parked:sent.parked};
+}
+
 export type ApplicationDrainSummary={
   projected:number;delivered:number;failed:number;cancelled:number;parked:number;
 };
@@ -141,12 +157,13 @@ export type BatchResult={
   prepared:number;already_processed:number;discarded:number;unknown_kind:number;retried:number;
   drain:DrainResult|null;
   applicationDrain:ApplicationDrainSummary|null;
+  accountDrain:AccountDrainSummary|null;
 };
 
 export async function handleMailBatch(messages:readonly QueueMessageLike[],now:number,
   services:MailServices):Promise<BatchResult> {
   const result:BatchResult={prepared:0,already_processed:0,discarded:0,unknown_kind:0,retried:0,drain:null,
-    applicationDrain:null};
+    applicationDrain:null,accountDrain:null};
   for(const message of messages) {
     try {
       result[await prepareIntent(message.body,now,services)]++;
@@ -162,5 +179,6 @@ export async function handleMailBatch(messages:readonly QueueMessageLike[],now:n
   // independent: one failing must not keep the other from running.
   try { result.drain=await drainAuthMail(now,services); } catch { result.drain=null; }
   try { result.applicationDrain=await drainApplicationMail(now,services); } catch { result.applicationDrain=null; }
+  try { result.accountDrain=await drainAccountMail(now,services); } catch { result.accountDrain=null; }
   return result;
 }
