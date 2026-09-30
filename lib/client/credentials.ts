@@ -1,4 +1,5 @@
-import { flows as t } from "../i18n/flows-en.ts";
+import { flows as defaultCopy } from "../i18n/flows-en.ts";
+import type { AuthFlowMessages } from "../i18n/auth-flows.ts";
 
 /**
  * What the sign-in and sign-up form can decide for itself, and what it says
@@ -38,7 +39,8 @@ export type CredentialProblem={field:"email"|"password";message:string};
  * whether or not the address is registered, so the neutral sign-up response is
  * untouched.
  */
-export function credentialProblem(mode:AuthMode,email:string,password:string):CredentialProblem|null {
+export function credentialProblem(mode:AuthMode,email:string,password:string,t:Pick<AuthFlowMessages,
+  "emailRequired"|"passwordRequired"|"passwordTooShort">=defaultCopy):CredentialProblem|null {
   if(email.trim()==="")return {field:"email",message:t.emailRequired};
   if(password==="")return {field:"password",message:t.passwordRequired};
   // Registration only. No stored password can be shorter than the current
@@ -91,7 +93,8 @@ export function feedbackAfterEditing(
  * neither what happened nor what to change; it now names both candidates
  * without distinguishing between them.
  */
-export function authErrorMessage(code:string,status:number):string {
+export function authErrorMessage(code:string,status:number,t:Pick<AuthFlowMessages,
+  "offline"|"rateLimited"|"invalidCredentials"|"credentialsRejected"|"mailDeferred"|"genericFailure">=defaultCopy):string {
   if(status===0)return t.offline;
   if(code==="rate_limited")return t.rateLimited;
   if(code==="invalid_credentials")return t.invalidCredentials;
