@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiPost } from "@/lib/client/api";
 import { flows as t } from "@/lib/i18n/flows-en";
 import type { LegalPresentation } from "@/lib/i18n/legal-presentations";
@@ -92,8 +92,32 @@ export function BrandAssetPanel({companyId,initial,legal}:{
   const permissionFallback=legal?.presentation.status==="canonical_fallback";
   const permissionDir=permissionLocale==="ar"?"rtl":"ltr";
   const [file,setFile]=useState<File|null>(null);
+  const [localPreview,setLocalPreview]=useState<{url:string;width:number|null;height:number|null;error:boolean}|null>(null);
   const [permitted,setPermitted]=useState(false);
   const [upload,setUpload]=useState<Upload>({kind:"idle"});
+
+  // Local preview only: this improves the answer before upload, but never
+  // replaces the server's byte-sniffing and dimension validation.
+  useEffect(()=>{
+    if(!file)return;
+    const url=URL.createObjectURL(file);
+    let active=true;
+    const image=new Image();
+    image.onload=()=>{
+      if(!active)return;
+      const width=image.naturalWidth,height=image.naturalHeight;
+      setLocalPreview({url,width,height,error:false});
+      if(width<BRAND_ASSET_LIMITS.minPixels||height<BRAND_ASSET_LIMITS.minPixels)
+        setUpload({kind:"error",message:t.brandTooSmall});
+      else if(width>BRAND_ASSET_LIMITS.maxPixels||height>BRAND_ASSET_LIMITS.maxPixels)
+        setUpload({kind:"error",message:t.brandTooManyPixels});
+    };
+    image.onerror=()=>{if(active){setLocalPreview({url,width:null,height:null,error:true});
+      setUpload({kind:"error",message:t.brandMalformed});}};
+    image.src=url;
+    return ()=>{active=false;URL.revokeObjectURL(url);};
+  },[file]);
+
 
   // Before submission there is no company record for a logo to belong to. Said
   // plainly rather than shown as a control that would be refused.
@@ -107,6 +131,15 @@ export function BrandAssetPanel({companyId,initial,legal}:{
   const approved=brand?.approved??null;
   const working=upload.kind==="working";
   const replacing=current!==null&&current.state!=="pending";
+  const localDimensionsInvalid=Boolean(localPreview&&(
+    localPreview.error||
+    (localPreview.width!==null&&localPreview.height!==null&&(
+      localPreview.width<BRAND_ASSET_LIMITS.minPixels||
+      localPreview.height<BRAND_ASSET_LIMITS.minPixels||
+      localPreview.width>BRAND_ASSET_LIMITS.maxPixels||
+      localPreview.height>BRAND_ASSET_LIMITS.maxPixels
+    ))
+  ));
 
   async function send(event:React.FormEvent) {
     event.preventDefault();
@@ -157,10 +190,17 @@ export function BrandAssetPanel({companyId,initial,legal}:{
       <label className="flow-field">
         <span>{t.brandChoose}</span>
         <input type="file" accept={ACCEPT} disabled={working}
-          onChange={event=>{setFile(event.target.files?.[0]??null);setUpload({kind:"idle"});}}/>
+          onChange={event=>{setFile(event.target.files?.[0]??null);setLocalPreview(null);setUpload({kind:"idle"});}}/>
         <small>{t.brandLimits}</small>
       </label>
-      {file&&<p className="flow-note">{t.brandSelected} {file.name} · {Math.ceil(file.size/1024)} KB</p>}
+      {file&&<p className="flow-note">{t.brandSelected} {file.name} · {Math.ceil(file.size/1024)} KB
+        {localPreview?.width!==null&&localPreview?.height!==null?` · ${localPreview.width}×${localPreview.height}px`:""}
+      </p>}
+      {file&&localPreview&&!localPreview.error&&<div className="brand-preview brand-preview-local">
+        {/* Local object URL; never uploaded or persisted by rendering this preview. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={localPreview.url} alt={t.brandPreviewAlt}/>
+      </div>}
 
       <h3 className="flow-subhead">{t.brandPermissionLabel}</h3>
       {permissionFallback&&legal&&<p className="flow-note">{legal.notice}</p>}
@@ -182,7 +222,7 @@ export function BrandAssetPanel({companyId,initial,legal}:{
       {upload.kind==="done"&&<p className="flow-message flow-success" role="status">{t.brandSubmitted}</p>}
       {upload.kind==="error"&&<p className="flow-message flow-error" role="alert">{upload.message}</p>}
 
-      <button type="submit" className="flow-secondary" disabled={working||!file||!permitted}>
+      <button type="submit" className="flow-secondary" disabled={working||!file||!permitted||localDimensionsInvalid}>
         {working?t.submitting:(replacing||current?.state==="pending"?t.brandReplaceCta:t.brandSubmitCta)}
       </button>
     </form>

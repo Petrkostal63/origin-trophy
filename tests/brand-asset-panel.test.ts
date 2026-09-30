@@ -99,3 +99,14 @@ test("an unreviewed locale explains the fallback while the logo permission stays
   assert.match(markup,/lang="en" dir="ltr">I am authorised to upload this file/);
   assert.match(markup,/lang="en" dir="ltr">Uploading is not approval:/);
 });
+
+test("selected logo preview uses canonical dimensions and releases its local object URL",()=>{
+  const source=fs.readFileSync(path.join(root,"components/brand-asset-panel.tsx"),"utf8");
+  assert.match(source,/URL\.createObjectURL\(file\)/);
+  assert.match(source,/URL\.revokeObjectURL\(url\)/);
+  assert.match(source,/width<BRAND_ASSET_LIMITS\.minPixels/);
+  assert.match(source,/height<BRAND_ASSET_LIMITS\.minPixels/);
+  assert.match(source,/width>BRAND_ASSET_LIMITS\.maxPixels/);
+  assert.match(source,/height>BRAND_ASSET_LIMITS\.maxPixels/);
+  assert.match(source,/disabled=\{working\|\|!file\|\|!permitted\|\|localDimensionsInvalid\}/);
+});
