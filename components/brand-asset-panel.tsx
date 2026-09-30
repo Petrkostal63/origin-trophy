@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { brandAssetUi, type BrandAssetUi } from "@/lib/i18n/brand-asset-ui";
+import { authFlows, type AuthFlowMessages } from "@/lib/i18n/auth-flows";
 import type { LegalPresentation } from "@/lib/i18n/legal-presentations";
 import {
   BRAND_ASSET_LIMITS, BRAND_ASSET_PERMISSION_DISCLOSURE, BRAND_ASSET_PERMISSION_STATEMENT,
@@ -28,19 +29,6 @@ type Upload={kind:"idle"}|{kind:"working"}|{kind:"done"}|{kind:"error";message:s
 
 /** Fast, local, and not authoritative - the server sniffs the bytes itself. */
 const ACCEPT=BRAND_ASSET_LIMITS.mimeTypes.join(",");
-
-const stateLabels:Record<BrandAssetState,string>={
-  pending:t.brandStatePending, approved:t.brandStateApproved,
-  rejected:t.brandStateRejected, superseded:t.brandStateSuperseded,
-};
-
-const failures:Record<string,string>={
-  empty:t.brandNoFile, too_large:t.brandTooLarge, unsupported_type:t.brandUnsupported,
-  malformed:t.brandMalformed, invalid_encoding:t.brandMalformed, too_small:t.brandTooSmall,
-  too_large_pixels:t.brandTooManyPixels, permission_required:t.brandPermissionRequired,
-  permission_version_stale:t.brandStale, conflict:t.brandConflict,
-  storage_unavailable:t.brandStorageDown,
-};
 
 /** Base64 without building one enormous argument list, which blows the stack. */
 function toBase64(bytes:Uint8Array):string {
@@ -69,21 +57,25 @@ export function afterUpload(companyId:string,prior:BrandAssetStatus|null,asset:B
   return {...prior,current:asset};
 }
 
-function AssetSummary({asset}:{asset:BrandAssetView}) {
+function AssetSummary({asset,copy}:{asset:BrandAssetView;copy:BrandAssetUi}) {
   return <div className="brand-preview">
     {/* eslint-disable-next-line @next/next/no-img-element --
         The bytes come from our own authorization-checked route, and a pending
         logo is only readable with this person's session cookie. Next's image
         optimizer refetches the URL server-side without that cookie, so it could
         not load this at all. */}
-    <img src={asset.contentPath} alt={t.brandPreviewAlt} width={asset.width} height={asset.height}/>
+    <img src={asset.contentPath} alt={copy.previewAlt} width={asset.width} height={asset.height}/>
     <p className="flow-note">{asset.width}×{asset.height} · {Math.ceil(asset.byteSize/1024)} KB</p>
   </div>;
 }
 
-export function BrandAssetPanel({companyId,initial,legal}:{
+export function BrandAssetPanel({
+  companyId,initial,legal,copy=brandAssetUi.en,system=authFlows.en,
+}:{
   companyId:string|null;initial:BrandAssetStatus|null;
   legal?:{presentation:LegalPresentation;notice:string};
+  copy?:BrandAssetUi;
+  system?:Pick<AuthFlowMessages,"offline"|"rateLimited"|"genericFailure"|"submitting">;
 }) {
   const [brand,setBrand]=useState<BrandAssetStatus|null>(initial);
   const permissionStatement=legal?.presentation.content.statement??BRAND_ASSET_PERMISSION_STATEMENT;
@@ -95,6 +87,19 @@ export function BrandAssetPanel({companyId,initial,legal}:{
   const [localPreview,setLocalPreview]=useState<{url:string;width:number|null;height:number|null;error:boolean}|null>(null);
   const [permitted,setPermitted]=useState(false);
   const [upload,setUpload]=useState<Upload>({kind:"idle"});
+  const maxKb=Math.floor(BRAND_ASSET_LIMITS.maxBytes/1024);
+  const stateLabels:Record<BrandAssetState,string>={
+    pending:copy.statePending,approved:copy.stateApproved,
+    rejected:copy.stateRejected,superseded:copy.stateSuperseded,
+  };
+  const failures:Record<string,string>={
+    empty:copy.noFile,too_large:copy.tooLarge(maxKb),unsupported_type:copy.unsupported,
+    malformed:copy.malformed,invalid_encoding:copy.malformed,
+    too_small:copy.tooSmall(BRAND_ASSET_LIMITS.minPixels),
+    too_large_pixels:copy.tooManyPixels(BRAND_ASSET_LIMITS.maxPixels),
+    permission_required:copy.permissionRequired,permission_version_stale:copy.stale,
+    conflict:copy.conflict,storage_unavailable:copy.storageDown,
+  };
 
   // Local preview only: this improves the answer before upload, but never
   // replaces the server's byte-sniffing and dimension validation.
@@ -108,12 +113,12 @@ export function BrandAssetPanel({companyId,initial,legal}:{
       const width=image.naturalWidth,height=image.naturalHeight;
       setLocalPreview({url,width,height,error:false});
       if(width<BRAND_ASSET_LIMITS.minPixels||height<BRAND_ASSET_LIMITS.minPixels)
-        setUpload({kind:"error",message:t.brandTooSmall});
+        setUpload({kind:"error",message:copy.tooSmall(BRAND_ASSET_LIMITS.minPixels)});
       else if(width>BRAND_ASSET_LIMITS.maxPixels||height>BRAND_ASSET_LIMITS.maxPixels)
-        setUpload({kind:"error",message:t.brandTooManyPixels});
+        setUpload({kind:"error",message:copy.tooManyPixels(BRAND_ASSET_LIMITS.maxPixels)});
     };
     image.onerror=()=>{if(active){setLocalPreview({url,width:null,height:null,error:true});
-      setUpload({kind:"error",message:t.brandMalformed});}};
+      setUpload({kind:"error",message:copy.malformed});}};
     image.src=url;
     return ()=>{active=false;URL.revokeObjectURL(url);};
   },[file]);
@@ -122,8 +127,8 @@ export function BrandAssetPanel({companyId,initial,legal}:{
   // Before submission there is no company record for a logo to belong to. Said
   // plainly rather than shown as a control that would be refused.
   if(companyId===null)return <section className="flow-panel flow-future">
-    <h2>{t.brandNotYetTitle}</h2>
-    <p className="flow-note">{t.brandNotYet}</p>
+    <h2>{copy.notYetTitle}</h2>
+    <p className="flow-note">{copy.notYet}</p>
   </section>;
 
   const confirmedCompanyId=companyId;
@@ -144,13 +149,13 @@ export function BrandAssetPanel({companyId,initial,legal}:{
   async function send(event:React.FormEvent) {
     event.preventDefault();
     if(working)return;
-    if(!file) { setUpload({kind:"error",message:t.brandNoFile}); return; }
-    if(!permitted) { setUpload({kind:"error",message:t.brandPermissionRequired}); return; }
-    if(file.size>BRAND_ASSET_LIMITS.maxBytes) { setUpload({kind:"error",message:t.brandTooLarge}); return; }
+    if(!file) { setUpload({kind:"error",message:copy.noFile}); return; }
+    if(!permitted) { setUpload({kind:"error",message:copy.permissionRequired}); return; }
+    if(file.size>BRAND_ASSET_LIMITS.maxBytes) { setUpload({kind:"error",message:copy.tooLarge(maxKb)}); return; }
     setUpload({kind:"working"});
     let data:string;
     try { data=toBase64(new Uint8Array(await file.arrayBuffer())); }
-    catch { setUpload({kind:"error",message:t.brandMalformed}); return; }
+    catch { setUpload({kind:"error",message:copy.malformed}); return; }
     const result=await apiPost<{asset:BrandAssetView}>("/api/business/brand-asset",
       {companyId,data,permissionAccepted:true,permissionVersion:BRAND_ASSET_PERMISSION_VERSION});
     if(result.ok) {
@@ -158,51 +163,52 @@ export function BrandAssetPanel({companyId,initial,legal}:{
       setFile(null);setPermitted(false);setUpload({kind:"done"});
       return;
     }
-    if(result.status===0) { setUpload({kind:"error",message:t.offline}); return; }
-    if(result.error==="rate_limited") { setUpload({kind:"error",message:t.rateLimited}); return; }
-    if(result.status===401||result.status===403) { setUpload({kind:"error",message:t.unauthorized}); return; }
-    if(result.status===413) { setUpload({kind:"error",message:t.brandTooLarge}); return; }
+    if(result.status===0) { setUpload({kind:"error",message:system.offline}); return; }
+    if(result.error==="rate_limited") { setUpload({kind:"error",message:system.rateLimited}); return; }
+    if(result.status===401||result.status===403) { setUpload({kind:"error",message:copy.unauthorized}); return; }
+    if(result.status===413) { setUpload({kind:"error",message:copy.tooLarge(maxKb)}); return; }
     const reason=(result.data as {reason?:unknown})?.reason;
     setUpload({kind:"error",
-      message:typeof reason==="string"&&reason in failures?failures[reason]:t.genericFailure});
+      message:typeof reason==="string"&&reason in failures?failures[reason]:system.genericFailure});
   }
 
   return <section className="flow-panel">
-    <h2>{t.brandTitle} {current&&<span className={`state-pill ${current.state==="approved"?"state-ok":"state-warn"}`}>
+    <h2>{copy.title} {current&&<span className={`state-pill ${current.state==="approved"?"state-ok":"state-warn"}`}>
       {stateLabels[current.state]}</span>}</h2>
-    <p className="flow-note">{t.brandIntro}</p>
+    <p className="flow-note">{copy.intro}</p>
 
-    {current===null&&<p className="flow-note">{t.brandNone}</p>}
-    {current&&<AssetSummary asset={current}/>}
-    {current?.state==="pending"&&<p className="flow-note">{t.brandPendingNote}</p>}
-    {current?.state==="approved"&&<p className="flow-message flow-success" role="status">{t.brandApprovedNote}</p>}
+    {current===null&&<p className="flow-note">{copy.none}</p>}
+    {current&&<AssetSummary asset={current} copy={copy}/>}
+    {current?.state==="pending"&&<p className="flow-note">{copy.pendingNote}</p>}
+    {current?.state==="approved"&&<p className="flow-message flow-success" role="status">{copy.approvedNote}</p>}
     {current?.state==="rejected"&&<>
-      <p className="flow-message flow-warn" role="status">{t.brandRejectedNote}</p>
-      <h3 className="flow-subhead">{t.brandRejectedLabel}</h3>
+      <p className="flow-message flow-warn" role="status">{copy.rejectedNote}</p>
+      <h3 className="flow-subhead">{copy.rejectedLabel}</h3>
       <blockquote className="flow-quote">{current.reviewNotes}</blockquote>
     </>}
     {/* The published logo is not always the one just submitted: a replacement
         waiting for review must not take the approved one down. */}
     {approved&&current&&approved.id!==current.id&&<p className="flow-note">
-      {t.brandLivePrefix} {t.brandReplacingNote}</p>}
+      {copy.livePrefix} {copy.replacingNote}</p>}
 
     <form className="flow-form" onSubmit={send} noValidate>
       <label className="flow-field">
-        <span>{t.brandChoose}</span>
+        <span>{copy.choose}</span>
         <input type="file" accept={ACCEPT} disabled={working}
           onChange={event=>{setFile(event.target.files?.[0]??null);setLocalPreview(null);setUpload({kind:"idle"});}}/>
-        <small>{t.brandLimits}</small>
+        <small>{copy.limits(maxKb,BRAND_ASSET_LIMITS.minPixels,BRAND_ASSET_LIMITS.maxPixels)}</small>
+        <small>{copy.recommended}</small>
       </label>
-      {file&&<p className="flow-note">{t.brandSelected} {file.name} · {Math.ceil(file.size/1024)} KB
+      {file&&<p className="flow-note">{copy.selected} {file.name} · {Math.ceil(file.size/1024)} KB
         {localPreview?.width!==null&&localPreview?.height!==null?` · ${localPreview.width}×${localPreview.height}px`:""}
       </p>}
       {file&&localPreview&&!localPreview.error&&<div className="brand-preview brand-preview-local">
         {/* Local object URL; never uploaded or persisted by rendering this preview. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={localPreview.url} alt={t.brandPreviewAlt}/>
+        <img src={localPreview.url} alt={copy.previewAlt}/>
       </div>}
 
-      <h3 className="flow-subhead">{t.brandPermissionLabel}</h3>
+      <h3 className="flow-subhead">{copy.permissionLabel}</h3>
       {permissionFallback&&legal&&<p className="flow-note">{legal.notice}</p>}
       <label className="flow-check">
         <input type="checkbox" checked={permitted} disabled={working}
@@ -219,11 +225,11 @@ export function BrandAssetPanel({companyId,initial,legal}:{
           brand-use agreement exists yet for this to be mistaken for. */}
       <p className="flow-note" lang={permissionLocale} dir={permissionDir}>{permissionDisclosure}</p>
 
-      {upload.kind==="done"&&<p className="flow-message flow-success" role="status">{t.brandSubmitted}</p>}
+      {upload.kind==="done"&&<p className="flow-message flow-success" role="status">{copy.submitted}</p>}
       {upload.kind==="error"&&<p className="flow-message flow-error" role="alert">{upload.message}</p>}
 
       <button type="submit" className="flow-secondary" disabled={working||!file||!permitted||localDimensionsInvalid}>
-        {working?t.submitting:(replacing||current?.state==="pending"?t.brandReplaceCta:t.brandSubmitCta)}
+        {working?system.submitting:(replacing||current?.state==="pending"?copy.replaceCta:copy.submitCta)}
       </button>
     </form>
   </section>;
