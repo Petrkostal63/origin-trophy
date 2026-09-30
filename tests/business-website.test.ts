@@ -254,7 +254,7 @@ test("one company's website can never leak onto another's row, including on the 
     for(const companyId of [companyA,companyB]) {
       await workflow.transition("reviewer",companyId,2,"under_review",{notes:"Review started"},3_500);
       await workflow.transition("reviewer",companyId,3,"accepted",
-        {notes:"All checks verified",checks:{legalEntity:true,domain:true,authority:true}},3_600);
+        {notes:"All checks verified",checks:{legalEntity:true,domain:true,authority:true,contentSafety:true}},3_600);
       await workflow.setEligibility("reviewer",companyId,true,"Approved for test campaign",3_700);
       sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,
         amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,created_at,expires_at)
