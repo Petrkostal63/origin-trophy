@@ -1,7 +1,7 @@
 import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
-import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms";
+import { legalPresentation } from "@/lib/i18n/legal-presentations";
 
 /**
  * The policy surfaces.
@@ -20,26 +20,25 @@ import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms
  * neighbouring page became real is exactly the kind of quiet untruth this
  * repository is not allowed to tell.
  *
- * The participation terms are English-only, deliberately, for the reason the
- * onboarding flow copy is: the twenty-language catalogue is enforced key-for-key
- * and inventing nineteen translations of conditions people are asked to ACCEPT,
- * with no native reviewer, would be worse than one honest language. The terms
- * page renders only the canonical document; the old catalog `termsText` is not
- * a second statement of what applicants accept.
+ * Legal localization fails closed. The policy page asks the legal-presentation
+ * registry for the visitor's locale. Until a translation has been explicitly
+ * reviewed against this exact canonical version, the registry returns the
+ * canonical English document. A future approved translation can therefore be
+ * displayed without changing the version recorded on the application.
  *
- * Only the document itself is marked `lang="en" dir="ltr"`. The page around it -
- * `main` and the localized back link - keeps the visitor's locale and direction
- * from the root layout, so an Arabic visitor's link is not announced as English
- * and the English terms are not laid out right-to-left.
+ * Only the legal document itself uses the presentation's language and direction.
+ * The page around it keeps the visitor's locale from the root layout.
  */
 export default async function PolicyPage({params}:{params:Promise<{slug:string}>}) {
-  const [{slug},{t}]=await Promise.all([params,getLanguage()]);
+  const [{slug},{locale,t}]=await Promise.all([params,getLanguage()]);
 
   if(slug==="terms") {
-    const terms=BUSINESS_PARTICIPATION_TERMS;
+    const presentation=legalPresentation("business_participation_terms",locale);
+    const terms=presentation.content.document;
+    if(!terms)throw new Error("Business participation terms presentation has no document");
     return <main className="inner-page policy-page">
       <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
-      <div lang="en" dir="ltr">
+      <div lang={presentation.displayLocale} dir={presentation.displayLocale==="ar"?"rtl":"ltr"}>
         <p className="page-kicker">{terms.version}</p>
         <h1>{terms.title}</h1>
         <p>{terms.lead}</p>
