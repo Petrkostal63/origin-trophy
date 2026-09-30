@@ -34,8 +34,8 @@ step2: Scegli il tuo sostegno
 step2Desc: Controlla importo minimo, condizioni ed effetto dei contributi aggiuntivi prima di pagare.
 step3: Entra nella classifica sponsorizzata
 step3Desc: Le aziende approvate appaiono dopo la conferma di un pagamento ammissibile.
-closed: Le iscrizioni non sono ancora aperte
-closedDesc: Registrazione sicura e pagamenti sono in preparazione. Questo sito non incassa pagamenti.
+closed: Pagamenti non ancora disponibili
+closedDesc: La registrazione degli account e le candidature Business sono aperte. L’elaborazione dei pagamenti è ancora in preparazione e questo sito non accetta ancora pagamenti.
 prices: Minimi previsti: 25 EUR per le prime 10 aziende paganti, 50 EUR per le aziende 11–50, poi 100 EUR. Founding Ten riconosce l’ordine d’ingresso, non il rango, senza credito in classifica o vantaggi Games. Ulteriore sostegno ammissibile può migliorare la posizione. Condizioni finali e versione tariffaria saranno mostrate prima del pagamento.
 terms: Condizioni di partecipazione
 privacy: Privacy
@@ -44,9 +44,9 @@ preseason: Regole pre-stagionali
 refunds: Rimborsi
 verification: Verifica aziendale
 draft: BOZZA PRE-LANCIO · SOGGETTA A REVISIONE
-draftDesc: Questa pagina descrive il prodotto previsto. Le condizioni definitive revisionate saranno pubblicate prima di aprire iscrizioni e pagamenti.
+draftDesc: Questa pagina descrive lo stato attuale del prodotto prima del lancio. Le condizioni revisionate per la partecipazione a pagamento saranno pubblicate prima dell’apertura dei pagamenti.
 termsText: Identità dell’operatore, contatti, condizioni contrattuali e procedure per le controversie saranno pubblicati prima della partecipazione a pagamento. La pre-stagione offre visibilità promozionale dichiarata; Games e trofeo competitivo annuale sono separati.
-privacyText: Sono in preparazione titolare, fornitori, finalità, conservazione e contatti privacy. Questa versione non accetta domande né pagamenti. L’hosting può trattare dati tecnici delle richieste. La lingua scelta viene salvata in un cookie di preferenza; l’informativa finale descriverà questi processi.
+privacyText: Sono in preparazione titolare, fornitori, finalità, tempi di conservazione e contatti privacy. Questa versione accetta registrazioni di account e candidature Business, ma non pagamenti. L’hosting può trattare dati tecnici delle richieste. La lingua scelta viene salvata in un cookie di preferenza; l’informativa finale descriverà questi processi.
 adsText: La pubblicità è separata dal sostegno alla classifica. Un acquisto pubblicitario non dà credito salvo che l’offerta indichi espressamente una componente separata di sostegno ammissibile.
 eligibilityText: L’ingresso a pagamento richiede e-mail professionale verificata, esame aziendale e autorizzazione del rappresentante. Categorie ammissibili e date della campagna saranno pubblicate prima dei pagamenti.
 refundsText: Questa versione non incassa pagamenti. Condizioni di rimborso, cancellazione, fatturazione e imposte saranno pubblicate prima dei pagamenti. Rimborsi e storni confermati rimuovono il sostegno non ammissibile corrispondente; lo storico di controllo viene conservato.
