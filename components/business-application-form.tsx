@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
-import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
+import { flows as defaultCopy, applicationStateLabels } from "@/lib/i18n/flows-en";
+import { businessApplicationUi, type BusinessApplicationUi } from "@/lib/i18n/business-application-ui";
 import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
   type BusinessDraftView,
@@ -19,19 +20,9 @@ type Claim={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}
   |{kind:"error";message:string};
 type Submit={kind:"idle"}|{kind:"working"}|{kind:"error";message:string};
 
-const FIELDS=[
-  {name:"legalName",label:t.legalName,hint:t.legalNameHint,type:"text",autoComplete:"organization"},
-  {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,type:"text",autoComplete:"off"},
-  {name:"displayName",label:t.displayName,hint:t.displayNameHint,type:"text",autoComplete:"organization"},
-  {name:"domain",label:t.domain,hint:t.domainHint,type:"text",autoComplete:"url",inputMode:"url" as const},
-  {name:"workEmail",label:t.workEmail,hint:t.workEmailHint,type:"email",autoComplete:"email",inputMode:"email" as const},
-  {name:"country",label:t.country,hint:t.countryHint,type:"text",autoComplete:"country"},
-  {name:"sector",label:t.sector,hint:"",type:"text",autoComplete:"off"},
-  {name:"website",label:t.website,hint:t.websiteHint,type:"url",autoComplete:"url",inputMode:"url" as const},
-  {name:"summary",label:t.summary,hint:t.summaryHint,type:"textarea",autoComplete:"off"},
-] as const;
-
-type FieldName=(typeof FIELDS)[number]["name"];
+type FieldName=
+  |"legalName"|"registrationNumber"|"displayName"|"domain"|"workEmail"
+  |"country"|"sector"|"website"|"summary";
 
 /** The claim identity, straight from the server's own list - never a second copy. */
 const LOCKED=new Set<string>(LOCKED_AFTER_SUBMISSION);
@@ -76,7 +67,24 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
  * the server returned and offers the two paths the server actually supports:
  * ask for confirmation mail, or ask for manual review.
  */
-export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDraftView|null}) {
+export function BusinessApplicationForm({initialDraft,copy=businessApplicationUi.en}:{
+  initialDraft:BusinessDraftView|null;copy?:BusinessApplicationUi;
+}) {
+  // Only the safe product/UI layer is overridden here. Legal attestation,
+  // participation terms and submission disclosures deliberately remain sourced
+  // from the reviewed English flow until they have a separate legal-language pass.
+  const t={...defaultCopy,...copy};
+  const FIELDS=[
+    {name:"legalName",label:t.legalName,hint:t.legalNameHint,type:"text",autoComplete:"organization"},
+    {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,type:"text",autoComplete:"off"},
+    {name:"displayName",label:t.displayName,hint:t.displayNameHint,type:"text",autoComplete:"organization"},
+    {name:"domain",label:t.domain,hint:t.domainHint,type:"text",autoComplete:"url",inputMode:"url" as const},
+    {name:"workEmail",label:t.workEmail,hint:t.workEmailHint,type:"email",autoComplete:"email",inputMode:"email" as const},
+    {name:"country",label:t.country,hint:t.countryHint,type:"text",autoComplete:"country"},
+    {name:"sector",label:t.sector,hint:"",type:"text",autoComplete:"off"},
+    {name:"website",label:t.website,hint:t.websiteHint,type:"url",autoComplete:"url",inputMode:"url" as const},
+    {name:"summary",label:t.summary,hint:t.summaryHint,type:"textarea",autoComplete:"off"},
+  ] as const;
   const [draft,setDraft]=useState<BusinessDraftView|null>(initialDraft);
   const [values,setValues]=useState(valuesOf(initialDraft));
   const [attested,setAttested]=useState(initialDraft?.attestedAt!=null);
