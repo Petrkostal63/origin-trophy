@@ -245,13 +245,12 @@ export class AccountService {
    * because an audit line naming an account that did not own the session is
    * worse than no line at all.
    */
-  async updatePreferredLocale(accountId:string,locale:unknown,now:number):
+  async updatePreferredLocale(accountId:string,locale:unknown):
     Promise<{status:"updated";locale:Locale}|{status:"rejected"}> {
     if(!isLocale(locale))return {status:"rejected"};
     const row=await this.db.prepare(`UPDATE accounts SET preferred_locale=?
       WHERE id=? AND disabled_at IS NULL RETURNING id`).bind(locale,accountId).first<{id:string}>();
     if(!row)return {status:"rejected"};
-    void now;
     return {status:"updated",locale};
   }
 
