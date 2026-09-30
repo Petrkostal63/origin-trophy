@@ -423,7 +423,7 @@ export class BusinessOnboardingService {
       const inserted=await this.db.prepare(`INSERT INTO business_application_drafts(id,account_id,
         legal_name,registration_number,display_name,domain,work_email,country,sector,website,summary,
         attested_at,attestation_version,attestation_locale,work_email_state,claim_generation_id,revision,created_at,updated_at)
-        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
+        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
         WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
         RETURNING id`)
         .bind(id,accountId,after("legalName"),after("registrationNumber"),after("displayName"),
