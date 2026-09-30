@@ -100,7 +100,8 @@ test("a queued reset is prepared once, however often it is delivered, and its ma
     const result=await handleMailBatch([first.message],NOW,services(db,mail.transport));
     assert.deepEqual(result,{prepared:1,already_processed:0,discarded:0,unknown_kind:0,retried:0,
       drain:{delivered:1,failed:0,expired:0,cancelled:0,parked:0},
-      applicationDrain:{projected:0,delivered:0,failed:0,cancelled:0,parked:0}});
+      applicationDrain:{projected:0,delivered:0,failed:0,cancelled:0,parked:0},
+      accountDrain:{projected:0,delivered:0,failed:0,cancelled:0,parked:0}});
     assert.deepEqual(first.seen,{acked:1,retries:[]});
     assert.deepEqual(mail.requests.map(request=>request.key),["password_reset:reset-request-000001"]);
 
@@ -137,9 +138,9 @@ test("every intent in a batch is settled and acknowledged: prepared, discarded o
       queued(null),
     ];
     const result=await handleMailBatch(batch.map(entry=>entry.message),NOW,services(db,mail.transport));
-    assert.deepEqual({...result,drain:undefined,applicationDrain:undefined},
+    assert.deepEqual({...result,drain:undefined,applicationDrain:undefined,accountDrain:undefined},
       {prepared:2,already_processed:0,discarded:2,unknown_kind:3,retried:0,drain:undefined,
-        applicationDrain:undefined});
+        applicationDrain:undefined,accountDrain:undefined});
     for(const entry of batch)assert.deepEqual(entry.seen,{acked:1,retries:[]});
     assert.deepEqual(mail.requests.map(request=>request.key).sort(),
       ["email_verification:verify-request-00001","password_reset:reset-request-000002"]);
@@ -253,5 +254,6 @@ test("each kind goes to its own reviewed method, and a failing drain never undoe
   assert.equal(drains,1);
   assert.equal(result.drain,null);
   assert.equal(result.applicationDrain,null);
+  assert.equal(result.accountDrain,null);
   assert.deepEqual(entry.seen,{acked:1,retries:[]});
 });
