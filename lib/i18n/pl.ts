@@ -15,7 +15,7 @@ ambition: WYBRANI NIELICZNI. JEDNO PODIUM.
 explore: Zobacz podium
 board: Business Ranking
 boardDesc: Globalna widoczność według potwierdzonego kwalifikowanego wsparcia promocyjnego.
-all: Wszystkie firmy
+all: Pełny Business Ranking
 empty: Podium jest puste. Na razie.
 emptyDesc: Gdy pierwsze firmy przejdą weryfikację i zapłacą, zobaczysz je tutaj. Nikogo nie wymyślamy, kolejności też nie.
 noMatches: Żaden profil Business nie pasuje do tych filtrów.
@@ -55,7 +55,7 @@ verificationText: Kontrola skrzynki, związek z domeną, dane podmiotu i uprawni
 position: Pozycja sponsorowana
 company: Business
 support: Kwalifikowane wsparcie
-companyCount: Firmy
+companyCount: Profile Business w rankingu
 clear: Wyczyść filtry
 filtered: Widok filtrowany · Pozycje zachowują ranking światowy
 back: Wstecz

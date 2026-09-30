@@ -15,7 +15,7 @@ ambition: 몇 개의 이름. 하나의 시상대.
 explore: 시상대 보기
 board: Business Ranking
 boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
-all: 모든 기업 보기
+all: 전체 Business Ranking 보기
 empty: 시상대는 비어 있습니다. 아직은.
 emptyDesc: 첫 기업들이 승인을 받고 결제를 마치면 이곳에서 보게 됩니다. 우리는 누구도, 어떤 순위도 지어내지 않습니다.
 noMatches: 이 필터와 일치하는 Business 프로필이 없습니다.
@@ -55,7 +55,7 @@ verificationText: 이메일함 관리, 기업 도메인 관계, 법인 정보 �
 position: 후원 순위
 company: Business
 support: 적격 지원금
-companyCount: 기업 수
+companyCount: Ranking 내 Business 프로필
 clear: 필터 해제
 filtered: 필터 보기 · 세계 순위 유지
 back: 뒤로

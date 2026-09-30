@@ -15,7 +15,7 @@ ambition: أسماء قليلة. منصة واحدة.
 explore: شاهد المنصة
 board: Business Ranking
 boardDesc: ظهور عالمي مرتب حسب الدعم الترويجي المؤهل والمؤكد.
-all: جميع الشركات
+all: عرض Business Ranking بالكامل
 empty: المنصة فارغة. حتى الآن.
 emptyDesc: بمجرد اعتماد الشركات الأولى ودفعها، ستراها هنا. لا نختلق أحداً، ولا ترتيباً.
 noMatches: لا يوجد ملف Business يطابق عوامل التصفية هذه.
@@ -55,7 +55,7 @@ verificationText: التحكم بالبريد والارتباط بنطاق ال
 position: المركز المدفوع
 company: Business
 support: الدعم المؤهل
-companyCount: الشركات
+companyCount: ملفات Business في الترتيب
 clear: مسح عوامل التصفية
 filtered: عرض مصفّى · تحتفظ المراكز بترتيبها العالمي
 back: رجوع

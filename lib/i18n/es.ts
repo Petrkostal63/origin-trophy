@@ -15,7 +15,7 @@ ambition: POCOS NOMBRES. UN PODIO.
 explore: Ver el podio
 board: Business Ranking
 boardDesc: Visibilidad global ordenada por apoyo promocional admisible confirmado.
-all: Todas las empresas
+all: Ver Business Ranking completo
 empty: El podio está vacío. Por ahora.
 emptyDesc: En cuanto las primeras empresas estén aprobadas y hayan pagado, las verás aquí. No inventamos a nadie, ni ningún orden.
 noMatches: Ningún perfil Business coincide con estos filtros.
@@ -55,7 +55,7 @@ verificationText: El control del buzón, la vinculación al dominio, los datos d
 position: Posición patrocinada
 company: Business
 support: Apoyo admisible
-companyCount: Empresas
+companyCount: Perfiles Business en el ranking
 clear: Borrar filtros
 filtered: Vista filtrada · Las posiciones conservan el rango mundial
 back: Volver

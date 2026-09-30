@@ -27,7 +27,7 @@ adsText:"Reklama je oddělená od podpory započítané do žebříčku. Nákup 
 eligibilityText:"Placený vstup vyžaduje ověřený pracovní e-mail, kontrolu firmy a potvrzení oprávnění ji zastupovat. Konečné podmínky způsobilosti a termíny kampaně zveřejníme před otevřením plateb.",
 refundsText:"Tato verze nepřijímá platby. Podmínky vrácení, zrušení, fakturace a daní zveřejníme před otevřením plateb. Potvrzené vratky a reklamace odečtou odpovídající nezpůsobilou podporu; auditní historie plateb a pořadí zůstane zachovaná.",
 verificationText:"Kontrola schránky, vztah k firemní doméně, údaje právnické osoby a oprávnění zástupce jsou samostatná ověření. Ověřená schránka sama neprokazuje oprávnění jednat za firmu. Ověřený profil znamená dokončenou kontrolu platformou, ne nezávislé hodnocení kvality, solventnosti či soutěžního výkonu.",
-position:"Pozice", company:"Business", support:"Potvrzená podpora", companyCount:"Počet Business profilů",
+position:"Pozice", company:"Business", support:"Potvrzená podpora", companyCount:"Business profily v rankingu",
 clear:"Zrušit filtry", filtered:"Filtrovaný přehled · Pozice odpovídají světovému pořadí", back:"Zpět", download:"Stáhnout kartu sponzorované viditelnosti", verified:"Verified Business",
 countriesDesc:"Prohlédni si potvrzenou sponzorovanou viditelnost podle země firmy.", sectorsDesc:"Prohlédni si potvrzenou sponzorovanou viditelnost podle oboru firmy.",
 install:"Přidat na plochu", installDesc:"Měj Origin Trophy ve svém telefonu.", ios:"V Safari otevři Sdílet a zvol Přidat na plochu.",

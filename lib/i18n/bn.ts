@@ -15,7 +15,7 @@ ambition: কয়েকটি নাম। একটি মঞ্চ।
 explore: মঞ্চ দেখুন
 board: Business Ranking
 boardDesc: নিশ্চিত যোগ্য প্রচার সহায়তা অনুযায়ী বিশ্বব্যাপী দৃশ্যমানতা।
-all: সব কোম্পানি
+all: সম্পূর্ণ Business Ranking দেখুন
 empty: মঞ্চ খালি। আপাতত।
 emptyDesc: প্রথম কোম্পানিগুলো অনুমোদিত হয়ে অর্থ দিলে আপনি তাদের এখানে দেখবেন। আমরা কাউকে বানিয়ে দেখাই না, কোনো ক্রমও না।
 noMatches: এই ফিল্টারগুলোর সঙ্গে কোনো Business প্রোফাইল মেলে না।
@@ -55,7 +55,7 @@ verificationText: মেইলবক্স নিয়ন্ত্রণ, ক�
 position: স্পনসরকৃত স্থান
 company: Business
 support: যোগ্য সহায়তা
-companyCount: কোম্পানির সংখ্যা
+companyCount: Ranking-এ Business প্রোফাইল
 clear: ফিল্টার মুছুন
 filtered: ফিল্টার করা দৃশ্য · বিশ্ব র‍্যাঙ্ক বজায় থাকে
 back: ফিরে যান

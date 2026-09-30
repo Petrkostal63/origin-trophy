@@ -15,7 +15,7 @@ ambition: WENIGE NAMEN. EIN PODEST.
 explore: Zum Podest
 board: Business Ranking
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
-all: Alle Unternehmen
+all: Gesamtes Business Ranking
 empty: Das Podest ist leer. Noch.
 emptyDesc: Sobald die ersten Unternehmen freigegeben sind und bezahlt haben, sehen Sie sie hier. Wir erfinden niemanden, auch keine Reihenfolge.
 noMatches: Diesen Filtern entspricht kein Business-Profil.
@@ -55,7 +55,7 @@ verificationText: Postfachkontrolle, Domainzugehörigkeit, Rechtsträgerdaten un
 position: Gesponserte Position
 company: Business
 support: Anrechenbare Unterstützung
-companyCount: Unternehmen
+companyCount: Business-Profile im Ranking
 clear: Filter zurücksetzen
 filtered: Gefilterte Ansicht · Positionen behalten den Weltrang
 back: Zurück

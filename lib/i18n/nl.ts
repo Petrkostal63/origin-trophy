@@ -15,7 +15,7 @@ ambition: EEN PAAR NAMEN. ÉÉN PODIUM.
 explore: Bekijk het podium
 board: Business Ranking
 boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promotionele steun.
-all: Alle bedrijven
+all: Volledig Business Ranking
 empty: Het podium is leeg. Nog wel.
 emptyDesc: Zodra de eerste bedrijven zijn goedgekeurd en betaald hebben, ziet u ze hier. We verzinnen niemand, en ook geen volgorde.
 noMatches: Geen enkel Business-profiel voldoet aan deze filters.
@@ -55,7 +55,7 @@ verificationText: Postvakcontrole, domeinkoppeling, rechtspersoongegevens en ver
 position: Gesponsorde positie
 company: Business
 support: Meetellende steun
-companyCount: Bedrijven
+companyCount: Business-profielen in de ranking
 clear: Filters wissen
 filtered: Gefilterde weergave · Posities behouden hun wereldrang
 back: Terug

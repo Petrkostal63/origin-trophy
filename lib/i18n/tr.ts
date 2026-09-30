@@ -15,7 +15,7 @@ ambition: BİRKAÇ İSİM. TEK KÜRSÜ.
 explore: Kürsüye bakın
 board: Business Ranking
 boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük.
-all: Tüm şirketler
+all: Tüm Business Ranking
 empty: Kürsü boş. Şimdilik.
 emptyDesc: İlk şirketler onaylanıp ödeme yaptığında onları burada göreceksiniz. Kimseyi uydurmuyoruz, sıralamayı da.
 noMatches: Bu filtrelerle eşleşen bir Business profili yok.
@@ -55,7 +55,7 @@ verificationText: Posta kutusu kontrolü, alan adı ilişkisi, tüzel kişi bilg
 position: Sponsorlu konum
 company: Business
 support: Uygun destek
-companyCount: Şirketler
+companyCount: Sıralamadaki Business profilleri
 clear: Filtreleri temizle
 filtered: Filtrelenmiş görünüm · Dünya sıraları korunur
 back: Geri

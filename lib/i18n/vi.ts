@@ -15,7 +15,7 @@ ambition: VÀI CÁI TÊN. MỘT BỤC VINH QUANG.
 explore: Xem bục vinh quang
 board: Business Ranking
 boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
-all: Tất cả doanh nghiệp
+all: Xem toàn bộ Business Ranking
 empty: Bục vinh quang còn trống. Tạm thời thôi.
 emptyDesc: Khi những doanh nghiệp đầu tiên được duyệt và đã thanh toán, bạn sẽ thấy họ ở đây. Chúng tôi không bịa ra ai, cũng không bịa thứ hạng.
 noMatches: Không có hồ sơ Business nào khớp với các bộ lọc này.
@@ -55,7 +55,7 @@ verificationText: Kiểm soát hộp thư, liên hệ tên miền, thông tin ph
 position: Vị trí được tài trợ
 company: Business
 support: Hỗ trợ hợp lệ
-companyCount: Doanh nghiệp
+companyCount: Hồ sơ Business trong bảng xếp hạng
 clear: Xóa bộ lọc
 filtered: Chế độ lọc · Vị trí giữ nguyên thứ hạng thế giới
 back: Quay lại
