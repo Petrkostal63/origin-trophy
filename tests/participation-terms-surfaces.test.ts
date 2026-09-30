@@ -10,6 +10,8 @@ import {
   BUSINESS_PARTICIPATION_TERMS_STATEMENT, BUSINESS_PARTICIPATION_TERMS_VERSION,
 } from "../lib/business/participation-terms.ts";
 import { flows as t } from "../lib/i18n/flows-en.ts";\nimport { businessFormFlows } from "../lib/i18n/business-form-flows.ts";
+import { businessReviewFlows, businessReviewStateLabels } from "../lib/i18n/business-review-flows.ts";
+import { authFlows } from "../lib/i18n/auth-flows.ts";
 import { en } from "../lib/i18n/en.ts";
 import { catalogs } from "../lib/i18n/catalogs.ts";
 import { PAGE_CHECKS, expectedPageText } from "../lib/i18n/page-checks.ts";
@@ -222,7 +224,7 @@ const termsCheckbox=(markup:string):string=>{
 async function formMarkup(draft:BusinessDraftView):Promise<string> {
   const {BusinessApplicationForm}=await load("components/business-application-form.tsx");
   const React=await import("react");
-  return render(React.createElement(BusinessApplicationForm,{initialDraft:draft,ui:businessFormFlows.en}));
+  return render(React.createElement(BusinessApplicationForm,{initialDraft:draft,ui:businessFormFlows.en,review:businessReviewFlows.en,stateLabels:businessReviewStateLabels.en,system:authFlows.en}));
 }
 
 test("the terms checkbox is unticked on arrival, on a first submission and on a resubmission",async()=>{
