@@ -1,4 +1,4 @@
-import type { Locale } from "../i18n/locales.ts";
+import { locales, type Locale } from "../i18n/locales.ts";
 
 /**
  * Canonical Origin Trophy mail catalogue.
@@ -60,26 +60,26 @@ export type MailTemplateSpec={
   reviewedLocales:readonly Locale[];
 };
 
-const both=["en","cs"] as const;
+const all=Object.freeze(locales.map(([code])=>code)) as readonly Locale[];
 const english=["en"] as const;
 
 export const MAIL_TEMPLATE_CATALOG:Readonly<Record<MailTemplateId,MailTemplateSpec>>=Object.freeze({
-  email_verification:{category:"account_security",version:"email_verification.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  account_verified_welcome:{category:"account_security",version:"account_verified_welcome.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
-  password_reset:{category:"account_security",version:"password_reset.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  security_password_changed:{category:"account_security",version:"security_password_changed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  work_email_verification:{category:"business_verification",version:"work_email_verification.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  work_email_verified:{category:"business_verification",version:"work_email_verified.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
-  application_received:{category:"business_review",version:"application_received.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  application_changes_requested:{category:"business_review",version:"application_changes_requested.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  application_approved:{category:"business_review",version:"application_approved.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  application_rejected:{category:"business_review",version:"application_rejected.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
-  brand_asset_approved:{category:"brand",version:"brand_asset_approved.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
-  brand_asset_rejected:{category:"brand",version:"brand_asset_rejected.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
-  payment_confirmed:{category:"payment",version:"payment_confirmed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
-  payment_failed:{category:"payment",version:"payment_failed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
-  payment_refunded:{category:"payment",version:"payment_refunded.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
-  support_topup_confirmed:{category:"support",version:"support_topup_confirmed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  email_verification:{category:"account_security",version:"email_verification.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  account_verified_welcome:{category:"account_security",version:"account_verified_welcome.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  password_reset:{category:"account_security",version:"password_reset.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  security_password_changed:{category:"account_security",version:"security_password_changed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  work_email_verification:{category:"business_verification",version:"work_email_verification.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  work_email_verified:{category:"business_verification",version:"work_email_verified.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  application_received:{category:"business_review",version:"application_received.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  application_changes_requested:{category:"business_review",version:"application_changes_requested.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  application_approved:{category:"business_review",version:"application_approved.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  application_rejected:{category:"business_review",version:"application_rejected.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  brand_asset_approved:{category:"brand",version:"brand_asset_approved.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  brand_asset_rejected:{category:"brand",version:"brand_asset_rejected.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  payment_confirmed:{category:"payment",version:"payment_confirmed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  payment_failed:{category:"payment",version:"payment_failed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  payment_refunded:{category:"payment",version:"payment_refunded.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  support_topup_confirmed:{category:"support",version:"support_topup_confirmed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   ranking_overtaken:{category:"ranking",version:"ranking_overtaken.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
   ranking_entered_top_three:{category:"ranking",version:"ranking_entered_top_three.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
   ranking_new_number_one:{category:"ranking",version:"ranking_new_number_one.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
