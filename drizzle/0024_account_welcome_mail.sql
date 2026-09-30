@@ -29,6 +29,8 @@ CREATE UNIQUE INDEX `account_mail_outbox_event` ON `account_mail_outbox` (`event
 --> statement-breakpoint
 CREATE UNIQUE INDEX `account_mail_outbox_delivery_key` ON `account_mail_outbox` (`delivery_key`);
 --> statement-breakpoint
+CREATE UNIQUE INDEX `account_mail_outbox_account_purpose` ON `account_mail_outbox` (`account_id`,`purpose`);
+--> statement-breakpoint
 CREATE INDEX `account_mail_outbox_pending` ON `account_mail_outbox` (`state`,`created_at`);
 --> statement-breakpoint
 CREATE INDEX `account_mail_outbox_provider_message` ON `account_mail_outbox` (`provider_message_id`);
