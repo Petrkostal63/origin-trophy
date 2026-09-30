@@ -4,8 +4,8 @@ language: Język
 rankings: Ranking
 countries: Kraje
 sectors: Branże
-entry: Firmy założycielskie
-chapter: ROZDZIAŁ ZAŁOŻYCIELSKI
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Twoje miejsce na
 titleB: światowej scenie.
 hero: Świat cię zauważy. Pytanie tylko, czy przed twoją konkurencją. Najpierw ranking według płatnego wsparcia, później rywalizacja, w której decydują umiejętności.
@@ -13,7 +13,7 @@ discover: Chcę się pokazać
 preparing: Startujemy wkrótce. Wielkie rzeczy nie dzieją się od razu.
 ambition: WYBRANI NIELICZNI. JEDNO PODIUM.
 explore: Zobacz podium
-board: Sponsorowany ranking założycieli
+board: Business Ranking
 boardDesc: Globalna widoczność według potwierdzonego kwalifikowanego wsparcia promocyjnego.
 all: Wszystkie firmy
 empty: Podium jest puste. Na razie.
@@ -52,7 +52,7 @@ eligibilityText: Płatny udział wymaga zweryfikowanego służbowego e-maila, ko
 refundsText: Ta wersja nie przyjmuje płatności. Warunki zwrotów, anulowania, faktur i podatków opublikujemy przed płatnościami. Potwierdzone zwroty i obciążenia zwrotne usuwają odpowiednie niekwalifikowane wsparcie; historia audytowa pozostaje.
 verificationText: Kontrola skrzynki, związek z domeną, dane podmiotu i uprawnienia przedstawiciela to osobne kontrole. Sama zweryfikowana skrzynka nie potwierdza prawa do reprezentacji. Zweryfikowany profil oznacza ukończenie kontroli platformy, nie niezależną ocenę jakości, wypłacalności lub wyników.
 position: Pozycja sponsorowana
-company: Firma
+company: Business
 support: Kwalifikowane wsparcie
 companyCount: Firmy
 clear: Wyczyść filtry
@@ -70,14 +70,14 @@ installLater: Origin Trophy możesz dodać z menu przeglądarki.
 skip: Pomiń wstęp
 replay: Odtwórz wstęp ponownie
 chooseTitle: Gdzie jest twoje miejsce?
-chooseBusiness: Firma
+chooseBusiness: Business
 chooseBusinessDesc: Marka, która chce być widoczna
-choosePerson: Osoba
+choosePerson: People
 choosePersonDesc: Ktoś, kto chce być widoczny
 chooseLater: Tylko zerkam
-peopleNav: Osoby
+peopleNav: People
 peopleHero: Większość tylko patrzy. Ty nie. Ranking osób według płatnego wsparcia, oddzielony od firm.
-peopleBoard: Sponsorowany ranking osób
+peopleBoard: People Ranking
 peopleEmpty: Miejsce numer jeden jest wolne. O dziwo.
 peopleEmptyDesc: Osoby mają własny ranking, nigdy niemieszany z firmami. Nikogo tu jeszcze nie ma i nie pokazujemy przykładowych profili.
 peopleOpening: Profile osób otworzymy wkrótce. Konto możesz założyć już teraz. Zobaczysz.
