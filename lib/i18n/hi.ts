@@ -15,7 +15,7 @@ ambition: कुछ नाम। एक मंच।
 explore: मंच देखें
 board: Business Ranking
 boardDesc: पुष्ट और पात्र प्रचार समर्थन के अनुसार वैश्विक दृश्यता।
-all: सभी कंपनियाँ
+all: पूरा Business Ranking देखें
 empty: मंच खाली है। फ़िलहाल।
 emptyDesc: जैसे ही पहली कंपनियाँ स्वीकृत होकर भुगतान करेंगी, आप उन्हें यहाँ देखेंगे। हम न कोई नाम गढ़ते हैं, न कोई क्रम।
 noMatches: इन फ़िल्टर से कोई Business प्रोफ़ाइल मेल नहीं खाती।
@@ -55,7 +55,7 @@ verificationText: मेलबॉक्स नियंत्रण, कंप�
 position: प्रायोजित स्थान
 company: Business
 support: पात्र समर्थन
-companyCount: कंपनियाँ
+companyCount: Ranking में Business प्रोफ़ाइल
 clear: फ़िल्टर हटाएँ
 filtered: फ़िल्टर किया दृश्य · स्थान विश्व रैंक बनाए रखते हैं
 back: वापस
