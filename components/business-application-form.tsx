@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
 import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
+import type { AuthFlowMessages } from "@/lib/i18n/auth-flows";
+import type { BusinessReviewMessages } from "@/lib/i18n/business-review-flows";
 import type { BusinessFormMessages } from "@/lib/i18n/business-form-flows";
 import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
@@ -80,7 +82,13 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
  * the server returned and offers the two paths the server actually supports:
  * ask for confirmation mail, or ask for manual review.
  */
-export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:BusinessDraftView|null;ui:BusinessFormMessages}) {
+export function BusinessApplicationForm({initialDraft,ui,review,stateLabels,system}:{
+  initialDraft:BusinessDraftView|null;
+  ui:BusinessFormMessages;
+  review:BusinessReviewMessages;
+  stateLabels:typeof applicationStateLabels;
+  system:Pick<AuthFlowMessages,"offline"|"rateLimited"|"genericFailure"|"mailDeferred"|"submitting">;
+}) {
   const [draft,setDraft]=useState<BusinessDraftView|null>(initialDraft);
   const [values,setValues]=useState(valuesOf(initialDraft));
   const [attested,setAttested]=useState(initialDraft?.attestedAt!=null);
@@ -179,19 +187,19 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
       setSave({kind:"saved",at:Date.now()});
       return;
     }
-    if(result.status===0) { setSave({kind:"error",message:t.offline}); return; }
+    if(result.status===0) { setSave({kind:"error",message:system.offline}); return; }
     // Submitted is not a conflict a reload fixes - it is final - so it reloads
     // into the submitted view instead of offering to retry the save.
     if(result.error==="already_submitted") { await reload(); return; }
     // Not a conflict a reload fixes either: the domain and the proved work email
     // are what the company record was created against.
-    if(result.error==="claim_locked") { setSave({kind:"error",message:t.claimLocked}); return; }
+    if(result.error==="claim_locked") { setSave({kind:"error",message:review.claimLocked}); return; }
     if(result.status===409) { setSave({kind:"conflict"}); return; }
     if(result.error==="invalid_field"&&result.field) { setSave({kind:"field",field:result.field}); return; }
-    if(result.error==="rate_limited") { setSave({kind:"error",message:t.rateLimited}); return; }
-    if(result.error==="email_unverified") { setSave({kind:"error",message:t.emailUnverifiedGate}); return; }
-    if(result.status===401||result.status===403) { setSave({kind:"error",message:t.unauthorized}); return; }
-    setSave({kind:"error",message:t.genericFailure});
+    if(result.error==="rate_limited") { setSave({kind:"error",message:system.rateLimited}); return; }
+    if(result.error==="email_unverified") { setSave({kind:"error",message:review.emailUnverifiedGate}); return; }
+    if(result.status===401||result.status===403) { setSave({kind:"error",message:review.unauthorized}); return; }
+    setSave({kind:"error",message:system.genericFailure});
   }
 
   async function requestClaim() {
@@ -199,22 +207,22 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
     setClaim({kind:"working"});
     const result=await apiPost<{status:string}>("/api/business/application/work-email",{});
     if(result.ok) { setClaim({kind:"sent"}); await reload(); return; }
-    if(result.status===0) { setClaim({kind:"error",message:t.offline}); return; }
+    if(result.status===0) { setClaim({kind:"error",message:system.offline}); return; }
     if(result.status===503) { setClaim({kind:"deferred"}); return; }
-    if(result.error==="rate_limited") { setClaim({kind:"error",message:t.rateLimited}); return; }
-    setClaim({kind:"error",message:t.claimNeedsEmail});
+    if(result.error==="rate_limited") { setClaim({kind:"error",message:system.rateLimited}); return; }
+    setClaim({kind:"error",message:review.claimNeedsEmail});
   }
 
   async function requestManual(event:React.FormEvent) {
     event.preventDefault();
     if(manual.kind==="working")return;
-    if(reason.trim().length<20) { setManual({kind:"error",message:t.manualTooShort}); return; }
+    if(reason.trim().length<20) { setManual({kind:"error",message:review.manualTooShort}); return; }
     setManual({kind:"working"});
     const result=await apiPost<{draft:BusinessDraftView}>("/api/business/application/manual-review",{reason});
     if(result.ok) { setDraft(result.data.draft); setManual({kind:"saved",at:Date.now()}); return; }
-    if(result.status===0) { setManual({kind:"error",message:t.offline}); return; }
-    if(result.error==="rate_limited") { setManual({kind:"error",message:t.rateLimited}); return; }
-    setManual({kind:"error",message:t.genericFailure});
+    if(result.status===0) { setManual({kind:"error",message:system.offline}); return; }
+    if(result.error==="rate_limited") { setManual({kind:"error",message:system.rateLimited}); return; }
+    setManual({kind:"error",message:system.genericFailure});
   }
 
   /**
@@ -248,7 +256,7 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
       setSubmit({kind:"idle"});
       return;
     }
-    if(result.status===0) { setSubmit({kind:"error",message:t.offline}); return; }
+    if(result.status===0) { setSubmit({kind:"error",message:system.offline}); return; }
     if(result.error==="already_submitted") {
       await reload(); setTermsAccepted(false); setSubmit({kind:"idle"}); return;
     }
@@ -259,8 +267,8 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
       setSubmit({kind:"error",message:t.submitTermsStale}); return;
     }
     if(result.status===409) { setSubmit({kind:"error",message:ui.conflict}); return; }
-    if(result.error==="rate_limited") { setSubmit({kind:"error",message:t.rateLimited}); return; }
-    if(result.status===401||result.status===403) { setSubmit({kind:"error",message:t.unauthorized}); return; }
+    if(result.error==="rate_limited") { setSubmit({kind:"error",message:system.rateLimited}); return; }
+    if(result.status===401||result.status===403) { setSubmit({kind:"error",message:review.unauthorized}); return; }
     const reasons:Record<string,string>={
       incomplete:t.submitIncomplete, attestation_required:t.submitNeedsAttestation,
       work_email_unverified:t.submitNeedsWorkEmail, domain_already_claimed:t.submitDomainTaken,
@@ -269,7 +277,7 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
     };
     const reason=(result.data as {reason?:unknown})?.reason;
     setSubmit({kind:"error",
-      message:typeof reason==="string"&&reason in reasons?reasons[reason]:t.genericFailure});
+      message:typeof reason==="string"&&reason in reasons?reasons[reason]:system.genericFailure});
   }
 
   /**
@@ -284,11 +292,11 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
     // are different states that only a reviewer moves between, and labelling a
     // fresh submission "Under review" would announce a review nobody has begun.
     const state=draft?.applicationState??null;
-    const stateLabel=state!==null?applicationStateLabels[state]:t.submittedTitle;
+    const stateLabel=state!==null?stateLabels[state]:review.submittedTitle;
     return <section className="flow-panel">
-    <h2>{t.submittedTitle} <span className={`state-pill ${state==="accepted"?"state-ok":"state-warn"}`}>
+    <h2>{review.submittedTitle} <span className={`state-pill ${state==="accepted"?"state-ok":"state-warn"}`}>
       {stateLabel}</span></h2>
-    <p className="flow-note">{t.submittedIntro}</p>
+    <p className="flow-note">{review.submittedIntro}</p>
     <dl className="flow-summary">
       <div><dt>{ui.displayName}</dt><dd>{draft?.displayName}</dd></div>
       <div><dt>{ui.legalName}</dt><dd>{draft?.legalName}</dd></div>
@@ -302,22 +310,22 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
   }
 
   const claimPill=
-    workEmailState==="verified"?{cls:"state-ok",label:t.claimVerified}:
-    workEmailState==="pending"?{cls:"state-warn",label:t.claimPending}:
-    workEmailState==="manual_review"?{cls:"state-warn",label:t.claimManual}:
-    {cls:"state-warn",label:t.claimUnverified};
+    workEmailState==="verified"?{cls:"state-ok",label:review.claimVerified}:
+    workEmailState==="pending"?{cls:"state-warn",label:review.claimPending}:
+    workEmailState==="manual_review"?{cls:"state-warn",label:review.claimManual}:
+    {cls:"state-warn",label:review.claimUnverified};
 
   return <>
     {/* The reviewer's own words, above the fields they are about. A
         `changes_requested` state with no readable reason would be a dead end. */}
     {changeRequest&&<section className="flow-panel flow-changes">
-      <h2>{t.changesTitle} <span className="state-pill state-warn">
-        {applicationStateLabels.changes_requested}</span></h2>
-      <p className="flow-note">{t.changesLead}</p>
-      <h3 className="flow-subhead">{t.changesNotesLabel}</h3>
+      <h2>{review.changesTitle} <span className="state-pill state-warn">
+        {stateLabels.changes_requested}</span></h2>
+      <p className="flow-note">{review.changesLead}</p>
+      <h3 className="flow-subhead">{review.changesNotesLabel}</h3>
       <blockquote className="flow-quote">{changeRequest.notes}</blockquote>
-      <p className="flow-note">{t.changesWhatNow}</p>
-      <p className="flow-note">{t.changesLockedFields}</p>
+      <p className="flow-note">{review.changesWhatNow}</p>
+      <p className="flow-note">{review.changesLockedFields}</p>
     </section>}
 
     <form className="flow-form" onSubmit={submitDraft} noValidate>
@@ -368,41 +376,41 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
         <p className="flow-note">{ui.missing} {draft.missingFields.map(name=>{const field=FIELD_DEFS.find(item=>item.name===name);return field?ui[field.labelKey]:name;}).join(", ")}</p>}
 
       <button type="submit" className="flow-primary" disabled={working}>
-        {working?t.submitting:ui.saveDraft}
+        {working?system.submitting:ui.saveDraft}
       </button>
     </form>
 
     <section className="flow-panel">
-      <h2>{t.claimTitle} <span className={`state-pill ${claimPill.cls}`}>{claimPill.label}</span></h2>
-      <p className="flow-note">{t.claimIntro}</p>
-      {claim.kind==="sent"&&<p className="flow-message flow-success" role="status">{t.claimSent}</p>}
-      {claim.kind==="deferred"&&<p className="flow-message flow-warn" role="status">{t.mailDeferred}</p>}
+      <h2>{review.claimTitle} <span className={`state-pill ${claimPill.cls}`}>{claimPill.label}</span></h2>
+      <p className="flow-note">{review.claimIntro}</p>
+      {claim.kind==="sent"&&<p className="flow-message flow-success" role="status">{review.claimSent}</p>}
+      {claim.kind==="deferred"&&<p className="flow-message flow-warn" role="status">{system.mailDeferred}</p>}
       {claim.kind==="error"&&<p className="flow-message flow-error" role="alert">{claim.message}</p>}
       <button type="button" className="flow-secondary" onClick={requestClaim}
         disabled={claim.kind==="working"||workEmailState==="verified"||!draft?.workEmail}>
-        {claim.kind==="working"?t.submitting:t.claimSend}
+        {claim.kind==="working"?system.submitting:review.claimSend}
       </button>
-      {!draft?.workEmail&&<p className="flow-note">{t.claimNeedsEmail}</p>}
+      {!draft?.workEmail&&<p className="flow-note">{review.claimNeedsEmail}</p>}
     </section>
 
     {workEmailState!=="verified"&&<section className="flow-panel">
-      <h2>{t.manualTitle}</h2>
-      <p className="flow-note">{t.manualIntro}</p>
+      <h2>{review.manualTitle}</h2>
+      <p className="flow-note">{review.manualIntro}</p>
       <form className="flow-form" onSubmit={requestManual} noValidate>
         <label className="flow-field">
-          <span>{t.manualReason}</span>
+          <span>{review.manualReason}</span>
           <textarea rows={3} value={reason} disabled={manual.kind==="working"}
             onChange={event=>setReason(event.target.value)}/>
         </label>
-        {manual.kind==="saved"&&<p className="flow-message flow-success" role="status">{t.manualDone}</p>}
+        {manual.kind==="saved"&&<p className="flow-message flow-success" role="status">{review.manualDone}</p>}
         {manual.kind==="error"&&<p className="flow-message flow-error" role="alert">{manual.message}</p>}
         <button type="submit" className="flow-secondary" disabled={manual.kind==="working"||!draft?.workEmail}>
-          {manual.kind==="working"?t.submitting:t.manualCta}
+          {manual.kind==="working"?system.submitting:review.manualCta}
         </button>
         {/* Same rule the rest of this form follows: a control that is shut says
             why, beside itself. This one was disabled on the work email with the
             reason only printed in the panel above it. */}
-        {!draft?.workEmail&&<p className="flow-note">{t.claimNeedsEmail}</p>}
+        {!draft?.workEmail&&<p className="flow-note">{review.claimNeedsEmail}</p>}
       </form>
     </section>}
 
@@ -447,7 +455,7 @@ export function BusinessApplicationForm({initialDraft,ui}:{initialDraft:Business
           and does nothing. */}
       <button type="button" className="flow-primary" onClick={submitApplication}
         disabled={submitting||working||!maySubmit}>
-        {submitting?t.submitting:(submitted?t.resubmitCta:t.submitCta)}
+        {submitting?system.submitting:(submitted?t.resubmitCta:t.submitCta)}
       </button>
       {draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
       {draft?.readyToSubmit===true&&!termsAccepted&&
