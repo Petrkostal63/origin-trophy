@@ -18,6 +18,7 @@ boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük
 all: Tüm şirketler
 empty: Kürsü boş. Şimdilik.
 emptyDesc: İlk şirketler onaylanıp ödeme yaptığında onları burada göreceksiniz. Kimseyi uydurmuyoruz, sıralamayı da.
+noMatches: Bu filtrelerle eşleşen bir Business profili yok.
 unavailable: Şu anda kullanılamıyor
 retry: Lütfen biraz sonra tekrar deneyin.
 sponsored: SPONSORLU / TİCARİ
