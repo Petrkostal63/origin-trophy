@@ -1,7 +1,7 @@
 import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
-import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms";
+import { legalPresentation } from "@/lib/i18n/legal-presentations";
 
 /**
  * The policy surfaces.
@@ -33,13 +33,15 @@ import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms
  * and the English terms are not laid out right-to-left.
  */
 export default async function PolicyPage({params}:{params:Promise<{slug:string}>}) {
-  const [{slug},{t}]=await Promise.all([params,getLanguage()]);
+  const [{slug},{locale,t}]=await Promise.all([params,getLanguage()]);
 
   if(slug==="terms") {
-    const terms=BUSINESS_PARTICIPATION_TERMS;
+    const presentation=legalPresentation("business_participation_terms",locale);
+    const terms=presentation.content.document;
+    if(!terms)throw new Error("Business participation terms presentation has no document");
     return <main className="inner-page policy-page">
       <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
-      <div lang="en" dir="ltr">
+      <div lang={presentation.displayLocale} dir={presentation.displayLocale==="ar"?"rtl":"ltr"}>
         <p className="page-kicker">{terms.version}</p>
         <h1>{terms.title}</h1>
         <p>{terms.lead}</p>
