@@ -9,6 +9,7 @@ import { BusinessOnboardingService, type WorkEmailVerificationRequestIntent } fr
 import { BusinessSubmissionService } from "../lib/business/submission.ts";
 import { BusinessReviewService } from "../lib/business/review.ts";
 import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "../lib/business/participation-terms.ts";
+import { createAccountMailSender } from "../lib/email/account-mail.ts";
 import { createApplicationMailSender } from "../lib/email/application-mail.ts";
 import { createAuthMailSender } from "../lib/email/auth-mail-sender.ts";
 import { recordDeliveryEvent } from "../lib/email/delivery-events.ts";
@@ -94,7 +95,7 @@ function queued(body:unknown,attempts=1) {
 function services(db:Database,transport:typeof fetch):MailServices {
   return {db,accounts:new AccountService(db,MINIMUM_ITERATIONS),onboarding:new BusinessOnboardingService(db),
     protector:PROTECTOR,sender:createAuthMailSender(preview,{transport}),
-    applicationSender:createApplicationMailSender(preview,{transport})};
+    applicationSender:createApplicationMailSender(preview,{transport}),accountSender:createAccountMailSender(preview,{transport})};
 }
 
 async function withAccount(run:(sql:DatabaseSync,db:Database,accounts:AccountService)=>Promise<void>) {
