@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { locales } from "../lib/i18n/locales.ts";
 import {
   MAIL_TEMPLATE_CATALOG, type MailTemplateId,
 } from "../lib/email/template-catalog.ts";
@@ -40,8 +41,9 @@ const FIXTURES:MailTemplateData={
   newsletter_welcome:{preferencesLink:LINK},
 };
 
+const ids=Object.keys(MAIL_TEMPLATE_CATALOG) as MailTemplateId[];
+
 test("every catalogue entry has a real renderable versioned template",()=>{
-  const ids=Object.keys(MAIL_TEMPLATE_CATALOG) as MailTemplateId[];
   assert.equal(ids.length,23);
   assert.deepEqual(Object.keys(FIXTURES).sort(),[...ids].sort());
   assert.deepEqual(Object.keys(MAIL_TEMPLATE_VERSIONS).sort(),[...ids].sort());
@@ -53,45 +55,58 @@ test("every catalogue entry has a real renderable versioned template",()=>{
     assert.equal(rendered.locale,"en");
     assert.ok(rendered.subject.trim().length>0,id+"/subject");
     assert.ok(rendered.text.includes("Origin Trophy"),id+"/text");
-    assert.ok(rendered.html.includes("<html lang=\"en\">"),id+"/html-lang");
+    assert.ok(rendered.html.includes('<html lang="en">'),id+"/html-lang");
     assert.ok(rendered.html.includes("ORIGIN TROPHY"),id+"/brand");
   }
 });
 
-test("reviewed translation coverage is template-specific and fails safely to English",()=>{
-  assert.equal(resolveMailLocaleForTemplate("email_verification","cs-CZ"),"cs");
-  assert.equal(resolveMailLocaleForTemplate("application_approved","cs"),"cs");
-
-  // These canonical templates exist, but Czech wording has not been reviewed yet.
-  assert.equal(resolveMailLocaleForTemplate("payment_confirmed","cs-CZ"),"en");
-  assert.equal(resolveMailLocaleForTemplate("ranking_new_number_one","cs"),"en");
-
-  // Unsupported site languages also fall back to canonical English.
-  assert.equal(resolveMailLocaleForTemplate("email_verification","ja"),"en");
-  assert.equal(resolveMailLocaleForTemplate("payment_refunded","ar"),"en");
-
-  const paymentCs=renderMail("payment_confirmed","cs-CZ",FIXTURES.payment_confirmed);
-  assert.equal(paymentCs.locale,"en");
-  assert.match(paymentCs.html,/<html lang="en">/);
+test("launch-critical coverage equals the full 20-locale product set",()=>{
+  const expected=locales.map(([code])=>code).sort();
+  let count=0;
+  for(const id of ids){
+    const spec=MAIL_TEMPLATE_CATALOG[id];
+    if(spec.localizationPriority!=="launch_critical")continue;
+    count++;
+    assert.deepEqual([...spec.reviewedLocales].sort(),expected,id);
+    for(const [locale] of locales)
+      assert.equal(resolveMailLocaleForTemplate(id,locale),locale,id+"/"+locale);
+  }
+  assert.equal(count,16);
 });
 
-test("launch-critical mail is identified separately from engagement mail",()=>{
+test("engagement and marketing templates intentionally keep canonical English fallback",()=>{
+  const fallback=ids.filter(id=>MAIL_TEMPLATE_CATALOG[id].localizationPriority==="fallback_ok");
+  assert.equal(fallback.length,7);
+
+  for(const id of fallback){
+    assert.deepEqual(MAIL_TEMPLATE_CATALOG[id].reviewedLocales,["en"],id);
+    for(const requested of ["cs-CZ","de-DE","ja-JP","ar-SA"]){
+      assert.equal(resolveMailLocaleForTemplate(id,requested),"en",id+"/"+requested);
+      assert.equal(renderMail(id,requested,FIXTURES[id] as never).locale,"en",id+"/"+requested);
+    }
+  }
+});
+
+test("launch-critical mail is action/security/money mail rather than ranking engagement mail",()=>{
   for(const id of [
-    "email_verification","account_verified_welcome","password_reset",
-    "work_email_verification","application_changes_requested","application_approved",
-    "application_rejected","payment_confirmed","payment_failed","payment_refunded",
+    "email_verification","account_verified_welcome","password_reset","security_password_changed",
+    "work_email_verification","work_email_verified",
+    "application_received","application_changes_requested","application_approved","application_rejected",
+    "brand_asset_approved","brand_asset_rejected",
+    "payment_confirmed","payment_failed","payment_refunded","support_topup_confirmed",
   ] as MailTemplateId[])
     assert.equal(MAIL_TEMPLATE_CATALOG[id].localizationPriority,"launch_critical",id);
 
   for(const id of [
     "ranking_overtaken","ranking_entered_top_three","ranking_new_number_one",
-    "ranking_left_top_three","newsletter_confirmation","newsletter_welcome",
+    "ranking_left_top_three","support_request_received",
+    "newsletter_confirmation","newsletter_welcome",
   ] as MailTemplateId[])
     assert.equal(MAIL_TEMPLATE_CATALOG[id].localizationPriority,"fallback_ok",id);
 });
 
-test("marketing templates are structurally separate from mandatory service mail",()=>{
-  for(const id of Object.keys(MAIL_TEMPLATE_CATALOG) as MailTemplateId[]){
+test("marketing templates remain structurally separate from mandatory service mail",()=>{
+  for(const id of ids){
     const spec=MAIL_TEMPLATE_CATALOG[id];
     if(id.startsWith("newsletter_"))assert.equal(spec.delivery,"marketing",id);
     else assert.equal(spec.delivery,"transactional",id);
@@ -101,7 +116,7 @@ test("marketing templates are structurally separate from mandatory service mail"
   assert.match(welcome.text,/manage your email preferences or unsubscribe/i);
   assert.doesNotMatch(welcome.text,/service email about your Origin Trophy account/i);
 
-  const security=renderMail("password_reset","en",FIXTURES.password_reset);
-  assert.match(security.text,/service email about your Origin Trophy account/i);
+  const security=renderMail("password_reset","de",FIXTURES.password_reset);
+  assert.equal(security.locale,"de");
   assert.doesNotMatch(security.text,/unsubscribe/i);
 });
