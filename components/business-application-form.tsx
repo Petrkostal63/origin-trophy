@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
 import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
+import type { AuthFlowMessages } from "@/lib/i18n/auth-flows";
+import type { BusinessReviewMessages } from "@/lib/i18n/business-review-flows";
+import type { BusinessFormMessages } from "@/lib/i18n/business-form-flows";
 import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
   type BusinessDraftView,
@@ -19,19 +22,22 @@ type Claim={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}
   |{kind:"error";message:string};
 type Submit={kind:"idle"}|{kind:"working"}|{kind:"error";message:string};
 
-const FIELDS=[
-  {name:"legalName",label:t.legalName,hint:t.legalNameHint,type:"text",autoComplete:"organization"},
-  {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,type:"text",autoComplete:"off"},
-  {name:"displayName",label:t.displayName,hint:t.displayNameHint,type:"text",autoComplete:"organization"},
-  {name:"domain",label:t.domain,hint:t.domainHint,type:"text",autoComplete:"url",inputMode:"url" as const},
-  {name:"workEmail",label:t.workEmail,hint:t.workEmailHint,type:"email",autoComplete:"email",inputMode:"email" as const},
-  {name:"country",label:t.country,hint:t.countryHint,type:"text",autoComplete:"country"},
-  {name:"sector",label:t.sector,hint:"",type:"text",autoComplete:"off"},
-  {name:"website",label:t.website,hint:t.websiteHint,type:"url",autoComplete:"url",inputMode:"url" as const},
-  {name:"summary",label:t.summary,hint:t.summaryHint,type:"textarea",autoComplete:"off"},
-] as const;
+const FIELD_DEFS=[
+  {name:"legalName",labelKey:"legalName",hintKey:"legalNameHint",type:"text",autoComplete:"organization"},
+  {name:"registrationNumber",labelKey:"registrationNumber",hintKey:"registrationNumberHint",type:"text",autoComplete:"off"},
+  {name:"displayName",labelKey:"displayName",hintKey:"displayNameHint",type:"text",autoComplete:"organization"},
+  {name:"domain",labelKey:"domain",hintKey:"domainHint",type:"text",autoComplete:"url",inputMode:"url" as const},
+  {name:"workEmail",labelKey:"workEmail",hintKey:"workEmailHint",type:"email",autoComplete:"email",inputMode:"email" as const},
+  {name:"country",labelKey:"country",hintKey:"countryHint",type:"text",autoComplete:"country"},
+  {name:"sector",labelKey:"sector",hintKey:null,type:"text",autoComplete:"off"},
+  {name:"website",labelKey:"website",hintKey:"websiteHint",type:"url",autoComplete:"url",inputMode:"url" as const},
+  {name:"summary",labelKey:"summary",hintKey:"summaryHint",type:"textarea",autoComplete:"off"},
+] as const satisfies readonly {
+  name:string;labelKey:keyof BusinessFormMessages;hintKey:keyof BusinessFormMessages|null;
+  type:string;autoComplete:string;inputMode?:"url"|"email";
+}[];
 
-type FieldName=(typeof FIELDS)[number]["name"];
+type FieldName=(typeof FIELD_DEFS)[number]["name"];
 
 /** The claim identity, straight from the server's own list - never a second copy. */
 const LOCKED=new Set<string>(LOCKED_AFTER_SUBMISSION);
@@ -76,7 +82,13 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
  * the server returned and offers the two paths the server actually supports:
  * ask for confirmation mail, or ask for manual review.
  */
-export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDraftView|null}) {
+export function BusinessApplicationForm({initialDraft,ui,review,stateLabels,system}:{
+  initialDraft:BusinessDraftView|null;
+  ui:BusinessFormMessages;
+  review:BusinessReviewMessages;
+  stateLabels:typeof applicationStateLabels;
+  system:Pick<AuthFlowMessages,"offline"|"rateLimited"|"genericFailure"|"mailDeferred"|"submitting">;
+}) {
   const [draft,setDraft]=useState<BusinessDraftView|null>(initialDraft);
   const [values,setValues]=useState(valuesOf(initialDraft));
   const [attested,setAttested]=useState(initialDraft?.attestedAt!=null);
@@ -157,7 +169,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     // what makes a half-finished form saveable at all; completeness is only
     // required at submission and is reported back as missingFields.
     const fields:Record<string,string|boolean>={};
-    for(const field of FIELDS)fields[field.name]=values[field.name];
+    for(const field of FIELD_DEFS)fields[field.name]=values[field.name];
     // The attestation is sent as it currently stands, so unticking it withdraws
     // it. The server withdraws it by itself when the details it covered change.
     fields.attested=attested;
@@ -175,19 +187,19 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       setSave({kind:"saved",at:Date.now()});
       return;
     }
-    if(result.status===0) { setSave({kind:"error",message:t.offline}); return; }
+    if(result.status===0) { setSave({kind:"error",message:system.offline}); return; }
     // Submitted is not a conflict a reload fixes - it is final - so it reloads
     // into the submitted view instead of offering to retry the save.
     if(result.error==="already_submitted") { await reload(); return; }
     // Not a conflict a reload fixes either: the domain and the proved work email
     // are what the company record was created against.
-    if(result.error==="claim_locked") { setSave({kind:"error",message:t.claimLocked}); return; }
+    if(result.error==="claim_locked") { setSave({kind:"error",message:review.claimLocked}); return; }
     if(result.status===409) { setSave({kind:"conflict"}); return; }
     if(result.error==="invalid_field"&&result.field) { setSave({kind:"field",field:result.field}); return; }
-    if(result.error==="rate_limited") { setSave({kind:"error",message:t.rateLimited}); return; }
-    if(result.error==="email_unverified") { setSave({kind:"error",message:t.emailUnverifiedGate}); return; }
-    if(result.status===401||result.status===403) { setSave({kind:"error",message:t.unauthorized}); return; }
-    setSave({kind:"error",message:t.genericFailure});
+    if(result.error==="rate_limited") { setSave({kind:"error",message:system.rateLimited}); return; }
+    if(result.error==="email_unverified") { setSave({kind:"error",message:review.emailUnverifiedGate}); return; }
+    if(result.status===401||result.status===403) { setSave({kind:"error",message:review.unauthorized}); return; }
+    setSave({kind:"error",message:system.genericFailure});
   }
 
   async function requestClaim() {
@@ -195,22 +207,22 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     setClaim({kind:"working"});
     const result=await apiPost<{status:string}>("/api/business/application/work-email",{});
     if(result.ok) { setClaim({kind:"sent"}); await reload(); return; }
-    if(result.status===0) { setClaim({kind:"error",message:t.offline}); return; }
+    if(result.status===0) { setClaim({kind:"error",message:system.offline}); return; }
     if(result.status===503) { setClaim({kind:"deferred"}); return; }
-    if(result.error==="rate_limited") { setClaim({kind:"error",message:t.rateLimited}); return; }
-    setClaim({kind:"error",message:t.claimNeedsEmail});
+    if(result.error==="rate_limited") { setClaim({kind:"error",message:system.rateLimited}); return; }
+    setClaim({kind:"error",message:review.claimNeedsEmail});
   }
 
   async function requestManual(event:React.FormEvent) {
     event.preventDefault();
     if(manual.kind==="working")return;
-    if(reason.trim().length<20) { setManual({kind:"error",message:t.manualTooShort}); return; }
+    if(reason.trim().length<20) { setManual({kind:"error",message:review.manualTooShort}); return; }
     setManual({kind:"working"});
     const result=await apiPost<{draft:BusinessDraftView}>("/api/business/application/manual-review",{reason});
     if(result.ok) { setDraft(result.data.draft); setManual({kind:"saved",at:Date.now()}); return; }
-    if(result.status===0) { setManual({kind:"error",message:t.offline}); return; }
-    if(result.error==="rate_limited") { setManual({kind:"error",message:t.rateLimited}); return; }
-    setManual({kind:"error",message:t.genericFailure});
+    if(result.status===0) { setManual({kind:"error",message:system.offline}); return; }
+    if(result.error==="rate_limited") { setManual({kind:"error",message:system.rateLimited}); return; }
+    setManual({kind:"error",message:system.genericFailure});
   }
 
   /**
@@ -244,7 +256,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       setSubmit({kind:"idle"});
       return;
     }
-    if(result.status===0) { setSubmit({kind:"error",message:t.offline}); return; }
+    if(result.status===0) { setSubmit({kind:"error",message:system.offline}); return; }
     if(result.error==="already_submitted") {
       await reload(); setTermsAccepted(false); setSubmit({kind:"idle"}); return;
     }
@@ -254,9 +266,9 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       setTermsAccepted(false);
       setSubmit({kind:"error",message:t.submitTermsStale}); return;
     }
-    if(result.status===409) { setSubmit({kind:"error",message:t.conflict}); return; }
-    if(result.error==="rate_limited") { setSubmit({kind:"error",message:t.rateLimited}); return; }
-    if(result.status===401||result.status===403) { setSubmit({kind:"error",message:t.unauthorized}); return; }
+    if(result.status===409) { setSubmit({kind:"error",message:ui.conflict}); return; }
+    if(result.error==="rate_limited") { setSubmit({kind:"error",message:system.rateLimited}); return; }
+    if(result.status===401||result.status===403) { setSubmit({kind:"error",message:review.unauthorized}); return; }
     const reasons:Record<string,string>={
       incomplete:t.submitIncomplete, attestation_required:t.submitNeedsAttestation,
       work_email_unverified:t.submitNeedsWorkEmail, domain_already_claimed:t.submitDomainTaken,
@@ -265,7 +277,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     };
     const reason=(result.data as {reason?:unknown})?.reason;
     setSubmit({kind:"error",
-      message:typeof reason==="string"&&reason in reasons?reasons[reason]:t.genericFailure});
+      message:typeof reason==="string"&&reason in reasons?reasons[reason]:system.genericFailure});
   }
 
   /**
@@ -280,44 +292,44 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     // are different states that only a reviewer moves between, and labelling a
     // fresh submission "Under review" would announce a review nobody has begun.
     const state=draft?.applicationState??null;
-    const stateLabel=state!==null?applicationStateLabels[state]:t.submittedTitle;
+    const stateLabel=state!==null?stateLabels[state]:review.submittedTitle;
     return <section className="flow-panel">
-    <h2>{t.submittedTitle} <span className={`state-pill ${state==="accepted"?"state-ok":"state-warn"}`}>
+    <h2>{review.submittedTitle} <span className={`state-pill ${state==="accepted"?"state-ok":"state-warn"}`}>
       {stateLabel}</span></h2>
-    <p className="flow-note">{t.submittedIntro}</p>
+    <p className="flow-note">{review.submittedIntro}</p>
     <dl className="flow-summary">
-      <div><dt>{t.displayName}</dt><dd>{draft?.displayName}</dd></div>
-      <div><dt>{t.legalName}</dt><dd>{draft?.legalName}</dd></div>
-      <div><dt>{t.registrationNumber}</dt><dd>{draft?.registrationNumber}</dd></div>
-      <div><dt>{t.domain}</dt><dd>{draft?.domain}</dd></div>
-      <div><dt>{t.workEmail}</dt><dd>{draft?.workEmail}</dd></div>
-      <div><dt>{t.country}</dt><dd>{draft?.country}</dd></div>
-      <div><dt>{t.sector}</dt><dd>{draft?.sector}</dd></div>
+      <div><dt>{ui.displayName}</dt><dd>{draft?.displayName}</dd></div>
+      <div><dt>{ui.legalName}</dt><dd>{draft?.legalName}</dd></div>
+      <div><dt>{ui.registrationNumber}</dt><dd>{draft?.registrationNumber}</dd></div>
+      <div><dt>{ui.domain}</dt><dd>{draft?.domain}</dd></div>
+      <div><dt>{ui.workEmail}</dt><dd>{draft?.workEmail}</dd></div>
+      <div><dt>{ui.country}</dt><dd>{draft?.country}</dd></div>
+      <div><dt>{ui.sector}</dt><dd>{draft?.sector}</dd></div>
     </dl>
   </section>;
   }
 
   const claimPill=
-    workEmailState==="verified"?{cls:"state-ok",label:t.claimVerified}:
-    workEmailState==="pending"?{cls:"state-warn",label:t.claimPending}:
-    workEmailState==="manual_review"?{cls:"state-warn",label:t.claimManual}:
-    {cls:"state-warn",label:t.claimUnverified};
+    workEmailState==="verified"?{cls:"state-ok",label:review.claimVerified}:
+    workEmailState==="pending"?{cls:"state-warn",label:review.claimPending}:
+    workEmailState==="manual_review"?{cls:"state-warn",label:review.claimManual}:
+    {cls:"state-warn",label:review.claimUnverified};
 
   return <>
     {/* The reviewer's own words, above the fields they are about. A
         `changes_requested` state with no readable reason would be a dead end. */}
     {changeRequest&&<section className="flow-panel flow-changes">
-      <h2>{t.changesTitle} <span className="state-pill state-warn">
-        {applicationStateLabels.changes_requested}</span></h2>
-      <p className="flow-note">{t.changesLead}</p>
-      <h3 className="flow-subhead">{t.changesNotesLabel}</h3>
+      <h2>{review.changesTitle} <span className="state-pill state-warn">
+        {stateLabels.changes_requested}</span></h2>
+      <p className="flow-note">{review.changesLead}</p>
+      <h3 className="flow-subhead">{review.changesNotesLabel}</h3>
       <blockquote className="flow-quote">{changeRequest.notes}</blockquote>
-      <p className="flow-note">{t.changesWhatNow}</p>
-      <p className="flow-note">{t.changesLockedFields}</p>
+      <p className="flow-note">{review.changesWhatNow}</p>
+      <p className="flow-note">{review.changesLockedFields}</p>
     </section>}
 
     <form className="flow-form" onSubmit={submitDraft} noValidate>
-      {FIELDS.map(field=>{
+      {FIELD_DEFS.map(field=>{
         const invalid=save.kind==="field"&&save.field===field.name;
         // Once a company exists, the claim identity is fixed. The field is shown
         // - it is part of what was submitted and the person should see it - but
@@ -325,7 +337,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
         const locked=submitted&&LOCKED.has(field.name);
         const disabled=working||locked;
         return <label key={field.name} className={invalid?"flow-field flow-field-invalid":"flow-field"}>
-          <span>{field.label}</span>
+          <span>{ui[field.labelKey]}</span>
           {field.type==="textarea"
             ?<textarea name={field.name} rows={3} value={values[field.name]} disabled={disabled}
               aria-invalid={invalid||undefined}
@@ -335,8 +347,8 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
               inputMode={"inputMode" in field?field.inputMode:undefined}
               aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}/>}
-          {locked?<small>{t.fieldLocked}</small>:field.hint&&<small>{field.hint}</small>}
-          {invalid&&<small className="flow-error" role="alert">{t.fieldInvalid}</small>}
+          {locked?<small>{ui.fieldLocked}</small>:field.hintKey&&<small>{ui[field.hintKey]}</small>}
+          {invalid&&<small className="flow-error" role="alert">{ui.fieldInvalid}</small>}
         </label>;
       })}
 
@@ -353,52 +365,52 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       {draft?.attestedAt==null&&attested&&(draft?.missingFields.length??0)>0&&
         <p className="flow-note">{t.attestationNeedsDetails}</p>}
 
-      {save.kind==="saved"&&<p className="flow-message flow-success" role="status">{t.saved}</p>}
+      {save.kind==="saved"&&<p className="flow-message flow-success" role="status">{ui.saved}</p>}
       {save.kind==="conflict"&&<p className="flow-message flow-warn" role="alert">
-        {t.conflict} <button type="button" className="flow-inline" onClick={reload}>{t.reload}</button>
+        {ui.conflict} <button type="button" className="flow-inline" onClick={reload}>{ui.reload}</button>
       </p>}
       {save.kind==="error"&&<p className="flow-message flow-error" role="alert">{save.message}</p>}
-      {save.kind==="field"&&<p className="flow-message flow-error" role="alert">{t.fieldInvalid}</p>}
+      {save.kind==="field"&&<p className="flow-message flow-error" role="alert">{ui.fieldInvalid}</p>}
 
       {draft&&draft.missingFields.length>0&&
-        <p className="flow-note">{t.missing} {draft.missingFields.join(", ")}</p>}
+        <p className="flow-note">{ui.missing} {draft.missingFields.map(name=>{const field=FIELD_DEFS.find(item=>item.name===name);return field?ui[field.labelKey]:name;}).join(", ")}</p>}
 
       <button type="submit" className="flow-primary" disabled={working}>
-        {working?t.submitting:t.saveDraft}
+        {working?system.submitting:ui.saveDraft}
       </button>
     </form>
 
     <section className="flow-panel">
-      <h2>{t.claimTitle} <span className={`state-pill ${claimPill.cls}`}>{claimPill.label}</span></h2>
-      <p className="flow-note">{t.claimIntro}</p>
-      {claim.kind==="sent"&&<p className="flow-message flow-success" role="status">{t.claimSent}</p>}
-      {claim.kind==="deferred"&&<p className="flow-message flow-warn" role="status">{t.mailDeferred}</p>}
+      <h2>{review.claimTitle} <span className={`state-pill ${claimPill.cls}`}>{claimPill.label}</span></h2>
+      <p className="flow-note">{review.claimIntro}</p>
+      {claim.kind==="sent"&&<p className="flow-message flow-success" role="status">{review.claimSent}</p>}
+      {claim.kind==="deferred"&&<p className="flow-message flow-warn" role="status">{system.mailDeferred}</p>}
       {claim.kind==="error"&&<p className="flow-message flow-error" role="alert">{claim.message}</p>}
       <button type="button" className="flow-secondary" onClick={requestClaim}
         disabled={claim.kind==="working"||workEmailState==="verified"||!draft?.workEmail}>
-        {claim.kind==="working"?t.submitting:t.claimSend}
+        {claim.kind==="working"?system.submitting:review.claimSend}
       </button>
-      {!draft?.workEmail&&<p className="flow-note">{t.claimNeedsEmail}</p>}
+      {!draft?.workEmail&&<p className="flow-note">{review.claimNeedsEmail}</p>}
     </section>
 
     {workEmailState!=="verified"&&<section className="flow-panel">
-      <h2>{t.manualTitle}</h2>
-      <p className="flow-note">{t.manualIntro}</p>
+      <h2>{review.manualTitle}</h2>
+      <p className="flow-note">{review.manualIntro}</p>
       <form className="flow-form" onSubmit={requestManual} noValidate>
         <label className="flow-field">
-          <span>{t.manualReason}</span>
+          <span>{review.manualReason}</span>
           <textarea rows={3} value={reason} disabled={manual.kind==="working"}
             onChange={event=>setReason(event.target.value)}/>
         </label>
-        {manual.kind==="saved"&&<p className="flow-message flow-success" role="status">{t.manualDone}</p>}
+        {manual.kind==="saved"&&<p className="flow-message flow-success" role="status">{review.manualDone}</p>}
         {manual.kind==="error"&&<p className="flow-message flow-error" role="alert">{manual.message}</p>}
         <button type="submit" className="flow-secondary" disabled={manual.kind==="working"||!draft?.workEmail}>
-          {manual.kind==="working"?t.submitting:t.manualCta}
+          {manual.kind==="working"?system.submitting:review.manualCta}
         </button>
         {/* Same rule the rest of this form follows: a control that is shut says
             why, beside itself. This one was disabled on the work email with the
             reason only printed in the panel above it. */}
-        {!draft?.workEmail&&<p className="flow-note">{t.claimNeedsEmail}</p>}
+        {!draft?.workEmail&&<p className="flow-note">{review.claimNeedsEmail}</p>}
       </form>
     </section>}
 
@@ -443,7 +455,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
           and does nothing. */}
       <button type="button" className="flow-primary" onClick={submitApplication}
         disabled={submitting||working||!maySubmit}>
-        {submitting?t.submitting:(submitted?t.resubmitCta:t.submitCta)}
+        {submitting?system.submitting:(submitted?t.resubmitCta:t.submitCta)}
       </button>
       {draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
       {draft?.readyToSubmit===true&&!termsAccepted&&
