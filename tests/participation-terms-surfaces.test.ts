@@ -14,6 +14,7 @@ import { en } from "../lib/i18n/en.ts";
 import { catalogs } from "../lib/i18n/catalogs.ts";
 import { PAGE_CHECKS, expectedPageText } from "../lib/i18n/page-checks.ts";
 import { legalUi } from "../lib/i18n/legal-ui.ts";
+import { legalPresentation } from "../lib/i18n/legal-presentations.ts";
 
 /**
  * The two surfaces the participation terms appear on, rendered rather than
@@ -234,10 +235,15 @@ const termsCheckbox=(markup:string):string=>{
   return tag[0];
 };
 
-async function formMarkup(draft:BusinessDraftView):Promise<string> {
+async function formMarkup(draft:BusinessDraftView,locale:Locale="en"):Promise<string> {
   const {BusinessApplicationForm}=await load("components/business-application-form.tsx");
   const React=await import("react");
-  return render(React.createElement(BusinessApplicationForm,{initialDraft:draft}));
+  const legal=locale==="en"?undefined:{
+    attestation:legalPresentation("business_representative_attestation",locale),
+    terms:legalPresentation("business_participation_terms",locale),
+    notice:legalUi[locale].canonicalEnglishNotice,
+  };
+  return render(React.createElement(BusinessApplicationForm,{initialDraft:draft,legal}));
 }
 
 test("the terms checkbox is unticked on arrival, on a first submission and on a resubmission",async()=>{
@@ -267,6 +273,16 @@ test("the submit control is shut until the terms are accepted, and says why",asy
   assert.ok(submitButton);
   assert.ok(/disabled/.test(submitButton[0]),
     "the button is disabled while the terms have not been accepted");
+});
+
+test("non-English Business forms label canonical legal fallbacks without changing their text",async()=>{
+  const markup=await formMarkup(draftOf(),"ar");
+  assert.equal((markup.match(new RegExp(esc(legalUi.ar.canonicalEnglishNotice),"g"))??[]).length,2,
+    "attestation and participation terms each explain their own fallback");
+  assert.match(markup,/lang="en" dir="ltr">I am authorised to represent this company/);
+  assert.match(markup,/lang="en" dir="ltr">I have read the Business participation terms/);
+  for(const point of BUSINESS_PARTICIPATION_TERMS.summary)
+    assert.ok(markup.includes(esc(point)),point.slice(0,40));
 });
 
 test("the form links to the exact published document and names the version it will post",async()=>{
