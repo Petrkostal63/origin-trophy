@@ -33,10 +33,12 @@ becomes a zero-participant claim. There is no guaranteed slot or position.
   counter or a count of members. Source: https://population.un.org/wpp/
   Intermediate numbers have no population/participation label. No launch date,
   reservation or guaranteed sponsored position is implied.
-- The lazy Three.js Earth uses the existing Natural Earth map, recoloured locally
-  into blue stone and warm borders. No city/activity pins. Rendering is capped
+- The lazy Three.js Earth uses a locally served NASA Blue Marble satellite
+  composite with natural land, ocean and cloud colours. No city/activity pins or
+  live-weather claim. Rendering is capped
   at 30fps and 1.25 DPR, paused offscreen/while hidden, and manually pausable.
-  Reduced motion or WebGL failure keeps a static CSS Earth. The secondary trophy
+  Reduced motion or WebGL failure keeps a static NASA globe image. Texture
+  loading/failure retains that fallback. The secondary trophy
   is an original generated concept render with mouse parallax, not an award
   promise. It remains visible without JavaScript and has no idle animation.
 - Local plucked harmonics and quiet staggered reflections replace the old beeps.
@@ -74,3 +76,13 @@ transparent WebP at 800 × 1200: public/brand/trophy-origin-v2.webp.
 Prompt: docs/TROPHY_RENDER_PROMPT.txt. Decorative exploration, not the final
 physical Games award. The OT logo is retained; refinements need a separate
 visual proposal.
+
+## September 30 refinement
+
+One cinematic focal point; quiet surrounding surfaces. A small Earth/Moon/Mars
+illustration below the world map uses translated humour (future worlds are
+“in our dreams”), not a feature roadmap, launch date, rank universe or button.
+Only Earth is photographic; Moon and Mars are decorative CSS illustrations.
+The supplied brief is art direction, not a change to founding prices/eligibility.
+Live movement, social proof and activity remain deferred until backed by real data.
+NASA imagery provenance and reuse guidance: public/brand/ATTRIBUTION.md.

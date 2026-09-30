@@ -16,8 +16,8 @@ export function OrbitalPlanet({pause,resume}:{pause:string;resume:string}) {
       if(!visible.current||started)return;started=true;
       void import("@/lib/planet-scene").then(({mountPlanet})=>{
         if(cancelled)return;
-        scene.current=mountPlanet(node,()=>setReady(false));
-        if(scene.current){scene.current.setActive(visible.current&&!pausedRef.current);setReady(true);}
+        scene.current=mountPlanet(node,()=>{if(!cancelled)setReady(false);},()=>{if(!cancelled)setReady(true);});
+        if(scene.current)scene.current.setActive(visible.current&&!pausedRef.current);
       }).catch(()=>{});
     });observer.observe(node);
     return()=>{cancelled=true;observer.disconnect();scene.current?.dispose();scene.current=undefined;setReady(false);};

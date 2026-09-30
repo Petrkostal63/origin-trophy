@@ -1,3 +1,4 @@
+import { WorldHorizons } from "@/components/world-horizons";
 import { OrbitalPlanet } from "@/components/orbital-planet";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { SiteLink } from "@/components/site-link";
@@ -74,6 +75,7 @@ export default async function Home() {
         <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>
       </SiteLink>
       {countries.length>0&&<div className="country-presence">{countries.map(country=><SiteLink key={country} href={`/rankings?country=${encodeURIComponent(country)}`}><bdi>{regionName(country,locale)||country}</bdi> <span aria-hidden="true">↗</span></SiteLink>)}</div>}
+      <WorldHorizons locale={locale}/>
     </section>
     {/* The same three steps /join shows, in the same words, so the homepage
         promises nothing the entry page does not. */}

@@ -50,3 +50,27 @@ const actions: Record<Locale, [string,string,string,string,string,string,string]
  vi:["Cách tham gia","Xem bảng xếp hạng","Đăng nhập","Tạo tài khoản","Tạm dừng chuyển động","Tiếp tục chuyển động","Vị trí này có thể là của bạn."],
  nl:["Hoe doe je mee","Bekijk ranglijst","Inloggen","Account maken","Beweging pauzeren","Beweging hervatten","Deze plek kan van jou zijn."],
 };
+
+/** The future worlds are explicitly a joke, not a feature promise. */
+export const worldLabels: Record<Locale, [string,string,string,string,string,string]> = {
+  en: ["Earth","Moon","Mars","We start here","Preparing… in our dreams","Our ambitions are cosmic. For now, we stay on Earth."],
+  cs: ["Země","Měsíc","Mars","Tady začínáme","Připravujeme… zatím ve snech","Ambice máme vesmírné. Zatím zůstáváme na Zemi."],
+  de: ["Erde","Mond","Mars","Hier beginnen wir","In Planung… in unseren Träumen","Unsere Ambitionen sind kosmisch. Vorerst bleiben wir auf der Erde."],
+  fr: ["Terre","Lune","Mars","Tout commence ici","En préparation… dans nos rêves","Des ambitions cosmiques. Pour l’instant, restons sur Terre."],
+  es: ["Tierra","Luna","Marte","Empezamos aquí","En preparación… en nuestros sueños","Ambiciones cósmicas. Por ahora, seguimos en la Tierra."],
+  pt: ["Terra","Lua","Marte","Começamos aqui","A preparar… nos nossos sonhos","Ambições cósmicas. Por agora, ficamos na Terra."],
+  it: ["Terra","Luna","Marte","Iniziamo qui","In preparazione… nei nostri sogni","Ambizioni cosmiche. Per ora restiamo sulla Terra."],
+  pl: ["Ziemia","Księżyc","Mars","Tu zaczynamy","W przygotowaniu… w naszych snach","Kosmiczne ambicje. Na razie zostajemy na Ziemi."],
+  uk: ["Земля","Місяць","Марс","Починаємо тут","Готуємо… поки що у мріях","Космічні амбіції. Поки що залишаємося на Землі."],
+  ru: ["Земля","Луна","Марс","Начинаем здесь","Готовим… пока в мечтах","Космические амбиции. Пока остаёмся на Земле."],
+  ar: ["الأرض","القمر","المريخ","نبدأ هنا","قيد الإعداد… في أحلامنا","طموحاتنا كونية. حاليًا نبقى على الأرض."],
+  hi: ["पृथ्वी","चंद्रमा","मंगल","शुरुआत यहाँ से","तैयारी जारी… सपनों में","हमारी महत्वाकांक्षाएँ ब्रह्मांड जितनी हैं। फिलहाल पृथ्वी पर रहते हैं।"],
+  bn: ["পৃথিবী","চাঁদ","মঙ্গল","শুরু এখানেই","প্রস্তুতি চলছে… স্বপ্নে","মহাজাগতিক উচ্চাকাঙ্ক্ষা। আপাতত পৃথিবীতেই থাকি।"],
+  zh: ["地球","月球","火星","从这里开始","筹备中……暂时在梦里","志向远至宇宙。目前，先立足地球。"],
+  ja: ["地球","月","火星","ここから始まる","準備中…夢の中では","宇宙規模の志。今は、地球から。"],
+  ko: ["지구","달","화성","여기서 시작합니다","준비 중… 아직은 꿈속에서","우주를 향한 포부. 지금은 지구에 머뭅니다."],
+  id: ["Bumi","Bulan","Mars","Kita mulai di sini","Disiapkan… dalam mimpi","Ambisi seluas semesta. Untuk saat ini, tetap di Bumi."],
+  tr: ["Dünya","Ay","Mars","Buradan başlıyoruz","Hazırlanıyor… hayallerimizde","Kozmik hedefler. Şimdilik Dünya’dayız."],
+  vi: ["Trái Đất","Mặt Trăng","Sao Hỏa","Bắt đầu từ đây","Đang chuẩn bị… trong mơ","Tham vọng vươn tới vũ trụ. Trước mắt, vẫn ở Trái Đất."],
+  nl: ["Aarde","Maan","Mars","Hier beginnen we","In voorbereiding… in onze dromen","Kosmische ambities. Voorlopig blijven we op aarde."],
+};

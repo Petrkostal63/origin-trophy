@@ -281,9 +281,9 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .orbital-planet { position:relative; width:100%; aspect-ratio:1; isolation:isolate; }
 .planet-fallback,.planet-canvas { position:absolute; inset:0; }
 .planet-canvas canvas { width:100%; height:100%; display:block; }
-.planet-fallback { inset:7%; border-radius:50%; background:radial-gradient(circle at 20% 25%,#ffffff12,transparent 45%),
-  url("/brand/world-map.svg") 45% 50% / 190% 90% no-repeat,#111723;
-  box-shadow:inset -70px -25px 80px #030407, inset 7px 4px 14px #b4cfea55,0 0 45px #6b88b21c; }
+.planet-fallback { inset:0; border-radius:50%; background:url("/brand/earth-blue-marble-globe.webp") center / 92% no-repeat; mix-blend-mode:screen; }
+.planet-canvas { opacity:0; }
+.planet-ready .planet-canvas { opacity:1; }
 .planet-ready .planet-fallback { opacity:0; }
 .planet-motion { position:absolute; bottom:3%; inset-inline-end:12%; z-index:3; min-height:40px; padding:8px 14px; border:1px solid #c1d0e833;
   border-radius:30px; background:#090b11dc; color:#c9ccd5; font:400 .68rem var(--font-sans); cursor:pointer; }
@@ -301,7 +301,7 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .arrival-sequence { position:relative; isolation:isolate; min-height:100dvh; width:100%; display:flex; align-items:center; justify-content:center;
   padding:80px 24px 100px; overflow:clip; background:radial-gradient(ellipse at 50% 65%,#101825,transparent 72%),#050609; }
 .arrival-sequence>.orbital-planet { position:absolute; z-index:-1; width:min(105vw,1150px); top:50%; left:50%; transform:translate(-50%,-50%);
-  opacity:.65; transition:opacity 1.6s ease,transform 2s ease; }
+  opacity:.82; transition:opacity 1.6s ease,transform 2s ease; }
 .arrival-birth>.orbital-planet { opacity:0; transform:translate(-50%,-50%) scale(.72); }
 .arrival-sequence .planet-motion { inset-inline-end:12%; bottom:15%; pointer-events:auto; }
 .arrival-content { position:relative; z-index:1; text-align:center; width:min(980px,100%); text-shadow:0 2px 25px #000; }
@@ -373,3 +373,18 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
  .prestige-home .preseason-hero>.orbital-planet .planet-fallback { top:100px; }
  .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:85px; inset-inline-end:auto; inset-inline-start:24px; }
 }
+
+/* A quiet, explicitly playful coda, never a navigation or launch roadmap. */
+.world-horizons { margin-top:38px; padding-top:30px; border-top:1px solid #ffffff12; text-align:center; }
+.world-horizons ul { display:flex; justify-content:center; gap:clamp(20px,7vw,110px); padding:0; margin:0; list-style:none; }
+.world-horizons li { flex:0 1 180px; min-width:0; display:flex; align-items:center; flex-direction:column; }
+.world-horizons strong { color:#dedee4; font-size:.8rem; font-weight:450; margin-top:13px; }
+.world-horizons small { color:#aaaab5; font-size:.67rem; line-height:1.6; margin-top:5px; }
+.world-horizons p { color:#aaaab5; font-size:.72rem; line-height:1.7; margin:26px 0 0; }
+.horizon-orb { display:block; width:60px; height:60px; border-radius:50%; box-shadow:inset -13px -4px 16px #000c,0 0 22px #a6c6ea10; }
+.horizon-earth { background:url("/brand/earth-blue-marble-globe.webp") center / 112% no-repeat; }
+.horizon-moon { background:radial-gradient(circle at 31% 34%,#777 0 8%,transparent 10%),radial-gradient(circle at 58% 63%,#666 0 12%,transparent 15%),radial-gradient(circle at 25% 68%,#85858a 0 7%,transparent 9%),radial-gradient(circle at 28% 26%,#d3d2cf,#797b80 62%,#272932); }
+.horizon-mars { background:radial-gradient(ellipse at 28% 20%,#dfb49a 0 3%,transparent 10%),radial-gradient(ellipse at 49% 49%,#874f3b 0 12%,transparent 35%),radial-gradient(circle at 26% 25%,#c68b62,#8c4f38 60%,#261b20); }
+@media(max-width:600px) { .world-horizons ul { gap:14px; } .horizon-orb { width:48px; height:48px; } .world-horizons small { font-size:.62rem; } }
+
+.arrival-sequence::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at center,#03050a99 0%,#03050a55 37%,transparent 72%); }

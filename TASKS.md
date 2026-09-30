@@ -1945,6 +1945,12 @@ model already carries both participant types and separate ranking universes.
 > tests pin that, the borders file's identity with the map, and that it is
 > only ever used as a mask.
 
+> **September 30 visual follow-up in PR #52, still awaiting review:** natural-colour
+> NASA Blue Marble Earth replaces the stylised map texture. Local static imagery
+> remains available during loading, WebGL failure and reduced motion. A small
+> translated Earth/Moon/Mars joke adds no destinations or release promises.
+> Existing pricing and real-data-only rules remain unchanged.
+>
 > **Founder-requested glass/metal visual slice (2026-09-29), branch
 > `codex/p09-glass-metal-audio`, awaiting review.** Homepage founding offer
 > uses the existing approved prices and Founding Ten meaning. Lazy pointer-driven
