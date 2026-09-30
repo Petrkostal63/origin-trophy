@@ -20,6 +20,8 @@ empty: Podium jest puste. Na razie.
 emptyDesc: Gdy pierwsze firmy przejdą weryfikację i zapłacą, zobaczysz je tutaj. Nikogo nie wymyślamy, kolejności też nie.
 unavailable: Obecnie niedostępne
 retry: Spróbuj ponownie za chwilę.
+notFoundTitle: Tej strony tu nie ma.
+notFoundDesc: Adres mógł się zmienić albo strona nie jest już publiczna.
 sponsored: SPONSOROWANE / KOMERCYJNE
 disclosure: Pozycja odzwierciedla potwierdzone kwalifikowane płatne wsparcie promocyjne, nie jakość firmy. Większe wsparcie oznacza wyższą pozycję. Przy remisie decyduje wcześniejsze potwierdzenie obecnej sumy, potem ID firmy. Zwroty i obciążenia zwrotne usuwają niekwalifikowane wsparcie. Płatność nie kupuje wyników Games ani rocznego trofeum.
 next: NASTĘPNY ROZDZIAŁ · W PRZYGOTOWANIU
