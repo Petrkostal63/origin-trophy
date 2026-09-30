@@ -554,7 +554,7 @@ test("the real reviewer transition is what opens the step, end to end",async()=>
     assert.equal((await view(fixture,"owner-acme","acme")).unlocked,false);
     await workflow.transition("reviewer","acme",2,"accepted",
       {notes:"Legal entity, domain and authority all confirmed.",
-        checks:{legalEntity:true,domain:true,authority:true}},200);
+        checks:{legalEntity:true,domain:true,authority:true,contentSafety:true}},200);
 
     const unlocked=await view(fixture,"owner-acme","acme");
     assert.equal(unlocked.unlocked,true);
