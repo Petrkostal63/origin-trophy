@@ -318,6 +318,7 @@ export const accountMailOutbox = sqliteTable("account_mail_outbox", {
   updatedAt: integer("updated_at").notNull(),
 }, t => [uniqueIndex("account_mail_outbox_event").on(t.eventId),
   uniqueIndex("account_mail_outbox_delivery_key").on(t.deliveryKey),
+  uniqueIndex("account_mail_outbox_account_purpose").on(t.accountId,t.purpose),
   index("account_mail_outbox_pending").on(t.state,t.createdAt),
   index("account_mail_outbox_provider_message").on(t.providerMessageId),
   check("account_mail_outbox_purpose",sql`${t.purpose} IN ('account_welcome')`),
