@@ -134,7 +134,7 @@ test("a submission is mailed once as received, to the applicant, with the applic
     assert.ok(body.text.includes("https://origin-trophy.petrko63.workers.dev/join/business"));
     const sent=sql.prepare(`SELECT state,provider_message_id AS id,template_version AS version
       FROM application_mail_outbox`).get() as Record<string,unknown>;
-    assert.deepEqual({...sent},{state:"delivered",id:"re_app_1",version:"application_received.v1"});
+    assert.deepEqual({...sent},{state:"delivered",id:"re_app_1",version:"application_received.v2"});
     // Nothing further to send, and projecting again adds nothing.
     assert.deepEqual(await deliverPendingApplicationMail(db,4_300,mail.sender),
       {delivered:0,failed:0,cancelled:0,parked:0});
