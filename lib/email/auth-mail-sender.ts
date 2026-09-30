@@ -59,7 +59,7 @@ export function createAuthMailSender(env:MailEnvironment,options:AuthMailSenderO
     async send({purpose,deliveryKey,email,token,expiresAt,locale}) {
       try {
         const link=authMailLink(env,purpose,token);
-        const rendered=renderMail(purpose,locale,{link,expiresAt});
+        const rendered=renderMail(purpose,locale??options.locale,{link,expiresAt});
         const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
           html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
         if(result.status==="accepted")
