@@ -1,5 +1,7 @@
 import { TokenConsumer } from "@/components/token-consumer";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { authFlows } from "@/lib/i18n/auth-flows";
+import { recoveryFlows } from "@/lib/i18n/recovery-flows";
+import { getLanguage } from "@/lib/i18n/server";
 export const dynamic="force-dynamic";
 
 /**
@@ -10,7 +12,9 @@ export const dynamic="force-dynamic";
 export default async function VerifyEmailPage({searchParams}:{
   searchParams:Promise<Record<string,string|string[]|undefined>>;
 }) {
-  const params=await searchParams;
+  const [{locale},params]=await Promise.all([getLanguage(),searchParams]);
+  const auth=authFlows[locale];
+  const t=recoveryFlows[locale];
   const raw=params.token;
   const token=typeof raw==="string"?raw:"";
   return <main className="flow-page">
@@ -20,6 +24,6 @@ export default async function VerifyEmailPage({searchParams}:{
     <TokenConsumer path="/api/auth/verify-email" initialToken={token}
       label={t.tokenLabel}
       cta={t.verifyEmailCta} doneMessage={t.verifyEmailDone} failedMessage={t.verifyEmailFailed}
-      doneHref="/account" doneCta={t.accountTitle}/>
+      doneHref="/account" doneCta={auth.accountTitle} auth={auth}/>
   </main>;
 }
