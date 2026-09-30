@@ -267,11 +267,17 @@ test("an applicant reads and uploads their own company's logo, and nobody else's
     assert.equal(initial.brand.permissionStatement,BRAND_ASSET_PERMISSION_STATEMENT);
     assert.equal(initial.brand.permissionDisclosure,BRAND_ASSET_PERMISSION_DISCLOSURE);
 
-    const created=await upload(context,applicantJar,uploadBody(companyId));
+    const created=await upload(context,{...applicantJar,"ot-language":"ar"},
+      {...uploadBody(companyId),permissionLocale:"de"});
     assert.equal(created.status,201);
     const asset=(await created.json() as {asset:BrandAssetView}).asset;
     assert.equal(asset.state,"pending");
     assert.equal(asset.contentPath,`/api/brand-assets/${asset.id}`);
+    const permissionEvidence=sql.prepare(
+      "SELECT permission_locale AS locale FROM brand_assets WHERE id=?"
+    ).get(asset.id) as {locale:string|null};
+    assert.equal(permissionEvidence.locale,"ar",
+      "the server-owned request locale wins over any JSON locale field");
 
     const after=await handleReadBrandAsset(await request("/api/business/brand-asset",
       {method:"GET",cookies:applicantJar}),context);
