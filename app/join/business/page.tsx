@@ -1,6 +1,8 @@
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows as defaultCopy } from "@/lib/i18n/flows-en";
+import { businessApplicationUi } from "@/lib/i18n/business-application-ui";
+import { getLanguage } from "@/lib/i18n/server";
 import { readViewer } from "@/lib/auth/viewer";
 import { readBrandAssetFor, readDraftFor, readPaymentStepFor } from "@/lib/business/server";
 import { BusinessApplicationForm } from "@/components/business-application-form";
@@ -20,7 +22,9 @@ export default async function BusinessApplicationPage() {
   const viewer=await readViewer();
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
-  const draft=await readDraftFor(viewer.accountId);
+  const [{locale},draft]=await Promise.all([getLanguage(),readDraftFor(viewer.accountId)]);
+  const copy=businessApplicationUi[locale];
+  const t={...defaultCopy,...copy};
   // The logo belongs to the company record, which only exists after submission,
   // so before that the panel says so rather than offering an upload with nothing
   // to attach it to.
@@ -48,7 +52,7 @@ export default async function BusinessApplicationPage() {
     <p className="flow-intro">{lead}</p>
     {draft&&!submitted&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
 
-    <BusinessApplicationForm initialDraft={draft}/>
+    <BusinessApplicationForm initialDraft={draft} copy={copy}/>
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
 
