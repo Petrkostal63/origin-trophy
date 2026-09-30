@@ -22,7 +22,7 @@ const draftOf=(overrides:Partial<BusinessDraft>={}):BusinessDraft=>({
   legalName:"Acme s.r.o.", registrationNumber:"12345678", displayName:"Acme",
   domain:"acme.test", workEmail:"owner@acme.test", country:"CZ", sector:"Software",
   website:"https://acme.test", summary:"",
-  attestedAt:1_700_000_000_000, attestationVersion:"v1",
+  attestedAt:1_700_000_000_000, attestationVersion:"v1", attestationLocale:"en",
   workEmailState:"verified", workEmailVerifiedAt:1_700_000_000_000, manualReviewReason:null,
   claimGenerationId:"generation-1", claimTokenId:null,
   submittedAt:null, companyId:null,
