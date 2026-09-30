@@ -15,7 +15,7 @@ import {
   BUSINESS_PARTICIPATION_TERMS_VERSION,
 } from "@/lib/business/participation-terms";
 
-type Save={kind:"idle"}|{kind:"working"}|{kind:"saved";at:number}
+type Save={kind:"idle"}|{kind:"working"}|{kind:"saved"}
   |{kind:"field";field:string}|{kind:"conflict"}|{kind:"error";message:string};
 type Claim={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}
   |{kind:"error";message:string};
@@ -184,7 +184,7 @@ export function BusinessApplicationForm({
       const recorded=result.data.draft.attestedAt!=null;
       setAttested(recorded);
       setWithdrawn(attested&&!recorded);
-      setSave({kind:"saved",at:Date.now()});
+      setSave({kind:"saved"});
       return;
     }
     if(result.status===0) { setSave({kind:"error",message:t.offline}); return; }
@@ -219,7 +219,7 @@ export function BusinessApplicationForm({
     if(reason.trim().length<20) { setManual({kind:"error",message:t.manualTooShort}); return; }
     setManual({kind:"working"});
     const result=await apiPost<{draft:BusinessDraftView}>("/api/business/application/manual-review",{reason});
-    if(result.ok) { setDraft(result.data.draft); setManual({kind:"saved",at:Date.now()}); return; }
+    if(result.ok) { setDraft(result.data.draft); setManual({kind:"saved"}); return; }
     if(result.status===0) { setManual({kind:"error",message:t.offline}); return; }
     if(result.error==="rate_limited") { setManual({kind:"error",message:t.rateLimited}); return; }
     setManual({kind:"error",message:t.genericFailure});
