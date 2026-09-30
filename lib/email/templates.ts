@@ -1,4 +1,6 @@
 import { MAIL_TEMPLATE_CATALOG, type MailTemplateId } from "./template-catalog.ts";
+import { mailDirection, resolveMailLocale, SERVICE_MAIL_FOOTER, type MailLocale } from "./mail-locales.ts";
+import { localizedLaunchCriticalParts, type MailParts } from "./launch-critical-locales.ts";
 export type { MailTemplateId } from "./template-catalog.ts";
 
 /**
@@ -22,7 +24,8 @@ export type { MailTemplateId } from "./template-catalog.ts";
  *   in the canonical catalogue. Otherwise the whole mail stays English.
  */
 
-export type MailLocale="en"|"cs";
+export type { MailLocale } from "./mail-locales.ts";
+export { resolveMailLocale } from "./mail-locales.ts";
 
 /** Every rendered message records the version from the one canonical catalogue. */
 export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Object.freeze(
@@ -65,11 +68,6 @@ export type RenderedMail={
   templateId:MailTemplateId;templateVersion:string;locale:MailLocale;subject:string;text:string;html:string;
 };
 
-/** Any locale tag the site uses; only reviewed mail translations are rendered. */
-export function resolveMailLocale(value:string|null|undefined):MailLocale {
-  return typeof value==="string"&&/^cs(?:-|$)/i.test(value.trim())?"cs":"en";
-}
-
 /**
  * Locale selection is template-specific. Requesting Czech for a template that
  * has not been reviewed in Czech renders canonical English and labels the
@@ -82,17 +80,13 @@ export function resolveMailLocaleForTemplate(id:MailTemplateId,value:string|null
 }
 
 /** One mail, before rendering: a heading, paragraphs, an optional action, then what follows it. */
-type Parts={subject:string;heading:string;paragraphs:string[];quote?:string;action?:{label:string;href:string};after:string[]};
+type Parts=MailParts;
 
-const FOOTER:Readonly<Record<MailLocale,string>>=Object.freeze({
-  en:"This is a service email about your Origin Trophy account. Replies reach our support team.",
-  cs:"Tohle je servisní e-mail k tvému účtu v Origin Trophy. Odpověď dorazí k naší podpoře.",
-});
 const MARKETING_FOOTER=
   "You receive this because you asked for Origin Trophy updates. Use the link above to manage your email preferences or unsubscribe.";
 
 function footerFor(id:MailTemplateId,locale:MailLocale):string {
-  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER:FOOTER[locale];
+  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER:SERVICE_MAIL_FOOTER[locale];
 }
 
 /** An absolute moment, in UTC and said so, since the reader's time zone is unknown. */
@@ -108,6 +102,8 @@ function oneLine(value:string,max=120):string {
 }
 
 function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTemplateId]):Parts {
+  const localized=localizedLaunchCriticalParts(id,locale,data,oneLine);
+  if(localized)return localized;
   const cs=locale==="cs";
   switch(id) {
     case "email_verification": {
@@ -126,7 +122,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "account_verified_welcome": {
       const d=data as MailTemplateData["account_verified_welcome"];
-      return {
+      return cs?{
+        subject:"Vítej v Origin Trophy",heading:"Tvůj účet je připravený",
+        paragraphs:["Tvoje e-mailová adresa je potvrzená. Vítej v Origin Trophy.",
+          "Účet je připravený. Kdykoli můžeš pokračovat ze stránky svého účtu."],
+        action:{label:"Otevřít účet",href:d.link},after:[],
+      }:{
         subject:"Welcome to Origin Trophy",heading:"Your account is ready",
         paragraphs:["Your email address is confirmed. Welcome to Origin Trophy.",
           "Your account is ready. Continue from your account page whenever you are ready."],
@@ -135,7 +136,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "work_email_verified": {
       const d=data as ApplicationMail;const name=oneLine(d.companyName);
-      return {
+      return cs?{
+        subject:`Pracovní e-mail potvrzen: ${name}`,heading:"Pracovní e-mail potvrzen",
+        paragraphs:[`Pracovní e-mail pro ${name} byl potvrzen.`,
+          "Můžeš pokračovat v Business přihlášce."],
+        action:{label:"Otevřít přihlášku",href:d.link},after:[],
+      }:{
         subject:`Work email confirmed: ${name}`,heading:"Work email confirmed",
         paragraphs:[`The work email for ${name} has been confirmed.`,
           "You can continue the Business application."],
@@ -144,7 +150,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "brand_asset_approved": {
       const d=data as ApplicationMail;const name=oneLine(d.companyName);
-      return {
+      return cs?{
+        subject:`Logo schváleno: ${name}`,heading:"Tvoje logo bylo schváleno",
+        paragraphs:[`Nahrané logo pro ${name} bylo schváleno.`,
+          "Podle aktuálního stavu zveřejnění se teď může zobrazit na veřejných plochách Origin Trophy této firmy."],
+        action:{label:"Otevřít přihlášku",href:d.link},after:[],
+      }:{
         subject:`Logo approved: ${name}`,heading:"Your logo was approved",
         paragraphs:[`The submitted logo for ${name} was approved.`,
           "It may now appear on the company's public Origin Trophy surfaces according to the current publication state."],
@@ -153,7 +164,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "brand_asset_rejected": {
       const d=data as MailTemplateData["brand_asset_rejected"];const name=oneLine(d.companyName);
-      return {
+      return cs?{
+        subject:`Logo potřebuje úpravu: ${name}`,heading:"Tvoje logo nebylo schváleno",
+        paragraphs:[`Nahrané logo pro ${name} nebylo schváleno. Kontrola zanechala tuto poznámku:`],
+        quote:d.notes,action:{label:"Otevřít přihlášku",href:d.link},
+        after:["V Business přihlášce můžeš nahrát nové logo."],
+      }:{
         subject:`Logo needs attention: ${name}`,heading:"Your logo was not approved",
         paragraphs:[`The submitted logo for ${name} was not approved. The reviewer left this note:`],
         quote:d.notes,action:{label:"Open your application",href:d.link},
@@ -161,38 +177,59 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
       };
     }
     case "payment_confirmed": {
-      const d=data as PaymentMail;const name=oneLine(d.companyName);
-      return {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
+      return cs?{
+        subject:`Platba potvrzena: ${name}`,heading:"Platba potvrzena",
+        paragraphs:[`Potvrdili jsme platbu ${amount} pro ${name}.`,
+          "Do sponzorovaného pořadí se započítává pouze potvrzená způsobilá podpora."],
+        action:{label:"Otevřít Business",href:d.link},after:[],
+      }:{
         subject:`Payment confirmed: ${name}`,heading:"Payment confirmed",
-        paragraphs:[`We confirmed a payment of ${oneLine(d.amount,40)} for ${name}.`,
+        paragraphs:[`We confirmed a payment of ${amount} for ${name}.`,
           "Only confirmed eligible support affects the sponsored ranking."],
         action:{label:"Open Business",href:d.link},after:[],
       };
     }
     case "payment_failed": {
-      const d=data as PaymentMail;const name=oneLine(d.companyName);
-      return {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
+      return cs?{
+        subject:`Platba nebyla potvrzena: ${name}`,heading:"Platba nebyla potvrzena",
+        paragraphs:[`Platba ${amount} pro ${name} nebyla potvrzena.`,
+          "Za tuto platbu se do sponzorovaného pořadí nepřidal žádný kredit."],
+        action:{label:"Otevřít Business",href:d.link},
+        after:["Pokud chceš pokračovat, vrať se do Origin Trophy a spusť nový pokus o platbu."],
+      }:{
         subject:`Payment not confirmed: ${name}`,heading:"Payment was not confirmed",
-        paragraphs:[`A payment of ${oneLine(d.amount,40)} for ${name} was not confirmed.`,
+        paragraphs:[`A payment of ${amount} for ${name} was not confirmed.`,
           "No sponsored-ranking credit was added for this payment."],
         action:{label:"Open Business",href:d.link},
         after:["If you still want to continue, return to Origin Trophy and start a new payment attempt."],
       };
     }
     case "payment_refunded": {
-      const d=data as PaymentMail;const name=oneLine(d.companyName);
-      return {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
+      return cs?{
+        subject:`Vrácení platby zaznamenáno: ${name}`,heading:"Vrácení platby zaznamenáno",
+        paragraphs:[`Bylo zaznamenáno vrácení ${amount} pro ${name}.`,
+          "Způsobilá podpora spojená s vrácenou částkou se odebere, takže se sponzorované pořadí může přepočítat."],
+        action:{label:"Otevřít Business",href:d.link},after:[],
+      }:{
         subject:`Refund recorded: ${name}`,heading:"Refund recorded",
-        paragraphs:[`A refund of ${oneLine(d.amount,40)} for ${name} has been recorded.`,
+        paragraphs:[`A refund of ${amount} for ${name} has been recorded.`,
           "Any eligible support credit connected to that refunded amount is removed, so the sponsored ranking may recalculate."],
         action:{label:"Open Business",href:d.link},after:[],
       };
     }
     case "support_topup_confirmed": {
-      const d=data as PaymentMail;const name=oneLine(d.companyName);
-      return {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
+      return cs?{
+        subject:`Podpora přidána: ${name}`,heading:"Podpora potvrzena",
+        paragraphs:[`Pro ${name} byla přidána potvrzená podpora ${amount}.`,
+          "Sponzorované pořadí používá pouze potvrzenou způsobilou podporu."],
+        action:{label:"Zobrazit žebříček",href:d.link},after:[],
+      }:{
         subject:`Support added: ${name}`,heading:"Support confirmed",
-        paragraphs:[`Confirmed support of ${oneLine(d.amount,40)} was added for ${name}.`,
+        paragraphs:[`Confirmed support of ${amount} was added for ${name}.`,
           "The sponsored ranking uses confirmed eligible support only."],
         action:{label:"View ranking",href:d.link},after:[],
       };
@@ -389,8 +426,9 @@ function renderHtml(id:MailTemplateId,p:Parts,locale:MailLocale):string {
   const link=p.action?escapeHtml(safeHref(p.action.href)):"";
   const action=p.action?`<p style="margin:8px 0 24px;"><a href="${link}" style="display:inline-block;padding:12px 20px;background:#141414;color:#f4f2ed;text-decoration:none;font-size:15px;">${escapeHtml(p.action.label)}</a></p>
 <p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#555555;word-break:break-all;"><a href="${link}" style="color:#555555;">${link}</a></p>`:"";
+  const dir=mailDirection(locale);
   return `<!doctype html>
-<html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.subject)}</title></head>
+<html lang="${locale}"${dir==="rtl"?' dir="rtl"':""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.subject)}</title></head>
 <body style="margin:0;padding:0;background:#f4f2ed;color:#141414;">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px;font-family:Helvetica,Arial,sans-serif;">
 <p style="margin:0 0 24px;font-size:12px;letter-spacing:.2em;color:#8a7a55;">ORIGIN TROPHY</p>
