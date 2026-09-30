@@ -7,6 +7,7 @@ import { AesGcmSecretProtector, type SecretProtector } from "../lib/auth/secret-
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { BusinessOnboardingService } from "../lib/business/onboarding.ts";
 import { createApplicationMailSender } from "../lib/email/application-mail.ts";
+import { createAccountMailSender } from "../lib/email/account-mail.ts";
 import { createAuthMailSender } from "../lib/email/auth-mail-sender.ts";
 import {
   DELIVERY_RETRY_DELAYS_MS, MAX_DELIVERY_ATTEMPTS, drainAuthMail, handleMailBatch, prepareIntent, retryDelaySeconds,
@@ -76,7 +77,8 @@ function resend(statuses:number[]=[]) {
 function services(db:Database,transport:typeof fetch,protector:SecretProtector=PROTECTOR):MailServices {
   return {db,accounts:new AccountService(db,MINIMUM_ITERATIONS),onboarding:new BusinessOnboardingService(db),protector,
     sender:createAuthMailSender(preview,{transport}),
-    applicationSender:createApplicationMailSender(preview,{transport})};
+    applicationSender:createApplicationMailSender(preview,{transport}),
+    accountSender:createAccountMailSender(preview,{transport})};
 }
 
 const reset=(requestId:string,requestedAt=NOW-1_000)=>({kind:"password_reset_request",requestId,email:EMAIL,requestedAt});
@@ -99,7 +101,8 @@ test("a queued reset is prepared once, however often it is delivered, and its ma
     const result=await handleMailBatch([first.message],NOW,services(db,mail.transport));
     assert.deepEqual(result,{prepared:1,already_processed:0,discarded:0,unknown_kind:0,retried:0,
       drain:{delivered:1,failed:0,expired:0,cancelled:0,parked:0},
-      applicationDrain:{projected:0,delivered:0,failed:0,cancelled:0,parked:0}});
+      applicationDrain:{projected:0,delivered:0,failed:0,cancelled:0,parked:0},
+      accountDrain:{projected:0,delivered:0,failed:0,cancelled:0,parked:0}});
     assert.deepEqual(first.seen,{acked:1,retries:[]});
     assert.deepEqual(mail.requests.map(request=>request.key),["password_reset:reset-request-000001"]);
 
@@ -136,9 +139,9 @@ test("every intent in a batch is settled and acknowledged: prepared, discarded o
       queued(null),
     ];
     const result=await handleMailBatch(batch.map(entry=>entry.message),NOW,services(db,mail.transport));
-    assert.deepEqual({...result,drain:undefined,applicationDrain:undefined},
+    assert.deepEqual({...result,drain:undefined,applicationDrain:undefined,accountDrain:undefined},
       {prepared:2,already_processed:0,discarded:2,unknown_kind:3,retried:0,drain:undefined,
-        applicationDrain:undefined});
+        applicationDrain:undefined,accountDrain:undefined});
     for(const entry of batch)assert.deepEqual(entry.seen,{acked:1,retries:[]});
     assert.deepEqual(mail.requests.map(request=>request.key).sort(),
       ["email_verification:verify-request-00001","password_reset:reset-request-000002"]);
@@ -239,6 +242,7 @@ test("each kind goes to its own reviewed method, and a failing drain never undoe
     protector:PROTECTOR,
     sender:{async send() { throw new Error("not reached"); }},
     applicationSender:{async send() { throw new Error("not reached"); }},
+    accountSender:{async send() { throw new Error("not reached"); }},
   };
   assert.equal(await prepareIntent({kind:"password_reset_request"},NOW,spy),"prepared");
   assert.equal(await prepareIntent({kind:"email_verification_request"},NOW,spy),"discarded");
@@ -251,5 +255,6 @@ test("each kind goes to its own reviewed method, and a failing drain never undoe
   assert.equal(drains,1);
   assert.equal(result.drain,null);
   assert.equal(result.applicationDrain,null);
+  assert.equal(result.accountDrain,null);
   assert.deepEqual(entry.seen,{acked:1,retries:[]});
 });

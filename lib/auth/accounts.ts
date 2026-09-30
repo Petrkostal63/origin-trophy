@@ -9,6 +9,7 @@ import {
   type TokenPurpose,
 } from "./tokens.ts";
 import type { SecretProtector } from "./secret-protector.ts";
+import { isLocale, type Locale } from "../i18n/locales.ts";
 
 export const PASSWORD_PROVIDER="password";
 
@@ -102,7 +103,7 @@ export interface AuthMailSender {
    * `PermanentMailRejection` when the provider refused this message for good;
    * any other error is treated as transient and retried under the same key.
    */
-  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number}):
+  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number;locale?:string}):
     Promise<{providerMessageId:string;templateVersion?:string}>;
 }
 
@@ -161,9 +162,10 @@ export class AccountService {
     this.db=db;this.sessions=new SessionService(db);this.tokens=new AuthTokenService(db);this.iterations=iterations;
   }
 
-  async signUp(input:{email:string;password:string},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
+  async signUp(input:{email:string;password:string;locale?:unknown},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
     const email=emailSchema.parse(input.email);
     passwordSchema.parse(input.password);
+    const locale:Locale=isLocale(input.locale)?input.locale:"en";
     const existing=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
     if(existing) {
       // Spend the same work as a real registration so the neutral response is
@@ -174,8 +176,8 @@ export class AccountService {
     const credential=await hashPassword(input.password,this.iterations);
     try {
       await this.db.batch([
-        this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES (?,?,?,?,?)")
-          .bind(id,PASSWORD_PROVIDER,email,email,now),
+        this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at,locale) VALUES (?,?,?,?,?,?)")
+          .bind(id,PASSWORD_PROVIDER,email,email,now,locale),
         this.db.prepare("INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at) VALUES (?,?,?,?,?,?)")
           .bind(id,credential.algorithm,credential.iterations,credential.salt,credential.hash,now),
         this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.created',?,?,?)")
@@ -207,7 +209,7 @@ export class AccountService {
    * disabled account, credential-less account - and comparable work in each
    * case, so neither the response nor its timing distinguishes them.
    */
-  async signIn(input:{email:string;password:string},now:number):Promise<SignInResult> {
+  async signIn(input:{email:string;password:string;locale?:unknown},now:number):Promise<SignInResult> {
     const parsedEmail=emailSchema.safeParse(input.email);
     if(!parsedEmail.success||typeof input.password!=="string") {
       await equalizeVerificationCost(this.iterations);
@@ -228,9 +230,20 @@ export class AccountService {
         {reason:valid?"disabled":"invalid_credentials"},now);
       return {status:"rejected"};
     }
+    if(isLocale(input.locale))
+      await this.db.prepare("UPDATE accounts SET locale=? WHERE id=? AND disabled_at IS NULL")
+        .bind(input.locale,row.accountId).all();
     const session=await this.sessions.create(row.accountId,now);
     await this.audit(`signin:${session.sessionId}`,row.accountId,"account.signin",{sessionId:session.sessionId},now);
     return {status:"authenticated",token:session.token,sessionId:session.sessionId,accountId:row.accountId,expiresAt:session.expiresAt};
+  }
+
+  async updateLocale(accountId:string,locale:unknown):Promise<{status:"updated"}|{status:"rejected"}> {
+    if(!isLocale(locale))return {status:"rejected"};
+    const updated=await this.db.prepare(
+      "UPDATE accounts SET locale=? WHERE id=? AND disabled_at IS NULL RETURNING id")
+      .bind(locale,accountId).all<{id:string}>();
+    return updated.results.length===1?{status:"updated"}:{status:"rejected"};
   }
 
   /**
@@ -319,9 +332,9 @@ export class AccountService {
     const age=now-intent.requestedAt;
     if(!Number.isSafeInteger(age)||age<0||age>MAX_VERIFICATION_REQUEST_AGE_MS)return {status:"discarded"};
     if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
-    const account=await this.db.prepare(`SELECT id,email FROM accounts
+    const account=await this.db.prepare(`SELECT id,email,locale FROM accounts
       WHERE id=? AND disabled_at IS NULL AND email_verified_at IS NULL`)
-      .bind(intent.accountId).first<{id:string;email:string}>();
+      .bind(intent.accountId).first<{id:string;email:string;locale:string}>();
     if(!account)return {status:"discarded"};
 
     const prepared=await this.tokens.prepare(account.id,"email_verification",now,
@@ -339,10 +352,10 @@ export class AccountService {
             JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),
             now,...persisted),
         this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
-          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          SELECT ?,?,'email_verification',?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,locale,state,attempts,created_at,updated_at)
+          SELECT ?,?,'email_verification',?,?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
-            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,account.locale,now,now,...persisted),
       ]);
       if((results[0]?.results.length??0)!==1)return {status:"discarded"};
     } catch(error) {
@@ -451,9 +464,9 @@ export class AccountService {
     // unique index and commits with the token, so a replay finds the first
     // fulfilment and stops before a second token, audit event or mail exists.
     if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
-    const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
+    const account=await this.db.prepare(`SELECT a.id,a.email,a.locale FROM accounts a
       JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
-      .bind(parsed.data).first<{id:string;email:string}>();
+      .bind(parsed.data).first<{id:string;email:string;locale:string}>();
     if(!account)return {status:"discarded"};
 
     const prepared=await this.tokens.prepare(account.id,"password_reset",now,PASSWORD_RESET_LIFETIME_MS,intent.requestId);
@@ -480,10 +493,10 @@ export class AccountService {
             JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),now,
             ...persisted),
         this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
-          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          SELECT ?,?,'password_reset',?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,locale,state,attempts,created_at,updated_at)
+          SELECT ?,?,'password_reset',?,?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
-            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,account.locale,now,now,...persisted),
       ]);
       // The token insert reports whether the account was still enabled. Nothing
       // else was written if it was not.
@@ -554,7 +567,7 @@ export class AccountService {
     const rows=await this.db.prepare(`SELECT o.id,o.request_id AS requestId,o.delivery_key AS deliveryKey,
       o.envelope_version AS version,o.envelope_key_id AS keyId,o.envelope_nonce AS nonce,
       o.envelope_ciphertext AS ciphertext,
-      o.purpose AS outboxPurpose,
+      o.purpose AS outboxPurpose,o.locale,
       t.id AS tokenPresent,t.purpose,t.consumed_at AS consumedAt,t.expires_at AS tokenExpiresAt,
       a.disabled_at AS disabledAt,a.email_verified_at AS emailVerifiedAt
       FROM auth_mail_outbox o
@@ -563,7 +576,7 @@ export class AccountService {
       WHERE o.state='pending'${backoff} ORDER BY o.created_at LIMIT ?`)
       .bind(...(delays.length===0?[]:[now,...delays]),limit)
       .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string;
-        outboxPurpose:string;tokenPresent:string|null;purpose:string|null;consumedAt:number|null;
+        outboxPurpose:string;locale:string;tokenPresent:string|null;purpose:string|null;consumedAt:number|null;
         tokenExpiresAt:number|null;disabledAt:number|null;emailVerifiedAt:number|null}>();
     let delivered=0,failed=0,expired=0,cancelled=0;
     for(const row of rows.results) {
@@ -618,7 +631,7 @@ export class AccountService {
       try {
         const accepted=await sender.send({purpose:row.outboxPurpose as AuthMailPurpose,
           deliveryKey:row.deliveryKey,email:payload.email,
-          token:payload.token,expiresAt:payload.expiresAt});
+          token:payload.token,expiresAt:payload.expiresAt,locale:row.locale});
         await this.db.prepare(`UPDATE auth_mail_outbox SET state='delivered',delivered_at=?,
           provider_message_id=?,template_version=?,updated_at=? WHERE id=? AND state='pending'`)
           .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();

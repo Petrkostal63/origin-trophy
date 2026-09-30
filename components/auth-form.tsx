@@ -18,7 +18,7 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"d
  * and invent nothing: sign-up is answered the same way for a new and an existing
  * address, so the copy says "check your inbox" either way and explains why.
  */
-export function AuthForm({mode,t}:{mode:Mode;t:AuthFlowMessages}) {
+export function AuthForm({mode,t,locale}:{mode:Mode;t:AuthFlowMessages;locale:string}) {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
@@ -59,7 +59,7 @@ export function AuthForm({mode,t}:{mode:Mode;t:AuthFlowMessages}) {
     }
     setState({kind:"working"});
     const path=mode==="sign-in"?"/api/auth/sign-in":"/api/auth/sign-up";
-    const result=await apiPost<{status?:string}>(path,{email,password});
+    const result=await apiPost<{status?:string}>(path,{email,password,locale});
     if(!result.ok) {
       setState({kind:"error",message:authErrorMessage(result.error,result.status,t)});
       return;

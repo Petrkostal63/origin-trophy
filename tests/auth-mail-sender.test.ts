@@ -50,7 +50,7 @@ test("the outbox delivery key is the provider idempotency key, and acceptance is
     const sender=createAuthMailSender(preview,{transport});
     const deliveryKey=`${purpose}:req_0123456789abcdef`;
     const result=await sender.send({purpose,deliveryKey,email:"member@example.org",token:TOKEN,expiresAt:NOW+3_600_000});
-    assert.deepEqual(result,{providerMessageId:"re_"+purpose,templateVersion:`${purpose}.v1`});
+    assert.deepEqual(result,{providerMessageId:"re_"+purpose,templateVersion:`${purpose}.v2`});
     assert.equal(calls.length,1);
     const [call]=calls;
     assert.equal(call.url,"https://api.resend.com/emails");
@@ -87,7 +87,7 @@ test("Czech mail when asked for, English otherwise",async()=>{
   await createAuthMailSender(preview,{transport,locale:"cs"}).send({purpose:"password_reset",
     deliveryKey:"password_reset:req_0123456789abcdef",email:"member@example.org",token:TOKEN,expiresAt:NOW+3_600_000});
   assert.equal(calls[0].body.subject,"Obnova hesla");
-  assert.match(calls[0].body.html,/<html lang="cs">/);
+  assert.match(calls[0].body.html,/<html lang="cs" dir="ltr">/);
 });
 
 test("mail that is switched off, misconfigured or refused never counts as sent",async()=>{
@@ -132,6 +132,6 @@ test("in tests, capture takes the message without the network and reports it as 
   const result=await sender.send({purpose:"work_email_verification",deliveryKey:"work_email_verification:req_0123456789abcdef",
     email:"founder@company.test",token:TOKEN,expiresAt:NOW+3_600_000});
   assert.deepEqual(result,{providerMessageId:"captured:work_email_verification:req_0123456789abcdef",
-    templateVersion:"work_email_verification.v1"});
+    templateVersion:"work_email_verification.v2"});
   assert.equal(captured.length,1);
 });

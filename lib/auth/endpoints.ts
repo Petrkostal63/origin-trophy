@@ -50,7 +50,7 @@ export async function handleSignUp(request:Request,context:AuthContext):Promise<
   try {
     // Neutral by construction: the service returns the same result whether or
     // not the address was taken, so there is nothing here to branch on.
-    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password")},context.now());
+    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password"),locale:body.locale},context.now());
   } catch { return authError("invalid_request",400); }
   return authResponse({status:"verification_pending"},202);
 }
@@ -63,7 +63,7 @@ export async function handleSignIn(request:Request,context:AuthContext):Promise<
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
   const { accounts }=services(context);
-  const result=await accounts.signIn({email:readField(body,"email"),password:readField(body,"password")},context.now());
+  const result=await accounts.signIn({email:readField(body,"email"),password:readField(body,"password"),locale:body.locale},context.now());
   if(result.status!=="authenticated")return authError("invalid_credentials",401);
   // The session identity changed, so the CSRF token is re-bound to it; a token
   // minted while anonymous must not keep working against the new session.
@@ -80,6 +80,23 @@ export async function handleSignIn(request:Request,context:AuthContext):Promise<
 }
 
 /** Revokes the server-side session; clearing the cookie alone would prove nothing. */
+export async function handleUpdateAccountLocale(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const { accounts,authorization }=services(context);
+  let identity;
+  try { identity=await authorization.optionalSession(request,context.now()); }
+  catch { return authError("session_unavailable",503,{"Retry-After":"30"}); }
+  // Anonymous language changes remain cookie-only and reveal nothing.
+  if(!identity)return authResponse({status:"not_signed_in"},200);
+  const result=await accounts.updateLocale(identity.accountId,body.locale);
+  return result.status==="updated"
+    ?authResponse({status:"updated"},200)
+    :authError("invalid_request",400);
+}
+
 export async function handleSignOut(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
   if(blocked)return blocked;

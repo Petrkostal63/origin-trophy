@@ -15,7 +15,7 @@ export default async function SignInPage() {
     <div className="page-kicker">{t.signIn}</div>
     <h1>{t.signInTitle}</h1>
     <p className="flow-intro">{t.signInIntro}</p>
-    <AuthForm mode="sign-in" t={t}/>
+    <AuthForm mode="sign-in" t={t} locale={locale}/>
     <p className="flow-note"><SiteLink href="/forgot-password">{t.forgotPassword}</SiteLink></p>
   </main>;
 }

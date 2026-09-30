@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   MAIL_TEMPLATE_VERSIONS, escapeHtml, renderMail, resolveMailLocale, type MailTemplateData, type MailTemplateId,
 } from "../lib/email/templates.ts";
+import { locales } from "../lib/i18n/locales.ts";
 
 /**
  * The transactional templates (P0.4). What is pinned: every template renders in
@@ -24,32 +25,36 @@ const samples:{[K in MailTemplateId]:MailTemplateData[K]}={
   application_changes_requested:{companyName:HOSTILE,notes:"Line one <b>bold</b>\nLine two & more",link:LINK},
   application_approved:{companyName:HOSTILE,link:LINK},
   application_rejected:{companyName:HOSTILE,link:LINK},
+  account_welcome:{link:"https://origintrophy.com/account"},
 };
 const ids=Object.keys(MAIL_TEMPLATE_VERSIONS) as MailTemplateId[];
 const render=<K extends MailTemplateId>(id:K,locale:string)=>renderMail(id,locale,samples[id]);
 
-test("every template renders in English and Czech, as HTML and text, under its version",()=>{
+test("every template renders in all 20 supported locales, as HTML and text, under its version",()=>{
   assert.deepEqual(ids.sort(),Object.keys(samples).sort());
+  assert.equal(locales.length,20);
   for(const id of ids)
-    for(const locale of ["en","cs"] as const) {
+    for(const [locale] of locales) {
       const mail=render(id,locale);
       assert.equal(mail.templateId,id);
       assert.equal(mail.templateVersion,MAIL_TEMPLATE_VERSIONS[id]);
       assert.equal(mail.locale,locale);
       assert.ok(mail.subject.length>0&&mail.subject.length<=180,`${id}/${locale} subject`);
       assert.doesNotMatch(mail.subject,/[\r\n]/);
-      assert.match(mail.html,new RegExp(`^<!doctype html>\\n<html lang="${locale}">`));
+      assert.match(mail.html,new RegExp(`^<!doctype html>\\n<html lang="${locale}" dir="${locale==="ar"?"rtl":"ltr"}">`));
       assert.ok(mail.text.length<=40_000&&mail.html.length<=80_000,`${id}/${locale} size`);
       assert.match(mail.text,/--\nOrigin Trophy\n/);
+      const footer=mail.text.trimEnd().split("\n").at(-1)!;
+      assert.ok(mail.html.includes(escapeHtml(footer)),`${id}/${locale}: same localized footer in HTML and text`);
     }
 });
 
 test("every supplied value is escaped, and links are written out in both parts",()=>{
   for(const id of ids)
-    for(const locale of ["en","cs"]) {
+    for(const [locale] of locales) {
       const mail=render(id,locale);
       assert.doesNotMatch(mail.html,/<script|<b>/,`${id}/${locale}`);
-      const href=id==="security_password_changed"?"https://origintrophy.com/forgot-password":LINK;
+      const href=id==="security_password_changed"?"https://origintrophy.com/forgot-password":id==="account_welcome"?"https://origintrophy.com/account":LINK;
       assert.ok(mail.text.includes(href),`${id}/${locale} text link`);
       assert.equal(mail.html.split(`href="${escapeHtml(href)}"`).length-1,2,`${id}/${locale}: button and written-out link`);
     }
@@ -69,7 +74,7 @@ test("only absolute http(s) links are rendered",()=>{
 
 test("nothing is loaded from anywhere: no images, scripts, stylesheets or tracking",()=>{
   for(const id of ids)
-    for(const locale of ["en","cs"]) {
+    for(const [locale] of locales) {
       const {html}=render(id,locale);
       assert.doesNotMatch(html,/<img|<script|<link|<iframe|src=|url\(/i,`${id}/${locale}`);
     }
@@ -83,13 +88,13 @@ test("a link's expiry is a fixed moment in the reader's language, never a countd
   assert.match(render("work_email_verification","cs").text,/vyprší 26\. září 2026 v 8:00 UTC\./);
   assert.match(render("security_password_changed","en").text,/September 24, 2026.* UTC\./);
   for(const id of ["email_verification","password_reset","work_email_verification"] as const)
-    for(const locale of ["en","cs"])
+    for(const [locale] of locales)
       assert.doesNotMatch(render(id,locale).text,/\b(in|za) \d+ (hours?|minutes?|hodin[ay]?|minut[ay]?)\b/,`${id}/${locale}`);
 });
 
 test("the copy stays calm: no exclamation marks, and Czech speaks as ty",()=>{
   for(const id of ids) {
-    for(const locale of ["en","cs"]) {
+    for(const [locale] of locales) {
       const {subject,text}=render(id,locale);
       assert.doesNotMatch(subject+text,/!/,`${id}/${locale}`);
     }
@@ -98,7 +103,20 @@ test("the copy stays calm: no exclamation marks, and Czech speaks as ty",()=>{
   }
 });
 
-test("only Czech is recognised as a second language; everything else is English",()=>{
-  for(const value of ["cs","cs-CZ","CS"," cs "])assert.equal(resolveMailLocale(value),"cs",value);
-  for(const value of ["en","en-GB","de","csb","",null,undefined])assert.equal(resolveMailLocale(value),"en",String(value));
+test("mail locale resolution follows the same 20-language negotiation as the site",()=>{
+  for(const [locale] of locales)assert.equal(resolveMailLocale(locale),locale,locale);
+  assert.equal(resolveMailLocale("cs-CZ"),"cs");
+  assert.equal(resolveMailLocale("de-DE"),"de");
+  assert.equal(resolveMailLocale("ja-JP"),"ja");
+  assert.equal(resolveMailLocale("ar-SA"),"ar");
+  for(const value of ["csb","",null,undefined])assert.equal(resolveMailLocale(value),"en",String(value));
+});
+
+test("welcome mail exists in every locale and leads to the account",()=>{
+  for(const [locale] of locales) {
+    const mail=render("account_welcome",locale);
+    assert.ok(mail.subject.length>0,locale);
+    assert.ok(mail.text.includes("https://origintrophy.com/account"),locale);
+    assert.equal(mail.locale,locale);
+  }
 });

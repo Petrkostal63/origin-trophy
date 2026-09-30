@@ -1,3 +1,10 @@
+import { chooseLocale, type Locale } from "../i18n/locales.ts";
+import { recoveryFlows } from "../i18n/recovery-flows.ts";
+import { businessApplicationUi } from "../i18n/business-application-ui.ts";
+import { businessStatusUi } from "../i18n/business-status-ui.ts";
+import { joinFlows } from "../i18n/join-flows.ts";
+import { mailCommon } from "./copy.ts";
+
 /**
  * Transactional mail templates: versioned, rendered to HTML and plain text.
  *
@@ -14,26 +21,27 @@
  * - Account and security mail stays plain and calm: someone reading a reset or
  *   a "password changed" notice may be worried, so there is no wit here. Czech
  *   speaks as "ty", like the rest of the site, and is written gender-neutral.
- * - English is the default. The account flows are English-only for now
- *   (lib/i18n/flows-en.ts), so Czech is used only when a caller asks for it.
+ * - The same 20 locales as the web app are supported. The concrete locale is
+ *   snapshotted into the outbox so a retry cannot change bytes after a preference change.
  */
 
-export type MailLocale="en"|"cs";
+export type MailLocale=Locale;
 
 export type MailTemplateId=
   |"email_verification"|"password_reset"|"work_email_verification"|"security_password_changed"
-  |"application_received"|"application_changes_requested"|"application_approved"|"application_rejected";
+  |"application_received"|"application_changes_requested"|"application_approved"|"application_rejected"|"account_welcome";
 
 /** Bumped whenever a template's wording or structure changes. */
 export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Object.freeze({
-  email_verification:"email_verification.v1",
-  password_reset:"password_reset.v1",
-  work_email_verification:"work_email_verification.v1",
-  security_password_changed:"security_password_changed.v1",
-  application_received:"application_received.v1",
-  application_changes_requested:"application_changes_requested.v1",
-  application_approved:"application_approved.v1",
-  application_rejected:"application_rejected.v1",
+  email_verification:"email_verification.v2",
+  password_reset:"password_reset.v2",
+  work_email_verification:"work_email_verification.v2",
+  security_password_changed:"security_password_changed.v2",
+  application_received:"application_received.v2",
+  application_changes_requested:"application_changes_requested.v2",
+  application_approved:"application_approved.v2",
+  application_rejected:"application_rejected.v2",
+  account_welcome:"account_welcome.v1",
 });
 
 /** A single-use link mail: where the link goes and when it stops working. */
@@ -49,24 +57,22 @@ export type MailTemplateData={
   application_changes_requested:ApplicationMail&{notes:string};
   application_approved:ApplicationMail;
   application_rejected:ApplicationMail;
+  account_welcome:{link:string};
 };
 
 export type RenderedMail={
   templateId:MailTemplateId;templateVersion:string;locale:MailLocale;subject:string;text:string;html:string;
 };
 
-/** Any locale tag the site uses; only Czech is recognised, everything else is English. */
+/** Resolve the same 20 locales the web application supports. */
 export function resolveMailLocale(value:string|null|undefined):MailLocale {
-  return typeof value==="string"&&/^cs(?:-|$)/i.test(value.trim())?"cs":"en";
+  return chooseLocale(undefined,typeof value==="string"?value:"");
 }
 
 /** One mail, before rendering: a heading, paragraphs, an optional action, then what follows it. */
 type Parts={subject:string;heading:string;paragraphs:string[];quote?:string;action?:{label:string;href:string};after:string[]};
 
-const FOOTER:Readonly<Record<MailLocale,string>>=Object.freeze({
-  en:"This is a service email about your Origin Trophy account. Replies reach our support team.",
-  cs:"Tohle je servisní e-mail k tvému účtu v Origin Trophy. Odpověď dorazí k naší podpoře.",
-});
+
 
 /** An absolute moment, in UTC and said so, since the reader's time zone is unknown. */
 function moment(locale:MailLocale,at:number):string {
@@ -81,6 +87,64 @@ function oneLine(value:string,max=120):string {
 }
 
 function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTemplateId]):Parts {
+  const common=mailCommon[locale];
+  if(locale!=="en"&&locale!=="cs") {
+    const recovery=recoveryFlows[locale],business=businessApplicationUi[locale];
+    const status=businessStatusUi[locale],join=joinFlows[locale];
+    switch(id) {
+      case "email_verification": {
+        const d=data as LinkMail;
+        return {subject:recovery.verifyEmailTitle,heading:recovery.verifyEmailTitle,
+          paragraphs:[recovery.verifyEmailIntro,`${common.expires}: ${moment(locale,d.expiresAt)}.`],
+          action:{label:recovery.verifyEmailCta,href:d.link},after:[common.unexpected]};
+      }
+      case "password_reset": {
+        const d=data as LinkMail;
+        return {subject:recovery.forgotTitle,heading:recovery.forgotTitle,
+          paragraphs:[recovery.forgotIntro,`${common.expires}: ${moment(locale,d.expiresAt)}.`],
+          action:{label:recovery.resetTitle,href:d.link},after:[common.unexpected]};
+      }
+      case "work_email_verification": {
+        const d=data as LinkMail;
+        return {subject:business.claimTitle,heading:business.claimTitle,
+          paragraphs:[business.claimIntro,`${common.expires}: ${moment(locale,d.expiresAt)}.`],
+          action:{label:business.claimSend,href:d.link},after:[common.unexpected]};
+      }
+      case "security_password_changed": {
+        const d=data as MailTemplateData["security_password_changed"];
+        return {subject:common.passwordChangedTitle,heading:common.passwordChangedTitle,
+          paragraphs:[common.passwordChangedBody,`${moment(locale,d.changedAt)}.`,common.passwordChangedOwn],
+          action:{label:recovery.resetTitle,href:d.resetLink},after:[common.passwordChangedAlert]};
+      }
+      case "application_received": {
+        const d=data as ApplicationMail,name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.submittedTitle}`,heading:status.submittedTitle,
+          paragraphs:[name,status.submittedLead,status.submittedIntro],
+          action:{label:join.joinBusinessView,href:d.link},after:[]};
+      }
+      case "application_changes_requested": {
+        const d=data as MailTemplateData["application_changes_requested"],name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.changesTitle}`,heading:status.changesTitle,
+          paragraphs:[name,status.changesLead,status.changesNotesLabel],quote:d.notes,
+          action:{label:join.joinBusinessView,href:d.link},after:[status.changesWhatNow]};
+      }
+      case "application_approved": {
+        const d=data as ApplicationMail,name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.stateLabels.accepted}`,heading:status.stateLabels.accepted,
+          paragraphs:[name],action:{label:join.joinBusinessView,href:d.link},after:[]};
+      }
+      case "application_rejected": {
+        const d=data as ApplicationMail,name=oneLine(d.companyName);
+        return {subject:`${name} · ${status.stateLabels.rejected}`,heading:status.stateLabels.rejected,
+          paragraphs:[name],action:{label:join.joinBusinessView,href:d.link},after:[]};
+      }
+      case "account_welcome": {
+        const d=data as MailTemplateData["account_welcome"];
+        return {subject:common.welcomeTitle,heading:common.welcomeTitle,paragraphs:[common.welcomeBody],
+          action:{label:common.welcomeAction,href:d.link},after:[]};
+      }
+    }
+  }
   const cs=locale==="cs";
   switch(id) {
     case "email_verification": {
@@ -194,7 +258,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
         paragraphs:[`The application for ${name} was not approved.`,"If you have questions, reply to this email."],
         action:{label:"Open your application",href:d.link},after:[],
       };
+    }    case "account_welcome": {
+      const d=data as MailTemplateData["account_welcome"];
+      return {subject:common.welcomeTitle,heading:common.welcomeTitle,paragraphs:[common.welcomeBody],
+        action:{label:common.welcomeAction,href:d.link},after:[]};
     }
+
   }
 }
 
@@ -214,7 +283,7 @@ function renderText(p:Parts,locale:MailLocale):string {
   const blocks=[p.heading,...p.paragraphs];
   if(p.quote)blocks.push(p.quote.split(/\r?\n/).map(line=>`> ${line}`).join("\n"));
   if(p.action)blocks.push(`${p.action.label}:\n${safeHref(p.action.href)}`);
-  blocks.push(...p.after,`--\nOrigin Trophy\n${FOOTER[locale]}`);
+  blocks.push(...p.after,`--\nOrigin Trophy\n${mailCommon[locale].footer}`);
   return blocks.join("\n\n")+"\n";
 }
 
@@ -227,7 +296,7 @@ function renderHtml(p:Parts,locale:MailLocale):string {
   const action=p.action?`<p style="margin:8px 0 24px;"><a href="${link}" style="display:inline-block;padding:12px 20px;background:#141414;color:#f4f2ed;text-decoration:none;font-size:15px;">${escapeHtml(p.action.label)}</a></p>
 <p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#555555;word-break:break-all;"><a href="${link}" style="color:#555555;">${link}</a></p>`:"";
   return `<!doctype html>
-<html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.subject)}</title></head>
+<html lang="${locale}" dir="${locale==="ar"?"rtl":"ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.subject)}</title></head>
 <body style="margin:0;padding:0;background:#f4f2ed;color:#141414;">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px;font-family:Helvetica,Arial,sans-serif;">
 <p style="margin:0 0 24px;font-size:12px;letter-spacing:.2em;color:#8a7a55;">ORIGIN TROPHY</p>
@@ -235,7 +304,7 @@ function renderHtml(p:Parts,locale:MailLocale):string {
 ${p.paragraphs.map(para).join("\n")}
 ${quote}${action}
 ${p.after.map(para).join("\n")}
-<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#777777;">${escapeHtml(FOOTER[locale])}</p>
+<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#777777;">${escapeHtml(mailCommon[locale].footer)}</p>
 </div>
 </body></html>
 `;
