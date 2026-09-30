@@ -4,8 +4,8 @@ language: Langue
 rankings: Classement
 countries: Pays
 sectors: Secteurs
-entry: Entreprises fondatrices
-chapter: LE CHAPITRE FONDATEUR
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Votre place sur la
 titleB: scène mondiale.
 hero: Le monde vous remarquera. Reste à savoir si ce sera avant vos concurrents. D’abord un classement selon le soutien payé, puis des compétitions où le talent décide.
@@ -13,7 +13,7 @@ discover: Je veux me montrer
 preparing: Lancement bientôt. Les grandes choses prennent un instant.
 ambition: QUELQUES NOMS. UN PODIUM.
 explore: Voir le podium
-board: Classement sponsorisé des fondateurs
+board: Business Ranking
 boardDesc: Une visibilité mondiale classée selon le soutien promotionnel admissible confirmé.
 all: Toutes les entreprises
 empty: Le podium est vide. Pour l’instant.
@@ -52,7 +52,7 @@ eligibilityText: L’entrée payante exige un e-mail professionnel vérifié, un
 refundsText: Cette version ne collecte aucun paiement. Les conditions de remboursement, d’annulation, de facturation et de fiscalité seront publiées avant les paiements. Les remboursements et rétrofacturations confirmés retirent le soutien inadmissible correspondant ; l’historique d’audit est conservé.
 verificationText: Le contrôle de la boîte mail, le lien au domaine, les données de l’entité et le mandat sont des vérifications distinctes. Une boîte vérifiée ne prouve pas à elle seule le mandat. Une fiche vérifiée signifie que l’examen de la plateforme est terminé, pas une évaluation indépendante de la qualité, de la solvabilité ou des performances.
 position: Position sponsorisée
-company: Entreprise
+company: Business
 support: Soutien admissible
 companyCount: Entreprises
 clear: Effacer les filtres
@@ -70,14 +70,14 @@ installLater: Vous pouvez ajouter Origin Trophy depuis le menu du navigateur.
 skip: Passer l’introduction
 replay: Revoir l’introduction
 chooseTitle: Où est votre place ?
-chooseBusiness: Une entreprise
+chooseBusiness: Business
 chooseBusinessDesc: Une marque qui veut être vue
-choosePerson: Une personne
+choosePerson: People
 choosePersonDesc: Quelqu’un qui veut être vu
 chooseLater: Je jette juste un œil
-peopleNav: Personnes
+peopleNav: People
 peopleHero: La plupart des gens se contentent de regarder. Pas vous. Un classement de personnes selon le soutien payé, séparé des entreprises.
-peopleBoard: Classement sponsorisé des personnes
+peopleBoard: People Ranking
 peopleEmpty: La première place est libre. Étonnamment.
 peopleEmptyDesc: Les personnes ont leur propre classement, jamais mêlé aux entreprises. Personne n’y figure encore et nous n’affichons aucun profil fictif.
 peopleOpening: Les profils des personnes ouvrent bientôt. Vous pouvez déjà créer votre compte. Vous verrez.
