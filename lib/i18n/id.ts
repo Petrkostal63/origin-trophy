@@ -15,7 +15,7 @@ ambition: SEGELINTIR NAMA. SATU PODIUM.
 explore: Lihat podium
 board: Business Ranking
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
-all: Semua perusahaan
+all: Lihat seluruh Business Ranking
 empty: Podium masih kosong. Untuk saat ini.
 emptyDesc: Begitu perusahaan pertama disetujui dan membayar, Anda akan melihatnya di sini. Kami tidak mengarang siapa pun, begitu pula urutannya.
 noMatches: Tidak ada profil Business yang cocok dengan filter ini.
@@ -55,7 +55,7 @@ verificationText: Kontrol email, hubungan domain, data badan hukum, dan wewenang
 position: Posisi bersponsor
 company: Business
 support: Dukungan yang memenuhi syarat
-companyCount: Perusahaan
+companyCount: Profil Business dalam peringkat
 clear: Hapus filter
 filtered: Tampilan terfilter · Posisi mempertahankan peringkat dunia
 back: Kembali
