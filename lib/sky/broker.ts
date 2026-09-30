@@ -20,6 +20,8 @@ export type Host={
   paused:boolean;
   approach:number;
   shift:number;
+  /** Stand the Earth in the middle of a tall screen. */
+  centre:boolean;
   onReady(ready:boolean):void;
 };
 
@@ -39,6 +41,8 @@ function choose() {
     owner?.onReady(false);
     owner=best;
     resizer?.disconnect();
+    // A turn given to the arrival's Earth is not carried into the hero's.
+    scene.resetTurn();
     if(owner) {
       owner.element.appendChild(scene.canvas);
       resizer=new ResizeObserver(()=>{if(owner)scene?.setSize(owner.element.clientWidth,owner.element.clientHeight);});
@@ -47,7 +51,7 @@ function choose() {
       void scene.ready.then(()=>owner?.onReady(true),()=>owner?.onReady(false));
     }
   }
-  if(owner){scene.setApproach(owner.approach);scene.setShift(owner.shift);scene.setActive(owner.visible&&!owner.paused);}
+  if(owner){scene.setApproach(owner.approach);scene.setShift(owner.shift);scene.setCentre(owner.centre);scene.setActive(owner.visible&&!owner.paused);}
 }
 
 /**
@@ -92,6 +96,14 @@ export function attach(host:Host):()=>void {
 
 /** A host changed something - visibility, pause, approach or placement. */
 export function update(host:Host) { if(host===owner||!owner)choose(); }
+
+/**
+ * The visitor's hand on the view. Only the host holding the canvas can turn
+ * it; a drag on any other is ignored rather than turning a sky it cannot show.
+ */
+export function grab(host:Host) { if(host===owner)scene?.grab(); }
+export function turn(host:Host,dx:number,dy:number) { if(host===owner)scene?.turn(dx,dy); }
+export function release(host:Host) { if(host===owner)scene?.release(); }
 
 /** For measurement from the browser console; never used by the page itself. */
 export const debugStats=()=>scene?.stats();

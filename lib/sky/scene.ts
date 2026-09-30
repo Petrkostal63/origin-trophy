@@ -33,7 +33,19 @@ export type SkyScene={
   setApproach(value:number):void;
   /** Horizontal placement of the Earth, -1..1 of half the width. */
   setShift(x:number):void;
+  /** On a tall screen, stand the Earth in the middle with the Moon above it (see composition.ts). */
+  setCentre(value:boolean):void;
   setActive(value:boolean):void;
+  /**
+   * The visitor takes hold of the view. While held, turn() carries the camera
+   * round the Earth by a drag of dx, dy CSS pixels; on release() it coasts to
+   * a stop and, left alone for a while, eases back to the composed view.
+   */
+  grab():void;
+  turn(dx:number,dy:number):void;
+  release():void;
+  /** Straight back to the composed view: a different place now shows the sky. */
+  resetTurn():void;
   /** Resolves once the scene has drawn with real textures. */
   ready:Promise<void>;
   stats():{frames:number;renderMs:number;pixelRatio:number};
@@ -247,7 +259,14 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   // why a crescent Moon shows its whole disc.
   scene.add(new THREE.AmbientLight(0x6f86b0,0.035));
 
-  let width=1,height=1,approach=1,shift=0,active=false,disposed=false,frame=0,lastFrame=0;
+  let width=1,height=1,approach=1,shift=0,centre=false,active=false,disposed=false,frame=0,lastFrame=0;
+  // The visitor's hold on the view, in radians round the Earth. It is the
+  // camera that flies round the planet: the Earth, the Sun and the sky stay
+  // where they really are, so the night side a drag brings round is tonight's,
+  // lights and all. Spinning the planet itself would put daylight on the wrong
+  // half of it.
+  let yaw=0,pitch=0,spinYaw=0,spinPitch=0,holding=false,lastMove=0,lastTouch=-Infinity;
+  const PITCH_LIMIT=0.7, RETURN_AFTER_MS=5000;
   // -Infinity forces the next frame to recompute the sky; a 0 here would wait
   // ten seconds after page load, because performance.now() starts near zero.
   let lastSky=-Infinity;
@@ -282,7 +301,7 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     const across=Math.atan(Math.tan(vertical)*camera.aspect*(1-Math.min(0.9,Math.abs(shift))));
     // A tall screen lays the Earth and the Moon along its height instead.
     view=camera.aspect<0.85
-      ?framedView(s.moon.direction,s.sun.direction,vertical,4.6,across)
+      ?framedView(s.moon.direction,s.sun.direction,vertical,4.6,across,centre)
       :framedView(s.moon.direction,s.sun.direction,Math.min(vertical,across));
   };
 
@@ -292,12 +311,20 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     const distanceScale=1+(1-eased)*4.5;
     const position=new THREE.Vector3(...view.position).multiplyScalar(distanceScale);
     const target=new THREE.Vector3(...view.target);
-    camera.position.copy(position); camera.up.set(...view.up); camera.lookAt(target);
+    const up=new THREE.Vector3(...view.up);
+    // The visitor's turn: the whole camera rig swings round the Earth's centre,
+    // so the Earth keeps its place on the screen while it shows another side.
+    if(yaw!==0||pitch!==0) {
+      const right=target.clone().sub(position).normalize().cross(up).normalize();
+      const q=new THREE.Quaternion().setFromAxisAngle(up,yaw).multiply(new THREE.Quaternion().setFromAxisAngle(right,pitch));
+      position.applyQuaternion(q); target.applyQuaternion(q); up.applyQuaternion(q);
+    }
+    camera.position.copy(position); camera.up.copy(up); camera.lookAt(target);
     // A slow, near-imperceptible drift so the scene breathes: parallax between
     // the Earth, the Moon and the stars is what makes depth legible.
     if(!reducedMotion) {
       const t=performance.now()/1000;
-      camera.position.applyAxisAngle(new THREE.Vector3(...view.up),Math.sin(t*0.05)*0.035);
+      camera.position.applyAxisAngle(up,Math.sin(t*0.05)*0.035);
       camera.lookAt(target);
     }
     earthMaterial.uniforms.cameraAt.value.copy(camera.position);
@@ -325,9 +352,27 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     }
   };
 
+  const wrap=(angle:number)=>angle-Math.PI*2*Math.round(angle/(Math.PI*2));
+  const clampPitch=(angle:number)=>Math.max(-PITCH_LIMIT,Math.min(PITCH_LIMIT,angle));
+  // Let go, the turn coasts to a stop; left alone for a while, the view eases
+  // back to the composed one, where the Moon is framed and the text is clear.
+  const coast=(dt:number)=>{
+    if(holding)return;
+    if(spinYaw!==0||spinPitch!==0) {
+      yaw+=spinYaw*dt; pitch=clampPitch(pitch+spinPitch*dt);
+      const k=Math.exp(-dt*2.4); spinYaw*=k; spinPitch*=k;
+      if(Math.abs(spinYaw)+Math.abs(spinPitch)<0.01){spinYaw=0;spinPitch=0;}
+    } else if((yaw!==0||pitch!==0)&&performance.now()-lastTouch>RETURN_AFTER_MS) {
+      // A whole turn is no turn at all, so the way back is never the long way round.
+      yaw=wrap(yaw);
+      const k=Math.exp(-dt*1.1); yaw*=k; pitch*=k;
+      if(Math.abs(yaw)+Math.abs(pitch)<1e-4){yaw=0;pitch=0;}
+    }
+  };
+
   const tick=(now:number)=>{
     frame=0; if(!active||disposed||document.hidden)return;
-    if(lastFrame)adapt(now-lastFrame); lastFrame=now;
+    if(lastFrame){adapt(now-lastFrame);coast(Math.min(0.1,(now-lastFrame)/1000));} lastFrame=now;
     render(); frame=requestAnimationFrame(tick);
   };
   const start=()=>{if(active&&!disposed&&!frame&&!document.hidden){lastFrame=0;frame=requestAnimationFrame(tick);}};
@@ -388,7 +433,32 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     },
     setApproach(value){approach=value; if(!active)render();},
     setShift(value){if(value!==shift){shift=value;lastSky=-Infinity;} if(!active)render();},
+    setCentre(value){if(value!==centre){centre=value;lastSky=-Infinity;} if(!active)render();},
     setActive(value){active=value&&!reducedMotion; cancelAnimationFrame(frame); frame=0; start(); if(!active)render();},
+    grab(){holding=true; spinYaw=0; spinPitch=0; lastMove=lastTouch=performance.now();},
+    turn(dx,dy){
+      if(disposed||!holding)return;
+      // About a radian for a drag across 40% of the screen's short side, so
+      // the surface under the finger roughly keeps up with it.
+      const perRadian=Math.max(120,Math.min(width,height)*0.4);
+      const dYaw=-dx/perRadian, dPitch=-dy/perRadian, now=performance.now();
+      const dt=Math.max(0.008,(now-lastMove)/1000);
+      // The speed it will be let go at, smoothed over the last few moves.
+      spinYaw=spinYaw*0.4+dYaw/dt*0.6; spinPitch=spinPitch*0.4+dPitch/dt*0.6;
+      yaw+=dYaw; pitch=clampPitch(pitch+dPitch);
+      lastMove=lastTouch=now;
+      if(!active)render();
+    },
+    release(){
+      if(!holding)return;
+      holding=false; lastTouch=performance.now();
+      // Held still before letting go is not a throw. And without the frame
+      // loop - paused, or reduced motion - nothing coasts or comes back: the
+      // view stays exactly where it was put.
+      if(lastTouch-lastMove>90||!active){spinYaw=0;spinPitch=0;}
+      const cap=6; spinYaw=Math.max(-cap,Math.min(cap,spinYaw)); spinPitch=Math.max(-cap,Math.min(cap,spinPitch));
+    },
+    resetTurn(){yaw=0; pitch=0; spinYaw=0; spinPitch=0; holding=false; if(!active)render();},
     stats:()=>({frames,renderMs,pixelRatio}),
     positions(){
       const out={} as Record<"moon"|"mars"|"sun",{x:number;y:number;visible:boolean}>;

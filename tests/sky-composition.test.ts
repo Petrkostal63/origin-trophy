@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { skyAt } from "../lib/sky/ephemeris.ts";
 import {
-  angleBetween, EARTH_RADIUS, framedView, MOON_DISPLAY_DISTANCE, MOON_RADIUS, overflow,
+  angleBetween, composeView, EARTH_RADIUS, framedView, MOON_DISPLAY_DISTANCE, MOON_RADIUS, overflow,
 } from "../lib/sky/composition.ts";
 import type { Vec3 } from "../lib/sky/ephemeris.ts";
 
@@ -90,5 +90,29 @@ test("on a tall screen the Moon stands above the Earth, and the Earth is larger 
     assert.ok(Math.asin(EARTH_RADIUS/tall.distance)<=across,`${when}: the Earth is wider than the screen`);
     // And the point of it: the camera is closer, so the Earth is bigger.
     assert.ok(tall.distance<side.distance,`${when}: portrait ${tall.distance.toFixed(2)} is not closer than side by side ${side.distance.toFixed(2)}`);
+  }
+});
+
+test("centred on a tall screen: the Earth in the middle, the Moon above it, seen from the same place",()=>{
+  const vertical=19*DEG, across=Math.atan(Math.tan(vertical)*0.46);
+  for(const ms of days) {
+    const sky=skyAt(ms), when=new Date(ms).toISOString().slice(0,10);
+    const view=framedView(sky.moon.direction,sky.sun.direction,vertical,4.6,across,true);
+    const aim=sub(view.target,view.position), toEarth=sub([0,0,0],view.position);
+    assert.ok(angleBetween(aim,toEarth)<1e-9,`${when}: the Earth is not in the middle`);
+    const moonAt:Vec3=[sky.moon.direction[0]*MOON_DISPLAY_DISTANCE,sky.moon.direction[1]*MOON_DISPLAY_DISTANCE,sky.moon.direction[2]*MOON_DISPLAY_DISTANCE];
+    const toMoon=sub(moonAt,view.position);
+    const a=Math.hypot(...aim), along=(toMoon[0]*aim[0]+toMoon[1]*aim[1]+toMoon[2]*aim[2])/a;
+    const onScreen:Vec3=[toMoon[0]-aim[0]/a*along,toMoon[1]-aim[1]/a*along,toMoon[2]-aim[2]/a*along];
+    assert.ok(onScreen[0]*view.up[0]+onScreen[1]*view.up[1]+onScreen[2]*view.up[2]>0,`${when}: the Moon is not above the Earth`);
+    assert.ok(overflow(view,sky.moon.direction,vertical)<=0,`${when}: the Moon spills off the top`);
+    assert.ok(Math.asin(EARTH_RADIUS/view.distance)<=across,`${when}: the Earth is wider than the screen`);
+    const clear=angleBetween(toEarth,toMoon)-Math.asin(EARTH_RADIUS/Math.hypot(...toEarth))-Math.asin(MOON_RADIUS/Math.hypot(...toMoon));
+    assert.ok(clear>0,`${when}: the Moon overlaps the Earth`);
+    // Only the aim moved: at the same distance the camera stands exactly where
+    // the shared framing puts it, so the day side, the night side and every
+    // direction in the picture are the same.
+    const shared=composeView(sky.moon.direction,sky.sun.direction,view.distance,vertical,true,false);
+    assert.ok(Math.hypot(...sub(shared.position,view.position))<1e-9,`${when}: centring moved the camera`);
   }
 });

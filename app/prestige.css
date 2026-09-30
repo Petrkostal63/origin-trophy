@@ -30,6 +30,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   text-decoration:none; transition:transform .18s ease,box-shadow .18s ease;
 }
 .nav-cta:hover,.flow-primary-link:hover,.flow-button-primary:hover { color:#17130b; transform:translateY(-2px); box-shadow:inset 0 1px 0 #fff6,0 8px 28px #cbaa4a18; }
+/* The phone-only copy of the entry, beside the language; see the 600px rules. */
+.header-locale-row { display:contents; }
+.header-join { display:none; }
 .sound-preference { position:relative; }
 .sound-toggle { display:flex; align-items:center; justify-content:center; gap:8px; min-width:44px; min-height:44px;
   border:1px solid #ffffff25; border-radius:50%; background:#ffffff04; color:#b5b6c1; cursor:pointer; }
@@ -206,13 +209,18 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
   .brand-mark { width:28px; height:32px; }
   .header-account { margin-inline-start:auto; gap:9px; order:1; width:auto; }
   .sound-preference { order:2; }
-  .language-picker { order:3; margin-inline-start:0; }
+  .language-picker { margin-inline-start:0; }
   .header-register,.header-signin { font-size:.66rem; }
   .header-register { padding:7px; }
   .sound-toggle { min-width:40px; min-height:40px; }
-  .header-controls nav { justify-content:flex-start; gap:20px; padding-top:4px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; scrollbar-color:#444550 transparent; }
-  .header-controls nav a { flex-shrink:0; }
+  /* The four links spread across the width - never a strip that scrolls, whose
+     last item, the gold entry, sat cut off at the edge. The entry has its own
+     place beside the language instead (site-header.tsx). */
+  .header-controls nav { justify-content:space-between; gap:4px 14px; padding-top:2px; flex-wrap:wrap; }
+  .header-controls nav .nav-cta { display:none; }
   .header-controls nav a:not(.nav-cta) { font-size:.76rem; min-height:32px; }
+  .header-locale-row { display:flex; order:3; flex-basis:100%; align-items:center; justify-content:space-between; gap:12px; }
+  .header-locale-row .header-join { display:inline-flex; min-height:40px; padding:8px 16px; }
   .prestige-home .preseason-hero { padding-top:30px; }
   .prestige-home .hero-content .eyebrow { font-size:.61rem; }
   .prestige-home .hero-wordmark { display:none; }
@@ -397,3 +405,30 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
    because it is not the point of the page. */
 footer .sky-credit { flex-basis:100%; margin:14px 0 0; font-size:.62rem; letter-spacing:.04em; color:#6d7080; }
 footer .sky-credit a { color:inherit; text-decoration:underline; text-underline-offset:2px; }
+
+/* Taking hold of the sky (orbital-planet.tsx). A drag turns the camera round
+   the Earth. On touch only a sideways drag does, so the page still scrolls;
+   the arrival never scrolls, so there it takes both directions. */
+.orbital-planet { touch-action:pan-y; }
+.arrival-sequence>.orbital-planet { touch-action:none; }
+.planet-ready .planet-canvas { cursor:grab; }
+.planet-held,.planet-held .planet-canvas { cursor:grabbing; user-select:none; }
+/* The arrival's words lie over the Earth; a drag that starts on them reaches
+   the sky beneath, and only the controls keep the pointer. */
+.arrival-content,.arrival-controls { pointer-events:none; }
+.arrival-content :is(a,button),.arrival-controls button { pointer-events:auto; }
+/* The pause control: a small round icon, not a pill of words that sat on the
+   hero's text on a phone. In the arrival it is centred on the row of controls. */
+.planet-motion { display:grid; place-items:center; width:40px; height:40px; min-height:0; padding:0; border-radius:50%; }
+.planet-motion svg { width:14px; height:14px; fill:currentColor; }
+.planet-motion:hover,.planet-motion:focus-visible { color:#f2e7c8; border-color:#dbc68b70; }
+.planet-motion[aria-pressed=true] { color:#f0d69b; border-color:#f0d69b88; }
+.arrival-sequence .planet-motion { inset-inline:auto; left:50%; bottom:30px; transform:translateX(-50%); }
+@media(max-width:600px) { .arrival-sequence .planet-motion { bottom:27px; } }
+/* With the Earth in the middle, the invitation can fall on the bright day side.
+   A tight halo keeps small words legible on cloud; a soft pool of shadow sits
+   under the block without drawing a box round it. */
+.arrival-reveal { position:relative; }
+.arrival-reveal::before { content:""; position:absolute; inset:-28px -8%; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at center,#03050ab8 0%,#03050a66 45%,transparent 72%); }
+.brand-intro .arrival-invitation,.brand-intro .arrival-disclosure,.brand-intro .arrival-label { text-shadow:0 0 2px #000d,0 1px 10px #000,0 0 26px #000; }

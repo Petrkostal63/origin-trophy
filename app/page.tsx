@@ -35,7 +35,7 @@ export default async function Home() {
       proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.boardDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
       businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
-      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42}/>
+      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42} drift="wide"/>
       <div className="hero-stage">
       <div className="hero-content">
         <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>

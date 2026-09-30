@@ -32,6 +32,12 @@ export async function SiteHeader() {
         :<><SiteLink href="/sign-in" className="header-signin">{sound.signIn}</SiteLink>
           <SiteLink href="/sign-up" className="header-register">{sound.register}</SiteLink></>}
     </div>
-    <InterfaceSound label={sound.sound} unavailable={sound.unavailable}/><LanguagePicker locale={locale} label={t.language}/></div>
+    <InterfaceSound label={sound.sound} unavailable={sound.unavailable}/>
+    {/* On a phone the language and the way in share a row, so the gold entry is
+        never the item cut off at the end of a scrolling strip. There the copy in
+        the navigation is hidden and this one shown, so exactly one is ever in
+        the page; on wider screens this row dissolves (display:contents). */}
+    <div className="header-locale-row"><LanguagePicker locale={locale} label={t.language}/>
+      <SiteLink href="/join" className="nav-cta header-join">{sound.join}</SiteLink></div></div>
   </header>;
 }

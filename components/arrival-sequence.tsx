@@ -37,7 +37,7 @@ export function ArrivalSequence({copy,onProceed}:{copy:ArrivalCopy;onProceed:()=
   const finished=frame.phase==="landed";
   return <div className={"arrival-sequence arrival-"+frame.phase}>
     <div className="origin-birth" aria-hidden="true"><span/><i/><b/></div>
-    <OrbitalPlanet pause={copy.pause} resume={copy.resume} priority={1} approach={approach}/>
+    <OrbitalPlanet pause={copy.pause} resume={copy.resume} priority={1} approach={approach} centre/>
     <div className="arrival-content">
       <p className="arrival-brand" translate="no">ORIGIN TROPHY</p>
       <h2 id="arrival-title" tabIndex={-1}>{copy.imagine}</h2>
