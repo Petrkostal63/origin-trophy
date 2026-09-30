@@ -54,7 +54,7 @@ const actions: Record<Locale, [string,string,string,string,string,string,string]
 /** The future worlds are explicitly a joke, not a feature promise. */
 export const worldLabels: Record<Locale, [string,string,string,string,string,string]> = {
   en: ["Earth","Moon","Mars","We start here","Preparing… in our dreams","Our ambitions are cosmic. For now, we stay on Earth."],
-  cs: ["Země","Měsíc","Mars","Tady začínáme","Připravujeme… zatím ve snech","Ambice máme vesmírné. Zatím zůstáváme na Zemi."],
+  cs: ["Země","Měsíc","Mars","Tady začínáme","Zatím jen ve snech","Ambice máme vesmírné. Zatím zůstáváme na Zemi."],
   de: ["Erde","Mond","Mars","Hier beginnen wir","In Planung… in unseren Träumen","Unsere Ambitionen sind kosmisch. Vorerst bleiben wir auf der Erde."],
   fr: ["Terre","Lune","Mars","Tout commence ici","En préparation… dans nos rêves","Des ambitions cosmiques. Pour l’instant, restons sur Terre."],
   es: ["Tierra","Luna","Marte","Empezamos aquí","En preparación… en nuestros sueños","Ambiciones cósmicas. Por ahora, seguimos en la Tierra."],
