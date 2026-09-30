@@ -397,3 +397,21 @@ test("a disabled account can neither save a draft nor keep its claim moving",asy
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_tokens"),0);
   } finally {sql.close();}
 });
+
+
+test("content safety blocks reserved public identities but keeps ambiguous language reviewable",async()=>{
+  const {sql,onboarding}=await setup();
+  try {
+    const blocked=await onboarding.save("account-1",{displayName:"Оrigin Tr0phy"},null,20_000);
+    assert.equal(blocked.status,"rejected");
+    assert.deepEqual(blocked,{
+      status:"rejected",reason:"content_blocked",field:"displayName",
+      reasons:["reserved_platform_identity"],
+    });
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM business_application_drafts"),0);
+
+    const reviewable=await onboarding.save("account-1",
+      {...complete,summary:"strong language",attested:true},null,20_100);
+    assert.equal(reviewable.status,"saved");
+  } finally {sql.close();}
+});

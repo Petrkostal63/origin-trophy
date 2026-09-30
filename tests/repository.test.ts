@@ -110,7 +110,7 @@ test("company review transitions enforce reviewer separation, attestation and re
     await workflow.transition("reviewer",companyId,1,"under_review",{notes:"Review started"});
     await assert.rejects(workflow.transition("reviewer",companyId,1,"accepted",{notes:"Stale version"}));
     await assert.rejects(workflow.transition("reviewer",companyId,2,"accepted",{notes:"Missing verification"}));
-    await workflow.transition("reviewer",companyId,2,"accepted",{notes:"All test checks verified",checks:{legalEntity:true,domain:true,authority:true}});
+    await workflow.transition("reviewer",companyId,2,"accepted",{notes:"All test checks verified",checks:{legalEntity:true,domain:true,authority:true,contentSafety:true}});
     await assert.rejects(workflow.setEligibility("owner",companyId,true,"self approval"));
     await workflow.setEligibility("reviewer",companyId,true,"Approved for test campaign");
     assert.equal(sql.prepare("SELECT verification FROM companies WHERE id=?").get(companyId)?.verification,"verified");

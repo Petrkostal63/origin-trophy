@@ -17,7 +17,7 @@ import {
 } from "@/lib/business/participation-terms";
 
 type Save={kind:"idle"}|{kind:"working"}|{kind:"saved"}
-  |{kind:"field";field:string}|{kind:"conflict"}|{kind:"error";message:string};
+  |{kind:"field";field:string}|{kind:"blocked";field:string}|{kind:"conflict"}|{kind:"error";message:string};
 type Claim={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}
   |{kind:"error";message:string};
 type Submit={kind:"idle"}|{kind:"working"}|{kind:"error";message:string};
@@ -210,6 +210,9 @@ export function BusinessApplicationForm({
     if(result.error==="claim_locked") { setSave({kind:"error",message:t.claimLocked}); return; }
     if(result.status===409) { setSave({kind:"conflict"}); return; }
     if(result.error==="invalid_field"&&result.field) { setSave({kind:"field",field:result.field}); return; }
+    if(result.error==="content_blocked"&&result.field) {
+      setSave({kind:"blocked",field:result.field}); return;
+    }
     if(result.error==="rate_limited") { setSave({kind:"error",message:t.rateLimited}); return; }
     if(result.error==="email_unverified") { setSave({kind:"error",message:t.emailUnverifiedGate}); return; }
     if(result.status===401||result.status===403) { setSave({kind:"error",message:t.unauthorized}); return; }
@@ -280,6 +283,9 @@ export function BusinessApplicationForm({
       setTermsAccepted(false);
       setSubmit({kind:"error",message:t.submitTermsStale}); return;
     }
+    if(result.error==="content_blocked") {
+      setSubmit({kind:"error",message:t.contentBlocked}); return;
+    }
     if(result.status===409) { setSubmit({kind:"error",message:t.conflict}); return; }
     if(result.error==="rate_limited") { setSubmit({kind:"error",message:t.rateLimited}); return; }
     if(result.status===401||result.status===403) { setSubmit({kind:"error",message:t.unauthorized}); return; }
@@ -344,7 +350,7 @@ export function BusinessApplicationForm({
 
     <form className="flow-form" onSubmit={submitDraft} noValidate>
       {FIELDS.map(field=>{
-        const invalid=save.kind==="field"&&save.field===field.name;
+        const invalid=(save.kind==="field"||save.kind==="blocked")&&save.field===field.name;
         // Once a company exists, the claim identity is fixed. The field is shown
         // - it is part of what was submitted and the person should see it - but
         // it is disabled rather than editable and then refused on save.
@@ -362,7 +368,7 @@ export function BusinessApplicationForm({
               aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}/>}
           {locked?<small>{t.fieldLocked}</small>:field.hint&&<small>{field.hint}</small>}
-          {invalid&&<small className="flow-error" role="alert">{t.fieldInvalid}</small>}
+          {invalid&&<small className="flow-error" role="alert">{save.kind==="blocked"?t.contentBlocked:t.fieldInvalid}</small>}
         </label>;
       })}
 

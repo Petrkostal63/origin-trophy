@@ -184,7 +184,7 @@ test("acceptance and rejection are mailed as approved and rejected, without the 
         {notes:"Picking this up."},3_100);
       await workflow.transition("reviewer",companyId,revisionOf(sql,companyId),decision,
         {notes:"Internal: register checked by phone.",
-          checks:decision==="accepted"?{legalEntity:true,domain:true,authority:true}:undefined},3_200);
+          checks:decision==="accepted"?{legalEntity:true,domain:true,authority:true,contentSafety:true}:undefined},3_200);
       assert.deepEqual(await projectApplicationMail(db,4_000),{projected:2,cancelled:0});
       const decided=outbox(sql).at(-1)!;
       assert.equal(decided.purpose,purpose);
