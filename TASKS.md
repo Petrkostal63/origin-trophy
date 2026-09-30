@@ -2770,3 +2770,28 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+## Current resume point — backend/E2E audit, 2026-09-30
+
+The founder redirected current work from design to complete functional journeys
+and all customer communications. Audit of accepted main
+`fe46b65d0dae16f7e53a6ad00eb3d7d5fe1cbbbd` and open GitHub PRs:
+[Business E2E and customer-mail audit](docs/BUSINESS_E2E_AUDIT_2026-09-30.md).
+
+Baseline: 545/545 tests; check PASS; lint PASS (3 existing warnings); build PASS.
+No implementation PR was merged or independently accepted by this audit.
+PR #55 already proposes checklist reconciliation; this entry does not duplicate
+that work or change completion boxes.
+
+Immediate correction: PR #79 at `3b5beb469d0de49adecca852340d231afd61a83e`
+references undefined `FOOTER[locale]` in HTML rendering. Actual CI run
+36732177252 failed: 550/580 tests passed, 30 failed. Repair on that branch,
+rerun all gates, reconcile overlapping #76/#79 and catalog/localization
+#71/#73 before integrating; keep independent exact-HEAD review.
+
+Remaining Business path: operational final approval/rejection, P0.4 message
+triggers and language snapshots, P0.5 checkout/provider reconciliation/ledger,
+P0.6 canonical ranking and reversal behavior, and complete private-preview QA.
+Current MASTER_PLAN's People-at-launch safeguards remain P0.3P scope; no payouts.
+Use authoritative `office@origintrophy.com`; do not restore obsolete mailbox
+assumptions. No provider setup or founder decision is needed for the renderer fix.
