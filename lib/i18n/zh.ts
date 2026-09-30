@@ -18,6 +18,7 @@ boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位
 all: 查看所有企业
 empty: 领奖台还空着。暂时。
 emptyDesc: 首批企业通过审核并付款后，你会在这里看到它们。我们不编造任何人，也不编造排名。
+noMatches: 没有 Business 资料符合这些筛选条件。
 unavailable: 暂时无法使用
 retry: 请稍后重试。
 sponsored: 赞助 / 商业展示
