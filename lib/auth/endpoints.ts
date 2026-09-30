@@ -1,4 +1,5 @@
 import { AccountService, MAX_RESET_REQUEST_AGE_MS } from "./accounts.ts";
+import { chooseLocale, isLocale } from "../i18n/locales.ts";
 import { AuthorizationService } from "./guards.ts";
 import { AccountLifecycleService } from "./lifecycle.ts";
 import { NOTIFICATION_CATEGORIES, NotificationPreferenceService } from "./notifications.ts";
@@ -7,7 +8,7 @@ import { clearedSessionCookie, sessionCookie } from "./cookies.ts";
 import { CsrfProtection, csrfCookie, ANONYMOUS_BINDING } from "./csrf.ts";
 import {
   authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity,
-  guardMutation, guardRate, readField, readJsonBody, type AuthContext,
+  guardMutation, guardRate, readCookie, readField, readJsonBody, type AuthContext,
 } from "./http.ts";
 
 /**
@@ -50,7 +51,9 @@ export async function handleSignUp(request:Request,context:AuthContext):Promise<
   try {
     // Neutral by construction: the service returns the same result whether or
     // not the address was taken, so there is nothing here to branch on.
-    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password")},context.now());
+    const locale=chooseLocale(readCookie(request,"ot-language")??undefined,
+      request.headers.get("accept-language")??"");
+    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password"),locale},context.now());
   } catch { return authError("invalid_request",400); }
   return authResponse({status:"verification_pending"},202);
 }
@@ -206,6 +209,23 @@ async function deauthenticatedResponse(body:unknown,context:AuthContext):Promise
  * The category registry travels with the answer so a client never has to
  * hard-code which categories exist or which of them it may offer a switch for.
  */
+export async function handleUpdatePreferredLocale(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked)return blocked;
+  const {accounts,authorization}=services(context);
+  let account;
+  try { account=await authorization.requireActiveAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"localePreference",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body||!isLocale(body.locale))return authError("invalid_locale",400);
+  const result=await accounts.updatePreferredLocale(account.accountId,body.locale);
+  return result.status==="updated"
+    ?authResponse({status:"updated",locale:result.locale},200)
+    :authError("locale_update_failed",400);
+}
+
 export async function handleReadNotificationPreferences(request:Request,context:AuthContext):Promise<Response> {
   if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET, POST"});
   const { authorization,notifications }=services(context);

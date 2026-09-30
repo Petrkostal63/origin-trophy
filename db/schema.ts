@@ -70,6 +70,8 @@ export const accounts = sqliteTable("accounts", {
   // a per-attempt marker makes that impossible: the loser's UPDATE never lands,
   // so its marker never lands, so none of its dependents apply.
   lifecycleTransitionId: text("lifecycle_transition_id"),
+  // Added by migration 0022 after the lifecycle fields above.
+  preferredLocale: text("preferred_locale").notNull().default("en"),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email),
   check("accounts_lifecycle_state",
     sql`${t.lifecycleState} IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')`),
@@ -97,7 +99,9 @@ export const accounts = sqliteTable("accounts", {
   // survives into 'deletion_completed' on purpose, as the record of when the
   // request that led there was made.
   check("accounts_deletion_scope",
-    sql`${t.deletionRequestedAt} IS NULL OR ${t.lifecycleState} IN ('deletion_requested','deletion_completed')`)]);
+    sql`${t.deletionRequestedAt} IS NULL OR ${t.lifecycleState} IN ('deletion_requested','deletion_completed')`),
+  check("accounts_preferred_locale",
+    sql`${t.preferredLocale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`)]);
 
 // Per-account notification preferences.
 //
@@ -234,7 +238,7 @@ export const authMailOutbox = sqliteTable("auth_mail_outbox", {
   purpose: text("purpose").notNull(),
   accountId: text("account_id").notNull().references(()=>accounts.id),
   tokenId: text("token_id").notNull(), recipientEmail: text("recipient_email").notNull(),
-  deliveryKey: text("delivery_key").notNull(),
+  deliveryKey: text("delivery_key").notNull(), locale: text("locale").notNull().default("en"),
   envelopeVersion: text("envelope_version").notNull(), envelopeKeyId: text("envelope_key_id").notNull(),
   envelopeNonce: text("envelope_nonce").notNull(), envelopeCiphertext: text("envelope_ciphertext").notNull(),
   state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
@@ -259,6 +263,8 @@ export const authMailOutbox = sqliteTable("auth_mail_outbox", {
     sql`${t.purpose} IN ('password_reset','email_verification','work_email_verification')`),
   check("auth_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
   check("auth_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("auth_mail_outbox_locale",
+    sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`),
   check("auth_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
 // Every verified mail-provider webhook event, once (P0.4). The primary key is
@@ -299,7 +305,7 @@ export const applicationMailOutbox = sqliteTable("application_mail_outbox", {
   applicationId: text("application_id").notNull(), companyId: text("company_id").notNull(),
   accountId: text("account_id").notNull(), purpose: text("purpose").notNull(),
   recipientEmail: text("recipient_email").notNull(), companyName: text("company_name").notNull(),
-  notes: text("notes"), deliveryKey: text("delivery_key").notNull(),
+  notes: text("notes"), deliveryKey: text("delivery_key").notNull(), locale: text("locale").notNull().default("en"),
   state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
   lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
   providerMessageId: text("provider_message_id"), templateVersion: text("template_version"),
@@ -314,6 +320,8 @@ export const applicationMailOutbox = sqliteTable("application_mail_outbox", {
     sql`${t.purpose} IN ('application_received','application_changes_requested','application_approved','application_rejected')`),
   check("application_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
   check("application_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("application_mail_outbox_locale",
+    sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`),
   check("application_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
 // Persistent rate-limit counters. A purely in-memory limiter would reset on

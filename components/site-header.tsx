@@ -30,6 +30,6 @@ export async function SiteHeader() {
         :<><SiteLink href="/sign-in" className="header-signin">{auth.signIn}</SiteLink>
           <SiteLink href="/sign-up" className="header-register">{auth.register}</SiteLink></>}
     </div>
-    <LanguagePicker locale={locale} label={t.language}/></div>
+    <LanguagePicker locale={locale} label={t.language} persist={viewer!==null}/></div>
   </header>;
 }
