@@ -18,6 +18,7 @@ boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstütz
 all: Alle Unternehmen
 empty: Das Podest ist leer. Noch.
 emptyDesc: Sobald die ersten Unternehmen freigegeben sind und bezahlt haben, sehen Sie sie hier. Wir erfinden niemanden, auch keine Reihenfolge.
+noMatches: Diesen Filtern entspricht kein Business-Profil.
 unavailable: Derzeit nicht verfügbar
 retry: Bitte versuchen Sie es in Kürze erneut.
 sponsored: GESPONSERT / KOMMERZIELL
