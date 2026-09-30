@@ -208,7 +208,7 @@ test("the route reports the company's real unlock, not what the caller claims",a
       {notes:"Picking this up."},clock.value);
     await workflow.transition("reviewer",companyId,revision(),"accepted",
       {notes:"Legal entity, domain and authority confirmed.",
-        checks:{legalEntity:true,domain:true,authority:true}},clock.value);
+        checks:{legalEntity:true,domain:true,authority:true,contentSafety:true}},clock.value);
 
     const unlocked=await payload(await read(context,jar));
     assert.equal(unlocked.payment?.unlocked,true);
