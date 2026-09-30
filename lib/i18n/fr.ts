@@ -20,6 +20,8 @@ empty: Le podium est vide. Pour l’instant.
 emptyDesc: Dès que les premières entreprises seront approuvées et auront payé, vous les verrez ici. Nous n’inventons personne, ni aucun classement.
 unavailable: Indisponible pour le moment
 retry: Veuillez réessayer dans quelques instants.
+notFoundTitle: Cette page n’est pas ici.
+notFoundDesc: L’adresse a peut-être changé ou la page n’est plus publique.
 sponsored: SPONSORISÉ / COMMERCIAL
 disclosure: La position reflète le soutien promotionnel payé admissible confirmé, pas la qualité de l’entreprise. Un soutien supérieur donne une meilleure position. À égalité, la confirmation la plus ancienne du total actuel prévaut, puis l’identifiant de l’entreprise. Remboursements et rétrofacturations retirent le soutien inadmissible. Aucun paiement n’achète de résultat Games ni le trophée annuel.
 next: LE PROCHAIN CHAPITRE · EN DÉVELOPPEMENT
