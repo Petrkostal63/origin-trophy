@@ -20,6 +20,8 @@ empty: Il podio è vuoto. Per ora.
 emptyDesc: Appena le prime aziende saranno approvate e avranno pagato, le vedrai qui. Non inventiamo nessuno, né alcun ordine.
 unavailable: Momentaneamente non disponibile
 retry: Riprova tra poco.
+notFoundTitle: Questa pagina non è qui.
+notFoundDesc: L’indirizzo potrebbe essere cambiato oppure la pagina potrebbe non essere più pubblica.
 sponsored: SPONSORIZZATO / COMMERCIALE
 disclosure: La posizione riflette il sostegno promozionale pagato ammissibile confermato, non la qualità aziendale. Più sostegno significa una posizione superiore. A parità, conta la prima conferma del totale attuale, poi l’ID aziendale. Rimborsi e storni eliminano il sostegno non ammissibile. Pagare non compra risultati Games né il trofeo annuale.
 next: IL PROSSIMO CAPITOLO · IN SVILUPPO
