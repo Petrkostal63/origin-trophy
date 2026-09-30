@@ -15,6 +15,31 @@ English, Czech, German, French, Spanish, Portuguese, Italian, Polish, Ukrainian,
 - Cookie locale pages are dynamic/no-store. Do not introduce shared HTML caching without locale separation.
 - Message catalogs are authored translations, not professionally certified translations. Business participation terms are published in English; the other policy pages remain visibly pre-launch drafts. Native-speaker editorial review and legal review are required before accepting payments.
 
+
+## Legal localization
+
+Legal acceptance copy is a separate system from ordinary message catalogs.
+
+The canonical English sources are versioned in the Business domain modules:
+- representative attestation: `lib/business/representative-attestation.ts`;
+- Business participation terms: `lib/business/participation-terms.ts`;
+- brand/logo confirmation: `lib/business/brand-assets.ts`.
+
+`lib/i18n/legal-presentations.ts` is the only registry for reviewed legal translations. A translation is eligible only when:
+- it names the exact current canonical source version;
+- its registry key and declared locale agree;
+- review provenance is non-empty and dated;
+- all required legal fields are present;
+- structured participation terms preserve the canonical section IDs, section/point counts, summary count and outside-document count.
+
+Any mismatch fails closed to canonical English. Marketing/UI translations never count as legal review.
+
+Translated legal presentations are currently hard-disabled in production even if a reviewed entry is added to the registry. Before that switch may be enabled, durable acceptance evidence must record the locale that was actually shown for every versioned acceptance surface. This prevents a version-only record from becoming ambiguous once multiple language presentations exist.
+
+Until that evidence migration and legal review are complete, non-English visitors continue to see the canonical English legal acceptance text while the surrounding product UI may use their selected locale. The legal document wrapper sets its own `lang`/direction so assistive technology reads the fallback correctly.
+
+Changing canonical legal wording requires a new canonical version. A translation reviewed against an older version must never be silently carried forward.
+
 ## Editing and checks
 
 en.ts defines the complete key set. Every locale must provide all keys; parseCatalog rejects missing, unknown or duplicate entries. Keep paid placement, tied-total ordering, refunds, future competition separation and closed registration consistent.
