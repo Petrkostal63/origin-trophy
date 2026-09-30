@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { publicBoard } from "@/lib/preseason/runtime";
@@ -5,8 +7,36 @@ import { readPublicBusinessProfile, readPublicLogoFor } from "@/lib/business/ser
 import { CompanyLogo } from "@/components/company-logo";
 import { SponsoredDisclosure, euro } from "@/components/sponsored-board";
 import { getLanguage } from "@/lib/i18n/server";
+import { publicBusinessSeo } from "@/lib/business/profile-seo";
 
 export const dynamic="force-dynamic";
+
+const readProfile=cache(readPublicBusinessProfile);
+
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata> {
+  const {slug}=await params;
+  const result=await readProfile(slug);
+  if(result.state!=="ready"||!result.profile)return {title:"Origin Trophy"};
+
+  const seo=publicBusinessSeo(result.profile);
+  return {
+    title:seo.title,
+    description:seo.description,
+    alternates:{canonical:seo.canonical},
+    openGraph:{
+      type:"website",
+      siteName:"Origin Trophy",
+      title:seo.title,
+      description:seo.description,
+      url:seo.canonical,
+    },
+    twitter:{
+      card:"summary",
+      title:seo.title,
+      description:seo.description,
+    },
+  };
+}
 
 function publicWebsite(value:string|null):{href:string;label:string}|null {
   if(!value)return null;
@@ -19,7 +49,7 @@ function publicWebsite(value:string|null):{href:string;label:string}|null {
 
 export default async function CompanyPage({params}:{params:Promise<{slug:string}>}) {
   const [{slug},{t,locale}]=await Promise.all([params,getLanguage()]);
-  const [profileRead,board]=await Promise.all([readPublicBusinessProfile(slug),publicBoard()]);
+  const [profileRead,board]=await Promise.all([readProfile(slug),publicBoard()]);
 
   if(profileRead.state==="unavailable")
     return <main className="inner-page"><h1>{t.unavailable}</h1><p>{t.retry}</p></main>;
