@@ -4,6 +4,7 @@ import {
   guardMutation, guardRate, readField, readJsonBody, type AuthContext,
 } from "../auth/http.ts";
 import { BusinessOnboardingService, BUSINESS_DRAFT_FIELDS, REQUIRED_BUSINESS_DRAFT_FIELDS } from "./onboarding.ts";
+import { requestLocale } from "../i18n/request-locale.ts";
 import {
   BUSINESS_PARTICIPATION_TERMS,
   BUSINESS_PARTICIPATION_TERMS_PATH, BUSINESS_PARTICIPATION_TERMS_STATEMENT,
@@ -76,7 +77,7 @@ export async function handleSaveBusinessDraft(request:Request,context:AuthContex
   if(expected!==undefined&&expected!==null&&!Number.isSafeInteger(expected))
     return authError("invalid_request",400);
   const result=await onboarding.save(account.accountId,body.fields,
-    typeof expected==="number"?expected:null,context.now());
+    typeof expected==="number"?expected:null,context.now(),requestLocale(request));
   if(result.status==="saved")return authResponse({status:"saved",draft:result.draft},200);
   if(result.reason==="revision_conflict")
     // 409 rather than 400: the client should reload and re-apply, which is a
@@ -126,7 +127,7 @@ export async function handleSubmitBusinessApplication(request:Request,context:Au
     return authError("invalid_request",400);
   const result=await new BusinessSubmissionService(context.db)
     .submit(account.accountId,typeof expected==="number"?expected:null,
-      {accepted:body.termsAccepted,version:body.termsVersion},context.now());
+      {accepted:body.termsAccepted,version:body.termsVersion,locale:requestLocale(request)},context.now());
   if(result.status==="submitted")
     return authResponse({status:"submitted",companyId:result.companyId,draft:result.draft},201);
   // 200 rather than 201: a resubmission corrects the business that already
