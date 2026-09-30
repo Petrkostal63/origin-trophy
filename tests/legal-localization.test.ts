@@ -5,6 +5,10 @@ import {
   APPROVED_LEGAL_TRANSLATIONS,
   CANONICAL_LEGAL_SURFACES,
   legalPresentation,
+  resolveLegalPresentation,
+  type ApprovedLegalTranslation,
+  type LegalContent,
+  type LegalTranslationRegistry,
 } from "../lib/i18n/legal-presentations.ts";
 import {
   ATTESTATION_STATEMENT, ATTESTATION_VERSION,
@@ -13,6 +17,7 @@ import {
   BUSINESS_PARTICIPATION_TERMS,
   BUSINESS_PARTICIPATION_TERMS_STATEMENT,
   BUSINESS_PARTICIPATION_TERMS_VERSION,
+  type ParticipationTermsDocument,
 } from "../lib/business/participation-terms.ts";
 import {
   BRAND_ASSET_PERMISSION_DISCLOSURE,
@@ -61,7 +66,108 @@ test("unreviewed locales fail closed to canonical English without changing the r
   }
 });
 
-test("representative attestation wording and version now live together",()=>{
+const reviewed=(locale:ApprovedLegalTranslation["locale"],sourceVersion:string,content:LegalContent):
+  ApprovedLegalTranslation=>({
+    locale,sourceVersion,content,reviewedBy:"legal-review",reviewedAt:"2026-09-30T08:00:00Z",
+  });
+
+test("a reviewed translation is used only for the exact canonical version and locale",()=>{
+  const canonical=CANONICAL_LEGAL_SURFACES.business_representative_attestation;
+  const translated=reviewed("cs",canonical.version,{statement:"Přezkoumané české právní znění."});
+  const registry:LegalTranslationRegistry={
+    business_representative_attestation:{cs:translated},
+  };
+
+  const presentation=resolveLegalPresentation("business_representative_attestation","cs",registry);
+  assert.equal(presentation.status,"approved_translation");
+  assert.equal(presentation.displayLocale,"cs");
+  assert.equal(presentation.version,canonical.version);
+  assert.equal(presentation.content.statement,translated.content.statement);
+
+  const wrongLocale=resolveLegalPresentation("business_representative_attestation","de",registry);
+  assert.equal(wrongLocale.status,"canonical_fallback");
+  assert.equal(wrongLocale.content,canonical.content);
+});
+
+test("stale version, empty review metadata, or mismatched locale all fail closed",()=>{
+  const canonical=CANONICAL_LEGAL_SURFACES.business_representative_attestation;
+  const cases:ApprovedLegalTranslation[]=[
+    reviewed("cs","old-version",{statement:"cs"}),
+    {...reviewed("cs",canonical.version,{statement:"cs"}),reviewedBy:""},
+    {...reviewed("cs",canonical.version,{statement:"cs"}),reviewedAt:"not-a-date"},
+    {...reviewed("de",canonical.version,{statement:"de"}),locale:"de"},
+  ];
+  const keys=["stale","no-reviewer","bad-date","wrong-locale"] as const;
+
+  for(let i=0;i<cases.length;i++){
+    const registry:LegalTranslationRegistry={
+      business_representative_attestation:{cs:cases[i]},
+    };
+    const presentation=resolveLegalPresentation("business_representative_attestation","cs",registry);
+    assert.equal(presentation.status,"canonical_fallback",keys[i]);
+    assert.equal(presentation.content,canonical.content,keys[i]);
+  }
+});
+
+function translatedTerms():ParticipationTermsDocument {
+  const source=BUSINESS_PARTICIPATION_TERMS;
+  return {
+    version:source.version,
+    title:"Přeložený titul",
+    lead:"Přeložený úvod",
+    sections:source.sections.map(section=>({
+      id:section.id,
+      heading:"Přeložený nadpis "+section.id,
+      points:section.points.map((_,index)=>"Přeložený bod "+section.id+" "+index),
+    })),
+    summary:source.summary.map((_,index)=>"Přeložené shrnutí "+index),
+    outsideHeading:"Přeložené mimo dokument",
+    outsidePoints:source.outsidePoints.map((_,index)=>"Přeložený bod mimo "+index),
+  };
+}
+
+test("participation-terms translations must preserve the canonical document structure",()=>{
+  const canonical=CANONICAL_LEGAL_SURFACES.business_participation_terms;
+  const valid=reviewed("cs",canonical.version,{
+    statement:"Přeložené potvrzení.",
+    document:translatedTerms(),
+  });
+  let registry:LegalTranslationRegistry={business_participation_terms:{cs:valid}};
+  assert.equal(resolveLegalPresentation("business_participation_terms","cs",registry).status,
+    "approved_translation");
+
+  const broken=translatedTerms();
+  broken.sections[0]={...broken.sections[0],id:"different"};
+  registry={business_participation_terms:{cs:reviewed("cs",canonical.version,{
+    statement:"Přeložené potvrzení.",document:broken,
+  })}};
+  assert.equal(resolveLegalPresentation("business_participation_terms","cs",registry).status,
+    "canonical_fallback");
+});
+
+test("brand confirmation cannot lose its disclosure in translation",()=>{
+  const canonical=CANONICAL_LEGAL_SURFACES.business_brand_asset_confirmation;
+  const missingDisclosure=reviewed("cs",canonical.version,{statement:"Přeložené potvrzení."});
+  const registry:LegalTranslationRegistry={
+    business_brand_asset_confirmation:{cs:missingDisclosure},
+  };
+  assert.equal(resolveLegalPresentation("business_brand_asset_confirmation","cs",registry).status,
+    "canonical_fallback");
+});
+
+test("Arabic reviewed presentation carries Arabic display locale for RTL rendering",()=>{
+  const canonical=CANONICAL_LEGAL_SURFACES.business_representative_attestation;
+  const registry:LegalTranslationRegistry={
+    business_representative_attestation:{
+      ar:reviewed("ar",canonical.version,{statement:"نص قانوني عربي مُراجع"}),
+    },
+  };
+  const presentation=resolveLegalPresentation("business_representative_attestation","ar",registry);
+  assert.equal(presentation.status,"approved_translation");
+  assert.equal(presentation.displayLocale,"ar");
+});
+
+test("representative attestation wording and version live together",()=>{
   assert.ok(ATTESTATION_VERSION.startsWith("business-representative-attestation-"));
   assert.match(ATTESTATION_STATEMENT,/authorised to represent this company/i);
   assert.match(ATTESTATION_STATEMENT,/details above are accurate/i);
