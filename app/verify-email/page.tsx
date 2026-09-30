@@ -18,7 +18,7 @@ export default async function VerifyEmailPage({searchParams}:{
   const raw=params.token;
   const token=typeof raw==="string"?raw:"";
   return <main className="flow-page">
-    <div className="page-kicker">{t.account}</div>
+    <div className="page-kicker">{auth.account}</div>
     <h1>{t.verifyEmailTitle}</h1>
     <p className="flow-intro">{t.verifyEmailIntro}</p>
     <TokenConsumer path="/api/auth/verify-email" initialToken={token}
