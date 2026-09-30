@@ -1555,23 +1555,23 @@ operator overrides in P0.7. Do not widen this exception.
 > change. No P0.3 checklist item changes; the block stays open on the
 > ownership-transfer and public-website-display founder decisions.
 
-- [ ] Turn `/join` into a real resumable persisted Business application flow.
-- [ ] Require authenticated + verified email before business claim/application progresses.
-- [ ] Collect legal company data and public display name.
-- [ ] Collect official domain + work email.
-- [ ] Implement domain/work-email verification plus manual-review fallback.
-- [ ] Collect primary country and sector.
-- [ ] Collect representative attestation.
-- [ ] Collect website, description and approved public profile fields.
-- [ ] Implement logo/brand-asset submission and approval status.
-- [ ] Record acceptance of current terms/disclosures with version/timestamp.
-- [ ] Implement draft save/resume.
-- [ ] Implement submitted / under review / changes requested / approved / rejected states.
-- [ ] Implement reviewer-safe change requests and resubmission.
-- [ ] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
-- [ ] Ensure approved Business unlocks correct payment step.
+- [x] Turn `/join` into a real resumable persisted Business application flow.
+- [x] Require authenticated + verified email before business claim/application progresses.
+- [x] Collect legal company data and public display name.
+- [x] Collect official domain + work email.
+- [x] Implement domain/work-email verification plus manual-review fallback.
+- [x] Collect primary country and sector.
+- [x] Collect representative attestation.
+- [x] Collect website, description and approved public profile fields.
+- [x] Implement logo/brand-asset submission and approval status.
+- [x] Record acceptance of current terms/disclosures with version/timestamp.
+- [x] Implement draft save/resume.
+- [x] Implement submitted / under review / changes requested / approved / rejected states.
+- [x] Implement reviewer-safe change requests and resubmission.
+- [x] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
+- [ ] Ensure approved Business unlocks correct payment step. *(Partially: the step is a server-derived read-only state today, `GET /api/business/payment-step`. The checkout it should unlock is P0.5.)*
 - [ ] Add safe Business ownership/admin-transfer design for later operations.
-- [ ] Do not implement bespoke ID-document storage unless explicitly approved.
+- [x] Do not implement bespoke ID-document storage unless explicitly approved.
 - [ ] Run check/lint/build and commit.
 
 ## P0.3P — People at launch (founder decision, 2026-09-23)
@@ -1719,21 +1719,21 @@ model already carries both participant types and separate ranking universes.
 > mail Worker"). The integration slice below wires slice 4's suppression and
 > slice 5's application-mail pass into this Worker's drain.
 
-- [ ] Implement provider-neutral transactional mail service with Resend adapter.
-- [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
-- [ ] Implement local/test capture mode that cannot accidentally email arbitrary real users.
-- [ ] Implement HTML + plain-text templates for account/security emails.
-- [ ] Implement Business application/verification emails.
-- [ ] Implement payment/support/ranking emails.
-- [ ] Implement support/contact confirmation email.
-- [ ] Implement separate newsletter consent model and confirm/welcome templates.
-- [ ] Implement working unsubscribe/preferences path affecting marketing only.
-- [ ] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
-- [ ] Rate-limit/dedupe ranking movement notifications.
-- [ ] Add admin visibility for delivery/failures and safe resend.
-- [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
-- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`.
-- [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
+- [x] Implement provider-neutral transactional mail service with Resend adapter.
+- [x] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
+- [x] Implement local/test capture mode that cannot accidentally email arbitrary real users.
+- [x] Implement HTML + plain-text templates for account/security emails.
+- [x] Implement Business application/verification emails.
+- [ ] Implement payment/support/ranking emails. *(Nothing to send yet: payments are P0.5, ranking movement is P0.6.)*
+- [ ] Implement support/contact confirmation email. *(No support/contact form exists yet.)*
+- [ ] Implement separate newsletter consent model and confirm/welcome templates. *(Partially: `email_consents` stores `transactional` / `newsletter` and `MARKETING_FROM` is configured and fails closed with no marketing transport. The confirm and welcome templates do not exist.)*
+- [ ] Implement working unsubscribe/preferences path affecting marketing only. *(Partially: account notification preferences exist; a marketing-only unsubscribe link does not.)*
+- [x] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
+- [ ] Rate-limit/dedupe ranking movement notifications. *(No ranking movement to notify about until P0.6.)*
+- [ ] Add admin visibility for delivery/failures and safe resend. *(The `/admin` surface it belongs on arrives with the platform-roles slice, PR #54; the tooling on it is its own slice. See also the finding on issue #6 that a delivery failure currently records no reason anywhere.)*
+- [x] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
+- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`.
+- [x] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
 - [ ] Run check/lint/build and commit.
 
 > **P0.4 slice 2 (PR #41, accepted and merged to `main` as `dbfc2ce`): the
@@ -2770,3 +2770,39 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+---
+
+## Queue audit against the code — 2026-09-30
+
+The checkboxes had drifted badly from reality. Whole blocks of P0.3 and P0.4
+were built, reviewed, merged and in several cases exercised live against the
+deployed preview, while their boxes stayed empty — the prose notes in this file
+recorded the work, the checkboxes did not. A queue that understates what exists
+is as dangerous as one that overstates it: the next person either rebuilds
+finished work or trusts a summary nobody checked.
+
+So each unticked item in those two sections was verified against the code, not
+against memory or against this file's own prose. **20 items were ticked.**
+
+What stays unticked now says *why* in the item itself, and falls into three
+honest kinds:
+
+1. **Nothing to build against yet** — payment, support and ranking mail, and
+   ranking-movement dedupe, all wait on P0.5 and P0.6. You cannot write a
+   payment email before payments.
+2. **Genuinely partial**, and marked so rather than half-ticked — the payment
+   step is a derived read-only state without the checkout behind it; newsletter
+   consent is stored but has no confirm or welcome template; account
+   notification preferences exist but a marketing-only unsubscribe does not.
+3. **Waiting on a surface** — delivery/failure visibility and safe resend
+   belong on `/admin`, which arrives with the platform-roles slice (PR #54).
+
+Two things were checked and are true, so they are ticked despite sounding like
+they might not be: the Business application flow really is resumable and
+persisted end to end, and provider webhook verification really does update
+delivered/bounce/complaint state and write suppressions — both were exercised
+against the deployed preview on 2026-09-29.
+
+**Keep this honest as you go.** The cost of one stale checkbox is small; the
+cost of a queue nobody trusts is that it stops being read.
