@@ -18,6 +18,7 @@ boardDesc: Visibilidade global ordenada pelo apoio promocional elegível confirm
 all: Todas as empresas
 empty: O pódio está vazio. Por enquanto.
 emptyDesc: Assim que as primeiras empresas forem aprovadas e pagarem, você as verá aqui. Não inventamos ninguém, nem a ordem.
+noMatches: Nenhum perfil Business corresponde a estes filtros.
 unavailable: Indisponível no momento
 retry: Tente novamente em instantes.
 sponsored: PATROCINADO / COMERCIAL
