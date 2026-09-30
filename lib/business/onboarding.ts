@@ -6,6 +6,8 @@ import {
   AuthTokenService, CONSUMABLE_GUARD, WORK_EMAIL_VERIFICATION_LIFETIME_MS,
 } from "../auth/tokens.ts";
 import type { SecretProtector } from "../auth/secret-protector.ts";
+import { ATTESTATION_VERSION } from "./representative-attestation.ts";
+export { ATTESTATION_VERSION } from "./representative-attestation.ts";
 
 /**
  * The resumable Business application, and the work-email claim that proves the
@@ -160,7 +162,6 @@ export interface WorkEmailVerificationScheduler {
 /** Same bound, and the same reasoning, as the P0.2 queued request streams. */
 export const MAX_WORK_EMAIL_REQUEST_AGE_MS=15*60*1000;
 
-export const ATTESTATION_VERSION="business-representative-attestation-2026-09";
 
 type SealedClaim={token:string;email:string;expiresAt:number};
 
