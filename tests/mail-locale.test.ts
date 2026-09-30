@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 import { AccountService } from "../lib/auth/accounts.ts";
 import { BusinessOnboardingService } from "../lib/business/onboarding.ts";
-import { adapter } from "../lib/preseason/repository.ts";
+import type { Database, Statement } from "../lib/preseason/repository.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import type { SecretProtector, SealedValue } from "../lib/auth/secret-protector.ts";
 
@@ -26,6 +26,28 @@ function migratedDatabase(){
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
+}
+
+function adapter(sql:DatabaseSync):Database {
+  function prepare(query:string,values:SQLInputValue[]=[]):Statement {
+    return {
+      bind(...args:unknown[]) { return prepare(query,args as SQLInputValue[]); },
+      async first<T>() { return (sql.prepare(query).get(...values)??null) as T|null; },
+      async all<T>() { return {results:sql.prepare(query).all(...values) as T[]}; },
+    };
+  }
+  return {prepare,async batch<T>(statements:Statement[]) {
+    sql.exec("BEGIN");
+    try {
+      const results=[];
+      for(const statement of statements)results.push(await statement.all<T>());
+      sql.exec("COMMIT");
+      return results;
+    } catch(error) {
+      sql.exec("ROLLBACK");
+      throw error;
+    }
+  }};
 }
 
 test("account locale is constrained to the supported catalogue and defaults safely",async()=>{
