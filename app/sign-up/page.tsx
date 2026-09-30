@@ -12,6 +12,6 @@ export default async function SignUpPage() {
     <div className="page-kicker">{t.register}</div>
     <h1>{t.signUpTitle}</h1>
     <p className="flow-intro">{t.signUpIntro}</p>
-    <AuthForm mode="sign-up" t={t}/>
+    <AuthForm mode="sign-up" t={t} locale={locale}/>
   </main>;
 }
