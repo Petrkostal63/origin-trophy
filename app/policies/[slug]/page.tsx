@@ -2,6 +2,7 @@ import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
 import { legalPresentation } from "@/lib/i18n/legal-presentations";
+import { legalUi } from "@/lib/i18n/legal-ui";
 
 /**
  * The policy surfaces.
@@ -34,10 +35,12 @@ export default async function PolicyPage({params}:{params:Promise<{slug:string}>
 
   if(slug==="terms") {
     const presentation=legalPresentation("business_participation_terms",locale);
+    const legalCopy=legalUi[locale];
     const terms=presentation.content.document;
     if(!terms)throw new Error("Business participation terms presentation has no document");
     return <main className="inner-page policy-page">
       <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
+      {presentation.status==="canonical_fallback"&&<p className="flow-note">{legalCopy.canonicalEnglishNotice}</p>}
       <div lang={presentation.displayLocale} dir={presentation.displayLocale==="ar"?"rtl":"ltr"}>
         <p className="page-kicker">{terms.version}</p>
         <h1>{terms.title}</h1>
