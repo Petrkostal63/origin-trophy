@@ -7,6 +7,7 @@ discover:"Chci být vidět", preparing:"Spouštíme brzy. Velké věci se neděj
 ambition:"PÁR JMEN. JEDNO PÓDIUM.", explore:"Podívej se na pódium",
 board:"Business Ranking", boardDesc:"Pořadí schválených Business profilů podle potvrzené podpory, která se započítává do žebříčku.",
 all:"Celý Business Ranking", empty:"Pódium je prázdné. Zatím.", emptyDesc:"Jakmile první firmy projdou schválením a zaplatí, uvidíš je tady. Nikoho si nevymýšlíme, ani pořadí.",
+noMatches:"Těmto filtrům neodpovídá žádný Business profil.",
 unavailable:"Momentálně nedostupné", retry:"Zkus to prosím za chvíli.", sponsored:"SPONZOROVANÉ / KOMERČNÍ",
 disclosure:"Pořadí odpovídá celkové potvrzené způsobilé placené propagační podpoře, ne kvalitě firmy. Vyšší podpora znamená vyšší sponzorovanou pozici. Při shodě rozhoduje dřívější potvrzení aktuální částky, poté ID firmy. Vrácené a reklamované platby snižují způsobilou podporu. Platba nemůže koupit budoucí výsledky Games ani výroční trofej.",
 next:"DALŠÍ KAPITOLA · VE VÝVOJI", gamesTitle:"Inteligence. Strategie. Dovednost.",
