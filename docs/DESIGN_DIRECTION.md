@@ -162,3 +162,20 @@ round icon; behind a phone's full-width hero text the sky holds still.
 after five idle seconds eases back. The camera flies round the planet; the
 planet never spins faster than the real one, so the night side a drag brings
 round is tonight's, lights and all.
+
+## The mark (30 September)
+
+The OT monogram is replaced by the orbit mark: an O that is an orbit, a T
+that is its axis, one point on the orbit - the planet the site opens on, and
+the one place at the top. Chosen from four directions shown to the founder
+(the design canvas "Origin Trophy – návrhy loga"), who left the choice to the
+design, with one condition: nothing kitsch. So it is one quiet champagne gold
+with only a gentle shift across it, thin exact lines, no glow and no bevel.
+The back of the orbit passes behind the axis and the front before it, which
+is the whole of its depth.
+
+- `public/brand/ot-mark.svg`: transparent, for the header.
+- `public/brand/ot-icon.svg`: on the night, heavier lines for 16 px, within
+  40% of the centre for maskable crops; the favicon and the source of every
+  app icon (`npm run icons:generate`).
+- `public/sw.js` cache v3, so returning visitors get the new icons at once.

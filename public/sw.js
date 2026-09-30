@@ -1,7 +1,10 @@
-const CACHE="origin-trophy-icons-v2";
-const ICONS=["/icons/icon-192.png","/icons/icon-512.png","/icons/maskable-192.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/brand/ot-mark.svg"];
-self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ICONS))));
-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("origin-trophy-icons-")&&key!==CACHE).map(key=>caches.delete(key))))));
+// v3: the orbit mark replaced the OT monogram. A new cache name is what makes
+// returning visitors fetch the new icons; the old cache is deleted on activate,
+// and the new worker takes over at once so the new mark shows on the next load.
+const CACHE="origin-trophy-icons-v3";
+const ICONS=["/icons/icon-192.png","/icons/icon-512.png","/icons/maskable-192.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/brand/ot-mark.svg","/brand/ot-icon.svg"];
+self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ICONS)).then(()=>self.skipWaiting())));
+self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("origin-trophy-icons-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 // Intentionally no navigation, HTML, API, auth, payment or ranking cache.
 self.addEventListener("fetch",event=>{
   const url=new URL(event.request.url);

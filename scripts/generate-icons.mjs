@@ -1,11 +1,16 @@
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
-const source=new URL("../public/brand/ot-mark.svg",import.meta.url);
+// The app icons are the orbit mark on the night (public/brand/ot-icon.svg). It
+// keeps within 40% of the centre, so the same art serves the maskable icons.
+const path=url=>url.pathname.replace(/^\/([A-Za-z]:)/,"$1");
+const source=path(new URL("../public/brand/ot-icon.svg",import.meta.url));
 const output=new URL("../public/icons/",import.meta.url);
 await mkdir(output,{recursive:true});
+// Rasterised at twice the target and scaled down, for clean curves.
+const render=(size,name)=>sharp(source,{density:Math.ceil(size/512*72*2)}).resize(size,size,{kernel:"lanczos3"}).png().toFile(path(new URL(name,output)));
 for(const size of [192,512]) {
-  await sharp(source.pathname.replace(/^\/([A-Za-z]:)/,"$1")).resize(size,size).png().toFile(new URL("icon-"+size+".png",output).pathname.replace(/^\/([A-Za-z]:)/,"$1"));
-  await sharp(source.pathname.replace(/^\/([A-Za-z]:)/,"$1")).resize(size,size).png().toFile(new URL("maskable-"+size+".png",output).pathname.replace(/^\/([A-Za-z]:)/,"$1"));
+  await render(size,"icon-"+size+".png");
+  await render(size,"maskable-"+size+".png");
 }
-await sharp(source.pathname.replace(/^\/([A-Za-z]:)/,"$1")).resize(180,180).png().toFile(new URL("apple-touch-icon.png",output).pathname.replace(/^\/([A-Za-z]:)/,"$1"));
-console.log("Generated Origin Trophy icons from the provisional OT master.");
+await render(180,"apple-touch-icon.png");
+console.log("Generated Origin Trophy icons from the orbit mark.");

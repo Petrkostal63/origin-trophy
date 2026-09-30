@@ -1,3 +1,4 @@
+import { CursorGlow } from "@/components/cursor-glow";
 import type { Metadata, Viewport } from "next";
 import { InstallApp } from "@/components/install-app";
 import { SiteFooter } from "@/components/site-footer";
@@ -13,11 +14,11 @@ export async function generateMetadata():Promise<Metadata> {
     other:{google:"notranslate"},
     manifest:"/manifest.webmanifest",
     appleWebApp:{capable:true,title:"Origin Trophy",statusBarStyle:"black-translucent"},
-    icons:{icon:"/brand/ot-mark.svg",shortcut:"/brand/ot-mark.svg",apple:"/icons/apple-touch-icon.png"},
+    icons:{icon:"/brand/ot-icon.svg",shortcut:"/brand/ot-icon.svg",apple:"/icons/apple-touch-icon.png"},
   };
 }
 export const viewport:Viewport={themeColor:"#080808"};
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>) {
   const {locale,dir,t}=await getLanguage();
-  return <html lang={locale} dir={dir}><body><SiteHeader/>{children}<InstallApp labels={{install:t.install,installDesc:t.installDesc,ios:t.ios,installed:t.installed,installLater:t.installLater}}/><SiteFooter/></body></html>;
+  return <html lang={locale} dir={dir}><body><SiteHeader/>{children}<CursorGlow/><InstallApp labels={{install:t.install,installDesc:t.installDesc,ios:t.ios,installed:t.installed,installLater:t.installLater}}/><SiteFooter/></body></html>;
 }

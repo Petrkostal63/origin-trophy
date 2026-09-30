@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Origin Trophy</title>
+  <!-- The orbit mark on the night, for the favicon and the app icons: heavier
+       lines so it holds at 16 pixels, and within 40% of the centre so it
+       survives any maskable crop (tests/pwa.test.ts). -->
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="170" y2="170">
+      <stop offset="0" stop-color="#ecd9a8"/><stop offset=".55" stop-color="#d4b675"/><stop offset="1" stop-color="#b8924b"/>
+    </linearGradient>
+    <mask id="behind" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><rect x="83" y="32" width="34" height="56" fill="#000"/>
+    </mask>
+    <mask id="before" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><path d="M115.5 130.3 A80 34 -24 0 1 84.6 141.2" fill="none" stroke="#000" stroke-width="28"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="#0b0c10"/>
+  <g transform="translate(256 262) scale(2.05) translate(-100 -106)">
+    <g fill="none" stroke="url(#gold)">
+      <path d="M26.9 132.5 A80 34 -24 0 1 173.1 67.5" stroke-width="10" stroke-linecap="round" mask="url(#behind)"/>
+      <g mask="url(#before)" stroke-width="17"><path d="M100 49 V167"/><path d="M58 50 H142"/></g>
+      <path d="M173.1 67.5 A80 34 -24 0 1 26.9 132.5" stroke-width="10" stroke-linecap="round"/>
+    </g>
+    <circle cx="169.6" cy="62.6" r="12.5" fill="url(#gold)"/>
+  </g>
+</svg>
