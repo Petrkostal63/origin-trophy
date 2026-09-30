@@ -18,10 +18,11 @@ CREATE TABLE account_mail_outbox (
   template_version text,
   delivery_status text,
   delivery_status_at integer,
+  event_at integer NOT NULL,
   created_at integer NOT NULL,
   updated_at integer NOT NULL,
   FOREIGN KEY (account_id) REFERENCES accounts(id),
-  CONSTRAINT account_mail_purpose CHECK(purpose IN ('account_welcome')),
+  CONSTRAINT account_mail_purpose CHECK(purpose IN ('account_welcome','security_password_changed')),
   CONSTRAINT account_mail_state CHECK(state IN ('pending','delivered','failed','cancelled')),
   CONSTRAINT account_mail_attempts CHECK(attempts >= 0),
   CONSTRAINT account_mail_delivered CHECK(state <> 'delivered' OR delivered_at IS NOT NULL)
