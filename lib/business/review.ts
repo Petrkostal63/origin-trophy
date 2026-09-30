@@ -3,6 +3,7 @@ import {
   CompanyWorkflow, REVIEWER_MAY_ACT, reviewerMayActBindings,
 } from "../preseason/company-workflow.ts";
 import { transitionApplication, type ApplicationState } from "../preseason/authorization.ts";
+import { moderateBusinessPublicText, type PublicTextModerationReason, type PublicTextModerationState } from "../moderation/public-text.ts";
 
 /**
  * The reviewer side of a Business application: picking one up, and sending it
@@ -33,6 +34,10 @@ export type ReviewRejection=
 export type ReviewedApplication={
   applicationId:string; companyId:string; companyName:string; domain:string;
   state:ApplicationState; revision:number; updatedAt:number;
+  moderation:{
+    state:PublicTextModerationState;
+    flags:Array<{field:"displayName"|"sector"|"summary";reasons:PublicTextModerationReason[]}>;
+  };
   outstandingChangeRequest:{id:string;notes:string;requestedAt:number}|null;
 };
 
@@ -42,23 +47,37 @@ export type ReviewResult=
   |{status:"rejected";reason:ReviewRejection};
 
 const APPLICATION_COLUMNS=`app.id AS applicationId,app.company_id AS companyId,
-  c.name AS companyName,c.domain,app.state,app.revision,app.updated_at AS updatedAt,
+  c.name AS companyName,c.domain,c.sector,c.summary,
+  app.state,app.revision,app.updated_at AS updatedAt,
   cr.id AS changeRequestId,cr.notes AS changeRequestNotes,cr.requested_at AS changeRequestedAt`;
 
 type ApplicationRow={
   applicationId:string;companyId:string;companyName:string;domain:string;
+  sector:string;summary:string|null;
   state:ApplicationState;revision:number;updatedAt:number;
   changeRequestId:string|null;changeRequestNotes:string|null;changeRequestedAt:number|null;
 };
 
-const asApplication=(row:ApplicationRow):ReviewedApplication=>({
-  applicationId:row.applicationId,companyId:row.companyId,companyName:row.companyName,
-  domain:row.domain,state:row.state,revision:row.revision,updatedAt:row.updatedAt,
-  outstandingChangeRequest:row.changeRequestId!==null&&row.changeRequestNotes!==null
-    &&row.changeRequestedAt!==null
-    ?{id:row.changeRequestId,notes:row.changeRequestNotes,requestedAt:row.changeRequestedAt}
-    :null,
-});
+const asApplication=(row:ApplicationRow):ReviewedApplication=>{
+  const moderation=moderateBusinessPublicText({
+    displayName:row.companyName,sector:row.sector,summary:row.summary,
+  });
+  const flags=Object.entries(moderation.fields)
+    .filter(([,decision])=>decision.state!=="clear")
+    .map(([field,decision])=>({
+      field:field as "displayName"|"sector"|"summary",
+      reasons:decision.reasons,
+    }));
+  return {
+    applicationId:row.applicationId,companyId:row.companyId,companyName:row.companyName,
+    domain:row.domain,state:row.state,revision:row.revision,updatedAt:row.updatedAt,
+    moderation:{state:moderation.state,flags},
+    outstandingChangeRequest:row.changeRequestId!==null&&row.changeRequestNotes!==null
+      &&row.changeRequestedAt!==null
+      ?{id:row.changeRequestId,notes:row.changeRequestNotes,requestedAt:row.changeRequestedAt}
+      :null,
+  };
+};
 
 export class BusinessReviewService {
   readonly #db:Database;

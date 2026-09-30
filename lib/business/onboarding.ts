@@ -6,6 +6,7 @@ import {
   AuthTokenService, CONSUMABLE_GUARD, WORK_EMAIL_VERIFICATION_LIFETIME_MS,
 } from "../auth/tokens.ts";
 import type { SecretProtector } from "../auth/secret-protector.ts";
+import { moderatePublicText, type PublicTextField } from "../moderation/public-text.ts";
 
 /**
  * The resumable Business application, and the work-email claim that proves the
@@ -28,6 +29,12 @@ import type { SecretProtector } from "../auth/secret-protector.ts";
 
 /** Per-field validation, applied when a field is saved rather than at the end. */
 const trimmed=(min:number,max:number)=>z.string().trim().min(min).max(max);
+const publicText=(field:PublicTextField,min:number,max:number)=>
+  trimmed(min,max).superRefine((value,ctx)=>{
+    const decision=moderatePublicText(field,value);
+    if(decision.state==="blocked")
+      ctx.addIssue({code:z.ZodIssueCode.custom,message:"Public text is not allowed"});
+  });
 const websiteSchema=z.string().trim().max(200).refine(value=>{
   try {
     const url=new URL(value);
@@ -42,7 +49,7 @@ export const businessDraftFieldSchemas={
   // materialise at all. Same bounds as that schema, so a draft that passes here
   // cannot fail there.
   registrationNumber:trimmed(1,100),
-  displayName:trimmed(2,120),
+  displayName:publicText("business_display_name",2,120),
   // The accepted normaliser stays the single authority on what a company domain
   // is, but it signals a bad one by throwing, and a throw inside a zod transform
   // escapes safeParse. Left as it was, a typo in the domain field would surface
@@ -58,7 +65,11 @@ export const businessDraftFieldSchemas={
   }),
   workEmail:emailSchema,
   country:z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
-  sector:trimmed(2,80), website:websiteSchema, summary:z.string().trim().max(1200),
+  sector:publicText("business_sector",2,80), website:websiteSchema,
+  summary:z.string().trim().max(1200).superRefine((value,ctx)=>{
+    if(value&&moderatePublicText("business_summary",value).state==="blocked")
+      ctx.addIssue({code:z.ZodIssueCode.custom,message:"Public text is not allowed"});
+  }),
 } as const;
 
 export type BusinessDraftField=keyof typeof businessDraftFieldSchemas;

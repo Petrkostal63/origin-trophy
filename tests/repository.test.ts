@@ -114,10 +114,11 @@ test("company review transitions enforce reviewer separation, attestation and re
     await assert.rejects(workflow.setEligibility("owner",companyId,true,"self approval"));
     await workflow.setEligibility("reviewer",companyId,true,"Approved for test campaign");
     assert.equal(sql.prepare("SELECT verification FROM companies WHERE id=?").get(companyId)?.verification,"verified");
-    const participant=sql.prepare("SELECT type,verification_state AS verificationState,publication_state AS publicationState,ranking_eligible AS rankingEligible FROM participants WHERE id=?").get(companyId);
+    const participant=sql.prepare("SELECT type,verification_state AS verificationState,publication_state AS publicationState,moderation_state AS moderationState,ranking_eligible AS rankingEligible FROM participants WHERE id=?").get(companyId);
     assert.equal(participant?.type,"business");
     assert.equal(participant?.verificationState,"verified");
     assert.equal(participant?.publicationState,"published");
+    assert.equal(participant?.moderationState,"clear");
     assert.equal(participant?.rankingEligible,1);
     assert.equal(sql.prepare("SELECT company_id AS companyId FROM business_participants WHERE participant_id=?").get(companyId)?.companyId,companyId);
     // Without the company-scoped claim the owner has no company access at all,
@@ -128,6 +129,33 @@ test("company review transitions enforce reviewer separation, attestation and re
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'").get()?.n,2);
   } finally {sql.close();}
 });
+test("application acceptance never clears an explicit moderation block",async()=>{
+  const {sql,db}=setup(); const workflow=new CompanyWorkflow(db);
+  try {
+    const account=sql.prepare("INSERT INTO accounts(id,provider,subject,email,work_email_verified_at,created_at) VALUES (?,'test',?,?,?,1)");
+    account.run("owner-blocked","owner-blocked","owner@blocked.test",1);
+    account.run("reviewer-blocked","reviewer-blocked","reviewer@operator.test",1);
+    sql.prepare("INSERT INTO platform_roles VALUES ('reviewer-blocked','reviewer',1)").run();
+
+    const companyId=seedCompany(sql,"blocked-company","owner-blocked","blocked.test");
+    sql.prepare("UPDATE participants SET moderation_state='blocked' WHERE id=?").run(companyId);
+
+    await workflow.transition("reviewer-blocked",companyId,1,"under_review",
+      {notes:"Review started"},100);
+    await workflow.transition("reviewer-blocked",companyId,2,"accepted",
+      {notes:"Business checks passed",checks:{legalEntity:true,domain:true,authority:true}},200);
+
+    const participant=sql.prepare(`SELECT moderation_state AS moderationState,
+      publication_state AS publicationState,verification_state AS verificationState
+      FROM participants WHERE id=?`).get(companyId);
+    assert.equal(participant?.moderationState,"blocked");
+    assert.equal(participant?.publicationState,"private",
+      "application approval must not publish an independently blocked participant");
+    assert.equal(participant?.verificationState,"verified",
+      "Business verification and content moderation remain separate facts");
+  } finally {sql.close();}
+});
+
 test("signed-event inbox replay is idempotent and cannot grant ranking credit",async()=>{
   const {sql,db,repo}=setup();
   try {

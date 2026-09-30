@@ -178,7 +178,10 @@ export class CompanyWorkflow {
     ];
     if(to==="accepted") {
       statements.push(this.db.prepare("UPDATE companies SET verification='verified' WHERE id=? AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)").bind(companyId,application.id,mutationId));
-      statements.push(this.db.prepare("UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)")
+      statements.push(this.db.prepare("UPDATE participants SET verification_state='verified',lifecycle_state='active',
+        publication_state=CASE WHEN moderation_state='blocked' THEN 'private' ELSE 'published' END,
+        moderation_state=CASE WHEN moderation_state='review' THEN 'clear' ELSE moderation_state END,
+        updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)")
         .bind(now,companyId,application.id,mutationId));
     }
     const result=await this.db.batch<{id:string}>(statements);

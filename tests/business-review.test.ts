@@ -117,8 +117,8 @@ async function proveWorkEmail(onboarding:BusinessOnboardingService,sql:DatabaseS
 
 /** An application that exists, is submitted, and is waiting for a reviewer. */
 async function submittedApplication(sql:DatabaseSync,onboarding:BusinessOnboardingService,
-  submission:BusinessSubmissionService) {
-  const saved=await onboarding.save("applicant",{...COMPLETE,attested:true},null,2_000);
+  submission:BusinessSubmissionService,overrides:Record<string,unknown>={}) {
+  const saved=await onboarding.save("applicant",{...COMPLETE,...overrides,attested:true},null,2_000);
   assert.equal(saved.status,"saved");
   await proveWorkEmail(onboarding,sql,2_100);
   const draft=await onboarding.read("applicant");
@@ -139,6 +139,30 @@ async function reopenedApplication(sql:DatabaseSync,onboarding:BusinessOnboardin
   assert.equal(sentBack.status,"changes_requested");
   return companyId;
 }
+
+test("reviewer queue surfaces moderation preflight as an advisory hint",async()=>{
+  const {sql,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await submittedApplication(sql,onboarding,submission,{
+      summary:"Guaranteed profit and double your money",
+    });
+    const queued=await review.queue("reviewer");
+    const application=queued.find(item=>item.companyId===companyId);
+    assert.ok(application);
+    assert.equal(application.moderation.state,"review");
+    assert.deepEqual(application.moderation.flags,[{
+      field:"summary",reasons:["scam_language"],
+    }]);
+
+    // The hint is advisory: it did not reject, delete or rewrite what the
+    // applicant actually submitted.
+    assert.equal(row(sql,"SELECT summary FROM companies WHERE id=?",companyId)?.summary,
+      "Guaranteed profit and double your money");
+    assert.equal(row(sql,
+      "SELECT moderation_state AS moderationState FROM participants WHERE id=?",companyId)?.moderationState,
+      "review");
+  } finally {sql.close();}
+});
 
 // 1
 test("a reviewer picks an application up and sends it back with the reason attached",async()=>{

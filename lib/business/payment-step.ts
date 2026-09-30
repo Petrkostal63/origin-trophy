@@ -65,8 +65,10 @@ import {
  * the participant row the join actually lands on, so a participant that is not
  * a Business fails this predicate even if something mapped it to a company.
  *
- * `moderation_state='clear'` is deliberately included although nothing in this
- * codebase can currently move a participant off `clear`: this predicate is the
+ * `moderation_state='clear'` is deliberately included as an independent gate.
+ * A submitted Business now remains in `review` until human acceptance, and an
+ * explicit `blocked` state remains private and cannot be cleared by ordinary
+ * application acceptance. This predicate is the
  * one a later checkout will hang money off, and it should already fail closed
  * for a participant a future moderation workflow has blocked rather than have
  * to be remembered then.
