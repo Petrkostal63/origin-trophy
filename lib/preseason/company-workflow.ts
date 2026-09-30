@@ -154,7 +154,7 @@ export class CompanyWorkflow {
    * notes explaining what to change - and each belongs to the service that owns
    * that record. Passing either is a compile error rather than a convention.
    */
-  async transition(accountId:string,companyId:string,expectedRevision:number,to:ReviewerDecision,options:{notes?:string;checks?:{legalEntity:boolean;domain:boolean;authority:boolean}},now=Date.now()) {
+  async transition(accountId:string,companyId:string,expectedRevision:number,to:ReviewerDecision,options:{notes?:string;checks?:{legalEntity:boolean;domain:boolean;authority:boolean;contentSafety:boolean}},now=Date.now()) {
     const application=await this.db.prepare("SELECT id,state,revision,attested_at AS attestedAt,terms_version AS termsVersion FROM applications WHERE company_id=?")
       .bind(companyId).first<{id:string;state:ApplicationState;revision:number;attestedAt:number|null;termsVersion:string|null}>();
     if(!application||application.revision!==expectedRevision)throw new Error("Application changed; reload before saving");
@@ -163,22 +163,33 @@ export class CompanyWorkflow {
     if(own)throw new Error("Reviewer cannot review their own company");
     transitionApplication(application.state,to,"reviewer",application.attestedAt!==null);
     if(!options.notes?.trim()||options.notes.length>2000)throw new Error("Review notes required");
-    if(to==="accepted"&&(!options.checks?.legalEntity||!options.checks.domain||!options.checks.authority))throw new Error("All company checks must be confirmed");
+    if(to==="accepted"&&(!options.checks?.legalEntity||!options.checks.domain
+      ||!options.checks.authority||!options.checks.contentSafety))
+      throw new Error("All company checks must be confirmed");
     const mutationId=crypto.randomUUID();
     const authorized=reviewerMayActBindings(accountId,companyId);
+    // An operator-level moderation block is stronger than an ordinary Business
+    // review decision. The guard is carried into the winning application update
+    // so a block that exists at decision time cannot be bypassed by acceptance.
+    const moderationGuard=to==="accepted"
+      ?` AND NOT EXISTS (SELECT 1 FROM business_participants bp
+          JOIN participants p ON p.id=bp.participant_id
+          WHERE bp.company_id=? AND p.moderation_state='blocked')`
+      :"";
+    const moderationBindings=to==="accepted"?[companyId]:[];
     const statements=[
       // The authorization travels into the update rather than only preceding it,
       // so a reviewer who joins the company or loses the role while this request
       // is in flight writes nothing.
       this.db.prepare(`UPDATE applications SET state=?,revision=revision+1,mutation_id=?,updated_at=?
-        WHERE id=? AND revision=? AND ${REVIEWER_MAY_ACT} RETURNING id`)
-        .bind(to,mutationId,now,application.id,expectedRevision,...authorized),
+        WHERE id=? AND revision=? AND ${REVIEWER_MAY_ACT}${moderationGuard} RETURNING id`)
+        .bind(to,mutationId,now,application.id,expectedRevision,...authorized,...moderationBindings),
       this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) SELECT ?,?,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?")
         .bind(mutationId,accountId,JSON.stringify({from:application.state,to,notes:options.notes??null,checks:options.checks??null}),now,application.id,mutationId),
     ];
     if(to==="accepted") {
       statements.push(this.db.prepare("UPDATE companies SET verification='verified' WHERE id=? AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)").bind(companyId,application.id,mutationId));
-      statements.push(this.db.prepare("UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)")
+      statements.push(this.db.prepare("UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',moderation_state='clear',updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND moderation_state<>'blocked' AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)")
         .bind(now,companyId,application.id,mutationId));
     }
     const result=await this.db.batch<{id:string}>(statements);
@@ -202,6 +213,11 @@ export class CompanyWorkflow {
     if(own)throw new Error("Reviewer cannot review their own company");
     try { await this.platformAccess(accountId,"reviewer"); }
     catch { throw new Error("Platform access denied"); }
+    const moderation=await this.db.prepare(`SELECT p.moderation_state AS moderationState
+      FROM business_participants bp JOIN participants p ON p.id=bp.participant_id
+      WHERE bp.company_id=?`).bind(companyId).first<{moderationState:string}>();
+    if(moderation?.moderationState==="blocked")
+      throw new Error("Content moderation blocks acceptance");
     throw new Error("Application changed; reload before saving");
   }
 
