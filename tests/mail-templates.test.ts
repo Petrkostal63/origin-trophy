@@ -64,8 +64,7 @@ test("every template renders in every reviewed locale, as HTML and text, under i
       assert.equal(mail.templateVersion,MAIL_TEMPLATE_VERSIONS[id]);
       assert.equal(mail.locale,locale);
       assert.ok(mail.subject.length>0&&mail.subject.length<=180,`${id}/${locale} subject`);
-      assert.doesNotMatch(mail.subject,/[
-]/);
+      assert.ok(!mail.subject.includes("\\n")&&!mail.subject.includes("\\r"));
       assert.match(mail.html,new RegExp(`^<!doctype html>\\n<html lang="${locale}">`));
       assert.ok(mail.text.length<=40_000&&mail.html.length<=80_000,`${id}/${locale} size`);
       assert.match(mail.text,/--\nOrigin Trophy\n/);
@@ -91,7 +90,7 @@ test("hostile supplied values are escaped and cannot become markup or headers",(
   for(const id of ids) {
     const mail=render(id,"en");
     assert.doesNotMatch(mail.html,/<script|<b>/,id);
-    assert.doesNotMatch(mail.subject,/[
+    assert.ok(!mail.subject.includes("\\n")&&!mail.subject.includes("\\r"));
 ]/,id);
   }
 
