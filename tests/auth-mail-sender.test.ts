@@ -87,7 +87,7 @@ test("Czech mail when asked for, English otherwise",async()=>{
   await createAuthMailSender(preview,{transport,locale:"cs"}).send({purpose:"password_reset",
     deliveryKey:"password_reset:req_0123456789abcdef",email:"member@example.org",token:TOKEN,expiresAt:NOW+3_600_000});
   assert.equal(calls[0].body.subject,"Obnova hesla");
-  assert.match(calls[0].body.html,/<html lang="cs">/);
+  assert.match(calls[0].body.html,/<html lang="cs" dir="ltr">/);
 });
 
 test("mail that is switched off, misconfigured or refused never counts as sent",async()=>{
