@@ -4,6 +4,7 @@ import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.
 import { BrandAssetService, type BrandAssetStatus, type PublicBrandLogo } from "./brand-assets.ts";
 import { DatabaseBrandAssetStore } from "./brand-storage.ts";
 import { BusinessPaymentStepService, type PaymentStepView } from "./payment-step.ts";
+import { PublicBusinessProfileService, type PublicBusinessProfile } from "./public-profile.ts";
 
 /**
  * Server-component read of the draft, so a page can render the resumed form on
@@ -61,6 +62,31 @@ export async function readPaymentStepFor(accountId:string,companyId:string):Prom
       .readiness(accountId,companyId);
     return result.status==="ok"?result.value:null;
   } catch { return null; }
+}
+
+
+
+export type PublicBusinessProfileRead=
+  |{state:"ready";profile:PublicBusinessProfile|null}
+  |{state:"unavailable";profile:null};
+
+/**
+ * Public Business profile identity is not the sponsored ranking.
+ *
+ * Approval publishes the Business participant. Paid support may later add a
+ * sponsored position, but the absence of payment must not turn an approved
+ * public profile into a 404.
+ */
+export async function readPublicBusinessProfile(slug:string):Promise<PublicBusinessProfileRead> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return {state:"unavailable",profile:null};
+  try {
+    const profile=await new PublicBusinessProfileService(config.DB as unknown as Database).read(slug);
+    return {state:"ready",profile};
+  } catch {
+    console.error("public_business_profile_unavailable");
+    return {state:"unavailable",profile:null};
+  }
 }
 
 /**

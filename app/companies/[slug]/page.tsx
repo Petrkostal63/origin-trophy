@@ -1,21 +1,66 @@
 import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { publicBoard } from "@/lib/preseason/runtime";
-import { readPublicLogoFor } from "@/lib/business/server";
+import { readPublicBusinessProfile, readPublicLogoFor } from "@/lib/business/server";
 import { CompanyLogo } from "@/components/company-logo";
 import { SponsoredDisclosure, euro } from "@/components/sponsored-board";
 import { getLanguage } from "@/lib/i18n/server";
+
 export const dynamic="force-dynamic";
+
+function publicWebsite(value:string|null):{href:string;label:string}|null {
+  if(!value)return null;
+  try {
+    const url=new URL(value);
+    if(url.protocol!=="http:"&&url.protocol!=="https:")return null;
+    return {href:url.href,label:url.hostname.replace(/^www\./,"")};
+  } catch { return null; }
+}
+
 export default async function CompanyPage({params}:{params:Promise<{slug:string}>}) {
-  const [board,{slug},{t,locale}]=await Promise.all([publicBoard(),params,getLanguage()]);
-  if(board.state==="unavailable")return <main className="inner-page"><h1>{t.unavailable}</h1><p>{t.retry}</p></main>;
-  const company=board.rows.find(c=>c.slug===slug);
+  const [{slug},{t,locale}]=await Promise.all([params,getLanguage()]);
+  const [profileRead,board]=await Promise.all([readPublicBusinessProfile(slug),publicBoard()]);
+
+  if(profileRead.state==="unavailable")
+    return <main className="inner-page"><h1>{t.unavailable}</h1><p>{t.retry}</p></main>;
+
+  const company=profileRead.profile;
   if(!company)notFound();
-  // The company id comes from the board row this page already resolved, never
-  // from the URL: the slug picks the company, and the logo is read for the
-  // company that was picked. The read returns an approved asset whose bytes the
-  // service has just verified, or nothing - so no pending, rejected,
-  // superseded, legacy or unreadable asset can reach this markup.
+
+  // The public identity and the sponsored ranking are intentionally separate.
+  // Approval can publish a real Business profile before that Business has any
+  // eligible paid support. Only an actual row on the canonical live board may
+  // produce a sponsored position, support amount, share card or disclosure.
+  const ranked=board.state==="ready"?board.rows.find(row=>row.id===company.id)??null:null;
+
+  // The company id comes from the approved public profile record, never from
+  // the URL. The logo service can return only an approved, integrity-checked
+  // asset, or nothing.
   const logo=await readPublicLogoFor(company.id);
-  return <main className="company-page"><SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink><div className="profile-grid"><section className="profile-main"><CompanyLogo logo={logo}/><p className="page-kicker"><bdi>{company.country} · {company.sector}</bdi></p><h1><bdi translate="no">{company.name}</bdi></h1><p className="profile-summary" dir="auto">{company.summary}</p><div className="profile-status"><span>{t.verification}</span><strong>{t.verified}</strong></div></section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{company.rank}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div></aside></div><a className="profile-cta" href={"/api/share/"+encodeURIComponent(company.slug)}>{t.download}</a><SponsoredDisclosure/></main>;
+  const website=publicWebsite(company.website);
+
+  return <main className="company-page">
+    <SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink>
+    <div className="profile-grid">
+      <section className="profile-main">
+        <CompanyLogo logo={logo}/>
+        <p className="page-kicker"><bdi>{company.country} · {company.sector}</bdi></p>
+        <h1><bdi translate="no">{company.name}</bdi></h1>
+        {company.summary.trim()?<p className="profile-summary" dir="auto">{company.summary}</p>:null}
+        {website?<p className="profile-summary"><a href={website.href} target="_blank"
+          rel="noopener noreferrer external"><bdi>{website.label}</bdi></a></p>:null}
+        <div className="profile-status"><span>{t.verification}</span><strong>{t.verified}</strong></div>
+      </section>
+
+      {ranked?<aside className="profile-score">
+        <span>{t.position}</span>
+        <strong><bdi>#{ranked.rank}</bdi></strong>
+        <div><span>{t.support}</span><b><bdi>{euro(ranked.supportMinor,locale)}</bdi></b></div>
+      </aside>:null}
+    </div>
+
+    {ranked?<a className="profile-cta"
+      href={"/api/share/"+encodeURIComponent(company.slug)}>{t.download}</a>:null}
+    {ranked?<SponsoredDisclosure/>:null}
+  </main>;
 }
