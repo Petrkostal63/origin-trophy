@@ -1,6 +1,5 @@
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
-import { flows as t } from "@/lib/i18n/flows-en";
 import { getLanguage } from "@/lib/i18n/server";
 import { businessFormFlows } from "@/lib/i18n/business-form-flows";
 import { joinFlows } from "@/lib/i18n/join-flows";
