@@ -14,7 +14,7 @@ const EVENT_ID=/^[A-Za-z0-9:_-]{1,140}$/;
 
 export async function projectAccountMail(db:Database,now:number,limit=100):
   Promise<{projected:number;cancelled:number}> {
-  const rows=await db.prepare(`SELECT e.id AS eventId,e.created_at AS eventAt,
+  const rows=await db.prepare(`SELECT e.id AS eventId,e.action,e.created_at AS eventAt,
       a.id AS accountId,a.email,a.locale,a.disabled_at AS disabledAt
     FROM audit_events e
     JOIN accounts a ON a.id=e.target_id
@@ -23,12 +23,12 @@ export async function projectAccountMail(db:Database,now:number,limit=100):
       AND NOT EXISTS (SELECT 1 FROM account_mail_outbox o WHERE o.event_id=e.id)
     ORDER BY e.created_at,e.id LIMIT ?`)
     .bind(now-MAX_ACCOUNT_MAIL_AGE_MS,Math.min(Math.max(limit,1),200))
-    .all<{eventId:string;eventAt:number;accountId:string;email:string;locale:string;disabledAt:number|null}>();
+    .all<{eventId:string;action:string;eventAt:number;accountId:string;email:string;locale:string;disabledAt:number|null}>();
 
   let projected=0,cancelled=0;
   for(const row of rows.results) {
     if(!EVENT_ID.test(row.eventId))continue;
-    const purpose:AccountMailPurpose=row.eventId.startsWith("email-verified:")
+    const purpose:AccountMailPurpose=row.action==="account.email_verified"
       ?"account_welcome":"security_password_changed";
     const state=row.disabledAt===null?"pending":"cancelled";
     const inserted=await db.prepare(`INSERT OR IGNORE INTO account_mail_outbox(
