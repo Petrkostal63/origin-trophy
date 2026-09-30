@@ -3,6 +3,7 @@ import { companyApplicationSchema, type CompanyApplication } from "../preseason/
 import { companySlugFrom, transitionApplication } from "../preseason/authorization.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
 import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "./participation-terms.ts";
+import { isLocale, type Locale } from "../i18n/locales.ts";
 
 /**
  * Submission: the one moment a Business application stops being a form and
@@ -68,7 +69,7 @@ export type SubmitRejection=
  * the current version string is refused. Typing it as `boolean`/`string` here
  * would move that decision to a cast somewhere upstream.
  */
-export type TermsAcceptance={accepted:unknown;version:unknown};
+export type TermsAcceptance={accepted:unknown;version:unknown;locale?:unknown};
 
 export type SubmitBusinessResult=
   |{status:"submitted";companyId:string;applicationId:string;draft:BusinessDraftView}
@@ -89,6 +90,7 @@ type Ids={companyId:string;applicationId:string};
  */
 const DRAFT_IS_READY=`d.id=? AND d.account_id=? AND d.revision=? AND d.claim_generation_id=?
     AND d.attested_at IS NOT NULL AND d.attestation_version IS NOT NULL
+    AND d.attestation_locale IS NOT NULL
     AND d.work_email_state='verified'
     AND d.work_email IS NOT NULL AND d.work_email_verified_at IS NOT NULL
     AND d.legal_name IS NOT NULL AND d.registration_number IS NOT NULL
@@ -149,17 +151,17 @@ function requireRecordableTermsVersion():void {
  * primary keys are the ones already written. Neither row carries a secret.
  */
 function acceptanceStatements(db:Database,mutationId:string,
-  winner:{where:string;bindings:unknown[]},now:number):Statement[] {
+  winner:{where:string;bindings:unknown[]},now:number,termsLocale:Locale):Statement[] {
   const won=`FROM applications a WHERE ${winner.where}`;
   return [
     db.prepare(`INSERT INTO application_terms_acceptances(id,application_id,company_id,account_id,
-      terms_version,application_revision,accepted_at,mutation_id)
-      SELECT ?,a.id,a.company_id,a.applicant_id,a.terms_version,a.revision,?,a.mutation_id ${won}`)
-      .bind(`terms-acceptance:${mutationId}`,now,...winner.bindings),
+      terms_version,terms_locale,application_revision,accepted_at,mutation_id)
+      SELECT ?,a.id,a.company_id,a.applicant_id,a.terms_version,?,a.revision,?,a.mutation_id ${won}`)
+      .bind(`terms-acceptance:${mutationId}`,termsLocale,now,...winner.bindings),
     db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
       SELECT ?,a.applicant_id,'application.terms_accepted',a.id,?,? ${won}`)
       .bind(`terms-accepted:${mutationId}`,
-        JSON.stringify({termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION}),now,...winner.bindings),
+        JSON.stringify({termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION,termsLocale}),now,...winner.bindings),
   ];
 }
 
@@ -178,7 +180,7 @@ function acceptanceStatements(db:Database,mutationId:string,
  * the draft cannot itself be the gate.
  */
 function submissionStatements(db:Database,accountId:string,draft:BusinessDraftView,
-  slug:string,ids:Ids,now:number):Statement[] {
+  slug:string,ids:Ids,now:number,termsLocale:Locale):Statement[] {
   // The state machine stays the single authority on whether this transition is
   // legal at all, and on the attestation it requires.
   transitionApplication("draft","submitted","company",draft.attestedAt!==null);
@@ -233,7 +235,7 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
       .bind(mutationId,accountId,ids.applicationId,
         JSON.stringify({from:"draft",to:"submitted",notes:null,checks:null}),now,ids.applicationId,mutationId),
     ...acceptanceStatements(db,mutationId,
-      {where:"a.id=? AND a.mutation_id=?",bindings:[ids.applicationId,mutationId]},now),
+      {where:"a.id=? AND a.mutation_id=?",bindings:[ids.applicationId,mutationId]},now,termsLocale),
     // Conditional on the company this attempt created, and on nothing else. The
     // precondition above already pinned the revision, and no other writer can
     // reach the draft inside this transaction, so within it this mark lands
@@ -269,7 +271,7 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
  * checked.
  */
 function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraftView,
-  slug:string,companyId:string,applicationRevision:number,now:number):Statement[] {
+  slug:string,companyId:string,applicationRevision:number,now:number,termsLocale:Locale):Statement[] {
   transitionApplication("changes_requested","submitted","company",draft.attestedAt!==null);
   requireRecordableTermsVersion();
   const proved=[...provedBindings(accountId,draft),companyId];
@@ -291,7 +293,7 @@ function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraft
       .bind(mutationId,accountId,
         JSON.stringify({from:"changes_requested",to:"submitted",notes:null,checks:null}),now,...wonBindings),
     ...acceptanceStatements(db,mutationId,
-      {where:"a.company_id=? AND a.mutation_id=?",bindings:wonBindings},now),
+      {where:"a.company_id=? AND a.mutation_id=?",bindings:wonBindings},now,termsLocale),
     // The corrected company details, taken from the draft rather than from
     // anything the caller passed, exactly as at first submission.
     db.prepare(`UPDATE companies SET slug=?,name=${fromDraft("display_name")},
@@ -366,6 +368,8 @@ export class BusinessSubmissionService {
     if(acceptance?.accepted!==true)return {status:"rejected",reason:"terms_acceptance_required"};
     if(acceptance.version!==BUSINESS_PARTICIPATION_TERMS_VERSION)
       return {status:"rejected",reason:"terms_version_stale"};
+    const termsLocale:Locale=acceptance.locale===undefined?"en":
+      isLocale(acceptance.locale)?acceptance.locale:"en";
     if(expectedRevision!==null&&draft.revision!==expectedRevision)
       return {status:"rejected",reason:"revision_conflict"};
 
@@ -381,17 +385,17 @@ export class BusinessSubmissionService {
     if(data===null)return {status:"rejected",reason:"display_name_unavailable"};
 
     return draft.submitted
-      ?this.#resubmit(accountId,draft,data,now)
-      :this.#materialise(accountId,draft,data,now);
+      ?this.#resubmit(accountId,draft,data,now,termsLocale)
+      :this.#materialise(accountId,draft,data,now,termsLocale);
   }
 
   /** First submission: the draft becomes a company. */
   async #materialise(accountId:string,draft:BusinessDraftView,data:CompanyApplication,
-    now:number):Promise<SubmitBusinessResult> {
+    now:number,termsLocale:Locale):Promise<SubmitBusinessResult> {
     const ids:Ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
     let results;
     try { results=await this.#db.batch<{id:string}>(
-      submissionStatements(this.#db,accountId,draft,data.slug,ids,now)); }
+      submissionStatements(this.#db,accountId,draft,data.slug,ids,now,termsLocale)); }
     catch(error) { return this.#explainConstraintFailure(data,error,null); }
 
     // The company insert carries the whole precondition, so its result is the
@@ -418,13 +422,13 @@ export class BusinessSubmissionService {
    * than resubmitting past their decision.
    */
   async #resubmit(accountId:string,draft:BusinessDraftView,data:CompanyApplication,
-    now:number):Promise<SubmitBusinessResult> {
+    now:number,termsLocale:Locale):Promise<SubmitBusinessResult> {
     if(draft.companyId===null||draft.applicationRevision===null
       ||draft.applicationState!=="changes_requested")
       return {status:"rejected",reason:"revision_conflict"};
     let results;
     try { results=await this.#db.batch<{id:string}>(resubmissionStatements(
-      this.#db,accountId,draft,data.slug,draft.companyId,draft.applicationRevision,now)); }
+      this.#db,accountId,draft,data.slug,draft.companyId,draft.applicationRevision,now,termsLocale)); }
     // The company being corrected necessarily already holds its own domain and
     // slug, so the collision checks have to exclude it or every failure would be
     // reported as "that domain is taken" - by this application, from itself.
