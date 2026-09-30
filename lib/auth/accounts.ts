@@ -9,6 +9,7 @@ import {
   type TokenPurpose,
 } from "./tokens.ts";
 import type { SecretProtector } from "./secret-protector.ts";
+import { isLocale, type Locale } from "../i18n/locales.ts";
 
 export const PASSWORD_PROVIDER="password";
 
@@ -161,9 +162,10 @@ export class AccountService {
     this.db=db;this.sessions=new SessionService(db);this.tokens=new AuthTokenService(db);this.iterations=iterations;
   }
 
-  async signUp(input:{email:string;password:string},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
+  async signUp(input:{email:string;password:string;locale?:unknown},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
     const email=emailSchema.parse(input.email);
     passwordSchema.parse(input.password);
+    const locale:Locale=isLocale(input.locale)?input.locale:"en";
     const existing=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
     if(existing) {
       // Spend the same work as a real registration so the neutral response is
@@ -174,8 +176,8 @@ export class AccountService {
     const credential=await hashPassword(input.password,this.iterations);
     try {
       await this.db.batch([
-        this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES (?,?,?,?,?)")
-          .bind(id,PASSWORD_PROVIDER,email,email,now),
+        this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at,locale) VALUES (?,?,?,?,?,?)")
+          .bind(id,PASSWORD_PROVIDER,email,email,now,locale),
         this.db.prepare("INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at) VALUES (?,?,?,?,?,?)")
           .bind(id,credential.algorithm,credential.iterations,credential.salt,credential.hash,now),
         this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.created',?,?,?)")
@@ -207,7 +209,7 @@ export class AccountService {
    * disabled account, credential-less account - and comparable work in each
    * case, so neither the response nor its timing distinguishes them.
    */
-  async signIn(input:{email:string;password:string},now:number):Promise<SignInResult> {
+  async signIn(input:{email:string;password:string;locale?:unknown},now:number):Promise<SignInResult> {
     const parsedEmail=emailSchema.safeParse(input.email);
     if(!parsedEmail.success||typeof input.password!=="string") {
       await equalizeVerificationCost(this.iterations);
@@ -228,9 +230,20 @@ export class AccountService {
         {reason:valid?"disabled":"invalid_credentials"},now);
       return {status:"rejected"};
     }
+    if(isLocale(input.locale))
+      await this.db.prepare("UPDATE accounts SET locale=? WHERE id=? AND disabled_at IS NULL")
+        .bind(input.locale,row.accountId).all();
     const session=await this.sessions.create(row.accountId,now);
     await this.audit(`signin:${session.sessionId}`,row.accountId,"account.signin",{sessionId:session.sessionId},now);
     return {status:"authenticated",token:session.token,sessionId:session.sessionId,accountId:row.accountId,expiresAt:session.expiresAt};
+  }
+
+  async updateLocale(accountId:string,locale:unknown):Promise<{status:"updated"}|{status:"rejected"}> {
+    if(!isLocale(locale))return {status:"rejected"};
+    const updated=await this.db.prepare(
+      "UPDATE accounts SET locale=? WHERE id=? AND disabled_at IS NULL RETURNING id")
+      .bind(locale,accountId).all<{id:string}>();
+    return updated.results.length===1?{status:"updated"}:{status:"rejected"};
   }
 
   /**
