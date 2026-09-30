@@ -500,3 +500,13 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
   .arrival-choice-options button:hover,.arrival-choice-options button:focus-visible,
   .world-door:hover,.world-door:focus-visible,.world-door:hover i,.world-door:focus-visible i { transform:none; }
 }
+
+/* The hero's sky now turns visibly on every screen, so its pause control must
+   be reachable on a phone too, where the text covers the whole width. The
+   planet no longer forms its own stacking layer, which lets the control rise
+   above the text while the canvas stays beneath it; on a phone it sits at the
+   hero's lower corner, beside the short closing line, clear of the words. */
+.prestige-home .preseason-hero>.orbital-planet { z-index:auto; isolation:auto; }
+@media (max-width:600px) {
+  .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:22px; inset-inline-start:auto; inset-inline-end:20px; }
+}
