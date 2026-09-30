@@ -303,7 +303,7 @@ test("an accepted submission records version, time, application and account atom
     assert.equal(audit?.actorId,"applicant");
     assert.equal(audit?.targetId,result.applicationId);
     assert.deepEqual(JSON.parse(String(audit?.details)),
-      {termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION});
+      {termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION,termsLocale:"en"});
 
     // Nothing commercial moved: accepting terms is not approval and buys nothing.
     const company=row(sql,`SELECT verification,ranking_eligible AS rankingEligible FROM companies`);
