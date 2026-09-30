@@ -70,6 +70,9 @@ export const accounts = sqliteTable("accounts", {
   // a per-attempt marker makes that impossible: the loser's UPDATE never lands,
   // so its marker never lands, so none of its dependents apply.
   lifecycleTransitionId: text("lifecycle_transition_id"),
+  // Persisted service-mail language. Existing accounts backfill to English;
+  // authenticated locale changes update this value explicitly.
+  locale: text("locale").notNull().default("en"),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email),
   check("accounts_lifecycle_state",
     sql`${t.lifecycleState} IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')`),
@@ -243,6 +246,7 @@ export const authMailOutbox = sqliteTable("auth_mail_outbox", {
   // The versioned template the accepted message was rendered from (P0.4), so a
   // sent row names the exact wording it carried. Null until accepted.
   templateVersion: text("template_version"),
+  locale: text("locale").notNull().default("en"),
   // What the provider later reported about the accepted message (P0.4
   // webhooks): sent, delivery_delayed, delivered, failed, bounced, suppressed
   // or complained. `state` stays about our side (was it accepted); this is
@@ -260,6 +264,26 @@ export const authMailOutbox = sqliteTable("auth_mail_outbox", {
   check("auth_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','expired','cancelled')`),
   check("auth_mail_outbox_attempts",sql`${t.attempts} >= 0`),
   check("auth_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// Account-event service mail with no credential secret (currently welcome after verified email).
+export const accountMailOutbox = sqliteTable("account_mail_outbox", {
+  id:text("id").primaryKey(), eventId:text("event_id").notNull(),
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  purpose:text("purpose").notNull(), recipientEmail:text("recipient_email").notNull(),
+  locale:text("locale").notNull().default("en"), deliveryKey:text("delivery_key").notNull(),
+  state:text("state").notNull().default("pending"), attempts:integer("attempts").notNull().default(0),
+  lastErrorAt:integer("last_error_at"), deliveredAt:integer("delivered_at"),
+  providerMessageId:text("provider_message_id"), templateVersion:text("template_version"),
+  deliveryStatus:text("delivery_status"), deliveryStatusAt:integer("delivery_status_at"),
+  createdAt:integer("created_at").notNull(), updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("account_mail_event").on(t.eventId),
+  uniqueIndex("account_mail_delivery_key").on(t.deliveryKey),
+  index("account_mail_pending").on(t.state,t.createdAt),
+  index("account_mail_provider_message").on(t.providerMessageId),
+  check("account_mail_purpose",sql`${t.purpose} IN ('account_welcome')`),
+  check("account_mail_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("account_mail_attempts",sql`${t.attempts} >= 0`),
+  check("account_mail_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
 // Every verified mail-provider webhook event, once (P0.4). The primary key is
 // the provider's own event id (Svix `svix-id`), so a retried or replayed
@@ -303,6 +327,7 @@ export const applicationMailOutbox = sqliteTable("application_mail_outbox", {
   state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
   lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
   providerMessageId: text("provider_message_id"), templateVersion: text("template_version"),
+  locale: text("locale").notNull().default("en"),
   deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
   eventAt: integer("event_at").notNull(),
   createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
