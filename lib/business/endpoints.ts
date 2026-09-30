@@ -92,6 +92,8 @@ export async function handleSaveBusinessDraft(request:Request,context:AuthContex
   if(result.reason==="claim_locked")return authError("claim_locked",409);
   if(result.reason==="invalid_field")
     return authResponse({error:"invalid_field",field:result.field},400);
+  if(result.reason==="content_blocked")
+    return authResponse({error:"content_blocked",field:result.field},422);
   return authError("invalid_request",400);
 }
 
@@ -145,6 +147,8 @@ export async function handleSubmitBusinessApplication(request:Request,context:Au
   if(result.reason==="terms_version_stale")
     return authResponse({error:"terms_version_stale",reason:result.reason,
       termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION},409);
+  if(result.reason==="content_blocked")
+    return authResponse({error:"content_blocked",reason:result.reason},422);
   return authResponse({error:"submission_failed",reason:result.reason},400);
 }
 
