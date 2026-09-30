@@ -9,6 +9,7 @@ import {
   type BrandAssetMimeType, type BrandImageRejection,
 } from "./brand-image.ts";
 import { brandAssetStorageKey, type BrandAssetStore } from "./brand-storage.ts";
+import { isLocale, type Locale } from "../i18n/locales.ts";
 
 /**
  * The company logo: submitting one, deciding on one, and reading one back.
@@ -214,7 +215,7 @@ const ASSET_COLUMNS=`b.id,b.company_id AS companyId,b.state,b.mime_type AS mimeT
 const SERVICE_WRITTEN=`b.checksum IS NOT NULL AND b.byte_size IS NOT NULL
   AND b.width IS NOT NULL AND b.height IS NOT NULL
   AND b.submitted_by IS NOT NULL AND b.submitted_at IS NOT NULL
-  AND b.permission_version IS NOT NULL`;
+  AND b.permission_version IS NOT NULL AND b.permission_locale IS NOT NULL`;
 
 type AssetRow=Omit<BrandAssetView,"contentPath">;
 
@@ -275,7 +276,7 @@ export class BrandAssetService {
    * unapproved ever becomes visible.
    */
   async submit(accountId:string,companyId:unknown,
-    input:{data:unknown;permissionVersion:unknown;permissionAccepted:unknown},
+    input:{data:unknown;permissionVersion:unknown;permissionAccepted:unknown;permissionLocale?:unknown},
     now:number):Promise<SubmitBrandAssetResult> {
     if(!identifierLike(companyId))return {status:"rejected",reason:"invalid_request"};
     if(!await this.#mayWrite(accountId,companyId))return {status:"rejected",reason:"forbidden"};
@@ -287,6 +288,10 @@ export class BrandAssetService {
     if(input.permissionAccepted!==true)return {status:"rejected",reason:"permission_required"};
     if(input.permissionVersion!==BRAND_ASSET_PERMISSION_VERSION)
       return {status:"rejected",reason:"permission_version_stale"};
+    // HTTP callers receive this value from requestLocale(), never from the JSON
+    // body. Direct service callers pre-dating locale evidence remain English.
+    const permissionLocale:Locale=input.permissionLocale===undefined?"en":
+      isLocale(input.permissionLocale)?input.permissionLocale:"en";
 
     const decoded=decodeBrandImage(input.data);
     if(decoded.status==="rejected")return {status:"rejected",reason:decoded.reason};
@@ -307,7 +312,7 @@ export class BrandAssetService {
     const replaced=`replaced-by:${assetId}`;
     const details=JSON.stringify({companyId,checksum,byteSize:image.byteSize,
       mimeType:image.mimeType,width:image.width,height:image.height,
-      permissionVersion:BRAND_ASSET_PERMISSION_VERSION});
+      permissionVersion:BRAND_ASSET_PERMISSION_VERSION,permissionLocale});
     const statements=[
       this.#db.prepare(`UPDATE brand_assets SET state='superseded',revision=revision+1,mutation_id=?
         WHERE company_id=? AND state='pending' AND ${COMPANY_MAY_WRITE_BRAND}`)
@@ -316,13 +321,13 @@ export class BrandAssetService {
       // create, carrying the entire precondition, with every later statement
       // conditional on the row existing.
       this.#db.prepare(`INSERT INTO brand_assets(id,company_id,kind,storage_key,mime_type,byte_size,
-        checksum,width,height,state,permission_version,submitted_by,submitted_at,revision)
-        SELECT ?,?,'logo',?,?,?,?,?,?,'pending',?,?,?,1
+        checksum,width,height,state,permission_version,permission_locale,submitted_by,submitted_at,revision)
+        SELECT ?,?,'logo',?,?,?,?,?,?,'pending',?,?,?,?,1
         WHERE ${COMPANY_MAY_WRITE_BRAND}
           AND NOT EXISTS (SELECT 1 FROM brand_assets WHERE company_id=? AND state='pending')
         RETURNING id`)
         .bind(assetId,companyId,storageKey,image.mimeType,image.byteSize,checksum,
-          image.width,image.height,BRAND_ASSET_PERMISSION_VERSION,accountId,now,
+          image.width,image.height,BRAND_ASSET_PERMISSION_VERSION,permissionLocale,accountId,now,
           ...authorized,companyId),
       // The bytes, hung off the same winner. They land with the row that names
       // them or not at all, so a refused or lost attempt stores nothing.
