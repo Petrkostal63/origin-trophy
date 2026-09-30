@@ -97,6 +97,16 @@ export const CANONICAL_LEGAL_SURFACES:Record<LegalSurfaceId,CanonicalLegalSurfac
  */
 export const APPROVED_LEGAL_TRANSLATIONS:LegalTranslationRegistry={};
 
+/**
+ * Production kill-switch for translated legal acceptance surfaces.
+ *
+ * It stays false until the durable acceptance evidence records which locale was
+ * displayed for the representative attestation, participation terms and brand
+ * confirmation. A reviewed translation in the registry alone must never be
+ * enough to change what an applicant is asked to accept.
+ */
+export const TRANSLATED_LEGAL_PRESENTATIONS_ENABLED=false;
+
 const nonEmpty=(value:unknown):value is string=>
   typeof value==="string"&&value.trim().length>0;
 
@@ -160,6 +170,7 @@ export function resolveLegalPresentation(
   id:LegalSurfaceId,
   requestedLocale:Locale,
   translations:LegalTranslationRegistry,
+  allowReviewedTranslation=false,
 ):LegalPresentation {
   const canonical=CANONICAL_LEGAL_SURFACES[id];
 
@@ -169,7 +180,8 @@ export function resolveLegalPresentation(
   };
 
   const translation=translations[id]?.[requestedLocale];
-  if(isApprovedLegalTranslation(canonical,requestedLocale,translation))return {
+  if(allowReviewedTranslation
+    &&isApprovedLegalTranslation(canonical,requestedLocale,translation))return {
     id,version:canonical.version,canonicalLocale:"en",requestedLocale,
     displayLocale:translation.locale,status:"approved_translation",
     content:translation.content,
@@ -185,5 +197,7 @@ export function legalPresentation(
   id:LegalSurfaceId,
   requestedLocale:Locale,
 ):LegalPresentation {
-  return resolveLegalPresentation(id,requestedLocale,APPROVED_LEGAL_TRANSLATIONS);
+  return resolveLegalPresentation(
+    id,requestedLocale,APPROVED_LEGAL_TRANSLATIONS,TRANSLATED_LEGAL_PRESENTATIONS_ENABLED,
+  );
 }
