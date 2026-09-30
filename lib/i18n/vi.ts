@@ -18,6 +18,7 @@ boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã 
 all: Tất cả doanh nghiệp
 empty: Bục vinh quang còn trống. Tạm thời thôi.
 emptyDesc: Khi những doanh nghiệp đầu tiên được duyệt và đã thanh toán, bạn sẽ thấy họ ở đây. Chúng tôi không bịa ra ai, cũng không bịa thứ hạng.
+noMatches: Không có hồ sơ Business nào khớp với các bộ lọc này.
 unavailable: Hiện không khả dụng
 retry: Vui lòng thử lại sau ít phút.
 sponsored: ĐƯỢC TÀI TRỢ / THƯƠNG MẠI
