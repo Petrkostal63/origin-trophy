@@ -220,7 +220,7 @@ export async function handleUpdatePreferredLocale(request:Request,context:AuthCo
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body||!isLocale(body.locale))return authError("invalid_locale",400);
-  const result=await accounts.updatePreferredLocale(account.accountId,body.locale,context.now());
+  const result=await accounts.updatePreferredLocale(account.accountId,body.locale);
   return result.status==="updated"
     ?authResponse({status:"updated",locale:result.locale},200)
     :authError("locale_update_failed",400);
