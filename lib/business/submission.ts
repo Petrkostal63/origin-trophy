@@ -3,6 +3,10 @@ import { companyApplicationSchema, type CompanyApplication } from "../preseason/
 import { companySlugFrom, transitionApplication } from "../preseason/authorization.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
 import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "./participation-terms.ts";
+import {
+  analyzeBusinessPublicContent, CONTENT_SAFETY_POLICY_VERSION,
+  type BusinessPublicContentSafety, type ContentSafetyReason,
+} from "../moderation/content-safety.ts";
 
 /**
  * Submission: the one moment a Business application stops being a form and
@@ -58,7 +62,7 @@ import { BUSINESS_PARTICIPATION_TERMS_VERSION } from "./participation-terms.ts";
 export type SubmitRejection=
   |"no_draft"|"incomplete"|"attestation_required"|"work_email_unverified"
   |"revision_conflict"|"account_unavailable"|"domain_already_claimed"|"display_name_unavailable"
-  |"terms_acceptance_required"|"terms_version_stale";
+  |"terms_acceptance_required"|"terms_version_stale"|"content_blocked";
 
 /**
  * What the request says about the participation terms.
@@ -74,7 +78,8 @@ export type SubmitBusinessResult=
   |{status:"submitted";companyId:string;applicationId:string;draft:BusinessDraftView}
   |{status:"resubmitted";companyId:string;draft:BusinessDraftView}
   |{status:"already_submitted";companyId:string;draft:BusinessDraftView}
-  |{status:"rejected";reason:SubmitRejection};
+  |{status:"rejected";reason:"content_blocked";reasons:ContentSafetyReason[]}
+  |{status:"rejected";reason:Exclude<SubmitRejection,"content_blocked">};
 
 type Ids={companyId:string;applicationId:string};
 
@@ -178,7 +183,7 @@ function acceptanceStatements(db:Database,mutationId:string,
  * the draft cannot itself be the gate.
  */
 function submissionStatements(db:Database,accountId:string,draft:BusinessDraftView,
-  slug:string,ids:Ids,now:number):Statement[] {
+  slug:string,ids:Ids,now:number,safety:BusinessPublicContentSafety):Statement[] {
   // The state machine stays the single authority on whether this transition is
   // legal at all, and on the attestation it requires.
   transitionApplication("draft","submitted","company",draft.attestedAt!==null);
@@ -188,6 +193,7 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
   // Deterministic, so a replay cannot produce a second audit row for the same
   // application.
   const mutationId=`application-submitted:${ids.applicationId}`;
+  const moderationState=safety.decision==="manual_review"?"review":"clear";
   return [
     db.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,website,created_at)
       SELECT ?,?,d.display_name,d.legal_name,d.registration_number,d.domain,d.country,d.sector,COALESCE(d.summary,''),d.website,?
@@ -196,8 +202,8 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
     // The participant mirrors the company row that was just created, so the
     // canonical identity and the company can never describe different things.
     db.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at)
-      SELECT c.id,'business',c.slug,c.name,c.country,c.sector,'draft','private','pending','clear',0,?,? ${won}`)
-      .bind(now,now,ids.companyId),
+      SELECT c.id,'business',c.slug,c.name,c.country,c.sector,'draft','private','pending',?,0,?,? ${won}`)
+      .bind(moderationState,now,now,ids.companyId),
     db.prepare(`INSERT INTO business_participants(participant_id,company_id) SELECT c.id,c.id ${won}`)
       .bind(ids.companyId),
     db.prepare(`INSERT INTO memberships(company_id,account_id,role,created_at) SELECT c.id,?,'owner',? ${won}`)
@@ -234,6 +240,14 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
         JSON.stringify({from:"draft",to:"submitted",notes:null,checks:null}),now,ids.applicationId,mutationId),
     ...acceptanceStatements(db,mutationId,
       {where:"a.id=? AND a.mutation_id=?",bindings:[ids.applicationId,mutationId]},now),
+    ...(safety.decision==="manual_review"?[
+      db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'participant.content_safety_flagged',c.id,?,? ${won}`)
+        .bind(`content-safety:${ids.applicationId}`,accountId,JSON.stringify({
+          policyVersion:CONTENT_SAFETY_POLICY_VERSION,decision:safety.decision,
+          reasons:safety.reasons,findings:safety.findings.map(({surface,reason})=>({surface,reason})),
+        }),now,ids.companyId),
+    ]:[]),
     // Conditional on the company this attempt created, and on nothing else. The
     // precondition above already pinned the revision, and no other writer can
     // reach the draft inside this transaction, so within it this mark lands
@@ -269,11 +283,13 @@ function submissionStatements(db:Database,accountId:string,draft:BusinessDraftVi
  * checked.
  */
 function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraftView,
-  slug:string,companyId:string,applicationRevision:number,now:number):Statement[] {
+  slug:string,companyId:string,applicationRevision:number,now:number,
+  safety:BusinessPublicContentSafety):Statement[] {
   transitionApplication("changes_requested","submitted","company",draft.attestedAt!==null);
   requireRecordableTermsVersion();
   const proved=[...provedBindings(accountId,draft),companyId];
   const mutationId=crypto.randomUUID();
+  const moderationState=safety.decision==="manual_review"?"review":"clear";
   const won="EXISTS (SELECT 1 FROM applications WHERE company_id=? AND mutation_id=?)";
   const wonBindings=[companyId,mutationId];
   const fromDraft=(column:string)=>`(SELECT ${column} FROM business_application_drafts WHERE id=?)`;
@@ -304,11 +320,21 @@ function resubmissionStatements(db:Database,accountId:string,draft:BusinessDraft
     db.prepare(`UPDATE participants SET slug=(SELECT slug FROM companies WHERE id=?),
       display_name=(SELECT name FROM companies WHERE id=?),
       country=(SELECT country FROM companies WHERE id=?),
-      category=(SELECT sector FROM companies WHERE id=?),updated_at=?
+      category=(SELECT sector FROM companies WHERE id=?),
+      moderation_state=CASE WHEN moderation_state='blocked' THEN 'blocked'
+        WHEN ?='review' THEN 'review' ELSE moderation_state END,updated_at=?
       WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND ${won}`)
-      .bind(companyId,companyId,companyId,companyId,now,companyId,...wonBindings),
+      .bind(companyId,companyId,companyId,companyId,moderationState,now,companyId,...wonBindings),
     // The round is closed by the resubmission that answers it, so the applicant
     // is not left looking at notes they have already acted on.
+    ...(safety.decision==="manual_review"?[
+      db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?, 'participant.content_safety_flagged', ?, ?, ? WHERE ${won}`)
+        .bind(`content-safety:${mutationId}`,accountId,companyId,JSON.stringify({
+          policyVersion:CONTENT_SAFETY_POLICY_VERSION,decision:safety.decision,
+          reasons:safety.reasons,findings:safety.findings.map(({surface,reason})=>({surface,reason})),
+        }),now,...wonBindings),
+    ]:[]),
     db.prepare(`UPDATE application_change_requests SET resolved_at=?,resolved_revision=?
       WHERE application_id=(SELECT id FROM applications WHERE company_id=?)
         AND resolved_at IS NULL AND ${won}`)
@@ -377,21 +403,31 @@ export class BusinessSubmissionService {
     if(draft.workEmailState!=="verified"||draft.workEmailVerifiedAt===null||draft.workEmail===null)
       return {status:"rejected",reason:"work_email_unverified"};
 
+    // Re-check public content at the trust boundary even if the draft was saved
+    // before this policy existed. High-confidence blocks never materialise.
+    // Review findings are allowed into the ordinary human review flow, but the
+    // participant starts in moderation_state='review'.
+    const contentSafety=analyzeBusinessPublicContent({
+      displayName:draft.displayName,summary:draft.summary,
+    });
+    if(contentSafety.decision==="block")
+      return {status:"rejected",reason:"content_blocked",reasons:contentSafety.reasons};
+
     const data=this.#companyDataFor(draft);
     if(data===null)return {status:"rejected",reason:"display_name_unavailable"};
 
     return draft.submitted
-      ?this.#resubmit(accountId,draft,data,now)
-      :this.#materialise(accountId,draft,data,now);
+      ?this.#resubmit(accountId,draft,data,now,contentSafety)
+      :this.#materialise(accountId,draft,data,now,contentSafety);
   }
 
   /** First submission: the draft becomes a company. */
   async #materialise(accountId:string,draft:BusinessDraftView,data:CompanyApplication,
-    now:number):Promise<SubmitBusinessResult> {
+    now:number,safety:BusinessPublicContentSafety):Promise<SubmitBusinessResult> {
     const ids:Ids={companyId:crypto.randomUUID(),applicationId:crypto.randomUUID()};
     let results;
     try { results=await this.#db.batch<{id:string}>(
-      submissionStatements(this.#db,accountId,draft,data.slug,ids,now)); }
+      submissionStatements(this.#db,accountId,draft,data.slug,ids,now,safety)); }
     catch(error) { return this.#explainConstraintFailure(data,error,null); }
 
     // The company insert carries the whole precondition, so its result is the
@@ -418,13 +454,13 @@ export class BusinessSubmissionService {
    * than resubmitting past their decision.
    */
   async #resubmit(accountId:string,draft:BusinessDraftView,data:CompanyApplication,
-    now:number):Promise<SubmitBusinessResult> {
+    now:number,safety:BusinessPublicContentSafety):Promise<SubmitBusinessResult> {
     if(draft.companyId===null||draft.applicationRevision===null
       ||draft.applicationState!=="changes_requested")
       return {status:"rejected",reason:"revision_conflict"};
     let results;
     try { results=await this.#db.batch<{id:string}>(resubmissionStatements(
-      this.#db,accountId,draft,data.slug,draft.companyId,draft.applicationRevision,now)); }
+      this.#db,accountId,draft,data.slug,draft.companyId,draft.applicationRevision,now,safety)); }
     // The company being corrected necessarily already holds its own domain and
     // slug, so the collision checks have to exclude it or every failure would be
     // reported as "that domain is taken" - by this application, from itself.
