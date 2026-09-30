@@ -1,5 +1,6 @@
 import { MAIL_TEMPLATE_CATALOG, type MailTemplateId } from "./template-catalog.ts";
 import { mailDirection, resolveMailLocale, SERVICE_MAIL_FOOTER, type MailLocale } from "./mail-locales.ts";
+import { localizedLaunchCriticalParts, type MailParts } from "./launch-critical-locales.ts";
 export type { MailTemplateId } from "./template-catalog.ts";
 
 /**
@@ -79,7 +80,7 @@ export function resolveMailLocaleForTemplate(id:MailTemplateId,value:string|null
 }
 
 /** One mail, before rendering: a heading, paragraphs, an optional action, then what follows it. */
-type Parts={subject:string;heading:string;paragraphs:string[];quote?:string;action?:{label:string;href:string};after:string[]};
+type Parts=MailParts;
 
 const MARKETING_FOOTER=
   "You receive this because you asked for Origin Trophy updates. Use the link above to manage your email preferences or unsubscribe.";
@@ -101,6 +102,8 @@ function oneLine(value:string,max=120):string {
 }
 
 function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTemplateId]):Parts {
+  const localized=localizedLaunchCriticalParts(id,locale,data,oneLine);
+  if(localized)return localized;
   const cs=locale==="cs";
   switch(id) {
     case "email_verification": {
