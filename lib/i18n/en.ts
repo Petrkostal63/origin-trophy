@@ -58,5 +58,10 @@ export const en = {
   visionContinue: "Continue to the site",
   visionPeople: "People on Earth",
   visionOne: "Only one will be first.",
+  previewPrompt: "Try it: type your company’s name.",
+  previewPlaceholder: "Company name",
+  previewNote: "A preview on your screen only. Nothing is saved or published.",
+  previewTag: "PREVIEW",
+  foundingOpen: "Founding Ten places open",
 } as const;
 export type Messages = { [K in keyof typeof en]: string };

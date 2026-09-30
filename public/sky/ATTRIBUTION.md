@@ -84,9 +84,10 @@ modification of the CC BY 4.0 texture and is covered by the same credit.
   `moon-1k.webp`.
 - `mars-orb.webp` (180 x 180): Mars seen from slightly above its equator, from
   `mars-1k.webp`.
-- `world-night.webp` (2160 x 900): `earth-night-4k.webp` cropped to 90 N - 60 S,
+- `world-night.webp` (1620 x 675): `earth-night-4k.webp` cropped to 90 N - 60 S,
   the exact frame of `public/brand/world-map.svg`, so the borders drawn over
-  it fall on the coastlines.
+  it fall on the coastlines; the dark ocean is made transparent, so the map
+  lies on the page instead of in a box.
 
 ## Attribution on the site
 

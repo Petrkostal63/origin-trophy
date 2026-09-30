@@ -553,9 +553,31 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
    the gold borders fall on the coastlines, and the lights beneath are cities,
    never markers of companies or activity. The borders step back so the lights
    can be seen; the lights breathe a little, only where motion is welcome. */
-.global-section .world-backdrop { background-image:url("/sky/world-night.webp"); background-size:contain; opacity:1; filter:none; animation:none; }
+.global-section .world-backdrop { background-image:url("/sky/world-night.webp"); background-size:contain; opacity:1; filter:none; animation:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); }
 .global-section .world-borders-glow { opacity:.5; }
 @keyframes night-breathe { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.16); } }
 @media (prefers-reduced-motion:no-preference) {
   .global-section .world-backdrop { animation:night-breathe 9s ease-in-out infinite; }
 }
+
+/* Founding Ten places still open (page.tsx): one light per place, gold while
+   open, dark once a confirmed entry has taken it. */
+.founding-places { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:10px 0 14px;
+  font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:#cbb98f; }
+.founding-places-meter { display:inline-flex; gap:6px; }
+.founding-places-meter i { width:9px; height:9px; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff3cf,#caa04f 60%,#8a6a2a); box-shadow:0 0 8px #e8c77a55; }
+.founding-places-meter i.taken { background:#26262c; box-shadow:inset 0 0 0 1px #ffffff14; }
+.founding-places strong { font:500 .92rem var(--font-sans); letter-spacing:0; text-transform:none; color:#f1e6c8; font-variant-numeric:tabular-nums; }
+@media (max-width:600px) { .founding-places { grid-column:1 / -1; margin:2px 0 4px; } }
+
+/* "Try it" on the empty podium (podium-preview.tsx): the visitor's own
+   company on the first place, on their screen only. */
+.board-empty-copy .podium-preview { display:block; margin:22px 0 8px; font-size:.82rem; color:#d9cfb6; }
+.podium-preview-input { width:min(360px,100%); min-height:46px; padding:10px 14px; border:1px solid #ffffff2a; border-radius:9px;
+  background:#0b0c11; color:#f4f0e6; font:500 1rem var(--font-sans); }
+.podium-preview-input::placeholder { color:#6f7180; }
+.podium-preview-input:focus { outline:none; border-color:#e2c887; box-shadow:0 0 0 3px #e2c88726; }
+.board-empty-copy .podium-preview-note { margin:8px 0 0; font-size:.72rem; line-height:1.6; color:#8d8f9c; }
+.empty-podium-tag { letter-spacing:.32em; }

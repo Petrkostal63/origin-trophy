@@ -138,3 +138,24 @@ test("signed-event inbox replay is idempotent and cannot grant ranking credit",a
     await assert.rejects(recordWebhook(db,{...event,created:2}));
   } finally {sql.close();}
 });
+test("Founding Ten places count confirmed founding entries of the campaign and mode, nothing else",async()=>{
+  const {sql,repo}=setup();
+  try {
+    const live={campaignId:"preseason",mode:"live" as const};
+    assert.equal(await repo.foundingTenTaken(live),0,"no badge before any entry");
+    sql.prepare("INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,verification,ranking_eligible,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .run("b","b","Later Company","Later Company","LATER","later.test","CZ","Technology","verified",1,1);
+    const add=(company:string,mode:string,ordinal:number,foundingTen:number)=>
+      sql.prepare("INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten) VALUES (?,?,?,?,?,?,?)")
+        .run(company,"preseason",mode,ordinal,1,"order",foundingTen);
+    add("a","live",1,1);
+    assert.equal(await repo.foundingTenTaken(live),1);
+    // An entry past the first ten holds no badge, and takes no place.
+    add("b","live",11,0);
+    assert.equal(await repo.foundingTenTaken(live),1);
+    // Test mode and other campaigns are not the live count.
+    add("a","test",1,1);
+    assert.equal(await repo.foundingTenTaken(live),1);
+    assert.equal(await repo.foundingTenTaken({campaignId:"other",mode:"live"}),0);
+  } finally {sql.close();}
+});

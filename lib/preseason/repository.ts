@@ -24,6 +24,16 @@ export class PreseasonRepository {
     ]);
     return calculateBoard(result[0].results as Company[],result[1].results as Order[],result[2].results as PaymentEvent[],scope);
   }
+  /**
+   * How many Founding Ten badges a campaign has given: confirmed founding
+   * entries flagged founding_ten, and nothing else - not pending orders, not
+   * later entries. What the homepage's "places open" counts down from.
+   */
+  async foundingTenTaken(scope:{campaignId:string;mode:"test"|"live"}):Promise<number> {
+    const row=await this.db.prepare("SELECT COUNT(*) AS taken FROM founding_entries WHERE campaign_id = ? AND mode = ? AND founding_ten = 1")
+      .bind(scope.campaignId,scope.mode).first<{taken:number}>();
+    return Number(row?.taken??0);
+  }
   async pricing(campaignId:string):Promise<Pricing|null> {
     const row=await this.db.prepare("SELECT config_json FROM pricing_versions WHERE campaign_id = ? AND active = 1").bind(campaignId).first<{config_json:string}>();
     return row?pricingSchema.parse(JSON.parse(row.config_json)):null;

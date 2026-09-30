@@ -92,4 +92,9 @@ visionYou: TY
 visionContinue: Przejdź do strony
 visionPeople: Ludzi na świecie
 visionOne: Tylko jeden będzie pierwszy.
+previewPrompt: Spróbuj: wpisz nazwę swojej firmy.
+previewPlaceholder: Nazwa firmy
+previewNote: Tylko podgląd na twoim ekranie. Niczego nie zapisujemy ani nie publikujemy.
+previewTag: PODGLĄD
+foundingOpen: Wolne miejsca Founding Ten
 `);

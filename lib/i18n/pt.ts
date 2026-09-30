@@ -92,4 +92,9 @@ visionYou: VOCÊ
 visionContinue: Continuar para o site
 visionPeople: Pessoas na Terra
 visionOne: Só um será o primeiro.
+previewPrompt: Experimente: escreva o nome da sua empresa.
+previewPlaceholder: Nome da empresa
+previewNote: Apenas uma prévia na sua tela. Nada é salvo nem publicado.
+previewTag: PRÉVIA
+foundingOpen: Vagas Founding Ten livres
 `);

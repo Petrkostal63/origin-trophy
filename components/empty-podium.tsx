@@ -21,9 +21,12 @@
  * place first; the first place's mark and edge breathe; dust drifts.
  * Nothing appears that could be taken for a participant, and nothing counts.
  *
- * With a `claimant`, and only inside the first-visit sequence that opens with
- * "Picture it.", it also draws the visitor's own token taking the first place.
- * That is imagination, labelled as such; the podium itself still names no one.
+ * With a `claimant` it also draws the visitor's own token taking the first
+ * place: inside the first-visit sequence that opens with "Picture it.", and in
+ * the board's "try it" preview, where the visitor types their own company's
+ * name and `tag` marks the plate as a preview in the picture itself, so no
+ * screenshot of it can pass for a listing. That is imagination, labelled as
+ * such; the podium itself still names no one.
  */
 const PEDESTALS=[
   {rank:2,x:92,top:236,size:40,metal:"silver"},
@@ -52,7 +55,7 @@ function reserved(cx:number,cy:number,size:number,arm:number) {
   return `M${l} ${t+arm}V${t}H${l+arm}M${r-arm} ${t}H${r}V${t+arm}M${r} ${b-arm}V${b}H${r-arm}M${l+arm} ${b}H${l}V${b-arm}`;
 }
 
-export function EmptyPodium({locale,claimant}:{locale:string;claimant?:string}) {
+export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:string;tag?:string}) {
   const place=(rank:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(rank);
   return <svg className="empty-podium" viewBox="0 0 640 400" aria-hidden="true" focusable="false" direction="ltr">
     <defs>
@@ -121,25 +124,36 @@ export function EmptyPodium({locale,claimant}:{locale:string;claimant?:string}) 
           fill={`url(#ot-podium-${metal})`} className="empty-podium-rank">{place(rank)}</text>
       </g>;
     })}
-    {/* The vacant places, each held open in its own metal. */}
-    {PEDESTALS.map(({rank,x,top,metal})=>
+    {/* The vacant places, each held open in its own metal - the first only
+        until a claimant's plate stands there. */}
+    {PEDESTALS.filter(({rank})=>!(claimant&&rank===1)).map(({rank,x,top,metal})=>
       <path key={`seat-${rank}`} d={reserved(x+WIDTH/2,top-24-SEAT/2,SEAT,13)} fill="none" stroke={`url(#ot-podium-${metal})`}
         strokeWidth={rank===1?1.6:1.1} strokeOpacity={rank===1?1:.55}
         className={rank===1?"empty-podium-seat empty-podium-seat-first":"empty-podium-seat"}/>)}
     {/* Dust in the first place's light. */}
     {[[306,40,1.4],[331,78,1],[318,112,1.6],[296,150,.9],[343,136,1.2],[312,22,.8],[337,168,1]].map(([x,y,r],index)=>
       <circle key={index} className="empty-podium-mote" cx={x} cy={y} r={r} fill="#f7e4b3" style={{animationDelay:`${-index*1.3}s`}}/>)}
-    {claimant&&<g className="empty-podium-claimant">
-      <circle className="empty-podium-burst" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
-        stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
-      <circle className="empty-podium-burst empty-podium-burst-late" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
-        stroke="url(#ot-podium-gold)" strokeWidth="1"/>
-      <g className="empty-podium-token">
-        <rect x={FIRST.x-SEAT/2} y={FIRST.y-SEAT/2} width={SEAT} height={SEAT} fill="#16140f"
+    {claimant&&(()=>{
+      // A plate as wide as the name needs, never wider than the first place;
+      // a name longer still is set narrower rather than cut.
+      const size=claimant.length>16?12:claimant.length>10?14:16;
+      const natural=claimant.length*size*0.62;
+      const width=Math.min(WIDTH,Math.max(SEAT,natural+28));
+      const fit=natural>width-20?{textLength:width-20,lengthAdjust:"spacingAndGlyphs" as const}:{};
+      return <g className="empty-podium-claimant">
+        <circle className="empty-podium-burst" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
           stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
-        <text x={FIRST.x} y={FIRST.y+6} textAnchor="middle" fontSize="16" fontWeight="600"
-          fill="url(#ot-podium-gold)" className="empty-podium-claimant-name">{claimant}</text>
-      </g>
-    </g>}
+        <circle className="empty-podium-burst empty-podium-burst-late" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
+          stroke="url(#ot-podium-gold)" strokeWidth="1"/>
+        <g className="empty-podium-token">
+          <rect x={FIRST.x-width/2} y={FIRST.y-SEAT/2} width={width} height={SEAT} fill="#16140f"
+            stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
+          <text x={FIRST.x} y={FIRST.y+size*0.35} textAnchor="middle" fontSize={size} fontWeight="600"
+            fill="url(#ot-podium-gold)" className="empty-podium-claimant-name" {...fit}>{claimant}</text>
+        </g>
+        {tag&&<text x={FIRST.x} y={FIRST.y-SEAT/2-10} textAnchor="middle" fontSize="10" fontWeight="600"
+          fill="url(#ot-podium-gold)" className="empty-podium-tag">{tag}</text>}
+      </g>;
+    })()}
   </svg>;
 }

@@ -78,15 +78,28 @@ async function globe(input,output,{centreLongitude=0,tilt=0,rim=null}) {
 /**
  * The Earth at night as a flat map, in the world map's own frame: the source
  * spans 90 N to 90 S, the map 90 N to 60 S (it leaves out Antarctica), so the
- * top five-sixths are kept. 2160 x 900 is twice the map's 1080 x 450.
+ * top five-sixths are kept. 1620 x 675: one and a half times the map's 1080 x 450, and the map is never shown wider than 1100 pixels.
+ *
+ * The night ocean is darker than the page, and drew the map as a black box.
+ * So the dark is made transparent - opacity follows brightness - and only the
+ * moonlit land and the lights remain, lying on whatever the page is.
  */
 async function worldNight() {
   const source=sharp(read("earth-night-4k.webp"));
   const {width,height}=await source.metadata();
   const keep=Math.round(height*150/180);
-  await source.extract({left:0,top:0,width,height:keep})
-    .resize(2160,900,{kernel:"lanczos3"})
-    .webp({quality:82,effort:6})
+  const {data,info}=await source.extract({left:0,top:0,width,height:keep})
+    .resize(1620,675,{kernel:"lanczos3"}).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  const rgba=Buffer.alloc(info.width*info.height*4);
+  for(let i=0,o=0;i<data.length;i+=3,o+=4) {
+    const r=data[i], g=data[i+1], b=data[i+2], peak=Math.max(r,g,b);
+    // Measured: the ocean sits at 14 in its brightest channel, moonlit land
+    // from about 30 (Siberia 37), city lights far above.
+    const t=Math.min(1,Math.max(0,(peak-15)/26));
+    rgba[o]=r; rgba[o+1]=g; rgba[o+2]=b; rgba[o+3]=Math.round(255*t*t*(3-2*t));
+  }
+  await sharp(rgba,{raw:{width:info.width,height:info.height,channels:4}})
+    .webp({quality:78,alphaQuality:80,effort:6})
     .toFile(sky("world-night.webp"));
   console.log("wrote world-night.webp");
 }

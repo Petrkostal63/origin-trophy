@@ -92,4 +92,9 @@ visionYou: أنت
 visionContinue: متابعة إلى الموقع
 visionPeople: عدد البشر على الأرض
 visionOne: واحد فقط سيكون الأول.
+previewPrompt: جرّب: اكتب اسم شركتك.
+previewPlaceholder: اسم الشركة
+previewNote: مجرد معاينة على شاشتك. لا يُحفظ ولا يُنشر أي شيء.
+previewTag: معاينة
+foundingOpen: أماكن Founding Ten المتاحة
 `);
