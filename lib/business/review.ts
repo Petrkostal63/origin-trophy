@@ -3,6 +3,9 @@ import {
   CompanyWorkflow, REVIEWER_MAY_ACT, reviewerMayActBindings,
 } from "../preseason/company-workflow.ts";
 import { transitionApplication, type ApplicationState } from "../preseason/authorization.ts";
+import {
+  analyzeBusinessPublicContent, type ContentSafetyResult,
+} from "../moderation/content-safety.ts";
 
 /**
  * The reviewer side of a Business application: picking one up, and sending it
@@ -33,6 +36,8 @@ export type ReviewRejection=
 export type ReviewedApplication={
   applicationId:string; companyId:string; companyName:string; domain:string;
   state:ApplicationState; revision:number; updatedAt:number;
+  moderationState:"clear"|"review"|"blocked";
+  contentSafety:ContentSafetyResult;
   outstandingChangeRequest:{id:string;notes:string;requestedAt:number}|null;
 };
 
@@ -42,18 +47,22 @@ export type ReviewResult=
   |{status:"rejected";reason:ReviewRejection};
 
 const APPLICATION_COLUMNS=`app.id AS applicationId,app.company_id AS companyId,
-  c.name AS companyName,c.domain,app.state,app.revision,app.updated_at AS updatedAt,
+  c.name AS companyName,c.domain,c.summary,app.state,app.revision,app.updated_at AS updatedAt,
+  p.moderation_state AS moderationState,
   cr.id AS changeRequestId,cr.notes AS changeRequestNotes,cr.requested_at AS changeRequestedAt`;
 
 type ApplicationRow={
-  applicationId:string;companyId:string;companyName:string;domain:string;
+  applicationId:string;companyId:string;companyName:string;domain:string;summary:string;
   state:ApplicationState;revision:number;updatedAt:number;
+  moderationState:"clear"|"review"|"blocked";
   changeRequestId:string|null;changeRequestNotes:string|null;changeRequestedAt:number|null;
 };
 
 const asApplication=(row:ApplicationRow):ReviewedApplication=>({
   applicationId:row.applicationId,companyId:row.companyId,companyName:row.companyName,
   domain:row.domain,state:row.state,revision:row.revision,updatedAt:row.updatedAt,
+  moderationState:row.moderationState,
+  contentSafety:analyzeBusinessPublicContent({displayName:row.companyName,summary:row.summary}),
   outstandingChangeRequest:row.changeRequestId!==null&&row.changeRequestNotes!==null
     &&row.changeRequestedAt!==null
     ?{id:row.changeRequestId,notes:row.changeRequestNotes,requestedAt:row.changeRequestedAt}
@@ -80,6 +89,8 @@ export class BusinessReviewService {
     const rows=await this.#db.prepare(`SELECT ${APPLICATION_COLUMNS}
       FROM applications app
       JOIN companies c ON c.id=app.company_id
+      JOIN business_participants bp ON bp.company_id=c.id
+      JOIN participants p ON p.id=bp.participant_id
       LEFT JOIN application_change_requests cr
         ON cr.application_id=app.id AND cr.resolved_at IS NULL
       WHERE app.state IN ('submitted','under_review','changes_requested')
@@ -97,6 +108,8 @@ export class BusinessReviewService {
     const row=await this.#db.prepare(`SELECT ${APPLICATION_COLUMNS}
       FROM applications app
       JOIN companies c ON c.id=app.company_id
+      JOIN business_participants bp ON bp.company_id=c.id
+      JOIN participants p ON p.id=bp.participant_id
       LEFT JOIN application_change_requests cr
         ON cr.application_id=app.id AND cr.resolved_at IS NULL
       WHERE app.company_id=?`).bind(companyId).first<ApplicationRow>();
