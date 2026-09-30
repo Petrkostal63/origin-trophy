@@ -151,10 +151,12 @@ test("a complete, attested and proved application becomes exactly one business",
     assert.equal(company?.rankingEligible,0);
     const participant=row(sql,`SELECT type,lifecycle_state AS lifecycleState,
       publication_state AS publicationState,verification_state AS verificationState,
-      ranking_eligible AS rankingEligible,display_name AS displayName FROM participants WHERE id=?`,companyId);
+      moderation_state AS moderationState,ranking_eligible AS rankingEligible,
+      display_name AS displayName FROM participants WHERE id=?`,companyId);
     assert.deepEqual([participant?.type,participant?.lifecycleState,participant?.publicationState],
       ["business","draft","private"]);
-    assert.deepEqual([participant?.verificationState,participant?.rankingEligible],["pending",0]);
+    assert.deepEqual([participant?.verificationState,participant?.moderationState,participant?.rankingEligible],
+      ["pending","review",0]);
     assert.equal(row(sql,"SELECT company_id AS companyId FROM business_participants WHERE participant_id=?",
       companyId)?.companyId,companyId);
 
