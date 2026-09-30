@@ -371,8 +371,11 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .world-horizons p { color:#aaaab5; font-size:.72rem; line-height:1.7; margin:26px 0 0; }
 .horizon-orb { display:block; width:60px; height:60px; border-radius:50%; box-shadow:inset -13px -4px 16px #000c,0 0 22px #a6c6ea10; }
 .horizon-earth { background:url("/brand/earth-blue-marble-globe.webp") center / 112% no-repeat; }
-.horizon-moon { background:radial-gradient(circle at 31% 34%,#777 0 8%,transparent 10%),radial-gradient(circle at 58% 63%,#666 0 12%,transparent 15%),radial-gradient(circle at 25% 68%,#85858a 0 7%,transparent 9%),radial-gradient(circle at 28% 26%,#d3d2cf,#797b80 62%,#272932); }
-.horizon-mars { background:radial-gradient(ellipse at 28% 20%,#dfb49a 0 3%,transparent 10%),radial-gradient(ellipse at 49% 49%,#874f3b 0 12%,transparent 35%),radial-gradient(circle at 26% 25%,#c68b62,#8c4f38 60%,#261b20); }
+/* The Moon and Mars are rendered from their real surface maps
+   (scripts/generate-planet-orbs.mjs): the Moon's near side, Mars with its
+   northern cap. The inset shadow above lights all three globes alike. */
+.horizon-moon { background:url("/sky/moon-orb.webp") center / 100% no-repeat; }
+.horizon-mars { background:url("/sky/mars-orb.webp") center / 100% no-repeat; }
 @media(max-width:600px) { .world-horizons ul { gap:14px; } .horizon-orb { width:48px; height:48px; } .world-horizons small { font-size:.62rem; } }
 
 .arrival-sequence::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at center,#03050a99 0%,#03050a55 37%,transparent 72%); }
@@ -543,4 +546,16 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
   .podium-card[data-rank="2"] { order:1; }
   .podium-card[data-rank="1"] { order:2; }
   .podium-card[data-rank="3"] { order:3; }
+}
+
+/* The world map is the real Earth at night (NASA Black Marble), in the same
+   frame as the borders drawn over it (scripts/generate-sky-derivatives.mjs):
+   the gold borders fall on the coastlines, and the lights beneath are cities,
+   never markers of companies or activity. The borders step back so the lights
+   can be seen; the lights breathe a little, only where motion is welcome. */
+.global-section .world-backdrop { background-image:url("/sky/world-night.webp"); background-size:contain; opacity:1; filter:none; animation:none; }
+.global-section .world-borders-glow { opacity:.5; }
+@keyframes night-breathe { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.16); } }
+@media (prefers-reduced-motion:no-preference) {
+  .global-section .world-backdrop { animation:night-breathe 9s ease-in-out infinite; }
 }
