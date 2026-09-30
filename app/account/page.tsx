@@ -1,6 +1,8 @@
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { authFlows } from "@/lib/i18n/auth-flows";
+import { recoveryFlows } from "@/lib/i18n/recovery-flows";
+import { getLanguage } from "@/lib/i18n/server";
 import { readViewer } from "@/lib/auth/viewer";
 import { VerifyEmailPanel } from "@/components/verify-email-panel";
 export const dynamic="force-dynamic";
@@ -14,6 +16,9 @@ export const dynamic="force-dynamic";
 export default async function AccountPage() {
   const viewer=await readViewer();
   if(!viewer)redirect("/sign-in");
+  const {locale}=await getLanguage();
+  const t=authFlows[locale];
+  const recovery=recoveryFlows[locale];
   return <main className="flow-page">
     <div className="page-kicker">{t.account}</div>
     <h1>{t.accountTitle}</h1>
@@ -32,7 +37,7 @@ export default async function AccountPage() {
       </dd></div>
     </dl>
 
-    {!viewer.emailVerified&&<VerifyEmailPanel/>}
+    {!viewer.emailVerified&&<VerifyEmailPanel auth={t} recovery={recovery}/>}
 
     <div className="flow-actions">
       <SiteLink href="/join" className="flow-primary-link">{t.joinBusinessCta}</SiteLink>

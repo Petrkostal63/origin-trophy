@@ -7,7 +7,7 @@ import {
   authErrorMessage, credentialProblem, feedbackAfterEditing, PASSWORD_MIN_LENGTH,
   type AuthMode, type CredentialProblem,
 } from "@/lib/client/credentials";
-import { flows as t } from "@/lib/i18n/flows-en";
+import type { AuthFlowMessages } from "@/lib/i18n/auth-flows";
 
 type Mode=AuthMode;
 type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"done";message:string};
@@ -18,7 +18,7 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"d
  * and invent nothing: sign-up is answered the same way for a new and an existing
  * address, so the copy says "check your inbox" either way and explains why.
  */
-export function AuthForm({mode}:{mode:Mode}) {
+export function AuthForm({mode,t}:{mode:Mode;t:AuthFlowMessages}) {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
@@ -50,7 +50,7 @@ export function AuthForm({mode}:{mode:Mode}) {
     // and nothing stopped an empty or too-short credential from being sent and
     // answered with a message that could not name the field. This says which
     // field it is and puts the cursor in it.
-    const found=credentialProblem(mode,email,password);
+    const found=credentialProblem(mode,email,password,t);
     setProblem(found);
     if(found) {
       setState({kind:"error",message:found.message});
@@ -61,7 +61,7 @@ export function AuthForm({mode}:{mode:Mode}) {
     const path=mode==="sign-in"?"/api/auth/sign-in":"/api/auth/sign-up";
     const result=await apiPost<{status?:string}>(path,{email,password});
     if(!result.ok) {
-      setState({kind:"error",message:authErrorMessage(result.error,result.status)});
+      setState({kind:"error",message:authErrorMessage(result.error,result.status,t)});
       return;
     }
     // The session identity just changed, so the token bound to the old one is
