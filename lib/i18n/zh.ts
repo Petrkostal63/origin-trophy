@@ -15,7 +15,7 @@ ambition: 寥寥数名，一座领奖台。
 explore: 看看领奖台
 board: Business Ranking
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
-all: 查看所有企业
+all: 查看完整 Business Ranking
 empty: 领奖台还空着。暂时。
 emptyDesc: 首批企业通过审核并付款后，你会在这里看到它们。我们不编造任何人，也不编造排名。
 noMatches: 没有 Business 资料符合这些筛选条件。
@@ -55,7 +55,7 @@ verificationText: 邮箱控制权、企业域名关联、法人资料及代表�
 position: 赞助位置
 company: Business
 support: 合格支持
-companyCount: 企业数量
+companyCount: Ranking 中的 Business 资料
 clear: 清除筛选
 filtered: 筛选视图 · 位置保留全球排名
 back: 返回
