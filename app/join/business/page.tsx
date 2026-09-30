@@ -1,6 +1,9 @@
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
+import { getLanguage } from "@/lib/i18n/server";
+import { businessFormFlows } from "@/lib/i18n/business-form-flows";
+import { joinFlows } from "@/lib/i18n/join-flows";
 import { readViewer } from "@/lib/auth/viewer";
 import { readBrandAssetFor, readDraftFor, readPaymentStepFor } from "@/lib/business/server";
 import { BusinessApplicationForm } from "@/components/business-application-form";
@@ -17,9 +20,11 @@ export const dynamic="force-dynamic";
  * instead of showing a form whose every save would be refused.
  */
 export default async function BusinessApplicationPage() {
-  const viewer=await readViewer();
+  const [viewer,{locale, t:publicCopy}]=await Promise.all([readViewer(),getLanguage()]);
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
+  const ui=businessFormFlows[locale];
+  const join=joinFlows[locale];
   const draft=await readDraftFor(viewer.accountId);
   // The logo belongs to the company record, which only exists after submission,
   // so before that the panel says so rather than offering an upload with nothing
@@ -40,15 +45,15 @@ export default async function BusinessApplicationPage() {
   // unless a reviewer has asked for changes, which reopens it on purpose.
   const submitted=draft?.submitted===true;
   const reopened=submitted&&draft?.editable===true;
-  const lead=reopened?t.changesLead:submitted?t.submittedLead:t.applicationIntro;
+  const lead=reopened?ui.changesLead:submitted?ui.submittedLead:ui.applicationIntro;
 
   return <main className="flow-page flow-wide">
-    <div className="page-kicker">{t.joinBusiness}</div>
-    <h1>{t.applicationTitle}</h1>
+    <div className="page-kicker">{publicCopy.chooseBusiness}</div>
+    <h1>{ui.applicationTitle}</h1>
     <p className="flow-intro">{lead}</p>
-    {draft&&!submitted&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
+    {draft&&!submitted&&<p className="flow-message flow-success" role="status">{ui.resumed}</p>}
 
-    <BusinessApplicationForm initialDraft={draft}/>
+    <BusinessApplicationForm initialDraft={draft} ui={ui}/>
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
 
@@ -58,6 +63,6 @@ export default async function BusinessApplicationPage() {
         control that would do nothing. */}
     <PaymentStepPanel companyId={draft?.companyId??null} payment={payment}/>
 
-    <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
+    <p className="flow-note"><SiteLink href="/join">{join.joinTitleNew}</SiteLink></p>
   </main>;
 }
