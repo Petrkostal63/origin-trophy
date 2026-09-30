@@ -14,6 +14,7 @@
  */
 import type { ApplicationState } from "../preseason/authorization.ts";
 import type { BusinessJoinStep } from "../business/onboarding.ts";
+import { ATTESTATION_STATEMENT } from "../business/representative-attestation.ts";
 
 export const flows={
   signIn:"Sign in", signUp:"Create account", signOut:"Sign out", account:"Account",
@@ -108,7 +109,7 @@ export const flows={
   country:"Primary country", countryHint:"Two-letter country code, for example CZ.",
   sector:"Sector", website:"Website", websiteHint:"Full address including https://",
   summary:"Short public description", summaryHint:"Optional. Shown on the public profile once approved.",
-  attestation:"I am authorised to represent this company and the details above are accurate.",
+  attestation:ATTESTATION_STATEMENT,
   attestationRecorded:"Representative attestation recorded",
   attestationNeedsDetails:"Fill in the required company details before confirming this.",
   attestationWithdrawn:"You changed details the attestation covered, so it was withdrawn. Confirm it again.",
