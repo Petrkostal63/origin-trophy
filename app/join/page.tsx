@@ -1,6 +1,6 @@
 import { SiteLink } from "@/components/site-link";
 import { getLanguage } from "@/lib/i18n/server";
-import { businessJoinActions, flows } from "@/lib/i18n/flows-en";
+import { joinActionFor, joinFlows } from "@/lib/i18n/join-flows";
 import { readViewer } from "@/lib/auth/viewer";
 import { readDraftFor } from "@/lib/business/server";
 import { businessJoinStep } from "@/lib/business/onboarding";
@@ -17,27 +17,28 @@ export const dynamic="force-dynamic";
  * forbids.
  */
 export default async function JoinPage() {
-  const [{t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const [{locale,t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const flow=joinFlows[locale];
   const draft=viewer?await readDraftFor(viewer.accountId):null;
 
   // What the Business card offers is the step the server's own draft view says
   // this viewer is on. It used to be decided by "does a draft row exist", which
   // offered to resume an application that had been submitted and closed, and
   // said nothing to an applicant a reviewer was waiting on.
-  const business=businessJoinActions[businessJoinStep({
-    signedIn:viewer!==null,emailVerified:viewer?.emailVerified===true,draft})];
+  const business=joinActionFor(locale,businessJoinStep({
+    signedIn:viewer!==null,emailVerified:viewer?.emailVerified===true,draft}));
 
   return <main className="join-page">
     <div className="page-kicker">{t.chapter}</div>
     <section className="join-intro">
-      <h1>{flows.joinTitleNew}</h1>
-      <p className="profile-summary">{flows.joinIntroNew}</p>
+      <h1>{flow.joinTitleNew}</h1>
+      <p className="profile-summary">{flow.joinIntroNew}</p>
     </section>
 
     <div className="vertical-choice">
       <section className="vertical-card vertical-open">
-        <h2>{flows.joinBusiness}</h2>
-        <p>{flows.joinBusinessDesc}</p>
+        <h2>Business</h2>
+        <p>{flow.joinBusinessDesc}</p>
         <SiteLink href={business.href} className="flow-primary-link">{business.label}</SiteLink>
         {business.note&&<p className="flow-note">{business.note}</p>}
       </section>
@@ -45,9 +46,9 @@ export default async function JoinPage() {
       {/* Not interactive, and labelled as such. No People onboarding exists in
           P0 and none is implied here. */}
       <section className="vertical-card vertical-later">
-        <div className="vertical-badge">{flows.joinPeopleBadge}</div>
-        <h2>{flows.joinPeople}</h2>
-        <p>{flows.joinPeopleDesc}</p>
+        <div className="vertical-badge">{flow.joinPeopleBadge}</div>
+        <h2>People</h2>
+        <p>{flow.joinPeopleDesc}</p>
       </section>
     </div>
 
@@ -60,8 +61,8 @@ export default async function JoinPage() {
         copy here would have had the page say both things at once. What is still
         closed is payment, which says so for itself on the application page. */}
     <div className="application-state">
-      <div><strong>{flows.paymentTitle}</strong></div>
-      <p>{flows.paymentJoinNote}</p>
+      <div><strong>{flow.paymentTitle}</strong></div>
+      <p>{flow.paymentJoinNote}</p>
       {/* The arrow is decoration: leaving it in the accessible name read the
           policy out as an external link, which it is not. */}
       <SiteLink href="/policies/preseason">{t.preseason} <span aria-hidden="true">↗</span></SiteLink>
