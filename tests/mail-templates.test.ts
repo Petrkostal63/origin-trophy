@@ -91,7 +91,6 @@ test("hostile supplied values are escaped and cannot become markup or headers",(
     const mail=render(id,"en");
     assert.doesNotMatch(mail.html,/<script|<b>/,id);
     assert.ok(!mail.subject.includes("\\n")&&!mail.subject.includes("\\r"));
-]/,id);
   }
 
   const changes=render("application_changes_requested","en");
