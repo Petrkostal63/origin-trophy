@@ -86,3 +86,47 @@ Only Earth is photographic; Moon and Mars are decorative CSS illustrations.
 The supplied brief is art direction, not a change to founding prices/eligibility.
 Live movement, social proof and activity remain deferred until backed by real data.
 NASA imagery provenance and reuse guidance: public/brand/ATTRIBUTION.md.
+
+## The real sky (30 September, founder direction)
+
+The founder asked for a real universe drawn from data: where the Sun and the
+Moon actually are right now, Mars visible but farther away because it is, and
+detail, because detail sells. That is what the homepage sky now is.
+
+**What is real, for the visitor's current moment** (`lib/sky/ephemeris.ts`):
+the Sun lights the Earth from its true direction, so the day side is the day
+side and city lights (NASA Black Marble) are on exactly where it is night; the
+Moon is in its true direction and its phase appears by itself, because the same
+Sun lights it; Mars is in its true direction; the 8,404 naked-eye stars are the
+Yale catalogue, coloured by their real temperature; the Milky Way is a real map
+placed in Galactic coordinates. Accuracy is about half a degree, verified
+against solstices, the April 2024 solar and November 2022 lunar eclipses, real
+lunar phases and three oppositions of Mars.
+
+**What is chosen:** the viewpoint, and distances. The camera frames the Moon
+beside the Earth and turns towards the terminator - the line between day and
+night - because that line is the present tense: where the Sun is rising and
+setting now. The page therefore looks different every day, because the sky
+does. On a tall screen the view is rolled so the Moon stands above the Earth.
+Directions and sizes are true; distances are compressed (the Moon would be
+sixty Earth radii away, Mars an invisible point).
+
+**Real details kept deliberately quiet:** Rayleigh-blue atmosphere on the lit
+limb, a gold blaze only when looking towards the Sun, oxygen airglow as a thin
+green line on the night limb, sun glint on open water, twilight warmth along the
+terminator, earthshine on the Moon's dark side.
+
+**Performance:** one scene for the whole page (the arrival and the hero used to
+run two). Every texture decodes off the main thread; the Earth appears in 2K
+at once and sharpens to 4K. Measured on the founder's integrated AMD GPU at
+1905 × 766: median 0.9 ms a frame, 95th percentile 3.5 ms, against a 16.7 ms
+budget. The 8K texture was measured too and rejected: it froze the main thread
+for over a second.
+
+**Preview only:** `?skytime=<ISO date>` shows the sky of another moment, and
+`?skydebug` exposes measurement hooks. Nothing public links to either.
+
+**Removed:** the trophy render in the hero, at the founder's request. Its image
+and prompt remain in `public/brand/` and `docs/` as design material.
+
+Sources, licences and hashes: `public/sky/ATTRIBUTION.md`.
