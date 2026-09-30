@@ -7,6 +7,7 @@ export const en = {
   board: "Business Ranking", boardDesc: "Global visibility ordered by confirmed eligible promotional support.",
   all: "View all companies", empty: "The podium is empty. For now.", emptyDesc: "Once the first companies are approved and have paid, you will see them here. We invent no one, and no order.",
   unavailable: "Currently unavailable", retry: "Please try again shortly.",
+  notFoundTitle: "This page isn't here.", notFoundDesc: "The address may have changed, or the page may no longer be public.",
   sponsored: "SPONSORED / COMMERCIAL",
   disclosure: "Position reflects total confirmed eligible paid promotional support, not company quality. Higher support means a higher sponsored position. Equal totals use the earlier time the current total was confirmed, then company ID. Refunds and chargebacks remove ineligible support. Payment cannot buy future Games results or the annual Trophy.",
   next: "THE NEXT CHAPTER · IN DEVELOPMENT", gamesTitle: "Intelligence. Strategy. Skill.",
