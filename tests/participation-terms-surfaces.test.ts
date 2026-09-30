@@ -13,6 +13,7 @@ import { flows as t } from "../lib/i18n/flows-en.ts";
 import { en } from "../lib/i18n/en.ts";
 import { catalogs } from "../lib/i18n/catalogs.ts";
 import { PAGE_CHECKS, expectedPageText } from "../lib/i18n/page-checks.ts";
+import { legalUi } from "../lib/i18n/legal-ui.ts";
 
 /**
  * The two surfaces the participation terms appear on, rendered rather than
@@ -152,6 +153,20 @@ test("only the English terms are marked English and LTR; the localized page chro
     assert.ok(!before.includes(esc(BUSINESS_PARTICIPATION_TERMS.title)),
       `${locale}: no part of the English document leaks above the wrapper`);
   }
+});
+
+test("a non-English visitor is told when the legal document falls back to canonical English",async()=>{
+  const english=await policyMarkup("terms","en");
+  assert.ok(!english.includes(esc(legalUi.en.canonicalEnglishNotice)),
+    "English visitors are already reading the canonical language");
+
+  const arabic=await policyMarkup("terms","ar");
+  const {before,inside}=termsBoundary(arabic);
+  assert.ok(before.includes(esc(legalUi.ar.canonicalEnglishNotice)),
+    "the explanation stays in the visitor's language outside the legal wrapper");
+  assert.ok(inside.includes(esc(BUSINESS_PARTICIPATION_TERMS.title)));
+  assert.ok(arabic.includes('<div lang="en" dir="ltr">'),
+    "the canonical English legal text stays left-to-right inside an Arabic page");
 });
 
 test("the HTTP localization contract checks text each policy page actually renders",async()=>{
