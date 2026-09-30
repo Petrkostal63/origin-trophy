@@ -18,7 +18,7 @@ export async function projectAccountMail(db:Database,now:number,limit=50):
       a.email,a.preferred_locale AS locale,a.disabled_at AS disabledAt
     FROM audit_events e JOIN accounts a ON a.id=e.target_id
     WHERE e.action='account.email_verified' AND e.created_at>=?
-      AND NOT EXISTS (SELECT 1 FROM account_mail_outbox o WHERE o.event_id=e.id)
+      AND NOT EXISTS (SELECT 1 FROM account_mail_outbox o WHERE o.account_id=e.target_id AND o.purpose='account_welcome')
     ORDER BY e.created_at,e.id LIMIT ?`)
     .bind(now-MAX_ACCOUNT_MAIL_AGE_MS,Math.min(Math.max(limit,1),200))
     .all<{eventId:string;accountId:string;eventAt:number;email:string;locale:Locale;disabledAt:number|null}>();
