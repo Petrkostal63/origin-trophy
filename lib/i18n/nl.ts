@@ -4,8 +4,8 @@ language: Taal
 rankings: Ranglijst
 countries: Landen
 sectors: Sectoren
-entry: Oprichtingsdeelname
-chapter: HET EERSTE HOOFDSTUK
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Uw plek op het
 titleB: wereldtoneel.
 hero: De wereld zal u opmerken. De vraag is alleen of dat vóór uw concurrenten gebeurt. Eerst een ranglijst op betaalde steun, later wedstrijden waarin vaardigheid beslist.
@@ -13,7 +13,7 @@ discover: Ik wil gezien worden
 preparing: Binnenkort live. Grote dingen hebben even tijd nodig.
 ambition: EEN PAAR NAMEN. ÉÉN PODIUM.
 explore: Bekijk het podium
-board: Gesponsorde oprichtersranglijst
+board: Business Ranking
 boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promotionele steun.
 all: Alle bedrijven
 empty: Het podium is leeg. Nog wel.
@@ -52,7 +52,7 @@ eligibilityText: Betaalde deelname vereist geverifieerde zakelijke e-mail, bedri
 refundsText: Deze versie neemt geen betalingen aan. Voorwaarden voor terugbetaling, annulering, facturering en belastingen verschijnen vóór betalingen openen. Bevestigde terugbetalingen en terugboekingen verwijderen bijbehorende niet-meetellende steun; de auditgeschiedenis blijft bewaard.
 verificationText: Postvakcontrole, domeinkoppeling, rechtspersoongegevens en vertegenwoordigingsbevoegdheid zijn afzonderlijke controles. Alleen een geverifieerd postvak bewijst geen bevoegdheid. Een geverifieerd profiel betekent afgeronde platformcontrole, geen onafhankelijke beoordeling van kwaliteit, solvabiliteit of wedstrijdprestaties.
 position: Gesponsorde positie
-company: Bedrijf
+company: Business
 support: Meetellende steun
 companyCount: Bedrijven
 clear: Filters wissen
@@ -70,14 +70,14 @@ installLater: U kunt Origin Trophy via het browsermenu toevoegen.
 skip: Intro overslaan
 replay: Intro opnieuw afspelen
 chooseTitle: Waar hoort u thuis?
-chooseBusiness: Een bedrijf
+chooseBusiness: Business
 chooseBusinessDesc: Een merk dat gezien wil worden
-choosePerson: Een persoon
+choosePerson: People
 choosePersonDesc: Iemand die gezien wil worden
 chooseLater: Ik kijk alleen even
-peopleNav: Personen
+peopleNav: People
 peopleHero: De meeste mensen kijken alleen. U niet. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
-peopleBoard: Gesponsorde ranglijst van personen
+peopleBoard: People Ranking
 peopleEmpty: Plaats één is vrij. Verrassend genoeg.
 peopleEmptyDesc: Personen hebben een eigen ranglijst, nooit gemengd met bedrijven. Er staat nog niemand op en we tonen geen voorbeeldprofielen.
 peopleOpening: Profielen voor personen openen binnenkort. U kunt nu al een account aanmaken. U zult zien.
