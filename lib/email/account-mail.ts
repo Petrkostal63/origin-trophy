@@ -4,8 +4,10 @@ import { mailAppUrl, type MailEnvironment } from "./config.ts";
 import { deliverTransactional, MailDeliveryError, type TransactionalMessage } from "./delivery.ts";
 import { renderMail } from "./templates.ts";
 
-export type AccountMailPurpose="account_welcome";
-export const ACCOUNT_MAIL_PATH="/account";
+export type AccountMailPurpose="account_welcome"|"security_password_changed";
+export const ACCOUNT_MAIL_PATHS:Readonly<Record<AccountMailPurpose,string>>=Object.freeze({
+  account_welcome:"/account",security_password_changed:"/forgot-password",
+});
 export const MAX_ACCOUNT_MAIL_AGE_MS=24*60*60*1000;
 
 const EVENT_ID=/^[A-Za-z0-9:_-]{1,140}$/;
@@ -16,7 +18,8 @@ export async function projectAccountMail(db:Database,now:number,limit=100):
       a.id AS accountId,a.email,a.locale,a.disabled_at AS disabledAt
     FROM audit_events e
     JOIN accounts a ON a.id=e.target_id
-    WHERE e.action='account.email_verified' AND e.created_at>=?
+    WHERE e.action IN ('account.email_verified','account.password_changed','account.password_reset_completed')
+      AND e.created_at>=?
       AND NOT EXISTS (SELECT 1 FROM account_mail_outbox o WHERE o.event_id=e.id)
     ORDER BY e.created_at,e.id LIMIT ?`)
     .bind(now-MAX_ACCOUNT_MAIL_AGE_MS,Math.min(Math.max(limit,1),200))
@@ -25,12 +28,14 @@ export async function projectAccountMail(db:Database,now:number,limit=100):
   let projected=0,cancelled=0;
   for(const row of rows.results) {
     if(!EVENT_ID.test(row.eventId))continue;
+    const purpose:AccountMailPurpose=row.eventId.startsWith("email-verified:")
+      ?"account_welcome":"security_password_changed";
     const state=row.disabledAt===null?"pending":"cancelled";
     const inserted=await db.prepare(`INSERT OR IGNORE INTO account_mail_outbox(
-        id,event_id,account_id,purpose,recipient_email,locale,delivery_key,state,attempts,created_at,updated_at)
-      VALUES (?,?,?,'account_welcome',?,?,?,?,0,?,?) RETURNING id`)
-      .bind(`account-mail:${row.eventId}`,row.eventId,row.accountId,row.email,row.locale,
-        `account_mail:${row.eventId}`,state,now,now)
+        id,event_id,account_id,purpose,recipient_email,locale,delivery_key,state,attempts,event_at,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,0,?,?,?) RETURNING id`)
+      .bind(`account-mail:${row.eventId}`,row.eventId,row.accountId,purpose,row.email,row.locale,
+        `account_mail:${row.eventId}`,state,row.eventAt,now,now)
       .all<{id:string}>();
     if(inserted.results.length===1) {
       if(state==="pending")projected++; else cancelled++;
@@ -40,7 +45,7 @@ export async function projectAccountMail(db:Database,now:number,limit=100):
 }
 
 export interface AccountMailSender {
-  send(message:{purpose:AccountMailPurpose;deliveryKey:string;email:string;locale:string}):
+  send(message:{purpose:AccountMailPurpose;deliveryKey:string;email:string;locale:string;eventAt:number}):
     Promise<{providerMessageId:string;templateVersion?:string}>;
 }
 
@@ -51,12 +56,14 @@ export type AccountMailSenderOptions={
 
 export function createAccountMailSender(env:MailEnvironment,options:AccountMailSenderOptions={}):AccountMailSender {
   return {
-    async send({purpose,deliveryKey,email,locale}) {
+    async send({purpose,deliveryKey,email,locale,eventAt}) {
       try {
         let link:string;
-        try { link=mailAppUrl(env,ACCOUNT_MAIL_PATH); }
+        try { link=mailAppUrl(env,ACCOUNT_MAIL_PATHS[purpose]); }
         catch { throw new MailDeliveryError("configuration"); }
-        const rendered=renderMail(purpose,locale,{link});
+        const rendered=purpose==="account_welcome"
+          ?renderMail(purpose,locale,{link})
+          :renderMail(purpose,locale,{changedAt:eventAt,resetLink:link});
         const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
           html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
         if(result.status==="accepted")
@@ -95,15 +102,16 @@ export async function deliverPendingAccountMail(db:Database,now:number,sender:Ac
   const delay=delays.length===1?"?":
     `CASE ${delays.slice(0,-1).map((_,i)=>`WHEN attempts<=${i+1} THEN ?`).join(" ")} ELSE ? END`;
   const backoff=delays.length===0?"":` AND (last_error_at IS NULL OR last_error_at<=?-(${delay}))`;
-  const rows=await db.prepare(`SELECT id,purpose,delivery_key AS deliveryKey,recipient_email AS email,locale
+  const rows=await db.prepare(`SELECT id,purpose,delivery_key AS deliveryKey,recipient_email AS email,locale,
+      event_at AS eventAt
     FROM account_mail_outbox WHERE state='pending'${backoff} ORDER BY created_at LIMIT ?`)
     .bind(...(delays.length===0?[]:[now,...delays]),Math.min(Math.max(options.limit??25,1),100))
-    .all<{id:string;purpose:AccountMailPurpose;deliveryKey:string;email:string;locale:string}>();
+    .all<{id:string;purpose:AccountMailPurpose;deliveryKey:string;email:string;locale:string;eventAt:number}>();
 
   let delivered=0,failed=0;
   for(const row of rows.results) {
     try {
-      const accepted=await sender.send({purpose:row.purpose,deliveryKey:row.deliveryKey,email:row.email,locale:row.locale});
+      const accepted=await sender.send({purpose:row.purpose,deliveryKey:row.deliveryKey,email:row.email,locale:row.locale,eventAt:row.eventAt});
       await db.prepare(`UPDATE account_mail_outbox SET state='delivered',delivered_at=?,provider_message_id=?,
         template_version=?,updated_at=? WHERE id=? AND state='pending'`)
         .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();
