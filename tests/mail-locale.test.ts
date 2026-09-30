@@ -57,7 +57,7 @@ test("email-verification outbox snapshots locale and a later preference change c
 
     assert.equal(sql.prepare("SELECT locale FROM auth_mail_outbox WHERE account_id='account-1'").get()?.locale,"de");
 
-    assert.deepEqual(await accounts.updatePreferredLocale("account-1","fr",2_100),
+    assert.deepEqual(await accounts.updatePreferredLocale("account-1","fr"),
       {status:"updated",locale:"fr"});
     assert.equal(sql.prepare("SELECT preferred_locale AS locale FROM accounts WHERE id='account-1'").get()?.locale,"fr");
     assert.equal(sql.prepare("SELECT locale FROM auth_mail_outbox WHERE account_id='account-1'").get()?.locale,"de",
