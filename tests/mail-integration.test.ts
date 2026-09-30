@@ -20,7 +20,7 @@ import {
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
 /**
- * The whole mail path, wired (P0.4 integration): the queue, both outboxes, the
+ * The whole mail path, wired (P0.4 integration): the queue, all transactional outboxes, the
  * provider and the webhook's suppression list, on one migrated database.
  *
  * What is pinned here, and nowhere else, is the behaviour that only exists once
@@ -178,7 +178,7 @@ test("an application transition becomes mail through the same drain, exactly onc
     assert.deepEqual(batch.drain,{delivered:0,failed:0,expired:0,cancelled:1,parked:0});
     const subjects=mail.requests.map(request=>(JSON.parse(request.body) as {subject:string}).subject);
     assert.deepEqual(subjects.sort(),
-      ["We have your application: Acme Works","Your application needs changes: Acme Works"]);
+      ["A reviewer asked for changes: Acme Works","Submitted for review: Acme Works"]);
 
     // Draining again projects nothing new and sends nothing again.
     const again=await drainApplicationMail(NOW+1_000,services(db,mail.transport));
@@ -206,13 +206,14 @@ test("one drain failing does not stop the other, and the queue messages stay ack
     assert.deepEqual(entry.seen,{acked:1,retries:[]});
     assert.equal(result.drain,null,"the account drain failed");
     assert.deepEqual(result.applicationDrain,{projected:0,delivered:0,failed:0,cancelled:0,parked:0});
+    assert.deepEqual(result.accountDrain,{projected:0,delivered:0,failed:0,cancelled:0,parked:0});
     // The prepared row is untouched and goes out on the next healthy pass.
     assert.deepEqual(rowsOf(sql,"auth_mail_outbox"),[{state:"pending",status:null,attempts:0}]);
     const healthy=await drainAuthMail(NOW+1_000,services(db,mail.transport));
     assert.equal(healthy.delivered,1);
   }));
 
-test("both outboxes share one attempt cap and one backoff",()=>withAccount(async(_sql,db)=>{
+test("all transactional outboxes share one attempt cap and one backoff",()=>withAccount(async(_sql,db)=>{
   // The constants the Worker passes to both drains are the consumer's, so the
   // two paths cannot drift apart.
   assert.equal(MAX_DELIVERY_ATTEMPTS,8);
