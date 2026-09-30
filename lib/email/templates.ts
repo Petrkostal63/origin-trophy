@@ -24,6 +24,7 @@ export type { MailTemplateId } from "./template-catalog.ts";
  */
 
 export type { MailLocale } from "./mail-locales.ts";
+export { resolveMailLocale } from "./mail-locales.ts";
 
 /** Every rendered message records the version from the one canonical catalogue. */
 export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Object.freeze(
