@@ -15,7 +15,7 @@ ambition: わずかな名前。ひとつの表彰台。
 explore: 表彰台を見る
 board: Business Ranking
 boardDesc: 確認済みの対象プロモーション支援額に基づく世界での表示順位。
-all: すべての企業
+all: Business Rankingをすべて見る
 empty: 表彰台はまだ空いている。今のところは。
 emptyDesc: 最初の企業が承認され支払いを終えると、ここに表示されます。誰も、どんな順位も、でっち上げません。
 noMatches: この条件に一致するBusinessプロフィールはありません。
@@ -55,7 +55,7 @@ verificationText: メールボックスの管理、企業ドメインとの関�
 position: スポンサー順位
 company: Business
 support: 対象支援額
-companyCount: 企業数
+companyCount: ランキング中のBusinessプロフィール
 clear: 絞り込みを解除
 filtered: 絞り込み表示 · 世界順位を維持
 back: 戻る
