@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Database, Statement } from "../preseason/repository.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { emailSchema } from "../auth/password.ts";
 import { normalizeCompanyDomain, type ApplicationState } from "../preseason/authorization.ts";
 import {
@@ -614,13 +615,13 @@ export class BusinessOnboardingService {
     // makes. A message queued for company A and fulfilled after the applicant
     // switched to company B would otherwise mint a token for A's mailbox while
     // marking B pending, and whoever reads A's mail could then verify B.
-    const draft=await this.db.prepare(`SELECT d.id,d.work_email AS workEmail FROM business_application_drafts d
+    const draft=await this.db.prepare(`SELECT d.id,d.work_email AS workEmail,a.preferred_locale AS locale FROM business_application_drafts d
       JOIN accounts a ON a.id=d.account_id
       WHERE d.id=? AND d.account_id=? AND a.disabled_at IS NULL AND d.work_email IS NOT NULL
         AND d.claim_generation_id=? AND d.work_email=?
         AND d.work_email_state IN ('unverified','pending')`)
       .bind(intent.draftId,intent.accountId,intent.claimGenerationId,intent.workEmail)
-      .first<{id:string;workEmail:string}>();
+      .first<{id:string;workEmail:string;locale:Locale}>();
     if(!draft)return {status:"discarded"};
 
     const prepared=await this.tokens.prepare(intent.accountId,"work_email_verification",now,
@@ -657,11 +658,11 @@ export class BusinessOnboardingService {
             JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),
             now,...persisted),
         this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
-          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          SELECT ?,?,'work_email_verification',?,?,?,?,?,?,?,?,'pending',0,?,?
+          delivery_key,locale,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
+          SELECT ?,?,'work_email_verification',?,?,?,?,?,?,?,?,?,'pending',0,?,?
           WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,intent.accountId,prepared.tokenId,draft.workEmail,
-            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+            deliveryKey,draft.locale,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
       ]);
       if((results[0]?.results.length??0)!==1)return {status:"discarded"};
     } catch(error) {
