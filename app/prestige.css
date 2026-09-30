@@ -510,3 +510,37 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
 @media (max-width:600px) {
   .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:22px; inset-inline-start:auto; inset-inline-end:20px; }
 }
+
+/* The ceremony (empty-podium.tsx and the podium cards). Gold, silver and
+   bronze mark rank only - never a win, which a sponsored place cannot be. */
+.empty-podium-mote { opacity:0; }
+@keyframes podium-mote { 0% { transform:translateY(16px); opacity:0; } 25%,70% { opacity:.85; } 100% { transform:translateY(-24px); opacity:0; } }
+@keyframes podium-lamp { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion:no-preference) {
+  .empty-podium-mote { animation:podium-mote 9s linear infinite; }
+  /* The lights come on as the stage scrolls into view: third, second, first.
+     Where scroll-linked animation is not supported they are simply on. */
+  @supports (animation-timeline: view()) {
+    .empty-podium { view-timeline-name:--podium; }
+    .empty-podium-beam,.empty-podium-pool { animation:podium-lamp linear both; animation-timeline:--podium; }
+    .empty-podium-beam-3,.empty-podium-pool-3 { animation-range:entry 0% entry 55%; }
+    .empty-podium-beam-2,.empty-podium-pool-2 { animation-range:entry 25% entry 80%; }
+    .empty-podium-beam-1,.empty-podium-pool-1 { animation-range:entry 50% cover 45%; }
+  }
+}
+@media (prefers-reduced-motion:reduce) { .empty-podium-mote { opacity:.5; } }
+
+/* Once companies stand on it: second, first, third, as a podium stands, each
+   edged in its metal, with its number cast in it. */
+.podium-card::before { content:""; position:absolute; inset:0 0 auto; height:2px; background:var(--metal); }
+.podium-card[data-rank="1"] { --metal:linear-gradient(90deg,#a97e33,#fff3cf 30%,#caa04f 60%,#efd79e);
+  box-shadow:0 40px 90px -50px #e8c77a66,inset 0 1px 0 #fff3cf22; }
+.podium-card[data-rank="2"] { --metal:linear-gradient(90deg,#858d9b,#fff 30%,#a7afbd 60%,#dfe4ec); }
+.podium-card[data-rank="3"] { --metal:linear-gradient(90deg,#87502a,#f8cfa6 30%,#b3713c 60%,#dfa678); }
+.podium-card[data-rank] .podium-rank { background:var(--metal); -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent; }
+@media (min-width:851px) {
+  .podium-card[data-rank="2"] { order:1; }
+  .podium-card[data-rank="1"] { order:2; }
+  .podium-card[data-rank="3"] { order:3; }
+}

@@ -1,5 +1,13 @@
 /**
- * The podium as it honestly is before launch: three places, none of them taken.
+ * The podium as it honestly is before launch: three places, none of them taken
+ * - staged like the moment before a ceremony. Three spotlights fall on three
+ * empty pedestals, gold on the first, silver on the second, bronze on the
+ * third; each place is marked as reserved, the first in gold; dust drifts in
+ * the first place's light.
+ *
+ * No laurel, crown or star: those say "won" or "best", and a sponsored
+ * position is bought visibility, never an achievement (MASTER_PLAN; the
+ * trophy that cannot be bought is a different thing). Metals only rank.
  *
  * Purely an illustration, hidden from assistive technology. It names no company,
  * shows no amount and moves nothing that could read as activity; the copy
@@ -9,17 +17,18 @@
  * digits, exactly as the podium cards number them once companies exist.
  *
  * Its only motion is the stylesheet's, and only for visitors who have not asked
- * for reduced motion: the light over the first place breathes, and the first
- * place's empty frame glows. Nothing appears, disappears, counts or changes.
+ * for reduced motion: the lights come on as the stage scrolls into view, third
+ * place first; the first place's mark and edge breathe; dust drifts.
+ * Nothing appears that could be taken for a participant, and nothing counts.
  *
  * With a `claimant`, and only inside the first-visit sequence that opens with
  * "Picture it.", it also draws the visitor's own token taking the first place.
  * That is imagination, labelled as such; the podium itself still names no one.
  */
 const PEDESTALS=[
-  {rank:2,x:92,top:236,size:40},
-  {rank:1,x:246,top:184,size:50},
-  {rank:3,x:400,top:268,size:36},
+  {rank:2,x:92,top:236,size:40,metal:"silver"},
+  {rank:1,x:246,top:184,size:50,metal:"gold"},
+  {rank:3,x:400,top:268,size:36,metal:"bronze"},
 ] as const;
 const WIDTH=148;
 const FLOOR=362;
@@ -28,16 +37,45 @@ const SEAT=62;
 /** Where the first place's seat is centred, which is where a claimant lands. */
 const FIRST={x:246+WIDTH/2,y:184-24-SEAT/2};
 
+/** Stops for each metal: light, shadow, highlight, shadow, light. */
+const METALS={
+  gold:["#fbf1d2","#caa04f","#fff3cf","#a97e33","#efd79e"],
+  silver:["#f7f9fc","#a7afbd","#ffffff","#858d9b","#dfe4ec"],
+  bronze:["#f6d6b8","#b3713c","#f8cfa6","#87502a","#dfa678"],
+} as const;
+/** The colour of each spotlight's light. */
+const LIGHT={gold:"#f4d58d",silver:"#e3e9f4",bronze:"#e9b184"} as const;
+
+/** Four corner brackets round a square: the mark of a place held open. */
+function reserved(cx:number,cy:number,size:number,arm:number) {
+  const l=cx-size/2, r=cx+size/2, t=cy-size/2, b=cy+size/2;
+  return `M${l} ${t+arm}V${t}H${l+arm}M${r-arm} ${t}H${r}V${t+arm}M${r} ${b-arm}V${b}H${r-arm}M${l+arm} ${b}H${l}V${b-arm}`;
+}
+
 export function EmptyPodium({locale,claimant}:{locale:string;claimant?:string}) {
   const place=(rank:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(rank);
   return <svg className="empty-podium" viewBox="0 0 640 400" aria-hidden="true" focusable="false" direction="ltr">
     <defs>
-      <linearGradient id="ot-podium-metal" x1="0" y1="0" x2="1" y2="1">
-        <stop stopColor="#f8f2e3"/><stop offset=".32" stopColor="#cfb58d"/><stop offset=".53" stopColor="#f2e5c9"/>
-        <stop offset=".8" stopColor="#bda17c"/><stop offset="1" stopColor="#e8d9bb"/>
-      </linearGradient>
+      {Object.entries(METALS).map(([metal,[a,b,c,d,e]])=>
+        <linearGradient key={metal} id={`ot-podium-${metal}`} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor={a}/><stop offset=".32" stopColor={b}/><stop offset=".53" stopColor={c}/>
+          <stop offset=".8" stopColor={d}/><stop offset="1" stopColor={e}/>
+        </linearGradient>)}
+      {Object.entries(LIGHT).map(([metal,color])=><g key={metal}>
+        <linearGradient id={`ot-podium-beam-${metal}`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={color} stopOpacity=".34"/><stop offset=".7" stopColor={color} stopOpacity=".08"/>
+          <stop offset="1" stopColor={color} stopOpacity=".16"/>
+        </linearGradient>
+        <radialGradient id={`ot-podium-pool-${metal}`} cx=".5" cy=".5" r=".5">
+          <stop stopColor={color} stopOpacity=".75"/><stop offset="1" stopColor={color} stopOpacity="0"/>
+        </radialGradient>
+      </g>)}
       <linearGradient id="ot-podium-face" x1="0" y1="0" x2="0" y2="1">
-        <stop stopColor="#191916"/><stop offset="1" stopColor="#0a0a09"/>
+        <stop stopColor="#1d1d22"/><stop offset=".55" stopColor="#101013"/><stop offset="1" stopColor="#060607"/>
+      </linearGradient>
+      <linearGradient id="ot-podium-sheen" x1="0" y1="0" x2="1" y2="0">
+        <stop stopColor="#fff" stopOpacity="0"/><stop offset=".22" stopColor="#fff" stopOpacity=".07"/>
+        <stop offset=".3" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#fff" stopOpacity="0"/>
       </linearGradient>
       <linearGradient id="ot-podium-edge" x1="0" y1="0" x2="0" y2="1">
         <stop stopColor="#cfb58d" stopOpacity=".6"/><stop offset="1" stopColor="#cfb58d" stopOpacity=".06"/>
@@ -45,35 +83,62 @@ export function EmptyPodium({locale,claimant}:{locale:string;claimant?:string}) 
       <radialGradient id="ot-podium-light" cx=".5" cy=".5" r=".5">
         <stop stopColor="#f2e5c9" stopOpacity=".16"/><stop offset="1" stopColor="#f2e5c9" stopOpacity="0"/>
       </radialGradient>
+      <linearGradient id="ot-podium-mirror" x1="0" y1="0" x2="0" y2="1">
+        <stop stopColor="#fff" stopOpacity=".5"/><stop offset="1" stopColor="#fff" stopOpacity="0"/>
+      </linearGradient>
+      <mask id="ot-podium-reflection" maskUnits="userSpaceOnUse" x="0" y={FLOOR} width="640" height={400-FLOOR}>
+        <rect x="0" y={FLOOR} width="640" height={400-FLOOR} fill="url(#ot-podium-mirror)"/>
+      </mask>
+      <filter id="ot-podium-soft" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
     </defs>
     <ellipse cx="320" cy="150" rx="210" ry="175" fill="url(#ot-podium-light)" className="empty-podium-light"/>
-    <ellipse cx="320" cy={FLOOR+2} rx="270" ry="14" fill="#cfb58d" fillOpacity=".07"/>
-    <line x1="36" y1={FLOOR} x2="604" y2={FLOOR} stroke="url(#ot-podium-edge)" strokeWidth="1"/>
-    {PEDESTALS.map(({rank,x,top,size})=>{
+    {/* The spotlights, and the pools of light they leave on each pedestal. */}
+    {PEDESTALS.map(({rank,x,top,metal})=>{
       const middle=x+WIDTH/2;
-      return <g key={rank} className="empty-podium-place">
-        {/* The vacant place: where a company will stand once it is listed. */}
-        <rect x={middle-SEAT/2} y={top-24-SEAT} width={SEAT} height={SEAT} fill="none"
-          stroke="#6d6b65" strokeWidth="1" strokeDasharray="3 6"
-          className={rank===1?"empty-podium-seat empty-podium-seat-first":"empty-podium-seat"}/>
-        <rect x={x} y={top} width={WIDTH} height={FLOOR-top} fill="url(#ot-podium-face)"
-          stroke="url(#ot-podium-edge)" strokeWidth="1"/>
-        <line x1={x} y1={top} x2={x+WIDTH} y2={top} stroke="url(#ot-podium-metal)" strokeWidth="2"
-          className={rank===1?"empty-podium-top-first":undefined}/>
-        <text x={middle} y={top+size+18} textAnchor="middle" fontSize={size} fontWeight="300"
-          fill="url(#ot-podium-metal)" className="empty-podium-rank">{place(rank)}</text>
+      return <g key={`beam-${rank}`}>
+        <polygon className={`empty-podium-beam empty-podium-beam-${rank}`} filter="url(#ot-podium-soft)"
+          points={`${middle-9},-24 ${middle+9},-24 ${x+WIDTH-4},${top} ${x+4},${top}`} fill={`url(#ot-podium-beam-${metal})`}/>
+        <ellipse className={`empty-podium-pool empty-podium-pool-${rank}`} cx={middle} cy={top} rx="66" ry="8" fill={`url(#ot-podium-pool-${metal})`}/>
       </g>;
     })}
+    <ellipse cx="320" cy={FLOOR+2} rx="270" ry="14" fill="#cfb58d" fillOpacity=".07"/>
+    {/* The polished floor gives back a faint image of the pedestals' faces. */}
+    <g mask="url(#ot-podium-reflection)" opacity=".2">
+      {PEDESTALS.map(({rank,x,top})=><rect key={`mirror-${rank}`} x={x} y={FLOOR} width={WIDTH} height={FLOOR-top} fill="url(#ot-podium-face)"
+        stroke="url(#ot-podium-edge)" strokeWidth="1"/>)}
+    </g>
+    <line x1="36" y1={FLOOR} x2="604" y2={FLOOR} stroke="url(#ot-podium-edge)" strokeWidth="1"/>
+    {PEDESTALS.map(({rank,x,top,size,metal})=>{
+      const middle=x+WIDTH/2;
+      return <g key={rank} className="empty-podium-place">
+        <rect x={x} y={top} width={WIDTH} height={FLOOR-top} fill="url(#ot-podium-face)"
+          stroke="url(#ot-podium-edge)" strokeWidth="1"/>
+        <rect x={x} y={top} width={WIDTH} height={FLOOR-top} fill="url(#ot-podium-sheen)"/>
+        <line x1={x} y1={top} x2={x+WIDTH} y2={top} stroke={`url(#ot-podium-${metal})`} strokeWidth="2.5"
+          className={rank===1?"empty-podium-top-first":undefined}/>
+        <line x1={x+10} y1={top+7} x2={x+WIDTH-10} y2={top+7} stroke={`url(#ot-podium-${metal})`} strokeOpacity=".35" strokeWidth="1"/>
+        <text x={middle} y={top+size+22} textAnchor="middle" fontSize={size} fontWeight="300"
+          fill={`url(#ot-podium-${metal})`} className="empty-podium-rank">{place(rank)}</text>
+      </g>;
+    })}
+    {/* The vacant places, each held open in its own metal. */}
+    {PEDESTALS.map(({rank,x,top,metal})=>
+      <path key={`seat-${rank}`} d={reserved(x+WIDTH/2,top-24-SEAT/2,SEAT,13)} fill="none" stroke={`url(#ot-podium-${metal})`}
+        strokeWidth={rank===1?1.6:1.1} strokeOpacity={rank===1?1:.55}
+        className={rank===1?"empty-podium-seat empty-podium-seat-first":"empty-podium-seat"}/>)}
+    {/* Dust in the first place's light. */}
+    {[[306,40,1.4],[331,78,1],[318,112,1.6],[296,150,.9],[343,136,1.2],[312,22,.8],[337,168,1]].map(([x,y,r],index)=>
+      <circle key={index} className="empty-podium-mote" cx={x} cy={y} r={r} fill="#f7e4b3" style={{animationDelay:`${-index*1.3}s`}}/>)}
     {claimant&&<g className="empty-podium-claimant">
       <circle className="empty-podium-burst" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
-        stroke="url(#ot-podium-metal)" strokeWidth="1.5"/>
+        stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
       <circle className="empty-podium-burst empty-podium-burst-late" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
-        stroke="url(#ot-podium-metal)" strokeWidth="1"/>
+        stroke="url(#ot-podium-gold)" strokeWidth="1"/>
       <g className="empty-podium-token">
         <rect x={FIRST.x-SEAT/2} y={FIRST.y-SEAT/2} width={SEAT} height={SEAT} fill="#16140f"
-          stroke="url(#ot-podium-metal)" strokeWidth="1.5"/>
+          stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
         <text x={FIRST.x} y={FIRST.y+6} textAnchor="middle" fontSize="16" fontWeight="600"
-          fill="url(#ot-podium-metal)" className="empty-podium-claimant-name">{claimant}</text>
+          fill="url(#ot-podium-gold)" className="empty-podium-claimant-name">{claimant}</text>
       </g>
     </g>}
   </svg>;

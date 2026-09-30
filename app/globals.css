@@ -548,7 +548,7 @@ body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-borders-glow { opac
 @keyframes border-pulse { 0%, 100% { opacity: .28; } 50% { opacity: .85; } }
 @keyframes border-sweep { 0% { transform: translateX(0); } 65%, 100% { transform: translateX(323%); } }
 @keyframes podium-light { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
-@keyframes podium-seat { 0%, 100% { stroke: #6d6b65; } 50% { stroke: #f2e5c9; } }
+@keyframes podium-seat { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes podium-top { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 3.5; } }
 @keyframes cta-sheen { 0% { transform: translateX(0) skewX(-18deg); } 35%, 100% { transform: translateX(520%) skewX(-18deg); } }
 
