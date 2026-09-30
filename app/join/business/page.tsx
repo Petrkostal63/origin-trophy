@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { flows as defaultCopy } from "@/lib/i18n/flows-en";
 import { businessApplicationUi } from "@/lib/i18n/business-application-ui";
 import { businessStatusUi } from "@/lib/i18n/business-status-ui";
+import { brandAssetUi } from "@/lib/i18n/brand-asset-ui";
+import { authFlows } from "@/lib/i18n/auth-flows";
 import { legalPresentation } from "@/lib/i18n/legal-presentations";
 import { legalUi } from "@/lib/i18n/legal-ui";
 import { getLanguage } from "@/lib/i18n/server";
@@ -28,6 +30,8 @@ export default async function BusinessApplicationPage() {
   const [{locale},draft]=await Promise.all([getLanguage(),readDraftFor(viewer.accountId)]);
   const copy=businessApplicationUi[locale];
   const status=businessStatusUi[locale];
+  const brandCopy=brandAssetUi[locale];
+  const authCopy=authFlows[locale];
   const t={...defaultCopy,...copy,...status};
   const legalCopy=legalUi[locale];
   const attestationLegal=legalPresentation("business_representative_attestation",locale);
@@ -64,6 +68,7 @@ export default async function BusinessApplicationPage() {
       legal={{attestation:attestationLegal,terms:termsLegal,notice:legalCopy.canonicalEnglishNotice}}/>
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}
+      copy={brandCopy} system={authCopy}
       legal={{presentation:brandLegal,notice:legalCopy.canonicalEnglishNotice}}/>
 
     {/* The payment step, reported from the server's own unlock decision. There
