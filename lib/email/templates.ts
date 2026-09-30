@@ -1,5 +1,4 @@
 import { isLocale, type Locale } from "../i18n/locales.ts";
-import { authFlows } from "../i18n/auth-flows.ts";
 import { recoveryFlows } from "../i18n/recovery-flows.ts";
 import { businessApplicationUi } from "../i18n/business-application-ui.ts";
 import { businessStatusUi } from "../i18n/business-status-ui.ts";
@@ -70,7 +69,6 @@ function oneLine(value:string,max=120):string {
 }
 
 function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTemplateId]):Parts {
-  const auth=authFlows[locale];
   const recovery=recoveryFlows[locale];
   const business=businessApplicationUi[locale];
   const status=businessStatusUi[locale];
