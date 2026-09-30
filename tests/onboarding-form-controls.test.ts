@@ -112,6 +112,7 @@ const draftOf=(overrides:Partial<BusinessDraft>={}):BusinessDraftView=>viewOf({
   domain:"acme.test", workEmail:"owner@acme.test", country:"CZ", sector:"Software",
   website:"https://acme.test", summary:"",
   attestedAt:1_700_000_000_000, attestationVersion:"v1",
+  attestationLocale:"en",
   workEmailState:"unverified", workEmailVerifiedAt:null, manualReviewReason:null,
   claimGenerationId:"generation-1", claimTokenId:null,
   submittedAt:null, companyId:null,

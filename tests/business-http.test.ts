@@ -320,7 +320,11 @@ async function readyToSubmit(context:AuthContext,accounts:AccountService,sql:Dat
     displayName:"Acme Works",domain:DOMAIN,workEmail:WORK_EMAIL,country:"CZ",
     sector:"Manufacturing",attested:true};
   assert.equal((await handleSaveBusinessDraft(await request("/api/business/application",
-    {body:{fields},cookies:jar}),context)).status,200);
+    {body:{fields,locale:"de"},cookies:{...jar,"ot-language":"ja"}}),context)).status,200);
+  const attestationEvidence=sql.prepare(`SELECT attestation_locale AS locale
+    FROM business_application_drafts WHERE account_id='account-1'`).get() as {locale:string|null};
+  assert.equal(attestationEvidence.locale,"ja",
+    "attestation locale comes from the request preference, not a JSON field");
   // The claim itself goes through the reviewed service rather than the route, so
   // this test stays about the submission boundary.
   const scheduled:WorkEmailVerificationRequestIntent[]=[];

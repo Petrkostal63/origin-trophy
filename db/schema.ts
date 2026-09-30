@@ -442,6 +442,8 @@ export const businessApplicationDrafts = sqliteTable("business_application_draft
   // always required it; this is where the two are reconciled.
   registrationNumber:text("registration_number"),
   attestedAt:integer("attested_at"), attestationVersion:text("attestation_version"),
+  // Locale of the exact versioned statement shown when the attestation was given.
+  attestationLocale:text("attestation_locale"),
   // unverified -> pending (a token exists) -> verified, or -> manual_review when
   // the automatic path cannot work. manual_review is a request for a human, not
   // a grant: it never by itself confers standing.
@@ -605,6 +607,8 @@ export const applicationTermsAcceptances = sqliteTable("application_terms_accept
   // and never from the request body.
   accountId:text("account_id").notNull().references(()=>accounts.id),
   termsVersion:text("terms_version").notNull(),
+  // Locale of the exact terms presentation accepted in this submission round.
+  termsLocale:text("terms_locale").notNull().default("en"),
   applicationRevision:integer("application_revision").notNull(),
   acceptedAt:integer("accepted_at").notNull(),
   mutationId:text("mutation_id").notNull(),
@@ -780,6 +784,8 @@ export const brandAssets=sqliteTable("brand_assets",{
   // cannot be pending, rejected or approved. It is not a legal document version
   // - see BRAND_ASSET_PERMISSION_VERSION.
   permissionVersion:text("permission_version"),
+  // Locale of the versioned permission statement shown to the uploader.
+  permissionLocale:text("permission_locale"),
   submittedBy:text("submitted_by").references(()=>accounts.id),
   submittedAt:integer("submitted_at"),
   // The decision, whichever way it went. `approved_by`/`approved_at` stay the

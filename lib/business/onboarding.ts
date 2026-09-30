@@ -6,6 +6,7 @@ import {
   AuthTokenService, CONSUMABLE_GUARD, WORK_EMAIL_VERIFICATION_LIFETIME_MS,
 } from "../auth/tokens.ts";
 import type { SecretProtector } from "../auth/secret-protector.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { ATTESTATION_VERSION } from "./representative-attestation.ts";
 export { ATTESTATION_VERSION } from "./representative-attestation.ts";
 
@@ -77,7 +78,7 @@ export type BusinessDraft={
   legalName:string|null; registrationNumber:string|null;
   displayName:string|null; domain:string|null; workEmail:string|null;
   country:string|null; sector:string|null; website:string|null; summary:string|null;
-  attestedAt:number|null; attestationVersion:string|null;
+  attestedAt:number|null; attestationVersion:string|null; attestationLocale:Locale|null;
   workEmailState:WorkEmailState; workEmailVerifiedAt:number|null; manualReviewReason:string|null;
   claimGenerationId:string; claimTokenId:string|null;
   // Set together, exactly once, when the form became a company. They are what
@@ -182,6 +183,7 @@ const DRAFT_COLUMNS=`d.id,d.account_id AS accountId,d.legal_name AS legalName,
   d.registration_number AS registrationNumber,d.display_name AS displayName,
   d.domain,d.work_email AS workEmail,d.country,d.sector,d.website,d.summary,
   d.attested_at AS attestedAt,d.attestation_version AS attestationVersion,
+  d.attestation_locale AS attestationLocale,
   d.work_email_state AS workEmailState,d.work_email_verified_at AS workEmailVerifiedAt,
   d.manual_review_reason AS manualReviewReason,
   d.claim_generation_id AS claimGenerationId,d.claim_token_id AS claimTokenId,
@@ -318,7 +320,8 @@ export class BusinessOnboardingService {
    * Changing anything the representative attested to withdraws the attestation,
    * because the statement covers the details as they were when it was given.
    */
-  async save(accountId:string,patch:unknown,expectedRevision:number|null,now:number):Promise<SaveDraftResult> {
+  async save(accountId:string,patch:unknown,expectedRevision:number|null,now:number,
+    presentationLocale:Locale="en"):Promise<SaveDraftResult> {
     if(typeof patch!=="object"||patch===null||Array.isArray(patch))
       return {status:"rejected",reason:"invalid_request"};
     const entries=Object.entries(patch as Record<string,unknown>);
@@ -419,14 +422,15 @@ export class BusinessOnboardingService {
       const id=crypto.randomUUID();
       const inserted=await this.db.prepare(`INSERT INTO business_application_drafts(id,account_id,
         legal_name,registration_number,display_name,domain,work_email,country,sector,website,summary,
-        attested_at,attestation_version,work_email_state,claim_generation_id,revision,created_at,updated_at)
-        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
+        attested_at,attestation_version,attestation_locale,work_email_state,claim_generation_id,revision,created_at,updated_at)
+        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
         WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND disabled_at IS NULL)
         RETURNING id`)
         .bind(id,accountId,after("legalName"),after("registrationNumber"),after("displayName"),
           after("domain"),workEmail,after("country"),after("sector"),
           after("website"),after("summary"),
-          attest===true?now:null,attest===true?ATTESTATION_VERSION:null,newGenerationId(),now,now,accountId)
+          attest===true?now:null,attest===true?ATTESTATION_VERSION:null,
+          attest===true?presentationLocale:null,newGenerationId(),now,now,accountId)
         .first<{id:string}>();
       if(!inserted)return {status:"rejected",reason:"account_unavailable"};
       await this.audit(`business-draft-created:${id}`,accountId,"business.draft_created",id,{},now);
@@ -453,12 +457,12 @@ export class BusinessOnboardingService {
     // change withdraws the attestation server-side regardless of what the
     // request carries, and the next save may give it again.
     const withdrawAttestation=existing.attestedAt!==null&&(attest===false||attestedDetailsChanged);
-    if(withdrawAttestation)assignments.push("attested_at=NULL","attestation_version=NULL");
+    if(withdrawAttestation)assignments.push("attested_at=NULL","attestation_version=NULL","attestation_locale=NULL");
     // Only recorded when there is no attestation standing, which keeps a
     // repeated save with the box still ticked from quietly re-dating one.
     else if(attest===true&&existing.attestedAt===null) {
-      assignments.push("attested_at=?","attestation_version=?");
-      bindings.push(now,ATTESTATION_VERSION);
+      assignments.push("attested_at=?","attestation_version=?","attestation_locale=?");
+      bindings.push(now,ATTESTATION_VERSION,presentationLocale);
     }
     // Generated before the batch is built, so it can be both what the winning
     // UPDATE writes and what every dependent statement is gated on.

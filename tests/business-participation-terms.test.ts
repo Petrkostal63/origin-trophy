@@ -131,7 +131,7 @@ const row=(sql:DatabaseSync,query:string,...values:SQLInputValue[])=>
   sql.prepare(query).get(...values) as Record<string,unknown>|undefined;
 const acceptances=(sql:DatabaseSync)=>
   sql.prepare(`SELECT id,application_id AS applicationId,company_id AS companyId,
-    account_id AS accountId,terms_version AS termsVersion,
+    account_id AS accountId,terms_version AS termsVersion,terms_locale AS termsLocale,
     application_revision AS applicationRevision,accepted_at AS acceptedAt,
     mutation_id AS mutationId FROM application_terms_acceptances ORDER BY accepted_at,id`)
     .all() as Record<string,unknown>[];
@@ -303,7 +303,7 @@ test("an accepted submission records version, time, application and account atom
     assert.equal(audit?.actorId,"applicant");
     assert.equal(audit?.targetId,result.applicationId);
     assert.deepEqual(JSON.parse(String(audit?.details)),
-      {termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION});
+      {termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION,termsLocale:"en"});
 
     // Nothing commercial moved: accepting terms is not approval and buys nothing.
     const company=row(sql,`SELECT verification,ranking_eligible AS rankingEligible FROM companies`);
@@ -623,12 +623,21 @@ test("the submit route fails closed on the terms and says what to do about it",a
 
     // ...and the accepted request is the ordinary submission it always was.
     const accepted=await handleSubmitBusinessApplication(
-      await request("/api/business/application/submit",{body:TERMS_BODY,cookies:jar}),context);
+      await request("/api/business/application/submit",{
+        body:{...TERMS_BODY,termsLocale:"de"},
+        cookies:{...jar,"ot-language":"cs"},
+      }),context);
     assert.equal(accepted.status,201);
     const rows=acceptances(sql);
     assert.equal(rows.length,1);
     assert.equal(rows[0].accountId,"applicant");
     assert.equal(rows[0].acceptedAt,clock.value);
+    assert.equal(rows[0].termsLocale,"cs",
+      "the server-owned preference wins; a locale field in JSON is ignored");
+    const audit=row(sql,`SELECT details_json AS details FROM audit_events
+      WHERE action='application.terms_accepted'`);
+    assert.deepEqual(JSON.parse(String(audit?.details)),
+      {termsVersion:BUSINESS_PARTICIPATION_TERMS_VERSION,termsLocale:"cs"});
   } finally {sql.close();}
 });
 

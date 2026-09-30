@@ -73,6 +73,14 @@ function databaseBefore() {
 
 const apply=(sql:DatabaseSync,text=MIGRATION_TEXT)=>applyAsD1(sql,text);
 
+function applyLaterMigrations(sql:DatabaseSync) {
+  let afterBrandMigration=false;
+  for(const file of migrations()) {
+    if(file===MIGRATION){afterBrandMigration=true;continue;}
+    if(afterBrandMigration)applyAsD1(sql,readFileSync(`drizzle/${file}`,"utf8"));
+  }
+}
+
 const tableExists=(sql:DatabaseSync,name:string)=>Boolean(
   sql.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?").get(name));
 
@@ -221,6 +229,7 @@ test("a preserved legacy asset is invisible to the queue, the panel and the publ
   try {
     seedLegacy(sql);
     apply(sql);
+    applyLaterMigrations(sql);
     const db=adapter(sql);
     const assets=new BrandAssetService(db,new DatabaseBrandAssetStore(db));
     const review=new BrandAssetReviewService(db);
@@ -254,6 +263,7 @@ test("a new asset still works end to end over a database that holds legacy rows"
   try {
     seedLegacy(sql);
     apply(sql);
+    applyLaterMigrations(sql);
     const db=adapter(sql);
     const assets=new BrandAssetService(db,new DatabaseBrandAssetStore(db));
     const review=new BrandAssetReviewService(db);
@@ -288,6 +298,7 @@ test("only history may lack the facts; anything actionable must carry all of the
   try {
     seedLegacy(sql);
     apply(sql);
+    applyLaterMigrations(sql);
     const insert=(id:string,state:string,overrides:Record<string,SQLInputValue>={})=>{
       const row:Record<string,SQLInputValue>={byteSize:100,checksum:"a".repeat(64),width:64,height:64,
         permissionVersion:BRAND_ASSET_PERMISSION_VERSION,submittedBy:"owner",submittedAt:1,...overrides};
