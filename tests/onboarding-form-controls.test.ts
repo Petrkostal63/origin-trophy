@@ -10,6 +10,8 @@ import {
 } from "../lib/business/onboarding.ts";
 import { flows as t } from "../lib/i18n/flows-en.ts";
 import { businessFormFlows } from "../lib/i18n/business-form-flows.ts";
+import { businessReviewFlows, businessReviewStateLabels } from "../lib/i18n/business-review-flows.ts";
+import { authFlows } from "../lib/i18n/auth-flows.ts";
 
 /**
  * The controls on the two onboarding forms, rendered rather than re-described.
@@ -131,7 +133,7 @@ test("every control shut by a missing work email says so beside itself",async()=
   const React=await import("react");
 
   const without=await render(React.createElement(BusinessApplicationForm,
-    {initialDraft:draftOf({workEmail:null}),ui:businessFormFlows.en}));
+    {initialDraft:draftOf({workEmail:null}),ui:businessFormFlows.en,review:businessReviewFlows.en,stateLabels:businessReviewStateLabels.en,system:authFlows.en}));
   const disabled=(without.match(/<button[^>]*disabled/g)??[]).length;
   assert.ok(disabled>=2,"the claim and manual-review buttons are both shut");
   assert.equal(occurrences(without,esc(t.claimNeedsEmail)),2,
@@ -139,7 +141,7 @@ test("every control shut by a missing work email says so beside itself",async()=
 
   // With a work email, neither control needs the excuse any more.
   const withEmail=await render(React.createElement(BusinessApplicationForm,
-    {initialDraft:draftOf(),ui:businessFormFlows.en}));
+    {initialDraft:draftOf(),ui:businessFormFlows.en,review:businessReviewFlows.en,stateLabels:businessReviewStateLabels.en,system:authFlows.en}));
   assert.equal(occurrences(withEmail,esc(t.claimNeedsEmail)),0);
 });
 
@@ -147,7 +149,7 @@ test("the manual-review panel is gone once the work email is confirmed",async()=
   const {BusinessApplicationForm}=await load("business-application-form");
   const React=await import("react");
   const verified=await render(React.createElement(BusinessApplicationForm,
-    {initialDraft:draftOf({workEmailState:"verified",workEmailVerifiedAt:2}),ui:businessFormFlows.en}));
+    {initialDraft:draftOf({workEmailState:"verified",workEmailVerifiedAt:2}),ui:businessFormFlows.en,review:businessReviewFlows.en,stateLabels:businessReviewStateLabels.en,system:authFlows.en}));
   assert.ok(!verified.includes(esc(t.manualTitle)));
   assert.ok(verified.includes(esc(t.claimVerified)));
 });
@@ -187,7 +189,7 @@ test("a recorded attestation is reported, and nothing claims it was withdrawn on
   const {BusinessApplicationForm}=await load("business-application-form");
   const React=await import("react");
   const markup=await render(React.createElement(BusinessApplicationForm,
-    {initialDraft:draftOf(),ui:businessFormFlows.en}));
+    {initialDraft:draftOf(),ui:businessFormFlows.en,review:businessReviewFlows.en,stateLabels:businessReviewStateLabels.en,system:authFlows.en}));
   assert.ok(markup.includes(esc(t.attestationRecorded)));
   assert.ok(!markup.includes(esc(t.attestationWithdrawn)),
     "a form nobody has edited must not announce a withdrawal");
