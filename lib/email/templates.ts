@@ -1,4 +1,5 @@
 import { MAIL_TEMPLATE_CATALOG, type MailTemplateId } from "./template-catalog.ts";
+import { mailDirection, resolveMailLocale, SERVICE_MAIL_FOOTER, type MailLocale } from "./mail-locales.ts";
 export type { MailTemplateId } from "./template-catalog.ts";
 
 /**
@@ -22,7 +23,7 @@ export type { MailTemplateId } from "./template-catalog.ts";
  *   in the canonical catalogue. Otherwise the whole mail stays English.
  */
 
-export type MailLocale="en"|"cs";
+export type { MailLocale } from "./mail-locales.ts";
 
 /** Every rendered message records the version from the one canonical catalogue. */
 export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Object.freeze(
@@ -65,11 +66,6 @@ export type RenderedMail={
   templateId:MailTemplateId;templateVersion:string;locale:MailLocale;subject:string;text:string;html:string;
 };
 
-/** Any locale tag the site uses; only reviewed mail translations are rendered. */
-export function resolveMailLocale(value:string|null|undefined):MailLocale {
-  return typeof value==="string"&&/^cs(?:-|$)/i.test(value.trim())?"cs":"en";
-}
-
 /**
  * Locale selection is template-specific. Requesting Czech for a template that
  * has not been reviewed in Czech renders canonical English and labels the
@@ -84,15 +80,11 @@ export function resolveMailLocaleForTemplate(id:MailTemplateId,value:string|null
 /** One mail, before rendering: a heading, paragraphs, an optional action, then what follows it. */
 type Parts={subject:string;heading:string;paragraphs:string[];quote?:string;action?:{label:string;href:string};after:string[]};
 
-const FOOTER:Readonly<Record<MailLocale,string>>=Object.freeze({
-  en:"This is a service email about your Origin Trophy account. Replies reach our support team.",
-  cs:"Tohle je servisní e-mail k tvému účtu v Origin Trophy. Odpověď dorazí k naší podpoře.",
-});
 const MARKETING_FOOTER=
   "You receive this because you asked for Origin Trophy updates. Use the link above to manage your email preferences or unsubscribe.";
 
 function footerFor(id:MailTemplateId,locale:MailLocale):string {
-  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER:FOOTER[locale];
+  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER:SERVICE_MAIL_FOOTER[locale];
 }
 
 /** An absolute moment, in UTC and said so, since the reader's time zone is unknown. */
@@ -389,8 +381,9 @@ function renderHtml(id:MailTemplateId,p:Parts,locale:MailLocale):string {
   const link=p.action?escapeHtml(safeHref(p.action.href)):"";
   const action=p.action?`<p style="margin:8px 0 24px;"><a href="${link}" style="display:inline-block;padding:12px 20px;background:#141414;color:#f4f2ed;text-decoration:none;font-size:15px;">${escapeHtml(p.action.label)}</a></p>
 <p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#555555;word-break:break-all;"><a href="${link}" style="color:#555555;">${link}</a></p>`:"";
+  const dir=mailDirection(locale);
   return `<!doctype html>
-<html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.subject)}</title></head>
+<html lang="${locale}"${dir==="rtl"?' dir="rtl"':""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.subject)}</title></head>
 <body style="margin:0;padding:0;background:#f4f2ed;color:#141414;">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px;font-family:Helvetica,Arial,sans-serif;">
 <p style="margin:0 0 24px;font-size:12px;letter-spacing:.2em;color:#8a7a55;">ORIGIN TROPHY</p>
