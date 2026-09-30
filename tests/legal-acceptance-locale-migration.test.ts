@@ -37,28 +37,18 @@ test("legal acceptance locale migration backfills only evidence that historicall
   const db=databaseBeforeLocaleEvidence();
   db.exec(migration);
 
-  assert.deepEqual(
-    db.prepare("SELECT attestation_locale AS locale FROM business_application_drafts WHERE id='attested'").get(),
-    {locale:"en"},
-  );
-  assert.deepEqual(
-    db.prepare("SELECT attestation_locale AS locale FROM business_application_drafts WHERE id='plain'").get(),
-    {locale:null},
-  );
+  assert.equal((db.prepare("SELECT attestation_locale AS locale FROM business_application_drafts WHERE id='attested'")
+    .get() as {locale:string|null}).locale,"en");
+  assert.equal((db.prepare("SELECT attestation_locale AS locale FROM business_application_drafts WHERE id='plain'")
+    .get() as {locale:string|null}).locale,null);
 
-  assert.deepEqual(
-    db.prepare("SELECT permission_locale AS locale FROM brand_assets WHERE id='confirmed'").get(),
-    {locale:"en"},
-  );
-  assert.deepEqual(
-    db.prepare("SELECT permission_locale AS locale FROM brand_assets WHERE id='legacy'").get(),
-    {locale:null},
-  );
+  assert.equal((db.prepare("SELECT permission_locale AS locale FROM brand_assets WHERE id='confirmed'")
+    .get() as {locale:string|null}).locale,"en");
+  assert.equal((db.prepare("SELECT permission_locale AS locale FROM brand_assets WHERE id='legacy'")
+    .get() as {locale:string|null}).locale,null);
 
-  assert.deepEqual(
-    db.prepare("SELECT terms_locale AS locale FROM application_terms_acceptances WHERE id='terms'").get(),
-    {locale:"en"},
-  );
+  assert.equal((db.prepare("SELECT terms_locale AS locale FROM application_terms_acceptances WHERE id='terms'")
+    .get() as {locale:string|null}).locale,"en");
 });
 
 test("new participation-term evidence defaults to canonical English when no locale is supplied",()=>{
@@ -66,8 +56,6 @@ test("new participation-term evidence defaults to canonical English when no loca
   db.exec(migration);
   db.prepare("INSERT INTO application_terms_acceptances(id,terms_version) VALUES(?,?)")
     .run("new","business-participation-terms-2026-09-22");
-  assert.deepEqual(
-    db.prepare("SELECT terms_locale AS locale FROM application_terms_acceptances WHERE id='new'").get(),
-    {locale:"en"},
-  );
+  assert.equal((db.prepare("SELECT terms_locale AS locale FROM application_terms_acceptances WHERE id='new'")
+    .get() as {locale:string|null}).locale,"en");
 });
