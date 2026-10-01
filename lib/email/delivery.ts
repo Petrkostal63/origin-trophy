@@ -1,7 +1,21 @@
 // Server-side integration boundary. No public send endpoint or auth bypass.
 import { z } from "zod";
 import { readMailConfig, type MailEnvironment } from "./config.ts";
+import { MARK_REFERENCE } from "./layout.ts";
+import { MAIL_MARK } from "./mark.ts";
 export type { MailEnvironment } from "./config.ts";
+
+/**
+ * The orbit mark travels inside the message, an inline attachment the HTML
+ * names by Content-ID, so showing it loads nothing from anywhere. It goes only
+ * with a message that shows it, and it is the same bytes every time, so a
+ * retried request repeats the first one exactly.
+ */
+function attachmentsFor(html:string) {
+  return html.includes(MARK_REFERENCE)
+    ?{attachments:[{filename:MAIL_MARK.filename,content:MAIL_MARK.base64,content_type:MAIL_MARK.contentType,content_id:MAIL_MARK.contentId}]}
+    :{};
+}
 const address = z.string().trim().email().max(254).refine(s=>!/[\r\n]/.test(s));
 const messageSchema = z.object({
   to: address,
@@ -66,7 +80,7 @@ export async function deliverTransactional(
       // and the status check below is what refuses it.
       method:"POST",redirect:"manual",signal:AbortSignal.timeout(8000),
       headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":message.idempotencyKey},
-      body:JSON.stringify({from:config.MAIL_FROM_NAME+" <"+config.MAIL_FROM+">",to:[message.to],subject:message.subject,text:message.text,html:message.html,reply_to:config.MAIL_REPLY_TO}),
+      body:JSON.stringify({from:config.MAIL_FROM_NAME+" <"+config.MAIL_FROM+">",to:[message.to],subject:message.subject,text:message.text,html:message.html,reply_to:config.MAIL_REPLY_TO,...attachmentsFor(message.html)}),
     });
   } catch { throw new MailDeliveryError("unknown"); }
   // An unexpected redirect is our endpoint being wrong, not the message being

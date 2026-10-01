@@ -232,42 +232,58 @@ Capture mode (`MAIL_PROVIDER=capture`) is for tests. It never touches the
 network, accepts only `*.test` recipients, needs an explicit sink, and is
 refused in production.
 
-## The look: a letter from the house
+## The look: the site, in a mail
 
 Every mail is set in one layout, `lib/email/layout.ts`, so all 23 templates in
-all 20 locales share one look. Since 1 October 2026 it is a letter from the
-house. The founder asked for the OT direction and the feel of a company
-instead of plain mails, and no space programme.
+all 20 locales share one look. On 1 October 2026 the founder asked for the OT
+direction and the feel of a company instead of plain mails, with no space
+programme. A first draft set each mail as a paper letter. The founder found it
+lacked the logo and did not feel like OT, and asked for livelier words. The
+look is now the site itself:
 
-- The site's night surrounds one sheet of warm paper, at most 600 px wide.
-- The wordmark `ORIGIN TROPHY` sits above the sheet in champagne gold over a
-  short gold rule. A gold edge seals the top of the sheet.
-- The heading is in the site's serif (Georgia) and the body in Helvetica/Arial.
+- The site's night (`#0a0a0c`), with the orbit mark and the wordmark
+  `ORIGIN TROPHY` above one card (`#121216`, the site's card).
+- In English and Czech, a gold kicker above the heading names the kind of
+  mail: "Your account / Tvůj účet", "Payment / Platba", "Sponsored ranking /
+  Sponzorovaný žebříček". Other locales have no kicker until one is written
+  for them. English is never borrowed for it.
+- The heading is set like the homepage's: a large serif, tightly tracked. The
+  body uses the system sans the site falls back to (SF, Segoe UI, Roboto).
 - The action is the site's gold button: a gradient where clients support it,
   solid gold elsewhere. The same link is written out beneath it for clients
   that strip buttons.
 - Reviewer notes appear as a quoted block, with a gold rule on the side where
-  reading starts.
-- The letter closes with a signature, *Origin Trophy*. The service or
-  marketing footer follows on the night.
+  reading starts. The footer sits quietly on the night.
+
+The mark is the only image. `lib/email/mark.svg` (the approved orbit mark) is
+rendered by `node scripts/generate-mail-mark.mjs` into `lib/email/mark.ts`, a
+128 px PNG of about 3.6 kB. The delivery adapter attaches it inline under
+Content-ID `ot-mark` to every message whose HTML shows it. Nothing is fetched to
+display it, so it shows with remote content blocked, and opening a mail tells
+nobody anything.
 
 The layout keeps these rules:
 
-- Nothing loads from anywhere: no images, fonts, stylesheets, scripts or
-  tracking, so blocked remote content changes nothing.
+- No remote images, fonts, stylesheets, scripts or tracking.
 - It is built from tables with inline styles, plus `bgcolor` for Outlook. The
-  one `<style>` block only tightens the sheet on narrow screens.
+  one `<style>` block only tightens the card on narrow screens.
 - The inbox preview line is the first paragraph.
 - Arabic mirrors through `dir="rtl"`.
-- The output depends only on the words, so a retry repeats the same bytes.
+- The output depends only on the words, so a retry repeats the same bytes,
+  attachment included.
 
-Wording, versions and languages stay in `templates.ts` and the catalogue. The
-layout changes no copy, so no template version changes with it.
+The English and Czech wording was rewritten in the same pass, in the site's
+voice. It is short and sure of itself, with no "!", and Czech uses "ty" and
+stays gender-neutral. Account and security mail stays calm. Money and ranking
+mail keeps its exact meaning: only confirmed eligible support counts, and a
+sponsored position is paid visibility, never a verdict on quality. Every
+template moved to `.v2`. The other 18 locales keep their existing translations
+until they are rewritten in the same voice.
 
-A deploy that changes the layout changes the bytes of every mail. A send retried
-across that deploy reuses its idempotency key with a new body, so the provider
-refuses it and the outbox parks it like any refused message. The same holds for
-a wording change. Deploy layout changes while the mail outbox is empty.
+A deploy that changes the layout or the wording changes the bytes of every
+mail. A send retried across that deploy reuses its idempotency key with a new
+body, so the provider refuses it and the outbox parks it like any refused
+message. Deploy such changes while the mail outbox is empty.
 
 ## Gates before `MAIL_ENABLED=true`
 

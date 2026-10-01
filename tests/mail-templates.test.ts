@@ -118,11 +118,14 @@ test("only absolute http(s) links are rendered",()=>{
   assert.throws(()=>renderMail("newsletter_welcome","en",{preferencesLink:"javascript:alert(1)"}));
 });
 
-test("nothing is loaded from anywhere: no images, scripts, stylesheets or tracking",()=>{
+test("nothing is loaded from anywhere: no remote images, scripts, stylesheets or tracking",()=>{
   for(const id of ids)
     for(const requested of ["en","cs","ja","ar"]){
       const {html}=render(id,requested);
-      assert.doesNotMatch(html,/<img|<script|<link|<iframe|src=|url\(/i,`${id}/${requested}`);
+      assert.doesNotMatch(html,/<script|<link|<iframe|url\(/i,`${id}/${requested}`);
+      // The one image is the mark, carried inside the message (cid:), never fetched.
+      assert.deepEqual(html.match(/<img\b/g),["<img"],`${id}/${requested}/one image`);
+      assert.deepEqual(html.match(/src="[^"]*"/g),['src="cid:ot-mark"'],`${id}/${requested}/inline only`);
     }
 });
 

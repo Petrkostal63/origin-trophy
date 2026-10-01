@@ -1817,17 +1817,25 @@ model already carries both participant types and separate ranking universes.
 > leaves the application pass working and the queue messages acknowledged; and
 > both outboxes share the one cap and backoff.
 >
-> **The house look (2026-10-01, branch `claude/mail-ot-letter`, stacked on PR
-> #83, awaiting review).** The founder asked for mail with the OT direction and
-> the feel of a company, and no space programme. Every mail is now set in one
-> layout, `lib/email/layout.ts`: a sheet of warm paper on the site's night, the
-> gold wordmark above it, a serif heading, the site's gold button with its link
-> written out beneath, a closing signature, then the footer. Wording, template
-> versions, locales, escaping, link rules and "nothing loaded from anywhere" are
-> unchanged (`tests/mail-layout.test.ts`; `docs/EMAIL.md`, "The look"). No
-> checkbox changes: the layout serves the templates whose boxes stay as they
-> were. #79's renderer can use it the same way, with one call in place of its
-> HTML.
+> **The OT look and livelier wording (2026-10-01, PR #84 on branch
+> `claude/mail-ot-letter`, stacked on PR #83, awaiting review).** The founder
+> asked for mail with the OT direction, the feel of a company and livelier
+> words, and no space programme.
+>
+> - Every mail is set in one layout, `lib/email/layout.ts`: the site's night,
+>   the orbit mark and wordmark, one card with a gold kicker (English and Czech
+>   only), a heading set like the homepage's, and the site's gold button.
+> - The mark is the only image. It is a 3.6 kB PNG (`lib/email/mark.ts`,
+>   generated from `lib/email/mark.svg`) that `delivery.ts` attaches inline
+>   under Content-ID `ot-mark`, so nothing is fetched to show it.
+> - The English and Czech wording is rewritten in the site's voice, and every
+>   template moved to `.v2`. The other 18 locales keep their translations until
+>   they are rewritten.
+> - Escaping, the link rules and the money/ranking meanings are unchanged
+>   (`tests/mail-layout.test.ts`; `docs/EMAIL.md`, "The look").
+>
+> No checkbox changes. #79's renderer can adopt the layout with one call in
+> place of its HTML.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 

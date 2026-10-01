@@ -1,4 +1,4 @@
-import { MAIL_TEMPLATE_CATALOG, type MailTemplateId } from "./template-catalog.ts";
+import { MAIL_TEMPLATE_CATALOG, type MailCategory, type MailTemplateId } from "./template-catalog.ts";
 import { mailDirection, resolveMailLocale, SERVICE_MAIL_FOOTER, type MailLocale } from "./mail-locales.ts";
 import { localizedLaunchCriticalParts, type MailParts } from "./launch-critical-locales.ts";
 import { renderLetter, safeHref } from "./layout.ts";
@@ -103,6 +103,24 @@ function oneLine(value:string,max=120):string {
   return flat.length>max?flat.slice(0,max-1)+"…":flat;
 }
 
+/**
+ * The kicker over each heading, by category, in the languages it has been
+ * written in. Any other locale goes without one rather than borrow English.
+ */
+const KICKERS:Partial<Record<MailLocale,Readonly<Record<MailCategory,string>>>>={
+  en:{account_security:"Your account",business_verification:"Company verification",business_review:"Your application",
+    brand:"Your logo",payment:"Payment",support:"Support",ranking:"Sponsored ranking",contact:"Your message",newsletter:"Updates"},
+  cs:{account_security:"Tvůj účet",business_verification:"Ověření firmy",business_review:"Přihláška firmy",
+    brand:"Logo firmy",payment:"Platba",support:"Podpora",ranking:"Sponzorovaný žebříček",contact:"Tvoje zpráva",newsletter:"Novinky"},
+};
+
+/**
+ * English and Czech wording. The voice is the site's: short, sure of itself,
+ * never loud (no "!"), and Czech as "ty", gender-neutral. Account and security
+ * mail stays calm and plain. Money and ranking mail keeps its exact meaning:
+ * only confirmed eligible support counts, and a sponsored position is paid
+ * visibility, never a verdict on quality.
+ */
 function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTemplateId]):Parts {
   const localized=localizedLaunchCriticalParts(id,locale,data,oneLine);
   if(localized)return localized;
@@ -111,289 +129,288 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     case "email_verification": {
       const d=data as LinkMail;
       return cs?{
-        subject:"Potvrď svou e-mailovou adresu",heading:"Potvrď svou e-mailovou adresu",
-        paragraphs:[`Otevři odkaz a potvrď, že tahle adresa patří tobě. Funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
+        subject:"Jsi to ty? Potvrď svůj e-mail",heading:"Jsi to ty?",
+        paragraphs:[`Potvrď jedním klikem, že tahle adresa patří tobě. Odkaz funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
         action:{label:"Potvrdit e-mail",href:d.link},
-        after:["Pokud účet v Origin Trophy nepatří tobě, tenhle e-mail ignoruj. Bez odkazu se nic nestane."],
+        after:["Pokud účet v Origin Trophy není tvůj, e-mail klidně ignoruj. Bez kliknutí se nic nestane."],
       }:{
-        subject:"Confirm your email address",heading:"Confirm your email address",
-        paragraphs:[`Open the link to confirm that this address belongs to you. It works once and expires on ${moment(locale,d.expiresAt)}.`],
-        action:{label:"Confirm email address",href:d.link},
-        after:["If you did not create an Origin Trophy account, ignore this email. Nothing happens without the link."],
+        subject:"Is this you? Confirm your email",heading:"Is this you?",
+        paragraphs:[`Confirm with one click that this address belongs to you. The link works once and expires on ${moment(locale,d.expiresAt)}.`],
+        action:{label:"Confirm email",href:d.link},
+        after:["If this Origin Trophy account isn't yours, simply ignore this email. Nothing happens without the click."],
       };
     }
     case "account_verified_welcome": {
       const d=data as MailTemplateData["account_verified_welcome"];
       return cs?{
-        subject:"Vítej v Origin Trophy",heading:"Tvůj účet je připravený",
-        paragraphs:["Tvoje e-mailová adresa je potvrzená. Vítej v Origin Trophy.",
-          "Účet je připravený. Kdykoli můžeš pokračovat ze stránky svého účtu."],
+        subject:"Vítej v Origin Trophy",heading:"Tvoje místo je připravené.",
+        paragraphs:["E-mail je potvrzený a účet je tvůj. Vítej v Origin Trophy.",
+          "Všechno důležité najdeš na stránce účtu. Pokračuj, kdy se ti to hodí."],
         action:{label:"Otevřít účet",href:d.link},after:[],
       }:{
-        subject:"Welcome to Origin Trophy",heading:"Your account is ready",
-        paragraphs:["Your email address is confirmed. Welcome to Origin Trophy.",
-          "Your account is ready. Continue from your account page whenever you are ready."],
+        subject:"Welcome to Origin Trophy",heading:"Your place is ready.",
+        paragraphs:["Your email is confirmed and the account is yours. Welcome to Origin Trophy.",
+          "Everything that matters is on your account page. Carry on whenever it suits you."],
         action:{label:"Open your account",href:d.link},after:[],
       };
     }
     case "work_email_verified": {
       const d=data as ApplicationMail;const name=oneLine(d.companyName);
       return cs?{
-        subject:`Pracovní e-mail potvrzen: ${name}`,heading:"Pracovní e-mail potvrzen",
-        paragraphs:[`Pracovní e-mail pro ${name} byl potvrzen.`,
-          "Můžeš pokračovat v Business přihlášce."],
-        action:{label:"Otevřít přihlášku",href:d.link},after:[],
+        subject:`Ověřeno: ${name}`,heading:"Ověřeno.",
+        paragraphs:[`Pracovní e-mail pro ${name} je potvrzený. Přihláška může jít dál.`],
+        action:{label:"Pokračovat v přihlášce",href:d.link},after:[],
       }:{
-        subject:`Work email confirmed: ${name}`,heading:"Work email confirmed",
-        paragraphs:[`The work email for ${name} has been confirmed.`,
-          "You can continue the Business application."],
-        action:{label:"Open your application",href:d.link},after:[],
+        subject:`Verified: ${name}`,heading:"Verified.",
+        paragraphs:[`The work email for ${name} is confirmed. Your application can move on.`],
+        action:{label:"Continue your application",href:d.link},after:[],
       };
     }
     case "brand_asset_approved": {
       const d=data as ApplicationMail;const name=oneLine(d.companyName);
       return cs?{
-        subject:`Logo schváleno: ${name}`,heading:"Tvoje logo bylo schváleno",
-        paragraphs:[`Nahrané logo pro ${name} bylo schváleno.`,
-          "Podle aktuálního stavu zveřejnění se teď může zobrazit na veřejných plochách Origin Trophy této firmy."],
+        subject:`Logo schváleno: ${name}`,heading:"Logo prošlo.",
+        paragraphs:[`Logo firmy ${name} je schválené.`,
+          "Podle stavu zveřejnění se teď může objevit na veřejných stránkách firmy v Origin Trophy."],
         action:{label:"Otevřít přihlášku",href:d.link},after:[],
       }:{
-        subject:`Logo approved: ${name}`,heading:"Your logo was approved",
-        paragraphs:[`The submitted logo for ${name} was approved.`,
-          "It may now appear on the company's public Origin Trophy surfaces according to the current publication state."],
+        subject:`Logo approved: ${name}`,heading:"Logo approved.",
+        paragraphs:[`The logo for ${name} is approved.`,
+          "Depending on the company's publication state, it may now appear on its public Origin Trophy pages."],
         action:{label:"Open your application",href:d.link},after:[],
       };
     }
     case "brand_asset_rejected": {
       const d=data as MailTemplateData["brand_asset_rejected"];const name=oneLine(d.companyName);
       return cs?{
-        subject:`Logo potřebuje úpravu: ${name}`,heading:"Tvoje logo nebylo schváleno",
-        paragraphs:[`Nahrané logo pro ${name} nebylo schváleno. Kontrola zanechala tuto poznámku:`],
+        subject:`Logo potřebuje úpravu: ${name}`,heading:"Logo potřebuje úpravu.",
+        paragraphs:[`Logo firmy ${name} tentokrát neprošlo. Kontrola k němu napsala:`],
         quote:d.notes,action:{label:"Otevřít přihlášku",href:d.link},
-        after:["V Business přihlášce můžeš nahrát nové logo."],
+        after:["Nové logo nahraješ přímo v přihlášce."],
       }:{
-        subject:`Logo needs attention: ${name}`,heading:"Your logo was not approved",
-        paragraphs:[`The submitted logo for ${name} was not approved. The reviewer left this note:`],
+        subject:`Logo needs attention: ${name}`,heading:"Your logo needs a change.",
+        paragraphs:[`The logo for ${name} wasn't approved this time. The reviewer wrote:`],
         quote:d.notes,action:{label:"Open your application",href:d.link},
-        after:["You can submit a replacement logo from the Business application."],
+        after:["You can upload a new logo right in your application."],
       };
     }
     case "payment_confirmed": {
       const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
       return cs?{
-        subject:`Platba potvrzena: ${name}`,heading:"Platba potvrzena",
-        paragraphs:[`Potvrdili jsme platbu ${amount} pro ${name}.`,
+        subject:`Platba potvrzena: ${name}`,heading:"Platba dorazila.",
+        paragraphs:[`Potvrdili jsme platbu ${amount} pro ${name}. Děkujeme.`,
           "Do sponzorovaného pořadí se započítává pouze potvrzená způsobilá podpora."],
         action:{label:"Otevřít Business",href:d.link},after:[],
       }:{
-        subject:`Payment confirmed: ${name}`,heading:"Payment confirmed",
-        paragraphs:[`We confirmed a payment of ${amount} for ${name}.`,
-          "Only confirmed eligible support affects the sponsored ranking."],
+        subject:`Payment confirmed: ${name}`,heading:"Payment received.",
+        paragraphs:[`We've confirmed a payment of ${amount} for ${name}. Thank you.`,
+          "Only confirmed eligible support counts towards the sponsored ranking."],
         action:{label:"Open Business",href:d.link},after:[],
       };
     }
     case "payment_failed": {
       const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
       return cs?{
-        subject:`Platba nebyla potvrzena: ${name}`,heading:"Platba nebyla potvrzena",
+        subject:`Platba nebyla potvrzena: ${name}`,heading:"Platba neprošla.",
         paragraphs:[`Platba ${amount} pro ${name} nebyla potvrzena.`,
-          "Za tuto platbu se do sponzorovaného pořadí nepřidal žádný kredit."],
+          "Do sponzorovaného pořadí se za ni nic nepřipsalo."],
         action:{label:"Otevřít Business",href:d.link},
-        after:["Pokud chceš pokračovat, vrať se do Origin Trophy a spusť nový pokus o platbu."],
+        after:["Chceš to zkusit znovu? Vrať se do Origin Trophy a spusť novou platbu."],
       }:{
-        subject:`Payment not confirmed: ${name}`,heading:"Payment was not confirmed",
+        subject:`Payment not confirmed: ${name}`,heading:"The payment didn't go through.",
         paragraphs:[`A payment of ${amount} for ${name} was not confirmed.`,
-          "No sponsored-ranking credit was added for this payment."],
+          "Nothing was added to the sponsored ranking for it."],
         action:{label:"Open Business",href:d.link},
-        after:["If you still want to continue, return to Origin Trophy and start a new payment attempt."],
+        after:["Want to try again? Return to Origin Trophy and start a new payment."],
       };
     }
     case "payment_refunded": {
       const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
       return cs?{
-        subject:`Vrácení platby zaznamenáno: ${name}`,heading:"Vrácení platby zaznamenáno",
-        paragraphs:[`Bylo zaznamenáno vrácení ${amount} pro ${name}.`,
-          "Způsobilá podpora spojená s vrácenou částkou se odebere, takže se sponzorované pořadí může přepočítat."],
+        subject:`Vrácení platby zaznamenáno: ${name}`,heading:"Vrácení zaznamenáno.",
+        paragraphs:[`Zaznamenali jsme vrácení ${amount} pro ${name}.`,
+          "Způsobilá podpora spojená s vrácenou částkou se odebírá, takže se sponzorované pořadí může přepočítat."],
         action:{label:"Otevřít Business",href:d.link},after:[],
       }:{
-        subject:`Refund recorded: ${name}`,heading:"Refund recorded",
-        paragraphs:[`A refund of ${amount} for ${name} has been recorded.`,
-          "Any eligible support credit connected to that refunded amount is removed, so the sponsored ranking may recalculate."],
+        subject:`Refund recorded: ${name}`,heading:"Refund recorded.",
+        paragraphs:[`We've recorded a refund of ${amount} for ${name}.`,
+          "Eligible support tied to the refunded amount is removed, so the sponsored ranking may recalculate."],
         action:{label:"Open Business",href:d.link},after:[],
       };
     }
     case "support_topup_confirmed": {
       const d=data as PaymentMail;const name=oneLine(d.companyName);const amount=oneLine(d.amount,40);
       return cs?{
-        subject:`Podpora přidána: ${name}`,heading:"Podpora potvrzena",
-        paragraphs:[`Pro ${name} byla přidána potvrzená podpora ${amount}.`,
-          "Sponzorované pořadí používá pouze potvrzenou způsobilou podporu."],
+        subject:`Podpora připsána: ${name}`,heading:"Podpora je připsaná.",
+        paragraphs:[`Pro ${name} jsme připsali potvrzenou podporu ${amount}.`,
+          "Sponzorované pořadí počítá jen s potvrzenou způsobilou podporou."],
         action:{label:"Zobrazit žebříček",href:d.link},after:[],
       }:{
-        subject:`Support added: ${name}`,heading:"Support confirmed",
-        paragraphs:[`Confirmed support of ${amount} was added for ${name}.`,
-          "The sponsored ranking uses confirmed eligible support only."],
-        action:{label:"View ranking",href:d.link},after:[],
+        subject:`Support added: ${name}`,heading:"Support added.",
+        paragraphs:[`We've added confirmed support of ${amount} for ${name}.`,
+          "The sponsored ranking counts confirmed eligible support only."],
+        action:{label:"View the ranking",href:d.link},after:[],
       };
     }
     case "ranking_overtaken": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
       return {
-        subject:`Ranking update: ${name} is now #${d.position}`,heading:"Your ranking position changed",
+        subject:`Ranking update: ${name} is now #${d.position}`,heading:"Someone moved ahead.",
         paragraphs:[`${name} is now #${d.position} in its sponsored ranking.`,
-          "Positions can change whenever confirmed eligible support or a refund changes the board."],
-        action:{label:"View ranking",href:d.link},after:[],
+          "Positions move whenever confirmed eligible support or a refund changes the board."],
+        action:{label:"View the ranking",href:d.link},after:[],
       };
     }
     case "ranking_entered_top_three": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
       return {
-        subject:`${name} entered the top three`,heading:"Top three",
-        paragraphs:[`${name} is now #${d.position} and has entered the top three of its sponsored ranking.`],
-        action:{label:"View ranking",href:d.link},after:[],
+        subject:`${name} is in the top three`,heading:"Top three.",
+        paragraphs:[`${name} is now #${d.position}, inside the top three of its sponsored ranking.`,
+          "Sponsored positions reflect confirmed eligible promotional support, not a judgement of quality."],
+        action:{label:"View the ranking",href:d.link},after:[],
       };
     }
     case "ranking_new_number_one": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
       return {
-        subject:`${name} is #1`,heading:"New #1",
+        subject:`${name} is #1`,heading:"Number one.",
         paragraphs:[`${name} is now #1 in its sponsored ranking.`,
           "The position reflects confirmed eligible promotional support under the current ranking rules."],
-        action:{label:"View ranking",href:d.link},after:[],
+        action:{label:"View the ranking",href:d.link},after:[],
       };
     }
     case "ranking_left_top_three": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
       return {
-        subject:`Ranking update: ${name}`,heading:"Ranking update",
-        paragraphs:[`${name} is now #${d.position} and is no longer in the top three.`,
-          "Sponsored positions can move whenever confirmed eligible support or refunds change the board."],
-        action:{label:"View ranking",href:d.link},after:[],
+        subject:`Ranking update: ${name}`,heading:"Out of the top three.",
+        paragraphs:[`${name} is now #${d.position} and no longer in the top three.`,
+          "Sponsored positions move whenever confirmed eligible support or refunds change the board."],
+        action:{label:"View the ranking",href:d.link},after:[],
       };
     }
     case "support_request_received": {
       const d=data as MailTemplateData["support_request_received"];
       return {
-        subject:`We received your message: ${oneLine(d.reference,60)}`,heading:"We received your message",
-        paragraphs:[`Your support reference is ${oneLine(d.reference,60)}.`,
-          "Our support team will reply when they have reviewed your message."],
+        subject:`We received your message: ${oneLine(d.reference,60)}`,heading:"Message received.",
+        paragraphs:[`Thank you for writing. Your reference is ${oneLine(d.reference,60)}.`,
+          "A person from our support team will reply once they've read it."],
         action:{label:"Open Origin Trophy",href:d.link},after:[],
       };
     }
     case "newsletter_confirmation": {
       const d=data as LinkMail;
       return {
-        subject:"Confirm Origin Trophy updates",heading:"Confirm your subscription",
-        paragraphs:["You asked to receive Origin Trophy updates.",
+        subject:"Confirm Origin Trophy updates",heading:"One more click.",
+        paragraphs:["You asked for Origin Trophy updates.",
           `Confirm with the link below. It works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Confirm updates",href:d.link},
-        after:["If you did not request these updates, ignore this email and nothing will be subscribed."],
+        after:["If you didn't ask for them, ignore this email and nothing will be subscribed."],
       };
     }
     case "newsletter_welcome": {
       const d=data as MailTemplateData["newsletter_welcome"];
       return {
-        subject:"You're subscribed to Origin Trophy updates",heading:"You're in",
+        subject:"You're subscribed to Origin Trophy updates",heading:"You're in.",
         paragraphs:["Your subscription to Origin Trophy updates is confirmed.",
-          "We will use this channel for product and launch updates, separate from mandatory service and security emails."],
+          "We'll use it for product and launch news, kept apart from service and security emails."],
         action:{label:"Manage email preferences",href:d.preferencesLink},after:[],
       };
     }
     case "password_reset": {
       const d=data as LinkMail;
       return cs?{
-        subject:"Obnova hesla",heading:"Obnova hesla",
-        paragraphs:["Někdo požádal o obnovu hesla k tvému účtu v Origin Trophy. Jestli o ni žádáš ty, nastav si nové heslo.",
+        subject:"Obnova hesla",heading:"Nastav si nové heslo.",
+        paragraphs:["K tvému účtu v Origin Trophy přišla žádost o obnovu hesla. Pokud je od tebe, nastav si nové.",
           `Odkaz funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
         action:{label:"Nastavit nové heslo",href:d.link},
-        after:["Pokud o obnovu nežádáš ty, e-mail ignoruj. Heslo zůstává beze změny."],
+        after:["Pokud žádost není od tebe, e-mail ignoruj. Heslo zůstává beze změny."],
       }:{
-        subject:"Reset your password",heading:"Reset your password",
-        paragraphs:["Someone asked to reset the password for your Origin Trophy account. If it was you, choose a new one.",
+        subject:"Reset your password",heading:"Choose a new password.",
+        paragraphs:["We received a request to reset the password for your Origin Trophy account. If it came from you, choose a new one.",
           `The link works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Choose a new password",href:d.link},
-        after:["If it was not you, ignore this email. Your password stays as it is."],
+        after:["If it wasn't you, ignore this email. Your password stays as it is."],
       };
     }
     case "work_email_verification": {
       const d=data as LinkMail;
       return cs?{
-        subject:"Potvrď pracovní e-mail",heading:"Potvrď pracovní e-mail",
-        paragraphs:["Otevři odkaz a potvrď, že tahle pracovní schránka patří tobě. Tím doložíš spojení mezi tebou a přihláškou tvé firmy v Origin Trophy.",
+        subject:"Potvrď, že za firmou stojíš ty",heading:"Potvrď pracovní e-mail.",
+        paragraphs:["Jedním klikem potvrdíš, že tahle pracovní schránka patří tobě. Tak víme, že za přihláškou firmy v Origin Trophy stojíš opravdu ty.",
           `Odkaz funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
         action:{label:"Potvrdit pracovní e-mail",href:d.link},
         after:["Pokud přihláška firmy v Origin Trophy není tvoje, e-mail ignoruj."],
       }:{
-        subject:"Confirm your work email",heading:"Confirm your work email",
-        paragraphs:["Open the link to confirm that this work mailbox belongs to you. It shows the connection between you and your company's application on Origin Trophy.",
+        subject:"Confirm it's you behind the company",heading:"Confirm your work email.",
+        paragraphs:["One click confirms that this work mailbox belongs to you, so we know it really is you behind your company's application on Origin Trophy.",
           `The link works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Confirm work email",href:d.link},
-        after:["If you did not start a company application on Origin Trophy, ignore this email."],
+        after:["If you didn't start a company application on Origin Trophy, ignore this email."],
       };
     }
     case "security_password_changed": {
       const d=data as MailTemplateData["security_password_changed"];
       return cs?{
-        subject:"Heslo bylo změněno",heading:"Heslo bylo změněno",
-        paragraphs:[`Heslo k tvému účtu v Origin Trophy bylo změněno ${moment(locale,d.changedAt)}. Všechna ostatní přihlášení byla odhlášena.`,
+        subject:"Heslo bylo změněno",heading:"Heslo je změněné.",
+        paragraphs:[`Heslo k tvému účtu v Origin Trophy se změnilo ${moment(locale,d.changedAt)}. Všechna ostatní přihlášení jsme ukončili.`,
           "Pokud to byla tvoje změna, nemusíš nic dělat."],
         action:{label:"Obnovit heslo",href:d.resetLink},
-        after:["Pokud o změně nevíš, hned si heslo obnov a odpověz na tenhle e-mail. Naše podpora ti pomůže."],
+        after:["Pokud o změně nevíš, hned si heslo obnov a odpověz na tenhle e-mail. Pomůžeme ti."],
       }:{
-        subject:"Your password was changed",heading:"Your password was changed",
-        paragraphs:[`The password for your Origin Trophy account was changed on ${moment(locale,d.changedAt)}. Every other signed-in session was signed out.`,
-          "If you made this change, there is nothing else to do."],
+        subject:"Your password was changed",heading:"Your password was changed.",
+        paragraphs:[`The password for your Origin Trophy account was changed on ${moment(locale,d.changedAt)}. We signed out every other session.`,
+          "If you made this change, there's nothing else to do."],
         action:{label:"Reset password",href:d.resetLink},
-        after:["If you did not, reset your password now and reply to this email so our support team can help."],
+        after:["If it wasn't you, reset your password now and reply to this email. We'll help."],
       };
     }
     case "application_received": {
       const d=data as ApplicationMail;const name=oneLine(d.companyName);
       return cs?{
-        subject:`Přihláška je u nás: ${name}`,heading:"Tvoje přihláška je u nás",
-        paragraphs:[`Přihláška firmy ${name} byla odeslána. Než se cokoli zveřejní, projde ji člověk.`,
-          "Ozveme se, až bude rozhodnuto nebo až budeme mít otázku."],
+        subject:`Přihláška je u nás: ${name}`,heading:"Máme ji.",
+        paragraphs:[`Přihláška firmy ${name} dorazila. Než se cokoli zveřejní, přečte ji člověk.`,
+          "Ozveme se, jakmile bude rozhodnuto nebo budeme mít otázku."],
         action:{label:"Otevřít přihlášku",href:d.link},after:[],
       }:{
-        subject:`We have your application: ${name}`,heading:"Your application is with us",
-        paragraphs:[`The application for ${name} was submitted. A person reviews it before anything is published.`,
-          "We will write when there is a decision or a question."],
+        subject:`We have your application: ${name}`,heading:"It's in.",
+        paragraphs:[`The application for ${name} has arrived. A person reads it before anything is published.`,
+          "We'll be in touch as soon as there's a decision or a question."],
         action:{label:"Open your application",href:d.link},after:[],
       };
     }
     case "application_changes_requested": {
       const d=data as MailTemplateData["application_changes_requested"];const name=oneLine(d.companyName);
       return cs?{
-        subject:`Přihláška potřebuje úpravy: ${name}`,heading:"Ještě pár úprav",
-        paragraphs:[`Recenzent žádá úpravy přihlášky firmy ${name}:`],quote:d.notes,
-        action:{label:"Otevřít přihlášku",href:d.link},after:["Uprav přihlášku a odešli ji znovu."],
+        subject:`Přihláška potřebuje úpravy: ${name}`,heading:"Ještě pár úprav.",
+        paragraphs:[`U přihlášky firmy ${name} prosíme o pár úprav:`],quote:d.notes,
+        action:{label:"Otevřít přihlášku",href:d.link},after:["Uprav přihlášku, pošli ji znovu a my se na ni podíváme."],
       }:{
-        subject:`Your application needs changes: ${name}`,heading:"A few changes, please",
-        paragraphs:[`The reviewer asked for changes to the application for ${name}:`],quote:d.notes,
-        action:{label:"Open your application",href:d.link},after:["Update the application and submit it again."],
+        subject:`Your application needs changes: ${name}`,heading:"A few changes, please.",
+        paragraphs:[`We'd like a few changes to the application for ${name}:`],quote:d.notes,
+        action:{label:"Open your application",href:d.link},after:["Update the application, send it again, and we'll take another look."],
       };
     }
     case "application_approved": {
       const d=data as ApplicationMail;const name=oneLine(d.companyName);
       return cs?{
-        subject:`Přihláška schválena: ${name}`,heading:"Schváleno",
-        paragraphs:[`Přihláška firmy ${name} byla schválena.`,"Další krok najdeš ve své přihlášce."],
-        action:{label:"Otevřít přihlášku",href:d.link},after:[],
+        subject:`Schváleno: ${name}`,heading:"Schváleno.",
+        paragraphs:[`Přihláška firmy ${name} je schválená.`,"Další krok už na tebe čeká v přihlášce."],
+        action:{label:"Pokračovat v přihlášce",href:d.link},after:[],
       }:{
-        subject:`Your application was approved: ${name}`,heading:"Approved",
-        paragraphs:[`The application for ${name} was approved.`,"The next step is waiting in your application."],
-        action:{label:"Open your application",href:d.link},after:[],
+        subject:`Approved: ${name}`,heading:"Approved.",
+        paragraphs:[`The application for ${name} is approved.`,"Your next step is already waiting in your application."],
+        action:{label:"Continue your application",href:d.link},after:[],
       };
     }
     case "application_rejected": {
       const d=data as ApplicationMail;const name=oneLine(d.companyName);
       return cs?{
-        subject:`Rozhodnutí o přihlášce: ${name}`,heading:"Přihláška nebyla schválena",
-        paragraphs:[`Přihláška firmy ${name} nebyla schválena.`,"Pokud máš otázky, odpověz na tenhle e-mail."],
+        subject:`Rozhodnutí o přihlášce: ${name}`,heading:"Přihláška nebyla schválena.",
+        paragraphs:[`Přihláška firmy ${name} tentokrát schválená nebyla.`,"Máš otázky? Stačí odpovědět na tenhle e-mail."],
         action:{label:"Otevřít přihlášku",href:d.link},after:[],
       }:{
-        subject:`Decision on your application: ${name}`,heading:"Your application was not approved",
-        paragraphs:[`The application for ${name} was not approved.`,"If you have questions, reply to this email."],
+        subject:`Decision on your application: ${name}`,heading:"Not approved this time.",
+        paragraphs:[`The application for ${name} was not approved.`,"Questions? Just reply to this email."],
         action:{label:"Open your application",href:d.link},after:[],
       };
     }
@@ -410,7 +427,8 @@ function renderText(id:MailTemplateId,p:Parts,locale:MailLocale):string {
 
 /** The words, set in the house letter (layout.ts). */
 function renderHtml(id:MailTemplateId,p:Parts,locale:MailLocale):string {
-  return renderLetter({lang:locale,dir:mailDirection(locale),subject:p.subject,heading:p.heading,
+  return renderLetter({lang:locale,dir:mailDirection(locale),subject:p.subject,
+    kicker:KICKERS[locale]?.[MAIL_TEMPLATE_CATALOG[id].category],heading:p.heading,
     paragraphs:p.paragraphs,quote:p.quote,action:p.action,after:p.after,footer:footerFor(id,locale)});
 }
 
