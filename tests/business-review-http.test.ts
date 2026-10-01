@@ -1,3 +1,5 @@
+import { handleFinalBusinessReview } from "../lib/business/final-review-endpoints.ts";
+import { BusinessPaymentStepService } from "../lib/business/payment-step.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -308,4 +310,124 @@ test("a reviewer cannot review a company they belong to, through the routes eith
     assert.equal((sql.prepare("SELECT state FROM applications WHERE company_id=?").get(companyId) as
       {state:string}).state,"submitted");
   } finally {sql.close();}
+});
+
+const FINAL_HTTP_CHECKS={legalEntity:true,domain:true,authority:true};
+async function finalHttpSetup() {
+  const s=setup();
+  const applicantJar=await signIn(s.context,s.accounts,s.sql,s.clock,"applicant","founder@personal.test");
+  const companyId=await submitted(s.sql,s.onboarding,s.submission,s.clock);
+  const reviewerJar=await signIn(s.context,s.accounts,s.sql,s.clock,"reviewer","reviewer@operator.test");
+  makeReviewer(s.sql,"reviewer");
+  const started=await handleStartReview(await request("/api/business/review/start",{
+    cookies:reviewerJar,body:{companyId,expectedRevision:2,notes:"Checking evidence"}
+  }),s.context);
+  assert.equal(started.status,200);
+  return {...s,companyId,applicantJar,reviewerJar};
+}
+const finalBody=(companyId:string)=>({companyId,expectedRevision:3,notes:"The submitted evidence has been checked",checks:FINAL_HTTP_CHECKS});
+
+test("final approval through HTTP changes the durable application and unlocks only the existing payment readiness",async()=>{
+  const s=await finalHttpSetup();
+  try {
+    const response=await handleFinalBusinessReview(await request("/api/business/review/approve",{
+      cookies:s.reviewerJar,body:{...finalBody(s.companyId),reviewerId:"applicant"}
+    }),s.context,"accepted");
+    assert.equal(response.status,200);
+    assert.match(response.headers.get("Cache-Control")!,/no-store, private/);
+    assert.deepEqual(await response.json(),{status:"decided",decision:"accepted",companyId:s.companyId,revision:4});
+    const draft=await s.onboarding.read("applicant");
+    assert.equal(draft!.applicationState,"accepted");
+    const readiness=await new BusinessPaymentStepService(s.db).readiness("applicant",s.companyId);
+    assert.equal(readiness.status,"ok");
+    if(readiness.status==="ok") {
+      assert.equal(readiness.value.unlocked,true);
+      assert.equal(readiness.value.checkoutAvailable,false);
+    }
+    const audit=s.sql.prepare("SELECT actor_id FROM audit_events WHERE action='application.transition' ORDER BY created_at DESC,rowid DESC LIMIT 1").get() as {actor_id:string};
+    assert.equal(audit.actor_id,"reviewer");
+    const replay=await handleFinalBusinessReview(await request("/api/business/review/approve",{
+      cookies:s.reviewerJar,body:finalBody(s.companyId)
+    }),s.context,"accepted");
+    assert.equal(replay.status,409);
+  } finally {s.sql.close();}
+});
+
+test("HTTP rejection closes the application without granting company verification or payment access",async()=>{
+  const s=await finalHttpSetup();
+  try {
+    const response=await handleFinalBusinessReview(await request("/api/business/review/reject",{
+      cookies:s.reviewerJar,body:{...finalBody(s.companyId),checks:undefined}
+    }),s.context,"rejected");
+    assert.equal(response.status,200);
+    assert.equal((await s.onboarding.read("applicant"))!.applicationState,"rejected");
+    const readiness=await new BusinessPaymentStepService(s.db).readiness("applicant",s.companyId);
+    assert.equal(readiness.status,"ok");
+    if(readiness.status==="ok")assert.equal(readiness.value.unlocked,false);
+  } finally {s.sql.close();}
+});
+
+test("final HTTP mutations reject hostile origin, missing CSRF, wrong method, malformed revision and nonliteral checks",async()=>{
+  const s=await finalHttpSetup();
+  try {
+    const inputs=[
+      {origin:HOSTILE},{csrf:null},{method:"GET"},
+      {body:{...finalBody(s.companyId),expectedRevision:-1}},
+      {body:{...finalBody(s.companyId),expectedRevision:3.1}},
+      {body:{...finalBody(s.companyId),expectedRevision:"3"}},
+      {body:{...finalBody(s.companyId),checks:{...FINAL_HTTP_CHECKS,domain:"true"}}},
+      {body:{...finalBody(s.companyId),notes:" "}},
+    ];
+    for(const input of inputs) {
+      const response=await handleFinalBusinessReview(await request("/api/business/review/approve",{
+        cookies:s.reviewerJar,body:finalBody(s.companyId),...input
+      }),s.context,"accepted");
+      assert.ok(response.status>=400);
+    }
+    const row=s.sql.prepare("SELECT state,revision FROM applications WHERE company_id=?").get(s.companyId) as {state:string;revision:number};
+    assert.deepEqual([row.state,row.revision],["under_review",3]);
+  } finally {s.sql.close();}
+});
+
+test("final HTTP review trusts neither an applicant, forged identity headers nor a reviewer checking their own company",async()=>{
+  const s=await finalHttpSetup();
+  try {
+    const forged=await request("/api/business/review/approve",{cookies:s.applicantJar,body:{...finalBody(s.companyId),expectedRevision:999}});
+    forged.headers.set("oai-authenticated-user-id","reviewer");
+    forged.headers.set("x-user-id","reviewer");
+    assert.equal((await handleFinalBusinessReview(forged,s.context,"accepted")).status,403);
+    s.sql.prepare("INSERT INTO memberships VALUES (?,'reviewer','viewer',1)").run(s.companyId);
+    assert.equal((await handleFinalBusinessReview(await request("/api/business/review/approve",{
+      cookies:s.reviewerJar,body:finalBody(s.companyId)
+    }),s.context,"accepted")).status,403);
+  } finally {s.sql.close();}
+});
+
+test("final HTTP review requires a verified account and fails safely when the rate limiter or database fails",async()=>{
+  const s=await finalHttpSetup();
+  try {
+    s.sql.prepare("UPDATE accounts SET email_verified_at=NULL WHERE id='reviewer'").run();
+    assert.equal((await handleFinalBusinessReview(await request("/api/business/review/approve",{
+      cookies:s.reviewerJar,body:finalBody(s.companyId)
+    }),s.context,"accepted")).status,403);
+    s.sql.prepare("UPDATE accounts SET email_verified_at=1 WHERE id='reviewer'").run();
+    const rateFail={...s.context,limiter:{consume:async()=>{throw new Error("test unavailable");},purgeExpired:async()=>0}};
+    assert.equal((await handleFinalBusinessReview(await request("/api/business/review/approve",{
+      cookies:s.reviewerJar,body:finalBody(s.companyId)
+    }),rateFail,"accepted")).status,503);
+    const exhausted={...s.context,limiter:{consume:async()=>({allowed:false,remaining:0,retryAfterSeconds:60}),purgeExpired:async()=>0}};
+    const rateLimited=await handleFinalBusinessReview(await request("/api/business/review/approve",{
+      cookies:s.reviewerJar,body:finalBody(s.companyId)
+    }),exhausted,"accepted");
+    assert.equal(rateLimited.status,429);
+    assert.equal(rateLimited.headers.get("Retry-After"),"60");
+    s.sql.exec(`CREATE TRIGGER unavailable_final_audit BEFORE INSERT ON audit_events
+      WHEN NEW.action='application.transition' BEGIN SELECT RAISE(ABORT,'PRIVATE SQL DIAGNOSTICS'); END`);
+    const unavailable=await handleFinalBusinessReview(await request("/api/business/review/approve",{
+      cookies:s.reviewerJar,body:finalBody(s.companyId)
+    }),s.context,"accepted");
+    assert.equal(unavailable.status,503);
+    assert.deepEqual(await unavailable.json(),{error:"review_unavailable"});
+    assert.equal((s.sql.prepare("SELECT state FROM applications WHERE company_id=?").get(s.companyId) as {state:string}).state,"under_review");
+  } finally {s.sql.close();}
 });

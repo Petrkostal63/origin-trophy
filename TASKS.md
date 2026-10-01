@@ -2770,3 +2770,28 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+## Resume point — Business final-review workspace (2026-10-01, pending independent review)
+
+Founder authorized completing the Business approval/rejection journey while
+customer mail remains with the founder and Claude. Branch
+codex/business-final-review starts from accepted main
+fe46b65d0dae16f7e53a6ad00eb3d7d5fe1cbbbd; it does not stack on unreviewed #54.
+
+The narrow slice adds /review, an authorized /account link, real application
+review evidence, and final approval/rejection HTTP endpoints over the accepted
+CompanyWorkflow transaction. Existing start/change-request actions work on the
+screen; pending applicant corrections are visibly waiting rather than actionable.
+No new role grant, schema, mail transport, payment, ranking credit or product rule.
+Approval unlocks the existing readiness boundary; checkout remains P0.5.
+
+Regression coverage includes single-winner/replay behavior, reviewer-role and
+membership/disabled-account TOCTOU, audit rollback, literal checks, CSRF/session/
+Origin/rate guards, real persisted applicant/payment state and UI safety/states.
+Details and explicit remaining limits: docs/BUSINESS_REVIEW_WORKSPACE.md.
+
+P0.3/P0.7 checklist items remain unchecked until independent acceptance and
+required integration. Reviewer provisioning/admin integration, full operator
+workspace, browser QA, mail projection and checkout remain separate work.
+Exact HEAD/PR/command results are recorded in the AI REVIEW REQUEST and issue #6.
+Do not merge or deploy this authorization-sensitive slice before independent review.

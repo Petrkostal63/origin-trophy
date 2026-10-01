@@ -28,11 +28,13 @@ export const MAX_REVIEW_NOTES=2000;
 
 export type ReviewRejection=
   |"not_found"|"revision_conflict"|"not_reviewable"|"notes_required"
-  |"own_company"|"forbidden"|"change_request_outstanding";
+  |"own_company"|"forbidden"|"change_request_outstanding"|"checks_required";
 
 export type ReviewedApplication={
   applicationId:string; companyId:string; companyName:string; domain:string;
   state:ApplicationState; revision:number; updatedAt:number;
+  evidence:{legalName:string;registrationNumber:string;country:string;sector:string;
+    summary:string;website:string|null;attestedAt:number|null;termsVersion:string|null};
   outstandingChangeRequest:{id:string;notes:string;requestedAt:number}|null;
 };
 
@@ -43,17 +45,24 @@ export type ReviewResult=
 
 const APPLICATION_COLUMNS=`app.id AS applicationId,app.company_id AS companyId,
   c.name AS companyName,c.domain,app.state,app.revision,app.updated_at AS updatedAt,
+  c.legal_name AS legalName,c.registration_number AS registrationNumber,c.country,c.sector,
+  c.summary,c.website,app.attested_at AS attestedAt,app.terms_version AS termsVersion,
   cr.id AS changeRequestId,cr.notes AS changeRequestNotes,cr.requested_at AS changeRequestedAt`;
 
 type ApplicationRow={
   applicationId:string;companyId:string;companyName:string;domain:string;
   state:ApplicationState;revision:number;updatedAt:number;
+  legalName:string;registrationNumber:string;country:string;sector:string;summary:string;
+  website:string|null;attestedAt:number|null;termsVersion:string|null;
   changeRequestId:string|null;changeRequestNotes:string|null;changeRequestedAt:number|null;
 };
 
 const asApplication=(row:ApplicationRow):ReviewedApplication=>({
   applicationId:row.applicationId,companyId:row.companyId,companyName:row.companyName,
   domain:row.domain,state:row.state,revision:row.revision,updatedAt:row.updatedAt,
+  evidence:{legalName:row.legalName,registrationNumber:row.registrationNumber,country:row.country,
+    sector:row.sector,summary:row.summary,website:row.website,
+    attestedAt:row.attestedAt,termsVersion:row.termsVersion},
   outstandingChangeRequest:row.changeRequestId!==null&&row.changeRequestNotes!==null
     &&row.changeRequestedAt!==null
     ?{id:row.changeRequestId,notes:row.changeRequestNotes,requestedAt:row.changeRequestedAt}
@@ -181,6 +190,34 @@ export class BusinessReviewService {
   }
 
   /**
+   * Final review is a thin adapter over the accepted transaction. The actor
+   * comes from the authenticated server boundary; checks are literal booleans.
+   * Return the committed revision directly: a post-commit read could race with
+   * a role revocation and falsely report a committed decision as unsuccessful.
+   */
+  async finalize(reviewerId:string,companyId:string,expectedRevision:number,
+    decision:"accepted"|"rejected",notes:unknown,checks:unknown,now:number):Promise<
+      {status:"decided";decision:"accepted"|"rejected";companyId:string;revision:number}
+      |{status:"rejected";reason:ReviewRejection}> {
+    // Refuse before even inspecting a company's revision for an unprivileged
+    // caller. The accepted transition repeats authorization atomically.
+    try { await this.#requireReviewer(reviewerId); }
+    catch(error) { return this.#explain(error); }
+    if(await this.#belongsTo(reviewerId,companyId))return {status:"rejected",reason:"own_company"};
+    const refusal=this.#checkNotes(notes,1);
+    if(refusal)return refusal;
+    const supplied=checks&&typeof checks==="object"?checks as Record<string,unknown>:{};
+    if(decision==="accepted"&&(supplied.legalEntity!==true||supplied.domain!==true||supplied.authority!==true))
+      return {status:"rejected",reason:"checks_required"};
+    const confirmed=decision==="accepted"?{legalEntity:true,domain:true,authority:true}:undefined;
+    try {
+      const result=await this.#companies.transition(reviewerId,companyId,expectedRevision,decision,
+        {notes:(notes as string).trim(),checks:confirmed},now);
+      return {status:"decided",decision,companyId,revision:result.revision};
+    } catch(error) { return this.#explain(error); }
+  }
+
+  /**
    * Why a guarded change request wrote nothing.
    *
    * The update's condition covers staleness AND authorization, so the reason is
@@ -219,7 +256,8 @@ export class BusinessReviewService {
   #explain(error:unknown):{status:"rejected";reason:ReviewRejection} {
     const message=error instanceof Error?error.message:"";
     if(message.includes("Application changed"))return {status:"rejected",reason:"revision_conflict"};
-    if(message.includes("Platform access denied"))return {status:"rejected",reason:"forbidden"};
+    if(message.includes("Platform access denied")||message==="Verified work-email identity required")
+      return {status:"rejected",reason:"forbidden"};
     if(message.includes("own company"))return {status:"rejected",reason:"own_company"};
     if(message.includes("transition denied"))return {status:"rejected",reason:"not_reviewable"};
     if(message.includes("Review notes"))return {status:"rejected",reason:"notes_required"};
