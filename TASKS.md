@@ -2044,8 +2044,29 @@ model already carries both participant types and separate ranking universes.
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.
 
-- [ ] Choose production DB provider/runtime.
-- [ ] Choose final hosting: current managed deployment or later VPS/friend server.
+> **Status (2026-09-23): hosting investigated, migration planned, nothing
+> executed.** The live site is ChatGPT Sites version 5 from 2026-09-15 (commit
+> `05914fe`), eight days and more than twenty merged pull requests behind
+> `main`. Sites can deploy only through a ChatGPT conversation that consumes the
+> plan's usage limit, and exposes no Cloudflare Queues, which the reviewed mail
+> design needs. The founder chose to move to their own Cloudflare account. The
+> verified inventory - hosting, the eight DNS records, the finding that no
+> `@origintrophy.com` address receives mail today, the empty Cloudflare account,
+> and the measurement that makes Workers Paid mandatory (PBKDF2 at 600,000
+> iterations costs ~370 ms CPU against the Free plan's 10 ms) - and the
+> phase-by-phase plan with every founder-approval point are in
+> `docs/HOSTING_MIGRATION_CLOUDFLARE.md`. No box below is checked by it; the
+> first two are checked by the founder's decision recorded next to them.
+
+- [x] Choose production DB provider/runtime. **Founder decision, 2026-09-23:**
+  Cloudflare D1, on the founder's own account (see the hosting decision below).
+- [x] Choose final hosting: current managed deployment or later VPS/friend server.
+  **Founder decision, 2026-09-23:** production runs on the founder's own
+  Cloudflare account (Workers + D1). The founder compared a friend's server and
+  Google Cloud first. Both need a port off the Workers runtime (Node build,
+  database adapter, queue replacement), and the friend's server also moves
+  operations and personal data to a third party. The repository stays portable
+  (MASTER_PLAN §5), so a later move is possible, but none is planned.
 - [ ] Configure production secret store.
 - [ ] Define secret rotation/deployment config procedure.
 - [ ] Google Workspace for `office@origintrophy.com` (the one account, verified 2026-09-24). Done:
