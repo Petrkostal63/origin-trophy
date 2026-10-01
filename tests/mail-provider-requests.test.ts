@@ -22,7 +22,7 @@ const token="abc_DEF-123.xyz_789";
 function setup(legacy=false) {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
   for(const name of readdirSync("drizzle").filter(n=>n.endsWith(".sql")).sort())
-    if(!legacy||name!=="0024_mail_provider_requests.sql")sql.exec(readFileSync("drizzle/"+name,"utf8"));
+    if(!legacy||name!=="0027_mail_provider_requests.sql")sql.exec(readFileSync("drizzle/"+name,"utf8"));
   const db=mailDatabase(sql);
   return {sql,db,requests:new SqlMailRequestStore(db,protector,()=>1000)};
 }
@@ -150,7 +150,7 @@ test("migration backfills an uncertain v1 auth request even when no attempt was 
       html:rendered.html,idempotencyKey:KEY},provider.transport),MailDeliveryError);
     // Crash before either delivered/attempts is written.
     assert.equal(sql.prepare("SELECT attempts FROM auth_mail_outbox").get()!.attempts,0);
-    sql.exec(readFileSync("drizzle/0024_mail_provider_requests.sql","utf8"));
+    sql.exec(readFileSync("drizzle/0027_mail_provider_requests.sql","utf8"));
     assert.equal(sql.prepare("SELECT renderer_version AS v FROM mail_provider_requests").get()!.v,"v1");
     const result=await accounts.deliverPendingAuthMail(2200,protector,
       createAuthMailSender(env,{requests:new SqlMailRequestStore(db,protector,()=>2500),transport:provider.transport}));

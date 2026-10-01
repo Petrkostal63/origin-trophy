@@ -40,7 +40,7 @@ See https://resend.com/docs/dashboard/emails/idempotency-keys.
 
 ## First rollout and preserved v1 requests
 
-Migration 0024 is additive. It marks every already-pending auth/application
+Migration 0027 is additive (0024-0026 are reserved for the independently reviewed admin/session/mutation foundation). It marks every already-pending auth/application
 key as v1, including a row with zero recorded attempts (a process may have
 crashed before writing the attempt). New keys use the current renderer.
 Old keys use the frozen legacy-v1 assets from base

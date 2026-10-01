@@ -332,7 +332,7 @@ test("legacy application acceptance survives the v1 to v2 migration under the sa
       return {providerMessageId:result.providerId,templateVersion:mail.templateVersion};
     }};
     assert.equal((await deliverPendingApplicationMail(db,4_100,legacy)).failed,1);
-    sql.exec(readFileSync("drizzle/0024_mail_provider_requests.sql","utf8"));
+    sql.exec(readFileSync("drizzle/0027_mail_provider_requests.sql","utf8"));
     assert.equal(sql.prepare("SELECT renderer_version AS v FROM mail_provider_requests").get()!.v,"v1");
     assert.equal((await deliverPendingApplicationMail(db,4_200,
       createApplicationMailSender(preview,{requests:new SqlMailRequestStore(db,PROTECTOR,()=>4200),transport}))).delivered,1);
