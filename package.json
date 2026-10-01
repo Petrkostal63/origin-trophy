@@ -24,7 +24,8 @@
     "cf:preview:migrate": "npm run cf:preview:config && wrangler d1 migrations apply DB --remote --config dist/server/wrangler.preview.json",
     "cf:mail:deploy": "npm run cf:config && wrangler deploy --config dist/mail/wrangler.production.json",
     "cf:mail:preview:deploy": "npm run cf:preview:config && wrangler deploy --config dist/mail/wrangler.preview.json",
-    "cf:verify-gate": "node --experimental-strip-types scripts/verify-access-gate.ts"
+    "cf:verify-gate": "node --experimental-strip-types scripts/verify-access-gate.ts",
+    "account:bootstrap": "node --experimental-strip-types scripts/bootstrap-operational-account.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

@@ -1,3 +1,4 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -550,6 +551,7 @@ function httpSetup(clock={value:10_000}) {
     db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
   };
+  installDatabaseClock(sql,context.now);
   return {sql,db,context,clock,accounts:new AccountService(db,ITERATIONS),
     onboarding:new BusinessOnboardingService(db)};
 }
