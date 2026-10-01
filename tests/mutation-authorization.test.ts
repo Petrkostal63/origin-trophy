@@ -116,3 +116,16 @@ test("separate authenticated contexts retain their own session guard",async()=>{
   assert.equal(f.sql.prepare("SELECT username FROM accounts WHERE id='actor'").get()?.username,"right");
  }finally{f.close();}
 });
+
+
+test("draft creation audit failure rolls back the draft and mutation permit",async()=>{
+ const f=await setup();try{
+  f.sql.exec(`CREATE TRIGGER refuse_draft_audit BEFORE INSERT ON audit_events
+    WHEN NEW.action='business.draft_created'
+    BEGIN SELECT RAISE(ABORT,'draft audit unavailable'); END`);
+  await assert.rejects(()=>handleSaveBusinessDraft(f.request({displayName:"Must not survive"}),f.context),
+    error=>error instanceof Error&&!(error instanceof MutationPermissionError)&&/draft audit unavailable/.test(error.message));
+  for(const table of ["business_application_drafts","audit_events","mutation_authorization_guards"])
+    assert.equal(f.sql.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n,0);
+ }finally{f.close();}
+});
