@@ -41,9 +41,13 @@ mail replay PR #86, reconcile its conflicting 0024 and test the complete fresh
 and upgraded migration chain. Deploy code only after the column exists.
 
 Business reviewer permissions remain independently guarded; an administrator
-is not automatically granted them. PR #85, mail replay PR #86 and sign-in
-timing PR #53 need their own acceptance. This patch does not complete those
-integration steps or enable customer mail/payments.
+is not automatically granted them. PR #85 and mail replay PR #86 still need their own acceptance. Sign-in timing
+PR #53 was independently accepted at 4fcab4ba362599eec1147169bd6569a5a314631c
+and merged to main as 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7 after this
+correction was implemented. This branch still uses original #54 as its base:
+integrate the new accepted main before final acceptance and preserve #53's
+awaited bucketed rejection-audit contract. This patch does not enable customer
+mail/payments or complete staff-role/workspace integration.
 
 ## Regression evidence
 

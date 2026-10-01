@@ -2848,3 +2848,11 @@ ever sees them.
 Local correction gates: targeted admin tests 28/28; full suite 573/573; check
 PASS; lint PASS with the three existing warnings; build PASS. This is
 implementation validation, not independent acceptance or production readiness.
+
+Accepted-main update: Claude sign-in timing PR #53 was independently reviewed
+by Codex at 4fcab4ba362599eec1147169bd6569a5a314631c (22 targeted tests; actual
+CI 36632932540: 546/546 and all gates) and exact-SHA merged as
+5279dea37c8be43784ccd7cc18ef063e0ccbfbb7. Before final acceptance of #54/#88,
+integrate that main and preserve the awaited bucketed rejection audit. This
+correction still uses the original #54 base. #53's nonblocking test follow-up:
+record actual statement execution rather than only prepare() calls.
