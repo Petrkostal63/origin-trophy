@@ -92,4 +92,9 @@ visionYou: 你
 visionContinue: 继续浏览网站
 visionPeople: 世界人口
 visionOne: 只有一个能成为第一。
+previewPrompt: 试试看：输入你的公司名称。
+previewPlaceholder: 公司名称
+previewNote: 仅在你的屏幕上预览。不会保存或发布任何内容。
+previewTag: 预览
+foundingOpen: Founding Ten 剩余名额
 `);

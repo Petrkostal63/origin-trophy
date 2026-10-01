@@ -92,4 +92,9 @@ visionYou: VOUS
 visionContinue: Continuer vers le site
 visionPeople: Humains sur Terre
 visionOne: Un seul sera le premier.
+previewPrompt: Essayez : saisissez le nom de votre entreprise.
+previewPlaceholder: Nom de l’entreprise
+previewNote: Un simple aperçu sur votre écran. Rien n’est enregistré ni publié.
+previewTag: APERÇU
+foundingOpen: Places Founding Ten libres
 `);

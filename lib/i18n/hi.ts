@@ -92,4 +92,9 @@ visionYou: आप
 visionContinue: साइट पर आगे बढ़ें
 visionPeople: धरती पर लोग
 visionOne: पहला सिर्फ़ एक होगा।
+previewPrompt: आज़माकर देखें: अपनी कंपनी का नाम लिखें।
+previewPlaceholder: कंपनी का नाम
+previewNote: सिर्फ़ आपकी स्क्रीन पर एक झलक। कुछ भी सहेजा या प्रकाशित नहीं होता।
+previewTag: झलक
+foundingOpen: Founding Ten की खाली जगहें
 `);

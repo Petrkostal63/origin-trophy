@@ -27,7 +27,9 @@ export function worldCookie(world:World,secure:boolean):string {
  * The intro, and on a first visit the question that follows it.
  *
  * A visitor who has not yet said whether they are here as a company or as an
- * individual is asked once the mark has drawn itself. The answer only decides
+ * individual is asked once the mark has drawn itself - or, with the arrival,
+ * where the arrival lands, over the real Earth as the count reaches one,
+ * rather than on a page of its own after it. The answer only decides
  * where they go. It is not an account and it grants nothing. A company or an
  * individual is then shown the vision - picture yourself at number one - and
  * from there goes on: a company to the join page or the companies' board, an
@@ -75,7 +77,8 @@ export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;repl
     const timer=setTimeout(()=>document.getElementById(heading)?.focus({preventScroll:true}),reduced||stage==="vision"||stage==="arrival"?100:2000);
     const onKey=(event:KeyboardEvent)=>{
       if(event.key!=="Escape")return;
-      if(stage==="arrival")finishArrival();else if(stage==="ask")choose("browse");else proceed();
+      // An arrival carrying the question handles Escape itself (arrival-sequence.tsx).
+      if(stage==="arrival"){if(!choice)finishArrival();}else if(stage==="ask")choose("browse");else proceed();
     };
     document.addEventListener("keydown",onKey);
     return ()=>{
@@ -99,17 +102,23 @@ export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;repl
       onAnimationEnd={e=>{if(!open&&e.target===e.currentTarget)dismiss();}}>
       <div className="intro-world" aria-hidden="true"/>
       <div className="intro-art" aria-hidden="true">
-        <svg className="intro-mark" viewBox="0 0 512 512">
-          <g fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path pathLength="1" d="M311 126C247 64 143 95 107 173C60 274 117 379 211 385C246 388 273 378 298 357C275 370 251 376 222 374C134 368 83 277 117 186C146 109 236 82 292 126Z"/>
-            <path pathLength="1" d="M326 151C361 198 370 287 322 332L322 349C382 304 389 215 326 151Z"/>
-            <path pathLength="1" d="M155 136L377 136Q394 136 415 128L389 156Q385 143 360 143L309 143L309 366Q309 392 337 397L259 397Q287 392 287 366L287 172Q287 146 259 144Z"/>
-            <circle cx="203" cy="249" r="14" pathLength="1"/>
+        <svg className="intro-mark" viewBox="0 0 200 200">
+          {/* The orbit mark (public/brand/ot-mark.svg), drawn line by line. */}
+          <defs>
+            <mask id="intro-behind" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><rect x="86" y="36" width="28" height="48" fill="#000"/></mask>
+            <mask id="intro-before" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M115.5 130.3 A80 34 -24 0 1 84.6 141.2" fill="none" stroke="#000" strokeWidth="18"/></mask>
+          </defs>
+          <g fill="none" stroke="currentColor" strokeLinecap="round">
+            <path pathLength="1" strokeWidth="5" d="M26.9 132.5 A80 34 -24 0 1 173.1 67.5" mask="url(#intro-behind)"/>
+            <g mask="url(#intro-before)"><path pathLength="1" strokeWidth="9" strokeLinecap="butt" d="M100 50 V166"/><path pathLength="1" strokeWidth="9" strokeLinecap="butt" d="M60 50 H140"/></g>
+            <path pathLength="1" strokeWidth="5" d="M173.1 67.5 A80 34 -24 0 1 26.9 132.5"/>
           </g>
+          <circle className="intro-mark-point" cx="169.6" cy="62.6" r="7" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2"/>
         </svg>
         <span className="intro-name" translate="no">ORIGIN TROPHY</span>
       </div>
-      {stage==="arrival"&&arrival?<ArrivalSequence key={iteration} copy={arrival} onProceed={finishArrival}/>:stage==="ask"&&choice
+      {stage==="arrival"&&arrival?<ArrivalSequence key={iteration} copy={arrival} onProceed={finishArrival}
+          choice={choice?{...choice,onChoose:choose}:undefined}/>:stage==="ask"&&choice
         ?<div className="intro-choice">
             <h2 id="intro-choice-title" tabIndex={-1}>{choice.title}</h2>
             <div className="intro-choice-options">

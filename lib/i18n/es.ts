@@ -92,4 +92,9 @@ visionYou: TÚ
 visionContinue: Continuar al sitio
 visionPeople: Personas en la Tierra
 visionOne: Solo uno será el primero.
+previewPrompt: Pruébalo: escribe el nombre de tu empresa.
+previewPlaceholder: Nombre de la empresa
+previewNote: Solo una vista previa en tu pantalla. No se guarda ni se publica nada.
+previewTag: VISTA PREVIA
+foundingOpen: Plazas Founding Ten libres
 `);

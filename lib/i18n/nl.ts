@@ -92,4 +92,9 @@ visionYou: U
 visionContinue: Verder naar de site
 visionPeople: Mensen op aarde
 visionOne: Maar één wordt de eerste.
+previewPrompt: Probeer het: typ de naam van uw bedrijf.
+previewPlaceholder: Bedrijfsnaam
+previewNote: Alleen een voorbeeld op uw scherm. Er wordt niets opgeslagen of gepubliceerd.
+previewTag: VOORBEELD
+foundingOpen: Vrije Founding Ten-plaatsen
 `);

@@ -46,8 +46,8 @@ export type SkyScene={
   setActive(value:boolean):void;
   /**
    * The visitor takes hold of the view. While held, turn() carries the camera
-   * round the Earth by a drag of dx, dy CSS pixels; on release() it coasts to
-   * a stop and, left alone for a while, eases back to the composed view.
+   * round the Earth by a drag of dx, dy CSS pixels, and the slow orbit waits;
+   * on release() the turn coasts to a stop and the orbit carries on from there.
    */
   grab():void;
   turn(dx:number,dy:number):void;
@@ -280,6 +280,14 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   // half of it.
   let yaw=0,pitch=0,spinYaw=0,spinPitch=0,holding=false,lastMove=0,lastTouch=-Infinity;
   const PITCH_LIMIT=0.7, RETURN_AFTER_MS=5000;
+  // The slow orbit: the camera circles the Earth's own axis, westwards, so the
+  // planet appears to turn the way it really turns - one revolution in about
+  // two minutes - while the Sun, the Moon and the stars keep their true places.
+  // Day and night stay true: the night side coming round is tonight's. It is
+  // the camera that moves, as from a spacecraft; the planet itself turns only
+  // at its real speed, once a day.
+  let orbit=0;
+  const ORBIT_SPEED=0.05, POLE=new THREE.Vector3(0,1,0);
   // -Infinity forces the next frame to recompute the sky; a 0 here would wait
   // ten seconds after page load, because performance.now() starts near zero.
   let lastSky=-Infinity;
@@ -325,21 +333,19 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     const position=new THREE.Vector3(...view.position).multiplyScalar(distanceScale);
     const target=new THREE.Vector3(...view.target);
     const up=new THREE.Vector3(...view.up);
-    // The visitor's turn: the whole camera rig swings round the Earth's centre,
-    // so the Earth keeps its place on the screen while it shows another side.
+    // The orbit and the visitor's turn both swing the whole camera rig round
+    // the Earth's centre, so the Earth keeps its place on the screen while it
+    // shows another side.
+    if(orbit!==0) {
+      const q=new THREE.Quaternion().setFromAxisAngle(POLE,orbit);
+      position.applyQuaternion(q); target.applyQuaternion(q); up.applyQuaternion(q);
+    }
     if(yaw!==0||pitch!==0) {
       const right=target.clone().sub(position).normalize().cross(up).normalize();
       const q=new THREE.Quaternion().setFromAxisAngle(up,yaw).multiply(new THREE.Quaternion().setFromAxisAngle(right,pitch));
       position.applyQuaternion(q); target.applyQuaternion(q); up.applyQuaternion(q);
     }
     camera.position.copy(position); camera.up.copy(up); camera.lookAt(target);
-    // A slow, near-imperceptible drift so the scene breathes: parallax between
-    // the Earth, the Moon and the stars is what makes depth legible.
-    if(!reducedMotion) {
-      const t=performance.now()/1000;
-      camera.position.applyAxisAngle(up,Math.sin(t*0.05)*0.035);
-      camera.lookAt(target);
-    }
     earthMaterial.uniforms.cameraAt.value.copy(camera.position);
     sky.position.copy(camera.position);
     if(shift!==0)camera.setViewOffset(width,height,-shift*width*0.5,0,width,height); else camera.clearViewOffset();
@@ -386,25 +392,29 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
 
   const wrap=(angle:number)=>angle-Math.PI*2*Math.round(angle/(Math.PI*2));
   const clampPitch=(angle:number)=>Math.max(-PITCH_LIMIT,Math.min(PITCH_LIMIT,angle));
-  // Let go, the turn coasts to a stop; left alone for a while, the view eases
-  // back to the composed one, where the Moon is framed and the text is clear.
+  // The orbit carries on; a drag adds to it and coasts to a stop. Left alone
+  // for a while, only the tilt eases back - sideways, the orbit has long since
+  // moved on from any "composed" view, and pulling back would fight it.
   const coast=(dt:number)=>{
     if(holding)return;
+    orbit=wrap(orbit-ORBIT_SPEED*dt);
     if(spinYaw!==0||spinPitch!==0) {
       yaw+=spinYaw*dt; pitch=clampPitch(pitch+spinPitch*dt);
       const k=Math.exp(-dt*2.4); spinYaw*=k; spinPitch*=k;
       if(Math.abs(spinYaw)+Math.abs(spinPitch)<0.01){spinYaw=0;spinPitch=0;}
-    } else if((yaw!==0||pitch!==0)&&performance.now()-lastTouch>RETURN_AFTER_MS) {
-      // A whole turn is no turn at all, so the way back is never the long way round.
-      yaw=wrap(yaw);
-      const k=Math.exp(-dt*1.1); yaw*=k; pitch*=k;
-      if(Math.abs(yaw)+Math.abs(pitch)<1e-4){yaw=0;pitch=0;}
+    } else if(pitch!==0&&performance.now()-lastTouch>RETURN_AFTER_MS) {
+      pitch*=Math.exp(-dt*1.1); if(Math.abs(pitch)<1e-4)pitch=0;
     }
   };
 
+  // A phone showing nothing but the slow orbit draws thirty frames a second,
+  // not sixty: at three degrees a second the difference cannot be seen, and the
+  // battery can tell. The opening, the approach and a drag always get sixty.
+  const calm=()=>!holding&&spinYaw===0&&spinPitch===0&&!(originAt<ORIGIN.diveEnd)&&approach>=1&&Math.min(width,height)<700;
   const tick=(now:number)=>{
     frame=0; if(!active||disposed||document.hidden)return;
-    if(lastFrame){adapt(now-lastFrame);coast(Math.min(0.1,(now-lastFrame)/1000));} lastFrame=now;
+    if(lastFrame&&calm()&&now-lastFrame<30){frame=requestAnimationFrame(tick);return;}
+    if(lastFrame){if(!calm())adapt(now-lastFrame);coast(Math.min(0.1,(now-lastFrame)/1000));} lastFrame=now;
     render(); frame=requestAnimationFrame(tick);
   };
   const start=()=>{if(active&&!disposed&&!frame&&!document.hidden){lastFrame=0;frame=requestAnimationFrame(tick);}};

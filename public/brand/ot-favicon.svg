@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 18 172 172">
+  <title>Origin Trophy</title>
+  <!-- The orbit mark drawn for a browser tab, 16 to 48 pixels. A favicon is
+       never masked, so the mark fills its tile instead of keeping to the app
+       icon's safe circle, and its lines are heavier, so the T and its orbit
+       still read at 16 px. The night tile keeps the gold clear on light and
+       dark tab strips alike. favicon.ico is rendered from this file
+       (npm run icons:generate). -->
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="170" y2="170">
+      <stop offset="0" stop-color="#ecd9a8"/><stop offset=".55" stop-color="#d4b675"/><stop offset="1" stop-color="#b8924b"/>
+    </linearGradient>
+    <mask id="behind" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><rect x="80" y="30" width="40" height="62" fill="#000"/>
+    </mask>
+    <mask id="before" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><path d="M115.5 130.3 A80 34 -24 0 1 84.6 141.2" fill="none" stroke="#000" stroke-width="36"/>
+    </mask>
+  </defs>
+  <rect x="15" y="18" width="172" height="172" rx="26" fill="#0b0c10"/>
+  <g fill="none" stroke="url(#gold)">
+    <path d="M26.9 132.5 A80 34 -24 0 1 173.1 67.5" stroke-width="14" stroke-linecap="round" mask="url(#behind)"/>
+    <g mask="url(#before)" stroke-width="22"><path d="M100 47 V169"/><path d="M56 49 H144"/></g>
+    <path d="M173.1 67.5 A80 34 -24 0 1 26.9 132.5" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <circle cx="169.6" cy="62.6" r="15" fill="url(#gold)"/>
+</svg>

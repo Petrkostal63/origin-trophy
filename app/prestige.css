@@ -371,8 +371,11 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .world-horizons p { color:#aaaab5; font-size:.72rem; line-height:1.7; margin:26px 0 0; }
 .horizon-orb { display:block; width:60px; height:60px; border-radius:50%; box-shadow:inset -13px -4px 16px #000c,0 0 22px #a6c6ea10; }
 .horizon-earth { background:url("/brand/earth-blue-marble-globe.webp") center / 112% no-repeat; }
-.horizon-moon { background:radial-gradient(circle at 31% 34%,#777 0 8%,transparent 10%),radial-gradient(circle at 58% 63%,#666 0 12%,transparent 15%),radial-gradient(circle at 25% 68%,#85858a 0 7%,transparent 9%),radial-gradient(circle at 28% 26%,#d3d2cf,#797b80 62%,#272932); }
-.horizon-mars { background:radial-gradient(ellipse at 28% 20%,#dfb49a 0 3%,transparent 10%),radial-gradient(ellipse at 49% 49%,#874f3b 0 12%,transparent 35%),radial-gradient(circle at 26% 25%,#c68b62,#8c4f38 60%,#261b20); }
+/* The Moon and Mars are rendered from their real surface maps
+   (scripts/generate-planet-orbs.mjs): the Moon's near side, Mars with its
+   northern cap. The inset shadow above lights all three globes alike. */
+.horizon-moon { background:url("/sky/moon-orb.webp") center / 100% no-repeat; }
+.horizon-mars { background:url("/sky/mars-orb.webp") center / 100% no-repeat; }
 @media(max-width:600px) { .world-horizons ul { gap:14px; } .horizon-orb { width:48px; height:48px; } .world-horizons small { font-size:.62rem; } }
 
 .arrival-sequence::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at center,#03050a99 0%,#03050a55 37%,transparent 72%); }
@@ -446,3 +449,144 @@ footer .sky-credit a { color:inherit; text-decoration:underline; text-underline-
 .arrival-reveal::before { content:""; position:absolute; inset:-28px -8%; z-index:-1; pointer-events:none;
   background:radial-gradient(ellipse at center,#03050ab8 0%,#03050a66 45%,transparent 72%); }
 .brand-intro .arrival-invitation,.brand-intro .arrival-disclosure,.brand-intro .arrival-label { text-shadow:0 0 2px #000d,0 1px 10px #000,0 0 26px #000; }
+
+/* The question where the arrival lands (arrival-sequence.tsx): company,
+   individual, or just looking - asked over the real Earth at the moment the
+   count reaches one, not on a page of its own once the film is over. */
+.arrival-choice { width:min(560px,100%); margin:0 auto; }
+.brand-intro .arrival-choice-title { margin:0 0 12px; padding:0; font:500 .68rem/1.4 var(--font-sans); letter-spacing:.3em; text-transform:uppercase; color:#e2c887; }
+.arrival-choice-title:focus { outline:none; }
+.arrival-choice-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.arrival-choice-options button { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:5px; min-height:78px;
+  padding:14px 16px; border:1px solid #ffffff2e; border-radius:12px; background:#0a0c12b8; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  color:#f4f0e6; text-align:start; text-shadow:none; cursor:pointer; transition:border-color .2s ease,background-color .2s ease,transform .2s ease; }
+.arrival-choice-options button:hover,.arrival-choice-options button:focus-visible { border-color:#e2c887; background:#16130cd6; transform:translateY(-2px); }
+.arrival-choice-options strong { font:500 1.02rem/1.2 var(--font-sans); letter-spacing:-.01em; }
+.brand-intro .arrival-choice-options span { padding:0; font:400 .74rem/1.4 var(--font-sans); letter-spacing:0; color:#c2c2ca; }
+.arrival-choice-later { margin-top:12px; padding:8px 10px; border:0; background:none; color:#bab8b1; font:400 .8rem var(--font-sans);
+  text-decoration:underline; text-decoration-color:#ffffff45; text-underline-offset:4px; cursor:pointer; }
+.arrival-choice-later:hover,.arrival-choice-later:focus-visible { color:#f4f0e6; }
+.brand-intro .arrival-asking .arrival-disclosure { margin-bottom:18px; }
+/* The question makes the landed arrival taller; on a short phone the one and
+   the gaps give way, so nothing slides under the controls at the bottom. */
+@media (max-width:600px) and (max-height:760px) {
+  .brand-intro .arrival-asking.arrival-landed .arrival-number { font-size:clamp(4.5rem,16vw,6.5rem); }
+  .brand-intro .arrival-asking .arrival-brand { margin-bottom:16px; }
+  .brand-intro .arrival-asking .arrival-invitation { margin:10px 0 8px; }
+  .arrival-asking .arrival-reveal { min-height:0; }
+}
+
+/* The same fork on the homepage (page.tsx): two doors in the question's own words. */
+.world-choice { margin:56px var(--space-page) 0; }
+.world-choice h2 { margin:0 0 22px; font:400 clamp(1.9rem,3vw,2.8rem)/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.04em; color:#f1eee7; }
+html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
+.world-doors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.world-door { position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; min-height:210px; padding:30px 32px;
+  border:1px solid #ffffff1c; border-radius:var(--radius); overflow:hidden; isolation:isolate; color:#f3efe6; text-decoration:none;
+  background:#0e1016; transition:border-color .25s ease,transform .25s ease; }
+.world-door::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; }
+.world-door-business::before { background:radial-gradient(90% 120% at 100% 0%,#d8b86a26,transparent 60%); }
+.world-door-person::before { background:radial-gradient(90% 120% at 100% 0%,#8fb0ff1f,transparent 60%); }
+.world-door strong { font:400 clamp(2rem,3.4vw,3rem)/1 Georgia,"Times New Roman",serif; letter-spacing:-.045em; }
+.world-door span { color:#b6b7c2; font-size:.92rem; line-height:1.5; }
+.world-door i { position:absolute; top:24px; inset-inline-end:26px; font-style:normal; font-size:1.1rem; color:#e2c887; transition:transform .25s ease; }
+.world-door:hover,.world-door:focus-visible { border-color:#d8bc7570; transform:translateY(-3px); }
+.world-door:hover i,.world-door:focus-visible i { transform:translate(3px,-3px); }
+@media (max-width:600px) {
+  .world-choice { margin-top:40px; }
+  .world-doors { grid-template-columns:1fr; gap:12px; }
+  .world-door { min-height:0; padding:26px 22px 22px; }
+  .world-door strong { font-size:1.9rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .arrival-choice-options button,.world-door,.world-door i { transition:none; }
+  .arrival-choice-options button:hover,.arrival-choice-options button:focus-visible,
+  .world-door:hover,.world-door:focus-visible,.world-door:hover i,.world-door:focus-visible i { transform:none; }
+}
+
+/* The hero's sky now turns visibly on every screen, so its pause control must
+   be reachable on a phone too, where the text covers the whole width. The
+   planet no longer forms its own stacking layer, which lets the control rise
+   above the text while the canvas stays beneath it; on a phone it sits at the
+   hero's lower corner, beside the short closing line, clear of the words. */
+.prestige-home .preseason-hero>.orbital-planet { z-index:auto; isolation:auto; }
+@media (max-width:600px) {
+  .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:22px; inset-inline-start:auto; inset-inline-end:20px; }
+}
+
+/* The ceremony (empty-podium.tsx and the podium cards). Gold, silver and
+   bronze mark rank only - never a win, which a sponsored place cannot be. */
+.empty-podium-mote { opacity:0; }
+@keyframes podium-mote { 0% { transform:translateY(16px); opacity:0; } 25%,70% { opacity:.85; } 100% { transform:translateY(-24px); opacity:0; } }
+@keyframes podium-lamp { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion:no-preference) {
+  .empty-podium-mote { animation:podium-mote 9s linear infinite; }
+  /* The lights come on as the stage scrolls into view: third, second, first.
+     Where scroll-linked animation is not supported they are simply on. */
+  @supports (animation-timeline: view()) {
+    .empty-podium { view-timeline-name:--podium; }
+    .empty-podium-beam,.empty-podium-pool { animation:podium-lamp linear both; animation-timeline:--podium; }
+    .empty-podium-beam-3,.empty-podium-pool-3 { animation-range:entry 0% entry 55%; }
+    .empty-podium-beam-2,.empty-podium-pool-2 { animation-range:entry 25% entry 80%; }
+    .empty-podium-beam-1,.empty-podium-pool-1 { animation-range:entry 50% cover 45%; }
+  }
+}
+@media (prefers-reduced-motion:reduce) { .empty-podium-mote { opacity:.5; } }
+
+/* Once companies stand on it: second, first, third, as a podium stands, each
+   edged in its metal, with its number cast in it. */
+.podium-card::before { content:""; position:absolute; inset:0 0 auto; height:2px; background:var(--metal); }
+.podium-card[data-rank="1"] { --metal:linear-gradient(90deg,#a97e33,#fff3cf 30%,#caa04f 60%,#efd79e);
+  box-shadow:0 40px 90px -50px #e8c77a66,inset 0 1px 0 #fff3cf22; }
+.podium-card[data-rank="2"] { --metal:linear-gradient(90deg,#858d9b,#fff 30%,#a7afbd 60%,#dfe4ec); }
+.podium-card[data-rank="3"] { --metal:linear-gradient(90deg,#87502a,#f8cfa6 30%,#b3713c 60%,#dfa678); }
+.podium-card[data-rank] .podium-rank { background:var(--metal); -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent; }
+@media (min-width:851px) {
+  .podium-card[data-rank="2"] { order:1; }
+  .podium-card[data-rank="1"] { order:2; }
+  .podium-card[data-rank="3"] { order:3; }
+}
+
+/* The world map is the real Earth at night (NASA Black Marble), in the same
+   frame as the borders drawn over it (scripts/generate-sky-derivatives.mjs):
+   the gold borders fall on the coastlines, and the lights beneath are cities,
+   never markers of companies or activity. The borders step back so the lights
+   can be seen; the lights breathe a little, only where motion is welcome. */
+.global-section .world-backdrop { background-image:url("/sky/world-night.webp"); background-size:contain; opacity:1; filter:none; animation:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); }
+.global-section .world-borders-glow { opacity:.5; }
+@keyframes night-breathe { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.16); } }
+@media (prefers-reduced-motion:no-preference) {
+  .global-section .world-backdrop { animation:night-breathe 9s ease-in-out infinite; }
+}
+
+/* Founding Ten places still open (page.tsx): one light per place, gold while
+   open, dark once a confirmed entry has taken it. */
+.founding-places { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:10px 0 14px;
+  font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:#cbb98f; }
+.founding-places-meter { display:inline-flex; gap:6px; }
+.founding-places-meter i { width:9px; height:9px; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff3cf,#caa04f 60%,#8a6a2a); box-shadow:0 0 8px #e8c77a55; }
+.founding-places-meter i.taken { background:#26262c; box-shadow:inset 0 0 0 1px #ffffff14; }
+.founding-places strong { font:500 .92rem var(--font-sans); letter-spacing:0; text-transform:none; color:#f1e6c8; font-variant-numeric:tabular-nums; }
+@media (max-width:600px) { .founding-places { grid-column:1 / -1; margin:2px 0 4px; } }
+
+/* "Try it" on the empty podium (podium-preview.tsx): the visitor's own
+   company on the first place, on their screen only. */
+.board-empty-copy .podium-preview { display:block; margin:22px 0 8px; font-size:.82rem; color:#d9cfb6; }
+.podium-preview-input { width:min(360px,100%); min-height:46px; padding:10px 14px; border:1px solid #ffffff2a; border-radius:9px;
+  background:#0b0c11; color:#f4f0e6; font:500 1rem var(--font-sans); }
+.podium-preview-input::placeholder { color:#6f7180; }
+.podium-preview-input:focus { outline:none; border-color:#e2c887; box-shadow:0 0 0 3px #e2c88726; }
+.board-empty-copy .podium-preview-note { margin:8px 0 0; font-size:.72rem; line-height:1.6; color:#8d8f9c; }
+.empty-podium-tag { letter-spacing:.32em; }
+
+/* A soft light under the pointer on the cards marked data-glow
+   (components/cursor-glow.tsx): only with a mouse or trackpad, only where the
+   pointer is, and faint - a lamp carried across a dark room, not a spotlight. */
+[data-glow] { position:relative; isolation:isolate; }
+[data-glow]::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; opacity:0;
+  background:radial-gradient(300px circle at var(--glow-x,50%) var(--glow-y,50%),#e2c8871c,transparent 70%); transition:opacity .35s ease; }
+@media (hover:hover) and (pointer:fine) { [data-glow]:hover::after { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { [data-glow]::after { transition:none; } }

@@ -296,7 +296,9 @@ footer { display: flex; justify-content: space-between; padding: 2rem 4.5vw; col
 .brand-intro-sequence { display:flex; opacity:1; visibility:visible; pointer-events:none; animation:intro-curtain 3.8s ease forwards; }
 .intro-art { display:flex; flex-direction:column; align-items:center; }
 .intro-mark { width:clamp(210px,30vw,330px); color:#ddc8a4; overflow:visible; }
-.intro-mark path,.intro-mark circle { stroke-dasharray:1; stroke-dashoffset:1; animation:intro-draw 1.65s .1s ease forwards,intro-fill .75s 1.35s ease forwards; }
+/* The orbit mark is lines: they draw themselves; only its point fills in. */
+.intro-mark g path,.intro-mark .intro-mark-point { stroke-dasharray:1; stroke-dashoffset:1; animation:intro-draw 1.65s .1s ease forwards; }
+.intro-mark .intro-mark-point { animation:intro-draw 1.65s .1s ease forwards,intro-fill .75s 1.35s ease forwards; }
 .intro-name { opacity:0; transform:translateY(8px); animation:intro-name .8s 1.3s ease forwards; }
 .intro-skip { position:absolute; inset-inline-end:4.5vw; bottom:2rem; border:1px solid #55514a; background:transparent; color:#d6d1c7; padding:.75rem 1rem; cursor:pointer; pointer-events:auto; font:inherit; font-size:.875rem; }
 .brand-intro.intro-dismissed { display:none; }
@@ -318,7 +320,8 @@ html[lang="zh"] h1,html[lang="ja"] h1,html[lang="ko"] h1,html[lang="hi"] h1,html
 html[lang="zh"] em,html[lang="ja"] em,html[lang="ko"] em,html[lang="hi"] em,html[lang="bn"] em,html[lang="ar"] em { font-style:normal; }
 @media (prefers-reduced-motion:reduce) {
   .brand-intro-sequence { animation:intro-curtain .8s linear forwards; }
-  .intro-mark path,.intro-mark circle { animation:none; stroke-dashoffset:0; fill:currentColor; }
+  .intro-mark g path,.intro-mark .intro-mark-point { animation:none; stroke-dashoffset:0; }
+  .intro-mark .intro-mark-point { fill:currentColor; }
   .intro-name { animation:none; opacity:1; transform:none; }
   body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-backdrop { animation:none; }
   .world-backdrop,.intro-world { animation:none; }
@@ -548,7 +551,7 @@ body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-borders-glow { opac
 @keyframes border-pulse { 0%, 100% { opacity: .28; } 50% { opacity: .85; } }
 @keyframes border-sweep { 0% { transform: translateX(0); } 65%, 100% { transform: translateX(323%); } }
 @keyframes podium-light { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
-@keyframes podium-seat { 0%, 100% { stroke: #6d6b65; } 50% { stroke: #f2e5c9; } }
+@keyframes podium-seat { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes podium-top { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 3.5; } }
 @keyframes cta-sheen { 0% { transform: translateX(0) skewX(-18deg); } 35%, 100% { transform: translateX(520%) skewX(-18deg); } }
 

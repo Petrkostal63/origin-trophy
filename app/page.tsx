@@ -4,13 +4,13 @@ import { experienceLabels } from "@/lib/i18n/experience";
 import { SiteLink } from "@/components/site-link";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { BrandIntro } from "@/components/brand-intro";
-import { publicBoard } from "@/lib/preseason/runtime";
+import { foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
 import { regionName, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
 import { cookies, headers } from "next/headers";
 export const dynamic="force-dynamic";
 export default async function Home() {
-  const [board,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),getLanguage(),cookies(),headers()]);
+  const [board,places,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
   const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   // Only a visitor who has not yet said whether they are a company or an
@@ -35,7 +35,7 @@ export default async function Home() {
       proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.boardDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
       businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
-      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42} drift="wide"/>
+      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42}/>
       <div className="hero-stage">
       <div className="hero-content">
         <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>
@@ -50,9 +50,27 @@ export default async function Home() {
       </div>
       <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{experience.viewBoard} ↓</a></div>
     </section>
-    <section className="founding-offer" aria-labelledby="founding-offer-title">
+    {/* The fork the arrival's question offers, kept on the page for everyone
+        who answered it long ago, said "just looking", or never saw it: the
+        companies' way in and the individuals' own board. The question's own
+        words, so it reads the same in every language. */}
+    <section className="world-choice" aria-labelledby="world-choice-title">
+      <h2 id="world-choice-title">{t.chooseTitle}</h2>
+      <div className="world-doors">
+        <SiteLink href="/join" className="world-door world-door-business" data-glow><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+        <SiteLink href="/people" className="world-door world-door-person" data-glow><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+      </div>
+    </section>
+    <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>
       <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
-      <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.entry}</h2><p>{t.prices}</p></div>
+      <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.entry}</h2>
+        {/* The Founding Ten places still open, counted from confirmed entries
+            only (lib/preseason/runtime.ts): one light per place, dark once
+            taken. Left out entirely when the count cannot be read. */}
+        {places&&<p className="founding-places"><span>{t.foundingOpen}</span>
+          <span className="founding-places-meter" aria-hidden="true">{Array.from({length:places.limit},(_,index)=><i key={index} className={index<places.taken?"taken":undefined}/>)}</span>
+          <strong dir="ltr">{new Intl.NumberFormat(locale).format(places.open)} / {new Intl.NumberFormat(locale).format(places.limit)}</strong></p>}
+        <p>{t.prices}</p></div>
       <SiteLink href="/join" className="nav-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
     </section>
     <section className="ranking-section" id="founding-board">

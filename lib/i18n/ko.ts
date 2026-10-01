@@ -92,4 +92,9 @@ visionYou: 당신
 visionContinue: 사이트로 계속
 visionPeople: 지구상의 사람들
 visionOne: 1위는 단 하나뿐입니다.
+previewPrompt: 직접 해 보세요: 회사 이름을 입력하세요.
+previewPlaceholder: 회사 이름
+previewNote: 화면에서만 보이는 미리보기입니다. 아무것도 저장하거나 공개하지 않습니다.
+previewTag: 미리보기
+foundingOpen: 남은 Founding Ten 자리
 `);

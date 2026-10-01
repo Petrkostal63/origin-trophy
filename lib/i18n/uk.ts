@@ -92,4 +92,9 @@ visionYou: ВИ
 visionContinue: Перейти на сайт
 visionPeople: Людей на Землі
 visionOne: Лише один буде першим.
+previewPrompt: Спробуйте: введіть назву своєї компанії.
+previewPlaceholder: Назва компанії
+previewNote: Лише попередній перегляд на вашому екрані. Нічого не зберігається і не публікується.
+previewTag: ПЕРЕГЛЯД
+foundingOpen: Вільні місця Founding Ten
 `);

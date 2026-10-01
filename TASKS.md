@@ -1978,6 +1978,16 @@ model already carries both participant types and separate ranking universes.
 - [ ] Keep brand assets replaceable until final master vector is approved.
 - [ ] Run check/lint/build and commit.
 
+> **October 1, PR #82, awaiting review:** the favicon family is the orbit mark.
+> The browser tab has its own SVG drawing (`public/brand/ot-favicon.svg`), which
+> fills its tile with heavier lines so it reads at 16 px. `public/favicon.ico`
+> carries it at 16/32/48 for browsers without SVG icons. The app, maskable and
+> Apple touch icons come from `public/brand/ot-icon.svg` (`npm run
+> icons:generate`, `tests/pwa.test.ts`). The founder approved the orbit mark on
+> 1 October after seeing it and direction A at real size. The boxes above stay
+> open until this PR is reviewed and the installed-PWA checks have run on real
+> phones.
+
 ## P0.11 — Business legal/trust/customer-support surfaces
 
 - [ ] Complete editable Terms page for counsel review.
