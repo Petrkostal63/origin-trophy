@@ -1,0 +1,88 @@
+/**
+ * Canonical Origin Trophy mail catalogue.
+ *
+ * Every mail the product is allowed to emit has one stable id, category and
+ * version. A template may exist before the event that triggers it is wired; the
+ * event/outbox layer still decides whether anything is ever sent.
+ *
+ * English is canonical. A locale is used only when that exact template has a
+ * reviewed translation. Otherwise rendering fails safely to English rather than
+ * mixing partially translated mail.
+ */
+export type MailCategory=
+  |"account_security"
+  |"business_verification"
+  |"business_review"
+  |"brand"
+  |"payment"
+  |"support"
+  |"ranking"
+  |"contact"
+  |"newsletter";
+
+export type MailTemplateId=
+  |"email_verification"
+  |"account_verified_welcome"
+  |"password_reset"
+  |"security_password_changed"
+  |"work_email_verification"
+  |"work_email_verified"
+  |"application_received"
+  |"application_changes_requested"
+  |"application_approved"
+  |"application_rejected"
+  |"brand_asset_approved"
+  |"brand_asset_rejected"
+  |"payment_confirmed"
+  |"payment_failed"
+  |"payment_refunded"
+  |"support_topup_confirmed"
+  |"ranking_overtaken"
+  |"ranking_entered_top_three"
+  |"ranking_new_number_one"
+  |"ranking_left_top_three"
+  |"support_request_received"
+  |"newsletter_confirmation"
+  |"newsletter_welcome";
+
+export type MailTemplateSpec={
+  category:MailCategory;
+  version:string;
+  /** Mandatory service/security mail is never controlled by marketing prefs. */
+  delivery:"transactional"|"marketing";
+  /**
+   * Templates that should be translated before a global public launch because
+   * the recipient must understand an action, security event or money movement.
+   */
+  localizationPriority:"launch_critical"|"fallback_ok";
+  reviewedLocales:readonly ("en"|"cs")[];
+};
+
+const both=["en","cs"] as const;
+const english=["en"] as const;
+
+export const MAIL_TEMPLATE_CATALOG:Readonly<Record<MailTemplateId,MailTemplateSpec>>=Object.freeze({
+  email_verification:{category:"account_security",version:"email_verification.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  account_verified_welcome:{category:"account_security",version:"account_verified_welcome.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  password_reset:{category:"account_security",version:"password_reset.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  security_password_changed:{category:"account_security",version:"security_password_changed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  work_email_verification:{category:"business_verification",version:"work_email_verification.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  work_email_verified:{category:"business_verification",version:"work_email_verified.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  application_received:{category:"business_review",version:"application_received.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  application_changes_requested:{category:"business_review",version:"application_changes_requested.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  application_approved:{category:"business_review",version:"application_approved.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  application_rejected:{category:"business_review",version:"application_rejected.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:both},
+  brand_asset_approved:{category:"brand",version:"brand_asset_approved.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  brand_asset_rejected:{category:"brand",version:"brand_asset_rejected.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  payment_confirmed:{category:"payment",version:"payment_confirmed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  payment_failed:{category:"payment",version:"payment_failed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  payment_refunded:{category:"payment",version:"payment_refunded.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  support_topup_confirmed:{category:"support",version:"support_topup_confirmed.v1",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:english},
+  ranking_overtaken:{category:"ranking",version:"ranking_overtaken.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
+  ranking_entered_top_three:{category:"ranking",version:"ranking_entered_top_three.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
+  ranking_new_number_one:{category:"ranking",version:"ranking_new_number_one.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
+  ranking_left_top_three:{category:"ranking",version:"ranking_left_top_three.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
+  support_request_received:{category:"contact",version:"support_request_received.v1",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
+  newsletter_confirmation:{category:"newsletter",version:"newsletter_confirmation.v1",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:english},
+  newsletter_welcome:{category:"newsletter",version:"newsletter_welcome.v1",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:english},
+});

@@ -67,6 +67,42 @@ that subdomain only. They must never replace or shadow the apex MX.
 
 ## Transactional mail
 
+## Template catalogue and language policy
+
+`lib/email/template-catalog.ts` is the canonical list of every Business-v1 mail
+Origin Trophy may emit. A template can exist before its business event is wired;
+only a committed event/outbox path can actually send it.
+
+The catalogue currently covers 23 templates across:
+
+- account/security;
+- Business verification and review;
+- brand approval/rejection;
+- payment/refund;
+- support/top-ups;
+- sponsored-ranking movement;
+- support/contact acknowledgement;
+- newsletter confirmation/welcome.
+
+English is canonical. Locale coverage is **per template**, never assumed for the
+whole mail system. A requested language is used only when that exact template is
+marked reviewed in the catalogue. Otherwise the entire message renders in
+English and its HTML is labelled `lang="en"`; partial mixed-language mail is
+not allowed.
+
+Launch-localization priority is explicit in metadata:
+
+- **launch-critical** — account/security actions, Business verification/review,
+  brand decisions and money movement. These should reach all supported product
+  locales before a global public launch.
+- **fallback-ok** — ranking notifications, contact acknowledgement and
+  newsletter mail may temporarily use the canonical English fallback.
+
+Marketing remains structurally separate. Newsletter templates are marked
+`delivery:"marketing"`, use a marketing footer, and must not be routed through
+mandatory service/security preferences. All other catalogue entries are
+transactional.
+
 - Provider: **Resend**, behind `lib/email/delivery.ts` (the adapter).
 - Sending subdomain: `mail.origintrophy.com`.
 - Sender: `Origin Trophy <notifications@mail.origintrophy.com>`.

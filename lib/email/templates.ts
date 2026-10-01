@@ -1,3 +1,6 @@
+import { MAIL_TEMPLATE_CATALOG, type MailTemplateId } from "./template-catalog.ts";
+export type { MailTemplateId } from "./template-catalog.ts";
+
 /**
  * Transactional mail templates: versioned, rendered to HTML and plain text.
  *
@@ -14,50 +17,68 @@
  * - Account and security mail stays plain and calm: someone reading a reset or
  *   a "password changed" notice may be worried, so there is no wit here. Czech
  *   speaks as "ty", like the rest of the site, and is written gender-neutral.
- * - English is the default. The account flows are English-only for now
- *   (lib/i18n/flows-en.ts), so Czech is used only when a caller asks for it.
+ * - English is the canonical fallback. Locale coverage is template-specific:
+ *   a translation is rendered only after that exact template is marked reviewed
+ *   in the canonical catalogue. Otherwise the whole mail stays English.
  */
 
 export type MailLocale="en"|"cs";
 
-export type MailTemplateId=
-  |"email_verification"|"password_reset"|"work_email_verification"|"security_password_changed"
-  |"application_received"|"application_changes_requested"|"application_approved"|"application_rejected";
-
-/** Bumped whenever a template's wording or structure changes. */
-export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Object.freeze({
-  email_verification:"email_verification.v1",
-  password_reset:"password_reset.v1",
-  work_email_verification:"work_email_verification.v1",
-  security_password_changed:"security_password_changed.v1",
-  application_received:"application_received.v1",
-  application_changes_requested:"application_changes_requested.v1",
-  application_approved:"application_approved.v1",
-  application_rejected:"application_rejected.v1",
-});
+/** Every rendered message records the version from the one canonical catalogue. */
+export const MAIL_TEMPLATE_VERSIONS:Readonly<Record<MailTemplateId,string>>=Object.freeze(
+  Object.fromEntries(Object.entries(MAIL_TEMPLATE_CATALOG).map(([id,spec])=>[id,spec.version]))
+) as Readonly<Record<MailTemplateId,string>>;
 
 /** A single-use link mail: where the link goes and when it stops working. */
 type LinkMail={link:string;expiresAt:number};
 type ApplicationMail={companyName:string;link:string};
+type PaymentMail=ApplicationMail&{amount:string};
+type RankingMail=ApplicationMail&{position:number};
 
 export type MailTemplateData={
   email_verification:LinkMail;
+  account_verified_welcome:{link:string};
   password_reset:LinkMail;
-  work_email_verification:LinkMail;
   security_password_changed:{changedAt:number;resetLink:string};
+  work_email_verification:LinkMail;
+  work_email_verified:ApplicationMail;
   application_received:ApplicationMail;
   application_changes_requested:ApplicationMail&{notes:string};
   application_approved:ApplicationMail;
   application_rejected:ApplicationMail;
+  brand_asset_approved:ApplicationMail;
+  brand_asset_rejected:ApplicationMail&{notes:string};
+  payment_confirmed:PaymentMail;
+  payment_failed:PaymentMail;
+  payment_refunded:PaymentMail;
+  support_topup_confirmed:PaymentMail;
+  ranking_overtaken:RankingMail;
+  ranking_entered_top_three:RankingMail;
+  ranking_new_number_one:RankingMail;
+  ranking_left_top_three:RankingMail;
+  support_request_received:{reference:string;link:string};
+  newsletter_confirmation:LinkMail;
+  newsletter_welcome:{preferencesLink:string};
 };
 
 export type RenderedMail={
   templateId:MailTemplateId;templateVersion:string;locale:MailLocale;subject:string;text:string;html:string;
 };
 
-/** Any locale tag the site uses; only Czech is recognised, everything else is English. */
+/** Any locale tag the site uses; only reviewed mail translations are rendered. */
 export function resolveMailLocale(value:string|null|undefined):MailLocale {
   return typeof value==="string"&&/^cs(?:-|$)/i.test(value.trim())?"cs":"en";
+}
+
+/**
+ * Locale selection is template-specific. Requesting Czech for a template that
+ * has not been reviewed in Czech renders canonical English and labels the
+ * message as English rather than pretending a partial translation exists.
+ */
+export function resolveMailLocaleForTemplate(id:MailTemplateId,value:string|null|undefined):MailLocale {
+  const requested=resolveMailLocale(value);
+  return (MAIL_TEMPLATE_CATALOG[id].reviewedLocales as readonly string[]).includes(requested)
+    ?requested:"en";
 }
 
 /** One mail, before rendering: a heading, paragraphs, an optional action, then what follows it. */
@@ -67,6 +88,12 @@ const FOOTER:Readonly<Record<MailLocale,string>>=Object.freeze({
   en:"This is a service email about your Origin Trophy account. Replies reach our support team.",
   cs:"Tohle je servisní e-mail k tvému účtu v Origin Trophy. Odpověď dorazí k naší podpoře.",
 });
+const MARKETING_FOOTER=
+  "You receive this because you asked for Origin Trophy updates. Use the link above to manage your email preferences or unsubscribe.";
+
+function footerFor(id:MailTemplateId,locale:MailLocale):string {
+  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER:FOOTER[locale];
+}
 
 /** An absolute moment, in UTC and said so, since the reader's time zone is unknown. */
 function moment(locale:MailLocale,at:number):string {
@@ -95,6 +122,142 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
         paragraphs:[`Open the link to confirm that this address belongs to you. It works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Confirm email address",href:d.link},
         after:["If you did not create an Origin Trophy account, ignore this email. Nothing happens without the link."],
+      };
+    }
+    case "account_verified_welcome": {
+      const d=data as MailTemplateData["account_verified_welcome"];
+      return {
+        subject:"Welcome to Origin Trophy",heading:"Your account is ready",
+        paragraphs:["Your email address is confirmed. Welcome to Origin Trophy.",
+          "Your account is ready. Continue from your account page whenever you are ready."],
+        action:{label:"Open your account",href:d.link},after:[],
+      };
+    }
+    case "work_email_verified": {
+      const d=data as ApplicationMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Work email confirmed: ${name}`,heading:"Work email confirmed",
+        paragraphs:[`The work email for ${name} has been confirmed.`,
+          "You can continue the Business application."],
+        action:{label:"Open your application",href:d.link},after:[],
+      };
+    }
+    case "brand_asset_approved": {
+      const d=data as ApplicationMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Logo approved: ${name}`,heading:"Your logo was approved",
+        paragraphs:[`The submitted logo for ${name} was approved.`,
+          "It may now appear on the company's public Origin Trophy surfaces according to the current publication state."],
+        action:{label:"Open your application",href:d.link},after:[],
+      };
+    }
+    case "brand_asset_rejected": {
+      const d=data as MailTemplateData["brand_asset_rejected"];const name=oneLine(d.companyName);
+      return {
+        subject:`Logo needs attention: ${name}`,heading:"Your logo was not approved",
+        paragraphs:[`The submitted logo for ${name} was not approved. The reviewer left this note:`],
+        quote:d.notes,action:{label:"Open your application",href:d.link},
+        after:["You can submit a replacement logo from the Business application."],
+      };
+    }
+    case "payment_confirmed": {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Payment confirmed: ${name}`,heading:"Payment confirmed",
+        paragraphs:[`We confirmed a payment of ${oneLine(d.amount,40)} for ${name}.`,
+          "Only confirmed eligible support affects the sponsored ranking."],
+        action:{label:"Open Business",href:d.link},after:[],
+      };
+    }
+    case "payment_failed": {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Payment not confirmed: ${name}`,heading:"Payment was not confirmed",
+        paragraphs:[`A payment of ${oneLine(d.amount,40)} for ${name} was not confirmed.`,
+          "No sponsored-ranking credit was added for this payment."],
+        action:{label:"Open Business",href:d.link},
+        after:["If you still want to continue, return to Origin Trophy and start a new payment attempt."],
+      };
+    }
+    case "payment_refunded": {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Refund recorded: ${name}`,heading:"Refund recorded",
+        paragraphs:[`A refund of ${oneLine(d.amount,40)} for ${name} has been recorded.`,
+          "Any eligible support credit connected to that refunded amount is removed, so the sponsored ranking may recalculate."],
+        action:{label:"Open Business",href:d.link},after:[],
+      };
+    }
+    case "support_topup_confirmed": {
+      const d=data as PaymentMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Support added: ${name}`,heading:"Support confirmed",
+        paragraphs:[`Confirmed support of ${oneLine(d.amount,40)} was added for ${name}.`,
+          "The sponsored ranking uses confirmed eligible support only."],
+        action:{label:"View ranking",href:d.link},after:[],
+      };
+    }
+    case "ranking_overtaken": {
+      const d=data as RankingMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Ranking update: ${name} is now #${d.position}`,heading:"Your ranking position changed",
+        paragraphs:[`${name} is now #${d.position} in its sponsored ranking.`,
+          "Positions can change whenever confirmed eligible support or a refund changes the board."],
+        action:{label:"View ranking",href:d.link},after:[],
+      };
+    }
+    case "ranking_entered_top_three": {
+      const d=data as RankingMail;const name=oneLine(d.companyName);
+      return {
+        subject:`${name} entered the top three`,heading:"Top three",
+        paragraphs:[`${name} is now #${d.position} and has entered the top three of its sponsored ranking.`],
+        action:{label:"View ranking",href:d.link},after:[],
+      };
+    }
+    case "ranking_new_number_one": {
+      const d=data as RankingMail;const name=oneLine(d.companyName);
+      return {
+        subject:`${name} is #1`,heading:"New #1",
+        paragraphs:[`${name} is now #1 in its sponsored ranking.`,
+          "The position reflects confirmed eligible promotional support under the current ranking rules."],
+        action:{label:"View ranking",href:d.link},after:[],
+      };
+    }
+    case "ranking_left_top_three": {
+      const d=data as RankingMail;const name=oneLine(d.companyName);
+      return {
+        subject:`Ranking update: ${name}`,heading:"Ranking update",
+        paragraphs:[`${name} is now #${d.position} and is no longer in the top three.`,
+          "Sponsored positions can move whenever confirmed eligible support or refunds change the board."],
+        action:{label:"View ranking",href:d.link},after:[],
+      };
+    }
+    case "support_request_received": {
+      const d=data as MailTemplateData["support_request_received"];
+      return {
+        subject:`We received your message: ${oneLine(d.reference,60)}`,heading:"We received your message",
+        paragraphs:[`Your support reference is ${oneLine(d.reference,60)}.`,
+          "Our support team will reply when they have reviewed your message."],
+        action:{label:"Open Origin Trophy",href:d.link},after:[],
+      };
+    }
+    case "newsletter_confirmation": {
+      const d=data as LinkMail;
+      return {
+        subject:"Confirm Origin Trophy updates",heading:"Confirm your subscription",
+        paragraphs:["You asked to receive Origin Trophy updates.",
+          `Confirm with the link below. It works once and expires on ${moment(locale,d.expiresAt)}.`],
+        action:{label:"Confirm updates",href:d.link},
+        after:["If you did not request these updates, ignore this email and nothing will be subscribed."],
+      };
+    }
+    case "newsletter_welcome": {
+      const d=data as MailTemplateData["newsletter_welcome"];
+      return {
+        subject:"You're subscribed to Origin Trophy updates",heading:"You're in",
+        paragraphs:["Your subscription to Origin Trophy updates is confirmed.",
+          "We will use this channel for product and launch updates, separate from mandatory service and security emails."],
+        action:{label:"Manage email preferences",href:d.preferencesLink},after:[],
       };
     }
     case "password_reset": {
@@ -210,15 +373,15 @@ function safeHref(href:string):string {
   return url.href;
 }
 
-function renderText(p:Parts,locale:MailLocale):string {
+function renderText(id:MailTemplateId,p:Parts,locale:MailLocale):string {
   const blocks=[p.heading,...p.paragraphs];
   if(p.quote)blocks.push(p.quote.split(/\r?\n/).map(line=>`> ${line}`).join("\n"));
   if(p.action)blocks.push(`${p.action.label}:\n${safeHref(p.action.href)}`);
-  blocks.push(...p.after,`--\nOrigin Trophy\n${FOOTER[locale]}`);
+  blocks.push(...p.after,`--\nOrigin Trophy\n${footerFor(id,locale)}`);
   return blocks.join("\n\n")+"\n";
 }
 
-function renderHtml(p:Parts,locale:MailLocale):string {
+function renderHtml(id:MailTemplateId,p:Parts,locale:MailLocale):string {
   const para=(text:string)=>`<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">${escapeHtml(text)}</p>`;
   const quote=p.quote?`<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid #b8a068;background:#f7f5ef;font-size:15px;line-height:1.6;">${
     p.quote.split(/\r?\n/).map(escapeHtml).join("<br>")}</blockquote>`:"";
@@ -235,15 +398,15 @@ function renderHtml(p:Parts,locale:MailLocale):string {
 ${p.paragraphs.map(para).join("\n")}
 ${quote}${action}
 ${p.after.map(para).join("\n")}
-<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#777777;">${escapeHtml(FOOTER[locale])}</p>
+<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#777777;">${escapeHtml(footerFor(id,locale))}</p>
 </div>
 </body></html>
 `;
 }
 
 export function renderMail<T extends MailTemplateId>(id:T,locale:string|null|undefined,data:MailTemplateData[T]):RenderedMail {
-  const resolved=resolveMailLocale(locale);
+  const resolved=resolveMailLocaleForTemplate(id,locale);
   const p=parts(id,resolved,data);
   return {templateId:id,templateVersion:MAIL_TEMPLATE_VERSIONS[id],locale:resolved,
-    subject:oneLine(p.subject,180),text:renderText(p,resolved),html:renderHtml(p,resolved)};
+    subject:oneLine(p.subject,180),text:renderText(id,p,resolved),html:renderHtml(id,p,resolved)};
 }
