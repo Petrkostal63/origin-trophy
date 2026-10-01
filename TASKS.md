@@ -2814,3 +2814,16 @@ to prove the absence of a small gap — one sample in this run came back at
 1672 ms — so the regression test counts the statements each path executes.
 That is the invariant. **And a comment claiming two paths do comparable work is
 not a guarantee either:** this one was already there, and was already wrong.
+
+### Sign-in audit test follow-up — 2026-10-01
+
+- Accepted PR #53 was merged at main 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7
+  after independent exact-SHA review and actual CI 36632932540 (546/546 and
+  check/lint/build). Main post-merge CI 36835412191 is SUCCESS.
+- Separate safe branch `codex/signin-audit-execution` implements its nonblocking
+  test-only follow-up: the SQL recorder counts completed first()/all() calls,
+  including bound statements, rather than merely prepare(). An unused prepared
+  statement no longer satisfies the rejected-signin work-path assertion.
+- Added a regression that preparation/binding records no operation and actual
+  completed reads record one each. No production auth, schema, HTTP, provider,
+  money or product behavior is changed. This follow-up is not accepted or merged.
