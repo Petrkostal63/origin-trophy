@@ -1,3 +1,4 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 import { handleFinalBusinessReview } from "../lib/business/final-review-endpoints.ts";
 import { BusinessPaymentStepService } from "../lib/business/payment-step.ts";
 import { test } from "node:test";
@@ -77,6 +78,7 @@ function setup(clock={value:10_000}) {
     db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
   };
+  installDatabaseClock(sql,context.now);
   return {sql,db,context,clock,accounts:new AccountService(db,ITERATIONS),
     onboarding:new BusinessOnboardingService(db),submission:new BusinessSubmissionService(db)};
 }

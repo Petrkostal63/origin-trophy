@@ -34,6 +34,10 @@ export const flows={
   // answers a refused email or password with one indistinguishable
   // `invalid_request` and nothing was written - so "something went wrong,
   // nothing was saved" described neither what happened nor what to do.
+  secondFactor: "Verification code",
+  secondFactorHint: "The six-digit code from your authenticator app.",
+  secondFactorWanted: "Enter the verification code from your authenticator app.",
+
   emailRequired:"Enter the email address for your account.",
   passwordRequired:"Enter your password.",
   passwordTooShort:"Your password must be at least 12 characters.",

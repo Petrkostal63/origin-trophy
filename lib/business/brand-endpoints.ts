@@ -1,6 +1,6 @@
 import { AuthorizationService } from "../auth/guards.ts";
 import {
-  authError, authResponse, authorizationResponse, guardMutation, guardRate, readField,
+  authError, authResponse, authorizationResponse, guardMutation, mutationHandler, guardRate, readField,
   readJsonBody, type AuthContext,
 } from "../auth/http.ts";
 import { BusinessOnboardingService } from "./onboarding.ts";
@@ -79,9 +79,10 @@ export async function handleReadBrandAsset(request:Request,context:AuthContext):
   return authResponse({companyId,brand:result.value,contract:brandContract},200);
 }
 
-export async function handleSubmitBrandAsset(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleSubmitBrandAsset(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization,assets }=services(context);
   let account;
   try { account=await authorization.requireVerifiedAccount(request,context.now()); }
@@ -180,9 +181,10 @@ export async function handleBrandAssetReviewQueue(request:Request,context:AuthCo
   } catch { return authError("forbidden",403); }
 }
 
-export async function handleBrandAssetDecision(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleBrandAssetDecision(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization }=services(context);
   let account;
   try { account=await authorization.requireVerifiedAccount(request,context.now()); }
@@ -203,3 +205,6 @@ export async function handleBrandAssetDecision(request:Request,context:AuthConte
     return authResponse({error:"review_failed",reason:result.reason},409);
   return authResponse({error:"review_failed",reason:result.reason},400);
 }
+
+export const handleSubmitBrandAsset=mutationHandler(guardedhandleSubmitBrandAsset);
+export const handleBrandAssetDecision=mutationHandler(guardedhandleBrandAssetDecision);

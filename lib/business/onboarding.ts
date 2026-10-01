@@ -416,7 +416,7 @@ export class BusinessOnboardingService {
 
     if(!existing) {
       const id=crypto.randomUUID();
-      const inserted=await this.db.prepare(`INSERT INTO business_application_drafts(id,account_id,
+      const results=await this.db.batch<{id:string}>([this.db.prepare(`INSERT INTO business_application_drafts(id,account_id,
         legal_name,registration_number,display_name,domain,work_email,country,sector,website,summary,
         attested_at,attestation_version,work_email_state,claim_generation_id,revision,created_at,updated_at)
         SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'unverified',?,1,?,?
@@ -425,10 +425,15 @@ export class BusinessOnboardingService {
         .bind(id,accountId,after("legalName"),after("registrationNumber"),after("displayName"),
           after("domain"),workEmail,after("country"),after("sector"),
           after("website"),after("summary"),
-          attest===true?now:null,attest===true?ATTESTATION_VERSION:null,newGenerationId(),now,now,accountId)
-        .first<{id:string}>();
-      if(!inserted)return {status:"rejected",reason:"account_unavailable"};
-      await this.audit(`business-draft-created:${id}`,accountId,"business.draft_created",id,{},now);
+          attest===true?now:null,attest===true?ATTESTATION_VERSION:null,newGenerationId(),now,now,accountId),
+        // Creation and its audit either both commit or neither does. Gate the
+        // dependent statement on this fresh winning draft, never a prior row.
+        this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+          SELECT ?,account_id,'business.draft_created',id,'{}',?
+          FROM business_application_drafts WHERE id=? AND account_id=?`)
+          .bind(`business-draft-created:${id}`,now,id,accountId),
+      ]);
+      if(!results[0]?.results[0])return {status:"rejected",reason:"account_unavailable"};
       const draft=await this.read(accountId);
       return draft?{status:"saved",draft}:{status:"rejected",reason:"account_unavailable"};
     }
@@ -774,9 +779,4 @@ export class BusinessOnboardingService {
       .bind(requestId).first());
   }
 
-  private async audit(id:string,actorId:string,action:string,targetId:string,
-    details:Record<string,unknown>,now:number):Promise<void> {
-    await this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-      VALUES (?,?,?,?,?,?)`).bind(id,actorId,action,targetId,JSON.stringify(details),now).all();
-  }
 }

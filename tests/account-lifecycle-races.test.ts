@@ -123,7 +123,7 @@ async function signedIn(accounts:AccountService,now:number):Promise<{identity:Se
   assert.equal(result.status,"authenticated");
   if(result.status!=="authenticated")throw new Error("unreachable");
   return {token:result.token,
-    identity:{sessionId:result.sessionId,accountId:result.accountId,email:EMAIL,expiresAt:result.expiresAt}};
+    identity:{sessionId:result.sessionId,accountId:result.accountId,email:EMAIL,expiresAt:result.expiresAt,platformRole:"user" as const}};
 }
 
 const accountRow=(sql:DatabaseSync)=>sql.prepare(
@@ -406,7 +406,7 @@ test("a lifecycle request naming another account's session cannot commit",async(
     // freshness check is scoped by account, so it cannot be satisfied by
     // somebody else's live session.
     const forged:SessionIdentity={sessionId:outsider.sessionId,accountId:"account-1",
-      email:EMAIL,expiresAt:outsider.expiresAt};
+      email:EMAIL,expiresAt:outsider.expiresAt,platformRole:"user" as const};
     assert.deepEqual(await lifecycle.deactivate(forged,PASSWORD,2_100),{status:"rejected"});
     assert.equal(accountRow(sql).lifecycleState,"active");
     assert.deepEqual(actions(sql,"account.deactivated"),[]);

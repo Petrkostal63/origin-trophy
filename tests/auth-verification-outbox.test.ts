@@ -352,7 +352,7 @@ test("a password change cancels reset mail but leaves verification mail delivera
     assert.equal(outboxRow(sql,"queue-reset-before-pw")!.state,"pending");
 
     assert.deepEqual(await accounts.changePassword(
-      {sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt},
+      {sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt,platformRole:"user" as const},
       PASSWORD,"an entirely different passphrase",2_100),{status:"changed"});
 
     // The reset stream is invalidated, as it should be.

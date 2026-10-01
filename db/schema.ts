@@ -70,7 +70,19 @@ export const accounts = sqliteTable("accounts", {
   // a per-attempt marker makes that impossible: the loser's UPDATE never lands,
   // so its marker never lands, so none of its dependents apply.
   lifecycleTransitionId: text("lifecycle_transition_id"),
+  // Platform role, login name and the admin second factor (migration 0024).
+  // Their constraints are triggers rather than CHECKs, because SQLite cannot add
+  // a CHECK with ALTER TABLE and rebuilding `accounts` would mean dropping a
+  // table half the schema references. See the migration for what they enforce.
+  // `totpSecret` holds a sealed envelope, never a usable secret.
+  platformRole: text("platform_role").notNull().default("user"),
+  username: text("username"),
+  totpSecret: text("totp_secret"),
+  totpEnrolledAt: integer("totp_enrolled_at"),
+  totpLastUsedStep: integer("totp_last_used_step"),
 }, t => [uniqueIndex("accounts_provider_subject").on(t.provider,t.subject), uniqueIndex("accounts_email").on(t.email),
+  check("accounts_totp_last_used_step",
+    sql`${t.totpLastUsedStep} IS NULL OR (typeof(${t.totpLastUsedStep})='integer' AND ${t.totpLastUsedStep} >= 0)`),
   check("accounts_lifecycle_state",
     sql`${t.lifecycleState} IN ('active','self_deactivated','deletion_requested','suspended','deletion_completed')`),
   // The invariant that matters: a non-active lifecycle state implies the account
@@ -925,3 +937,8 @@ export const platformRoles=sqliteTable("platform_roles",{
   accountId:text("account_id").notNull().references(()=>accounts.id),
   role:text("role").notNull(),createdAt:integer("created_at").notNull(),
 },t=>[primaryKey({columns:[t.accountId,t.role]}),check("platform_role",sql`${t.role} IN ('reviewer','operator')`)]);
+
+// Transaction-local browser mutation assertions; successful batches retain no rows.
+export const mutationAuthorizationGuards=sqliteTable("mutation_authorization_guards",{
+  id:text("id").primaryKey(),allowed:integer("allowed").notNull(),
+},t=>[check("mutation_authorization_allowed",sql`${t.allowed} = 1`)]);

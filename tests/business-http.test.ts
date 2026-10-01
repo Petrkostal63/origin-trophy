@@ -1,3 +1,4 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -59,6 +60,7 @@ function setup(clock={value:10_000},options:{workEmailScheduler?:AuthContext["wo
     appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
     ...options,
   };
+  installDatabaseClock(sql,context.now);
   return {sql,db,context,clock,accounts:new AccountService(db,ITERATIONS),
     onboarding:new BusinessOnboardingService(db)};
 }

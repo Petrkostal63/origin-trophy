@@ -1,7 +1,7 @@
 import { AuthorizationService } from "../auth/guards.ts";
 import {
   authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity,
-  guardMutation, guardRate, readField, readJsonBody, type AuthContext,
+  guardMutation, mutationHandler, guardRate, readField, readJsonBody, type AuthContext,
 } from "../auth/http.ts";
 import { BusinessOnboardingService, BUSINESS_DRAFT_FIELDS, REQUIRED_BUSINESS_DRAFT_FIELDS } from "./onboarding.ts";
 import {
@@ -61,9 +61,10 @@ export async function handleReadBusinessDraft(request:Request,context:AuthContex
   return authResponse({draft,contract:draftContract},200);
 }
 
-export async function handleSaveBusinessDraft(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleSaveBusinessDraft(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization,onboarding }=services(context);
   let account;
   try { account=await authorization.requireVerifiedAccount(request,context.now()); }
@@ -110,9 +111,10 @@ export async function handleSaveBusinessDraft(request:Request,context:AuthContex
  * version pass. The account it is recorded against is never read from the body:
  * it is the one the session resolved to, above.
  */
-export async function handleSubmitBusinessApplication(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleSubmitBusinessApplication(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization }=services(context);
   let account;
   try { account=await authorization.requireVerifiedAccount(request,context.now()); }
@@ -177,9 +179,10 @@ export async function handleReadPaymentStep(request:Request,context:AuthContext)
   return authResponse({companyId,payment:result.value},200);
 }
 
-export async function handleRequestWorkEmailVerification(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleRequestWorkEmailVerification(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization,onboarding }=services(context);
   let account;
   try { account=await authorization.requireVerifiedAccount(request,context.now()); }
@@ -202,9 +205,10 @@ export async function handleRequestWorkEmailVerification(request:Request,context
  * it is opened from the work mailbox on another device; the token carries the
  * account binding and the service enforces the rest.
  */
-export async function handleVerifyWorkEmail(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleVerifyWorkEmail(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const limited=await guardRate(context,"workEmailVerify",clientIdentity(request));
   if(limited)return limited;
   const body=await readJsonBody(request);
@@ -218,9 +222,10 @@ export async function handleVerifyWorkEmail(request:Request,context:AuthContext)
     :authError("work_email_verification_failed",400);
 }
 
-export async function handleRequestBusinessManualReview(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleRequestBusinessManualReview(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization,onboarding }=services(context);
   let account;
   try { account=await authorization.requireVerifiedAccount(request,context.now()); }
@@ -264,11 +269,11 @@ export async function handleReviewQueue(request:Request,context:AuthContext):Pro
   catch { return authError("forbidden",403); }
 }
 
-export async function handleStartReview(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleStartReview(request:Request,context:AuthContext):Promise<Response> {
   return reviewDecision(request,context,"start");
 }
 
-export async function handleRequestApplicationChanges(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleRequestApplicationChanges(request:Request,context:AuthContext):Promise<Response> {
   return reviewDecision(request,context,"changes");
 }
 
@@ -281,7 +286,8 @@ export async function handleRequestApplicationChanges(request:Request,context:Au
 async function reviewDecision(request:Request,context:AuthContext,
   kind:"start"|"changes"):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization }=services(context);
   let account;
   try { account=await authorization.requireVerifiedAccount(request,context.now()); }
@@ -302,3 +308,12 @@ async function reviewDecision(request:Request,context:AuthContext,
   if(result.status==="rejected")return reviewRefusal(result.reason);
   return authResponse({status:result.status,application:result.application},200);
 }
+
+export const handleSaveBusinessDraft=mutationHandler(guardedhandleSaveBusinessDraft);
+export const handleSubmitBusinessApplication=mutationHandler(guardedhandleSubmitBusinessApplication);
+export const handleRequestWorkEmailVerification=mutationHandler(guardedhandleRequestWorkEmailVerification);
+export const handleVerifyWorkEmail=mutationHandler(guardedhandleVerifyWorkEmail);
+export const handleRequestBusinessManualReview=mutationHandler(guardedhandleRequestBusinessManualReview);
+
+export const handleStartReview=mutationHandler(guardedhandleStartReview);
+export const handleRequestApplicationChanges=mutationHandler(guardedhandleRequestApplicationChanges);
