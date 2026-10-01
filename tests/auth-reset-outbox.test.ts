@@ -499,7 +499,7 @@ test("an authenticated password change cancels queued reset mail",async()=>{
     assert.equal(outboxRow(sql,"queue-changepw-row01")!.state,"pending");
 
     assert.deepEqual(await accounts.changePassword(
-      {sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt},
+      {sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt,platformRole:"user" as const},
       PASSWORD,NEW_PASSWORD,2_100),{status:"changed"});
     assert.equal(outboxRow(sql,"queue-changepw-row01")!.state,"cancelled",
       "a password change must cancel queued reset mail in the same transaction");

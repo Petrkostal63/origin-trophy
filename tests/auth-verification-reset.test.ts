@@ -334,7 +334,7 @@ test("an authenticated password change proves the old password and revokes every
     const signedIn=await accounts.signIn({email:EMAIL,password:PASSWORD},1_500);
     assert.equal(signedIn.status,"authenticated");
     const session=signedIn as Extract<typeof signedIn,{status:"authenticated"}>;
-    const identity={sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt};
+    const identity={sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt,platformRole:"user" as const};
 
     assert.deepEqual(await accounts.changePassword(identity,"the wrong current password",NEW_PASSWORD,2_000),{status:"rejected"});
     assert.deepEqual(await accounts.changePassword(identity,PASSWORD,"short",2_000),{status:"rejected"});
@@ -712,7 +712,7 @@ async function signedInIdentity(accounts:AccountService,now:number) {
   const result=await accounts.signIn({email:EMAIL,password:PASSWORD},now);
   assert.equal(result.status,"authenticated");
   const session=result as Extract<typeof result,{status:"authenticated"}>;
-  return {identity:{sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt},
+  return {identity:{sessionId:session.sessionId,accountId:"account-1",email:EMAIL,expiresAt:session.expiresAt,platformRole:"user" as const},
     token:session.token};
 }
 

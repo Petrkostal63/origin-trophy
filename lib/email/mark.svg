@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>Origin Trophy</title>
+  <!-- The orbit mark, the same drawing as public/brand/ot-mark.svg (approved by
+       the founder on 1 October 2026), kept here as the source of the image
+       every mail carries inline: node scripts/generate-mail-mark.mjs regenerates
+       lib/email/mark.ts. -->
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="170" y2="170">
+      <stop offset="0" stop-color="#ecd9a8"/><stop offset=".55" stop-color="#d4b675"/><stop offset="1" stop-color="#b8924b"/>
+    </linearGradient>
+    <mask id="behind" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><rect x="86" y="36" width="28" height="48" fill="#000"/>
+    </mask>
+    <mask id="before" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><path d="M115.5 130.3 A80 34 -24 0 1 84.6 141.2" fill="none" stroke="#000" stroke-width="22"/>
+    </mask>
+  </defs>
+  <g fill="none" stroke="url(#gold)">
+    <path d="M26.9 132.5 A80 34 -24 0 1 173.1 67.5" stroke-width="8" stroke-linecap="round" mask="url(#behind)"/>
+    <g mask="url(#before)" stroke-width="14"><path d="M100 50 V166"/><path d="M60 50 H140"/></g>
+    <path d="M173.1 67.5 A80 34 -24 0 1 26.9 132.5" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <circle cx="169.6" cy="62.6" r="10" fill="url(#gold)"/>
+</svg>

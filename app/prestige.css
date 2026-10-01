@@ -594,3 +594,6 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
   background:radial-gradient(300px circle at var(--glow-x,50%) var(--glow-y,50%),#e2c8871c,transparent 70%); transition:opacity .35s ease; }
 @media (hover:hover) and (pointer:fine) { [data-glow]:hover::after { opacity:1; } }
 @media (prefers-reduced-motion:reduce) { [data-glow]::after { transition:none; } }
+
+/* User pause freezes the fallback opening along with the arrival clock. */
+.arrival-sequence.arrival-paused .origin-birth>* { animation-play-state:paused; }

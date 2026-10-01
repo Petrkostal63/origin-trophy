@@ -44,6 +44,10 @@ export type SkyScene={
    */
   setOrigin(seconds:number):void;
   setActive(value:boolean):void;
+  /** Live preference changes preserve the host's independent manual pause. */
+  setReducedMotion(value:boolean):void;
+  /** True only while a usable opening or textured sky has drawn successfully. */
+  isReady():boolean;
   /**
    * The visitor takes hold of the view. While held, turn() carries the camera
    * round the Earth by a drag of dx, dy CSS pixels, and the slow orbit waits;
@@ -54,7 +58,7 @@ export type SkyScene={
   release():void;
   /** Straight back to the composed view: a different place now shows the sky. */
   resetTurn():void;
-  /** Resolves once the scene has drawn with real textures. */
+  /** Initial texture loading. Live readiness is reported by isReady()/onReady. */
   ready:Promise<void>;
   stats():{frames:number;renderMs:number;pixelRatio:number};
   /** Renders `count` frames synchronously, each waiting for the GPU, and reports how long they took. */
@@ -206,9 +210,10 @@ function sunGlare():THREE.CanvasTexture {
   return texture;
 }
 
-export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene|undefined {
+export function createSkyScene({reducedMotion,onReady}:{reducedMotion:boolean;onReady?:(ready:boolean)=>void},
+  createRenderer=()=>new THREE.WebGLRenderer({alpha:false,antialias:true,powerPreference:"default"})):SkyScene|undefined {
   let renderer:THREE.WebGLRenderer;
-  try { renderer=new THREE.WebGLRenderer({alpha:false,antialias:true,powerPreference:"default"}); }
+  try { renderer=createRenderer(); }
   catch { return undefined; }
   // The page's own obsidian, so the sky meets the text-side gradient without a
   // visible seam: a deeper black read as a separate panel beside it.
@@ -270,6 +275,8 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   scene.add(new THREE.AmbientLight(0x6f86b0,0.035));
 
   let width=1,height=1,approach=1,shift=0,centre=false,active=false,disposed=false,frame=0,lastFrame=0;
+  let requestedActive=false,lost=false,readyToShow=false;
+  const reportReady=(value:boolean)=>{if(value!==readyToShow){readyToShow=value;onReady?.(value);}};
   // The arrival's opening, while it runs; see setOrigin. `loaded` is whether
   // the real sky has its textures - until then there is nothing true to show.
   let originAt=Infinity,origin:Origin|undefined,loaded=false;
@@ -364,19 +371,29 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   };
 
   const render=()=>{
-    if(disposed)return;
+    if(disposed||lost)return false;
     const started=performance.now();
-    if(started-lastSky>10_000){updateSky(Date.now()+timeOffset);lastSky=started;}
-    const opening=originState(originAt);
-    showSky(opening.sky);
-    place();
-    renderer.render(scene,camera);
-    // The origin is drawn over the sky with its own camera, adding light.
-    if(origin&&opening.visible>0) {
-      origin.update(originAt,opening,width,height,pixelRatio);
-      renderer.autoClear=false; renderer.render(origin.scene,origin.camera); renderer.autoClear=true;
+    try {
+      // Three silently skips render() while its context is lost. That is not
+      // a successful frame, even if no exception was thrown.
+      if(renderer.getContext().isContextLost()) {onLost();return false;}
+      if(started-lastSky>10_000){updateSky(Date.now()+timeOffset);lastSky=started;}
+      const opening=originState(originAt);
+      showSky(opening.sky);place();
+      renderer.render(scene,camera);
+      // The origin is drawn over the sky with its own camera, adding light.
+      if(origin&&opening.visible>0) {
+        origin.update(originAt,opening,width,height,pixelRatio);
+        renderer.autoClear=false;renderer.render(origin.scene,origin.camera);renderer.autoClear=true;
+      }
+      if(lost||renderer.getContext().isContextLost()) {onLost();return false;}
+      renderMs+=performance.now()-started;frames++;
+      reportReady(loaded||Boolean(origin&&opening.visible>0));
+      return true;
+    } catch {
+      renderer.autoClear=true;
+      onLost();return false;
     }
-    renderMs+=performance.now()-started; frames++;
   };
 
   const adapt=(delta:number)=>{
@@ -412,16 +429,29 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   // battery can tell. The opening, the approach and a drag always get sixty.
   const calm=()=>!holding&&spinYaw===0&&spinPitch===0&&!(originAt<ORIGIN.diveEnd)&&approach>=1&&Math.min(width,height)<700;
   const tick=(now:number)=>{
-    frame=0; if(!active||disposed||document.hidden)return;
+    frame=0; if(!active||disposed||lost||document.hidden)return;
     if(lastFrame&&calm()&&now-lastFrame<30){frame=requestAnimationFrame(tick);return;}
     if(lastFrame){if(!calm())adapt(now-lastFrame);coast(Math.min(0.1,(now-lastFrame)/1000));} lastFrame=now;
-    render(); frame=requestAnimationFrame(tick);
+    if(render())frame=requestAnimationFrame(tick);
   };
-  const start=()=>{if(active&&!disposed&&!frame&&!document.hidden){lastFrame=0;frame=requestAnimationFrame(tick);}};
+  const start=()=>{if(active&&!disposed&&!lost&&!frame&&!document.hidden){lastFrame=0;frame=requestAnimationFrame(tick);}};
   const onVisibility=()=>{cancelAnimationFrame(frame);frame=0;start();};
   document.addEventListener("visibilitychange",onVisibility);
-  const onLost=(event:Event)=>{event.preventDefault();active=false;cancelAnimationFrame(frame);frame=0;};
+  const onLost=(event?:Event)=>{event?.preventDefault();lost=true;cancelAnimationFrame(frame);frame=0;reportReady(false);};
+  // Three registers its own restore handler when the renderer is constructed,
+  // before this one: it rebuilds GL resources before we attempt a recovery draw.
+  const onRestored=()=>{
+    if(disposed)return;
+    lost=false;lastFrame=0;lastSky=-Infinity;
+    if(render())start();
+  };
   canvas.addEventListener("webglcontextlost",onLost);
+  canvas.addEventListener("webglcontextrestored",onRestored);
+  const syncActive=()=>{
+    const next=requestedActive&&!reducedMotion;
+    if(next===active&&(!next||frame))return;
+    active=next;cancelAnimationFrame(frame);frame=0;start();if(!active)render();
+  };
 
   const texturing={flip:true,anisotropy};
   const ready=(async()=>{
@@ -443,13 +473,13 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     starGeometry.setAttribute("position",new THREE.BufferAttribute(field.directions.map(v=>v*SKY_RADIUS*0.9),3));
     starGeometry.setAttribute("color",new THREE.BufferAttribute(field.colors,3));
     starGeometry.setAttribute("size",new THREE.BufferAttribute(field.sizes,1));
-    for(const t of [day,night,moonMap,marsMap,milky])renderer.initTexture(t);
+    if(!lost)for(const t of [day,night,moonMap,marsMap,milky])renderer.initTexture(t);
     loaded=true; lastSky=-Infinity; render();
     // Then sharpen the day side to 4K in the background; only the upload,
     // about 17 ms, touches the main thread.
     void loadTexture("/sky/earth-day-4k.webp",renderer,texturing,controller.signal).then(sharp=>{
       if(disposed){sharp.dispose();return;}
-      renderer.initTexture(sharp); earthMaterial.uniforms.dayMap.value=sharp; day.dispose(); render();
+      if(!lost)renderer.initTexture(sharp); earthMaterial.uniforms.dayMap.value=sharp; day.dispose(); render();
     }).catch(()=>{});
   })().catch(error=>{
     // Leaving the page while textures are still arriving aborts their
@@ -463,7 +493,7 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
   ready.catch(()=>{});
 
   return {
-    canvas,ready,
+    canvas,ready,isReady:()=>readyToShow,
     setSize(w,h){
       if(disposed||w<1||h<1)return; width=w; height=h;
       pixelRatio=Math.min(devicePixelRatio||1,w*h>2_000_000?1.5:2);
@@ -472,9 +502,9 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
       starMaterial.uniforms.pixelScale.value=pixelRatio*Math.min(1.25,h/900);
       lastSky=-Infinity; render();
     },
-    setApproach(value){approach=value; if(!active)render();},
-    setShift(value){if(value!==shift){shift=value;lastSky=-Infinity;} if(!active)render();},
-    setCentre(value){if(value!==centre){centre=value;lastSky=-Infinity;} if(!active)render();},
+    setApproach(value){if(value===approach)return;approach=value;if(!active)render();},
+    setShift(value){if(value===shift)return;shift=value;lastSky=-Infinity;if(!active)render();},
+    setCentre(value){if(value===centre)return;centre=value;lastSky=-Infinity;if(!active)render();},
     setOrigin(seconds){
       const at=Number.isFinite(seconds)?seconds:Infinity;
       if(at===originAt)return;
@@ -488,10 +518,12 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
     },
     // Called on every change a host makes; only a real change restarts the loop,
     // or the arrival, which updates every frame, would reset it every frame.
-    setActive(value){
-      const next=value&&!reducedMotion;
-      if(next===active&&(!next||frame))return;
-      active=next; cancelAnimationFrame(frame); frame=0; start(); if(!active)render();
+    setActive(value){requestedActive=value;syncActive();},
+    setReducedMotion(value){
+      if(value===reducedMotion)return;
+      reducedMotion=value;
+      if(value){spinYaw=0;spinPitch=0;}
+      syncActive();
     },
     grab(){holding=true; spinYaw=0; spinPitch=0; lastMove=lastTouch=performance.now();},
     turn(dx,dy){
@@ -543,8 +575,10 @@ export function createSkyScene({reducedMotion}:{reducedMotion:boolean}):SkyScene
       return {medianMs:at(0.5),p95Ms:at(0.95),maxMs:at(1),pixels:canvas.width+"x"+canvas.height};
     },
     dispose(){
-      disposed=true; controller.abort(); cancelAnimationFrame(frame); origin?.dispose(); origin=undefined;
+      if(disposed)return;
+      disposed=true;reportReady(false);controller.abort(); cancelAnimationFrame(frame); origin?.dispose(); origin=undefined;
       document.removeEventListener("visibilitychange",onVisibility); canvas.removeEventListener("webglcontextlost",onLost);
+      canvas.removeEventListener("webglcontextrestored",onRestored);
       scene.traverse(object=>{const mesh=object as THREE.Mesh;mesh.geometry?.dispose();
         const material=mesh.material as THREE.Material|undefined;material?.dispose();});
       for(const t of [earthMaterial.uniforms.dayMap.value,earthMaterial.uniforms.nightMap.value,moonMaterial.map,marsMaterial.map,

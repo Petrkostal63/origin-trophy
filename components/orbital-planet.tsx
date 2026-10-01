@@ -20,7 +20,7 @@ function subscribeWide(notify:()=>void){const query=matchMedia("(min-width: 900p
  * optional, so it has no keyboard equivalent and the canvas stays hidden from
  * assistive technology.
  */
-export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre=false,origin=Infinity,onLive}:{
+export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre=false,origin=Infinity,onLive,onPauseChange}:{
   pause:string;resume:string;
   /** Higher holds the canvas. The arrival uses 1 so it wins while open. */
   priority?:number;
@@ -34,6 +34,8 @@ export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre
   origin?:number;
   /** Told when the canvas can draw - for the arrival, as soon as the scene exists. */
   onLive?:(live:boolean)=>void;
+  /** User pause freezes the parent arrival as well as this scene. */
+  onPauseChange?:(paused:boolean)=>void;
 }) {
   const reduced=useSyncExternalStore(subscribeMotion,()=>matchMedia("(prefers-reduced-motion: reduce)").matches,()=>true);
   const wide=useSyncExternalStore(subscribeWide,()=>matchMedia("(min-width: 900px)").matches,()=>true);
@@ -45,7 +47,8 @@ export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre
   useEffect(()=>{
     const node=element.current;
     if(!node)return;
-    const current:Host={element:node,priority,visible:false,paused:false,approach:1,shift:0,centre:false,origin:Infinity,onReady:setReady};
+    // The update effect supplies live settings without rebuilding the attachment.
+    const current:Host={element:node,priority,visible:false,paused:false,reducedMotion:true,approach:1,shift:0,centre:false,origin:Infinity,onReady:setReady};
     host.current=current;
     const observer=new IntersectionObserver(entries=>{current.visible=entries[0]?.isIntersecting??false;update(current);});
     observer.observe(node);
@@ -56,10 +59,10 @@ export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre
   useEffect(()=>{
     const current=host.current;
     if(!current)return;
-    current.paused=paused; current.approach=approach; current.shift=wide?shift:0; current.centre=centre;
+    current.paused=paused; current.reducedMotion=reduced; current.approach=approach; current.shift=wide?shift:0; current.centre=centre;
     current.origin=origin;
     update(current);
-  },[paused,approach,shift,wide,centre,origin]);
+  },[paused,reduced,approach,shift,wide,centre,origin,priority]);
 
   useEffect(()=>{onLive?.(ready);},[ready,onLive]);
 
@@ -90,7 +93,7 @@ export function OrbitalPlanet({pause,resume,priority=0,approach=1,shift=0,centre
     <div className="planet-fallback" aria-hidden="true"/><div className="planet-canvas" ref={element} aria-hidden="true"/>
     {/* One name, pressed or not: "pause motion", pressed while paused. The
         icon and the tooltip show which way it will go. */}
-    {ready&&!reduced&&<button className="planet-motion" type="button" onClick={()=>setPaused(value=>!value)}
+    {ready&&!reduced&&<button className="planet-motion" type="button" onClick={()=>{const next=!paused;setPaused(next);onPauseChange?.(next);}}
       aria-pressed={paused} aria-label={pause} title={paused?resume:pause}>
       <svg viewBox="0 0 16 16" aria-hidden="true">{paused?<path d="M5 3.2v9.6L12.6 8z"/>:<path d="M4.4 3h2.6v10H4.4zM9 3h2.6v10H9z"/>}</svg>
     </button>}

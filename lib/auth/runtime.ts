@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { AesGcmSecretProtector } from "./secret-protector.ts";
 import type { Database } from "../preseason/repository.ts";
 import { CsrfProtection } from "./csrf.ts";
 import { PersistentRateLimiter } from "./rate-limit.ts";
@@ -21,6 +22,13 @@ type AuthEnvironment={
   BUSINESS_WORK_EMAIL_QUEUE?:QueueBinding;
   APP_ENV?:string;
   APP_BASE_URL?:string;
+  /**
+   * Opens sealed per-account secrets. The same envelope key the mail outbox
+   * uses, because it is the same guarantee: a database read alone must not
+   * yield anything usable.
+   */
+  AUTH_MAIL_ENVELOPE_KEY?:string;
+  AUTH_MAIL_ENVELOPE_KEY_ID?:string;
 };
 
 function fromBase64(value:string):Uint8Array {
@@ -81,6 +89,14 @@ export async function authContext():Promise<AuthContext|null> {
         ?verificationScheduler(config.AUTH_VERIFICATION_QUEUE):undefined,
       workEmailScheduler:config.BUSINESS_WORK_EMAIL_QUEUE
         ?workEmailScheduler(config.BUSINESS_WORK_EMAIL_QUEUE):undefined,
+      // Opens the administrator second factor. Absent when the deployment has no
+      // envelope key, and an account with a factor enrolled then cannot sign in
+      // at all: the administrator is locked out rather than let through with the
+      // factor skipped.
+      protector:config.AUTH_MAIL_ENVELOPE_KEY
+        ?await AesGcmSecretProtector.fromBase64Key(config.AUTH_MAIL_ENVELOPE_KEY_ID??"k1",
+          config.AUTH_MAIL_ENVELOPE_KEY)
+        :undefined,
     };
   } catch { return null; }
 }

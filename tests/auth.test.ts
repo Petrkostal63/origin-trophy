@@ -222,10 +222,10 @@ test("sign-out cannot end a session belonging to another account",async()=>{
 
     // account-2 presents its own account id with account-1's session id.
     await assert.rejects(
-      accounts.signOut({sessionId:target.sessionId,accountId:"account-2",email:"other@example.test",expiresAt:target.expiresAt},1_100),
+      accounts.signOut({sessionId:target.sessionId,accountId:"account-2",email:"other@example.test",expiresAt:target.expiresAt,platformRole:"user" as const},1_100),
       /does not belong/);
     await assert.rejects(
-      accounts.signOut({sessionId:"no-such-session",accountId:"account-2",email:"other@example.test",expiresAt:9_999},1_100),
+      accounts.signOut({sessionId:"no-such-session",accountId:"account-2",email:"other@example.test",expiresAt:9_999,platformRole:"user" as const},1_100),
       /does not belong/);
 
     assert.ok(await sessions.resolve(target.token,1_200),"a mismatched sign-out must not revoke the victim's session");
@@ -236,7 +236,7 @@ test("sign-out cannot end a session belonging to another account",async()=>{
 
     // The rightful owner can still sign out, and repeating it is idempotent
     // rather than an error, keeping the original revocation reason.
-    const identity={sessionId:target.sessionId,accountId:"account-1",email:EMAIL,expiresAt:target.expiresAt};
+    const identity={sessionId:target.sessionId,accountId:"account-1",email:EMAIL,expiresAt:target.expiresAt,platformRole:"user" as const};
     await accounts.signOut(identity,1_300);
     await accounts.signOut(identity,1_400);
     const row=sql.prepare("SELECT revoked_at AS revokedAt,revoked_reason AS reason FROM auth_sessions WHERE id=?").get(target.sessionId) as Record<string,unknown>;
@@ -252,7 +252,7 @@ test("sign-in rejects unknown address, wrong password and disabled account ident
     await accounts.signUp({email:EMAIL,password:PASSWORD},1_000,"account-1");
     assert.deepEqual(await accounts.signIn({email:"nobody@example.test",password:PASSWORD},2_000),{status:"rejected"});
     assert.deepEqual(await accounts.signIn({email:EMAIL,password:"wrong password entirely"},2_000),{status:"rejected"});
-    assert.deepEqual(await accounts.signIn({email:"not-an-email",password:PASSWORD},2_000),{status:"rejected"});
+    assert.deepEqual(await accounts.signIn({email:"not an email!",password:PASSWORD},2_000),{status:"rejected"});
     assert.deepEqual(await accounts.signIn({email:EMAIL,password:""},2_000),{status:"rejected"});
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_sessions").get()?.n,0,"no rejected attempt may create a session");
 
@@ -326,7 +326,7 @@ test("a rejection for an account that exists does the same work as one for an ad
     // ignored: the expensive case, and the one the two paths must share.
     const known=await capture({email:EMAIL,password:"wrong password entirely"},1*REJECTION_AUDIT_BUCKET_MS);
     const unknown=await capture({email:"nobody@example.test",password:PASSWORD},2*REJECTION_AUDIT_BUCKET_MS);
-    const malformed=await capture({email:"not-an-email",password:PASSWORD},3*REJECTION_AUDIT_BUCKET_MS);
+    const malformed=await capture({email:"not an email!",password:PASSWORD},3*REJECTION_AUDIT_BUCKET_MS);
 
     // The known path reads the credential row; the other two have nothing to
     // read. What matters is that all three end in the same audit write, which
@@ -368,7 +368,7 @@ test("a rejection for an account that exists does the same work as one for an ad
     // The reason is part of the key, so one kind of rejection cannot hide
     // another inside the same hour. Malformed input in the bucket that already
     // holds an unknown-identifier row still records itself.
-    await capture({email:"also-not-an-email",password:PASSWORD},2*REJECTION_AUDIT_BUCKET_MS+7);
+    await capture({email:"also not an email!",password:PASSWORD},2*REJECTION_AUDIT_BUCKET_MS+7);
     assert.deepEqual(sql.prepare(`SELECT details_json AS d FROM audit_events
       WHERE target_id=? AND created_at BETWEEN ? AND ? ORDER BY d`)
       .all(UNKNOWN_SIGNIN_SUBJECT,2*REJECTION_AUDIT_BUCKET_MS,3*REJECTION_AUDIT_BUCKET_MS-1)
@@ -450,7 +450,7 @@ test("sign-out revokes only its own session and disabling an account kills every
     assert.equal(a.status,"authenticated");assert.equal(b.status,"authenticated");
     const first=a as Extract<typeof a,{status:"authenticated"}>,second=b as Extract<typeof b,{status:"authenticated"}>;
 
-    await accounts.signOut({sessionId:first.sessionId,accountId:"account-1",email:EMAIL,expiresAt:first.expiresAt},1_100);
+    await accounts.signOut({sessionId:first.sessionId,accountId:"account-1",email:EMAIL,expiresAt:first.expiresAt,platformRole:"user" as const},1_100);
     assert.equal(await sessions.resolve(first.token,1_200),null);
     assert.ok(await sessions.resolve(second.token,1_200),"signing out one session must not affect the others");
 

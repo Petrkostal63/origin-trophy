@@ -1,9 +1,12 @@
+import {mutationDatabase,MutationPermissionError} from "./mutation-database.ts";
 import type { Database } from "../preseason/repository.ts";
 import type { ResetRequestScheduler, VerificationRequestScheduler } from "./accounts.ts";
 import type { WorkEmailVerificationScheduler } from "../business/onboarding.ts";
 import { CsrfProtection, CSRF_HEADER_NAME, CSRF_COOKIE_NAME, ANONYMOUS_BINDING, originAllowed } from "./csrf.ts";
 import { AUTH_RATE_RULES, trustedClientIdentity, type RateLimitRule, type RateLimiter } from "./rate-limit.ts";
 import { AuthorizationError, AuthorizationService } from "./guards.ts";
+import type { SecretProtector } from "./secret-protector.ts";
+import { canMutate, GUEST_PERMITTED_MUTATIONS, type GuestPermittedMutation } from "./roles.ts";
 
 export const MAX_AUTH_BODY_BYTES=8192;
 
@@ -32,6 +35,13 @@ export type AuthContext={
   verificationScheduler?:VerificationRequestScheduler;
   /** Durable hand-off for Business work-email claim requests. Absent means unconfigured. */
   workEmailScheduler?:WorkEmailVerificationScheduler;
+  /**
+   * Opens sealed per-account secrets - today only the administrator second
+   * factor. Absent means an account with a factor enrolled cannot sign in at
+   * all, which is the safe direction: a deployment that lost the envelope key
+   * locks the administrator out rather than waving the second factor through.
+   */
+  protector?:SecretProtector;
 };
 
 /** Uniform, account-independent refusal when a transport is not configured. */
@@ -109,9 +119,10 @@ export const readField=(body:Record<string,unknown>|null,name:string):string=>
 /**
  * The state-changing request gate, applied before any mutation: correct method,
  * allowed Origin, and a valid session-bound CSRF token. Returns a Response when
- * the request must be refused, or null when it may proceed.
+ * the request must be refused, or a request-local guarded context when it may proceed.
  */
-export async function guardMutation(request:Request,context:AuthContext):Promise<Response|null> {
+export async function guardMutation(request:Request,context:AuthContext,
+  options:{guestMay?:GuestPermittedMutation}={}):Promise<Response|AuthContext> {
   if(request.method!=="POST")return authError("method_not_allowed",405,{Allow:"POST"});
   if(!originAllowed(request,context.appOrigin))return authError("csrf_origin_rejected",403);
   // The binding comes from the SAME validated resolution the rest of the system
@@ -125,7 +136,25 @@ export async function guardMutation(request:Request,context:AuthContext):Promise
   catch { return authError("session_unavailable",503,{"Retry-After":"30"}); }
   const valid=await context.csrf.verify(readCookie(request,CSRF_COOKIE_NAME),
     request.headers.get(CSRF_HEADER_NAME),identity?.sessionId??ANONYMOUS_BINDING);
-  return valid?null:authError("csrf_failed",403);
+  if(!valid)return authError("csrf_failed",403);
+  // A guest may read the whole product and change none of it. This is the one
+  // place every state-changing endpoint already passes through, so a mutation
+  // written tomorrow is refused for a guest without anyone remembering to add a
+  // check - which is the only way a read-only role stays read-only. The few
+  // exceptions are named by the caller, never inferred from the path.
+  if(identity&&!canMutate(identity.platformRole)
+    &&!(options.guestMay&&GUEST_PERMITTED_MUTATIONS.includes(options.guestMay)))
+    return authError("read_only_role",403);
+  return identity&&!options.guestMay
+    ?{...context,db:mutationDatabase(context.db,identity)}:context;
+}
+
+/** Translate only authorization loss; unrelated failures retain their existing boundary. */
+export function mutationHandler(handler:(request:Request,context:AuthContext)=>Promise<Response>) {
+  return async(request:Request,context:AuthContext):Promise<Response>=>{
+    try{return await handler(request,context);}
+    catch(error){if(error instanceof MutationPermissionError)return authError("unauthorized",403);throw error;}
+  };
 }
 
 /**
@@ -147,6 +176,7 @@ export async function guardRate(context:AuthContext,scope:keyof typeof AUTH_RATE
 export const clientIdentity=trustedClientIdentity;
 
 export function authorizationResponse(error:unknown):Response {
+  if(error instanceof MutationPermissionError)return authError("unauthorized",403);
   if(error instanceof AuthorizationError)
     return authError(error.reason==="email_unverified"?"email_unverified":"unauthorized",
       error.reason==="unauthenticated"?401:403);

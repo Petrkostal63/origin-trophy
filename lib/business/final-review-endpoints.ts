@@ -1,3 +1,4 @@
+import {MutationPermissionError} from "../auth/mutation-database.ts";
 import { AuthorizationService } from "../auth/guards.ts";
 import { authError, authResponse, authorizationResponse, guardMutation, guardRate,
   readField, readJsonBody, type AuthContext } from "../auth/http.ts";
@@ -7,7 +8,8 @@ import { BusinessReviewService } from "./review.ts";
 export async function handleFinalBusinessReview(request:Request,context:AuthContext,
   decision:"accepted"|"rejected"):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   let account;
   try { account=await new AuthorizationService(context.db).requireVerifiedAccount(request,context.now()); }
   catch(error) { return authorizationResponse(error); }
@@ -26,5 +28,8 @@ export async function handleFinalBusinessReview(request:Request,context:AuthCont
     if(result.reason==="revision_conflict")return authError(result.reason,409);
     if(result.reason==="not_found")return authError(result.reason,404);
     return authResponse({error:"review_failed",reason:result.reason},400);
-  } catch { return authError("review_unavailable",503); }
+  } catch(error) {
+    if(error instanceof MutationPermissionError)return authError("unauthorized",403);
+    return authError("review_unavailable",503);
+  }
 }

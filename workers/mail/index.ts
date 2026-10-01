@@ -3,6 +3,7 @@ import { AesGcmSecretProtector } from "../../lib/auth/secret-protector.ts";
 import { BusinessOnboardingService } from "../../lib/business/onboarding.ts";
 import { createApplicationMailSender } from "../../lib/email/application-mail.ts";
 import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
+import { SqlMailRequestStore } from "../../lib/email/provider-requests.ts";
 import { readMailConfig, type MailEnvironment } from "../../lib/email/config.ts";
 import {
   drainApplicationMail, drainAuthMail, handleMailBatch, type MailServices,
@@ -49,13 +50,14 @@ export async function mailWorkerSetup(env:MailWorkerEnv):Promise<MailWorkerSetup
   try { protector=await AesGcmSecretProtector.fromBase64Key(env.AUTH_MAIL_ENVELOPE_KEY_ID,env.AUTH_MAIL_ENVELOPE_KEY); }
   catch { return {ready:false,reason:"invalid envelope key"}; }
   const db=env.DB as unknown as Database;
+  const requests=new SqlMailRequestStore(db,protector);
   return {ready:true,services:{
     db,
     accounts:new AccountService(db),
     onboarding:new BusinessOnboardingService(db),
     protector,
-    sender:createAuthMailSender(env),
-    applicationSender:createApplicationMailSender(env),
+    sender:createAuthMailSender(env,{requests}),
+    applicationSender:createApplicationMailSender(env,{requests}),
   }};
 }
 

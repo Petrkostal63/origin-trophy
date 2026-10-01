@@ -1,13 +1,17 @@
 import { z } from "zod";
 import type { Database } from "../preseason/repository.ts";
+import type { StoredCredential } from "./password.ts";
 import { timingSafeEqual } from "./password.ts";
+import { readPlatformRole, type PlatformRole } from "./roles.ts";
 
 // 30 days is the outer bound; P0.2B adds rotation and idle timeout on top.
 export const SESSION_LIFETIME_MS=30*24*60*60*1000;
 const SECRET_BYTES=32;
 const identifier=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
-export type SessionIdentity={sessionId:string;accountId:string;email:string;expiresAt:number};
+export type SessionIdentity={sessionId:string;accountId:string;email:string;expiresAt:number;
+  /** Read here so every guard has it without a second query. */
+  platformRole:PlatformRole};
 export type RevocationReason="signed_out"|"signed_out_all"|"password_changed"|"account_disabled"|"rotated";
 
 const base64url=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -30,6 +34,11 @@ export function parseSessionCookie(value:string|null|undefined):{id:string;secre
   return {id,secret};
 }
 
+/** Exact facts verified by sign-in; never supplied by the browser. */
+export type VerifiedSignIn=StoredCredential&{
+  platformRole:string;totpSecret:string|null;totpEnrolledAt:number|null;totpStep:number|null;
+};
+
 export class SessionService {
   private readonly db:Database;
   constructor(db:Database){this.db=db;}
@@ -47,6 +56,47 @@ export class SessionService {
   }
 
   /**
+   * Recheck the verified credential, role, enabled state and enrollment in SQL.
+   * Session, one-time step and success audit commit or roll back together.
+   */
+  async createAuthenticated(accountId:string,now:number,proof:VerifiedSignIn):
+    Promise<{token:string;sessionId:string;expiresAt:number}|null> {
+    identifier.parse(accountId);
+    if(!Number.isSafeInteger(now)||now<0)throw new Error("Invalid session window");
+    if(proof.totpStep!==null&&(!Number.isSafeInteger(proof.totpStep)||proof.totpStep<0))
+      throw new Error("Invalid authentication proof");
+    if((proof.platformRole==="admin"&&proof.totpStep===null)
+      ||(proof.totpStep===null)!==(proof.totpSecret===null&&proof.totpEnrolledAt===null)
+      ||(proof.totpSecret===null)!==(proof.totpEnrolledAt===null))return null;
+    const sessionId=base64url(crypto.getRandomValues(new Uint8Array(16)));
+    const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+    const expiresAt=now+SESSION_LIFETIME_MS;
+    const replayGuard=proof.totpStep===null?"":" AND (a.totp_last_used_step IS NULL OR a.totp_last_used_step < ?)";
+    const insert=this.db.prepare(`INSERT INTO auth_sessions(id,token_hash,account_id,created_at,expires_at,last_seen_at)
+      SELECT ?,?,a.id,?,?,? FROM accounts a JOIN account_credentials c ON c.account_id=a.id
+      WHERE a.id=? AND a.disabled_at IS NULL AND a.platform_role=?
+        AND a.totp_secret IS ? AND a.totp_enrolled_at IS ?
+        AND c.algorithm=? AND c.iterations=? AND c.salt=? AND c.hash=?${replayGuard}
+      RETURNING id`).bind(sessionId,await hashToken(secret),now,expiresAt,now,
+        accountId,proof.platformRole,proof.totpSecret,proof.totpEnrolledAt,
+        proof.algorithm,proof.iterations,proof.salt,proof.hash,
+        ...(proof.totpStep===null?[]:[proof.totpStep]));
+    const statements=[insert];
+    // This fresh session is the per-attempt winner marker. A losing attempt
+    // cannot use another request's account/step to perform dependent writes.
+    if(proof.totpStep!==null)statements.push(this.db.prepare(`UPDATE accounts SET totp_last_used_step=?
+      WHERE id=? AND EXISTS (SELECT 1 FROM auth_sessions WHERE id=? AND account_id=?)`)
+      .bind(proof.totpStep,accountId,sessionId,accountId));
+    statements.push(this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+      SELECT ?,?,'account.signin',?,?,? WHERE EXISTS
+        (SELECT 1 FROM auth_sessions WHERE id=? AND account_id=?)`)
+      .bind("signin:"+sessionId,accountId,accountId,JSON.stringify({sessionId}),now,sessionId,accountId));
+    const results=await this.db.batch<{id:string}>(statements);
+    if(results[0]?.results.length!==1)return null;
+    return {token:sessionId+"."+secret,sessionId,expiresAt};
+  }
+
+  /**
    * Resolves a cookie to an identity, or null. A disabled account resolves to
    * null even while its session row is still live and unexpired, so disabling an
    * account takes effect immediately rather than at the next expiry.
@@ -55,16 +105,17 @@ export class SessionService {
     const parsed=parseSessionCookie(cookieValue);
     if(!parsed)return null;
     const row=await this.db.prepare(`SELECT s.token_hash AS tokenHash,s.account_id AS accountId,s.expires_at AS expiresAt,
-      s.revoked_at AS revokedAt,a.email,a.disabled_at AS disabledAt
+      s.revoked_at AS revokedAt,a.email,a.disabled_at AS disabledAt,a.platform_role AS platformRole
       FROM auth_sessions s JOIN accounts a ON a.id=s.account_id WHERE s.id=?`)
-      .bind(parsed.id).first<{tokenHash:string;accountId:string;expiresAt:number;revokedAt:number|null;email:string;disabledAt:number|null}>();
+      .bind(parsed.id).first<{tokenHash:string;accountId:string;expiresAt:number;revokedAt:number|null;email:string;disabledAt:number|null;platformRole:string|null}>();
     const presented=await hashToken(parsed.secret);
     // Compare before any of the cheap boolean checks so that a wrong secret and
     // a revoked or expired session are indistinguishable from outside.
     const matches=Boolean(row)&&timingSafeEqual(new TextEncoder().encode(presented),new TextEncoder().encode(row!.tokenHash));
     if(!row||!matches||row.revokedAt!==null||row.expiresAt<=now||row.disabledAt!==null)return null;
     await this.db.prepare("UPDATE auth_sessions SET last_seen_at=? WHERE id=? AND revoked_at IS NULL").bind(now,parsed.id).all();
-    return {sessionId:parsed.id,accountId:row.accountId,email:row.email,expiresAt:row.expiresAt};
+    return {sessionId:parsed.id,accountId:row.accountId,email:row.email,expiresAt:row.expiresAt,
+      platformRole:readPlatformRole(row.platformRole)};
   }
 
   /**

@@ -1816,6 +1816,26 @@ model already carries both participant types and separate ranking universes.
 > exactly two mails through the drain, one key each; a failing account drain
 > leaves the application pass working and the queue messages acknowledged; and
 > both outboxes share the one cap and backoff.
+>
+> **The OT look and livelier wording (2026-10-01, PR #84 on branch
+> `claude/mail-ot-letter`, stacked on PR #83, awaiting review).** The founder
+> asked for mail with the OT direction, the feel of a company and livelier
+> words, and no space programme.
+>
+> - Every mail is set in one layout, `lib/email/layout.ts`: the site's night,
+>   the orbit mark and wordmark, one card with a gold kicker (English and Czech
+>   only), a heading set like the homepage's, and the site's gold button.
+> - The mark is the only image. It is a 3.6 kB PNG (`lib/email/mark.ts`,
+>   generated from `lib/email/mark.svg`) that `delivery.ts` attaches inline
+>   under Content-ID `ot-mark`, so nothing is fetched to show it.
+> - The English and Czech wording is rewritten in the site's voice, and every
+>   template moved to `.v2`. The other 18 locales keep their translations until
+>   they are rewritten.
+> - Escaping, the link rules and the money/ranking meanings are unchanged
+>   (`tests/mail-layout.test.ts`; `docs/EMAIL.md`, "The look").
+>
+> No checkbox changes. #79's renderer can adopt the layout with one call in
+> place of its HTML.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
@@ -2799,6 +2819,15 @@ Open items requiring founder or reviewer action:
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
 
+> **Pending review — mail replay repair (2026-10-01).** Branch
+> codex/mail-delivery-replay, based on PR #84 exact fc16c747f8ade77334bdd3de477788bfa4693a21.
+> Repairs deployment retries with an encrypted, immutable provider-request store
+> before network I/O, including preserved pending v1 outboxes, and repairs the
+> founder browser/export mark. Existing auth consumption guards are unchanged.
+> No P0.4 checkbox is completed and no sending/deployment is enabled.
+> docs/MAIL_PROVIDER_REPLAY.md defines rollout, TTL, archive provenance and tests.
+> Needs independent exact-SHA review; this is not acceptance of the stacked
+> mail foundation or the separate Business reviewer/admin integration.
 ## Resume point — Business final-review workspace (2026-10-01, pending independent review)
 
 Founder authorized completing the Business approval/rejection journey while
@@ -2825,6 +2854,91 @@ Exact HEAD/PR/command results are recorded in the AI REVIEW REQUEST and issue #6
 Do not merge or deploy this authorization-sensitive slice before independent review.
 ---
 
+## Platform roles, `admin-origin` and `guest`
+
+> Historical implementation/resume snapshots follow. Their branch, review and release status is superseded by “Current private release resume — 2026-10-01” at the end of this file; earlier pending-acceptance and migration-collision instructions are not current rollout guidance.
+
+Branch `claude/p0-admin-guest-roles`, rebased onto `main` at `fe46b65`.
+Requested by the founder so they and a tester can walk the real product from a
+real session without being able to change anything.
+
+Implemented and gated on the branch (check pass, lint 0 errors, 546 tests pass,
+build pass):
+
+- [x] `platform_role` of `user` / `admin` / `guest`, one source of truth in
+      `lib/auth/roles.ts`, with database triggers refusing any other value.
+- [x] A login name, so the two operational accounts sign in as `admin-origin`
+      and `guest` on the ordinary `/sign-in` page rather than as an address.
+- [x] `/admin`, which answers 404 to everyone who is not an administrator so the
+      surface cannot be enumerated. It renders no operational tools yet: those
+      are their own reviewed slices.
+- [x] The guest read-only guarantee at `guardMutation`, the single gate every
+      state-changing endpoint already passes through, so a mutation written later
+      is refused for a guest without anyone remembering to add a check.
+      Sign-out is the one named exception.
+- [x] A required TOTP second factor for the administrator, the secret sealed with
+      the deployment's envelope key so a database read alone yields nothing.
+- [x] Per-account sign-in rate limiting in addition to the per-client limit.
+- [x] `scripts/bootstrap-operational-account.ts` and
+      `docs/OPERATIONAL_ACCOUNTS.md` — the password is typed at a terminal with
+      echo off, hashed locally, and only the hash is written. It is never in the
+      repository, an argument, a file, a log or a GitHub Secret.
+- [x] Authorization tests for all three roles, and the bootstrap SQL exercised
+      against the real migrated schema.
+
+Not done, and not claimed:
+
+- Nothing from this branch is deployed anywhere, and the bootstrap has never
+  been run against a real database. It is runnable now - the ordering blocker
+  was #49, which is merged, so the bootstrap hashes with scrypt at the cost the
+  deployed runtime accepts.
+- `/admin` deliberately renders no operational tools. The Business review
+  queue, delivery and suppression state and the support ledger are their own
+  reviewed slices.
+
+Next: independent review, merge, apply `0024` to the preview database with
+`npm run cf:preview:migrate`, deploy, and only then ask the founder to run the
+two bootstrap commands - the passwords are theirs to choose and nobody else
+ever sees them.
+
+### Operational administrator security correction — 2026-10-01
+
+- Original PR #54 HEAD c14b7d2f7c90506b228d8eab7e810a5b052100d1 has actual
+  passing CI 36675062398: 555 tests and check/lint/build. Independent inspection
+  reproduced security failures; green CI is not acceptance.
+- Correction branch: `codex/admin-auth-hardening`, based on that exact #54 HEAD.
+  It requires independent review and is not deployed or accepted.
+- Administrator login requires an intact sealed second factor. The bootstrap
+  CLI and SQL builder refuse password-only administrator provisioning.
+- A successful TOTP step is consumed once in the same atomic batch as the
+  fresh session and success audit. Replays/concurrent losers create no session
+  or success audit. Higher accepted steps exclude older accepted-window codes.
+- Session creation rechecks enabled state, verified credential, platform role
+  and exact enrollment inside that batch. Disable/password/role/factor changes
+  between inspection and commit fail closed. Audit failure rolls back the
+  session and factor consumption.
+- Migration `0025_totp_replay.sql` adds the consumed-step column and has not
+  been applied remotely. Pending mail replay PR #86 has a conflicting `0024`:
+  reconcile numbering on the accepted integration branch before combining
+  these migrations; do not apply pending branches blindly together.
+- PR #85 remains unaccepted. Operational admin does not automatically satisfy
+  the existing Business reviewer role/work-domain guard. Do not invent proof.
+- Independent Claude review attempt returned HTTP 429, weekly limit resetting
+  2026-10-03 19:00 Europe/Prague; no independent approval was produced.
+  Review #85/#86 exact HEADs and this correction when a reviewer is available.
+  No production mail, payment, role provisioning or merge occurred.
+
+Local correction gates: targeted admin tests 28/28; full suite 573/573; check
+PASS; lint PASS with the three existing warnings; build PASS. This is
+implementation validation, not independent acceptance or production readiness.
+
+Accepted-main update: Claude sign-in timing PR #53 was independently reviewed
+by Codex at 4fcab4ba362599eec1147169bd6569a5a314631c (22 targeted tests; actual
+CI 36632932540: 546/546 and all gates) and exact-SHA merged as
+5279dea37c8be43784ccd7cc18ef063e0ccbfbb7. Before final acceptance of #54/#88,
+integrate that main and preserve the awaited bucketed rejection audit. This
+correction still uses the original #54 base. #53's nonblocking test follow-up:
+record actual statement execution rather than only prepare() calls.
 ## Sign-in timing oracle — found and fixed 2026-09-29
 
 Found while producing the preview smoke evidence for the scrypt ceiling fix,
@@ -2867,6 +2981,9 @@ to prove the absence of a small gap — one sample in this run came back at
 That is the invariant. **And a comment claiming two paths do comparable work is
 not a guarantee either:** this one was already there, and was already wrong.
 
+### Admin foundation accepted-base reconciliation — 2026-10-01
+
+The correction now includes accepted main `5279dea37c8be43784ccd7cc18ef063e0ccbfbb7`. The awaited bucketed rejected-sign-in audit from PR #53 is preserved alongside guarded session creation and TOTP replay prevention. Full foundation review against current main is still required; no approval, remote migration or deployment is implied by this integration. Independent subagent review is now available at the founder's request, so Claude's weekly limit need not delay that review.
 ### Sign-in audit test follow-up — 2026-10-01
 
 - Accepted PR #53 was merged at main 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7
@@ -2883,3 +3000,35 @@ not a guarantee either:** this one was already there, and was already wrong.
 ### Business final-review accepted-base reconciliation — 2026-10-01
 
 PR #85 was independently reviewed at `72289e2418ed218f5c3aeba6eaca48d4c70afb2e` by a fresh review subagent: APPROVED WITH FOLLOW-UP. The branch now includes accepted main `a2843ad17deb4841438fd0ee972456c4485c6245`, preserving PR #53 rejection-audit behavior and PR #89 executed-query tests. Re-review and exact-HEAD CI are required before merge. Outstanding follow-ups: real reviewer provisioning/browser smoke; refuse suspension overwrite before moderation integration; paginate/separate waiting applications beyond the current 50-row queue. Operational admin role alone must not manufacture Business reviewer standing or work-domain verification.
+
+### Mail replay accepted-base integration — 2026-10-01
+
+Independent agent Peirce reviewed the complete technical mail parent at `fc16c747f8ade77334bdd3de477788bfa4693a21` and replay repairs at `a01dbcd8d7a2ae559a97af6ad17d071042e8f856`: APPROVED WITH FOLLOW-UP. The branch now includes accepted main `26fb4de694cf779748f969f8841560ab1f0175bd`, preserving accepted sign-in enumeration protection, executed-query regression and Business final-review workspace. The unapplied mail migration is renumbered from0024 to0027 so it cannot collide with pending admin0024/TOTP0025/mutation0026. Those auth changes are not implicitly accepted by this mail integration. Fresh/upgraded chain and exact-head gates/re-review remain required before merge. No remote migration, delivery enablement or production-provider configuration occurred. Preserve known original sending lineage/configuration and quiesce both queue/scheduled drains before the first worker rollout; actual inbox/browser and language quality remain launch gates.
+
+### Independent admin foundation review corrections — 2026-10-01
+
+PR #88 review at `ac1959ba3a14bd62d48eda6c1d513a4f8fe89cb9` returned CHANGES REQUIRED: shell argument splitting on Windows, bytewise Unicode password corruption, missing provisioning audit and guest demotion/revocation during browser writes. Corrections remain under independent re-review; they are not deployed or accepted. The branch includes accepted main `26fb4de694cf779748f969f8841560ab1f0175bd` (Business final-review PR #85 accepted at exact `fbe3f2fbf736a8be7a92453ed99c0cd59bae3388`, actual CI36839445339:561/561 plus check/lint/build). PR #89 executed-query tests were accepted at `2814b6e607a7275c1189144fbaae46e9cc4b3f06`.
+
+Authenticated browser mutation contexts now carry a request-local database capability that rechecks enabled/current nonguest standing and the original active unexpired session in the same atomic D1 batch as every write. Migration0026 provides a named CHECK assertion; its transient row is removed before commit, and rejection rolls the entire batch back. Existing domain/ownership/revision guards remain necessary. Anonymous credential/token paths and the explicitly permitted guest sign-out retain their semantics. Rate-limit/session telemetry is not a claim that guest Business data may mutate. MFA rejection audits use the accepted hourly bucket.
+
+Remote schema migration, secure envelope-key configuration, real reviewer-role/work-domain provisioning, private deployment/browser smoke and mail-worker rollout remain separate operational gates. Do not fabricate proof or enable payments/email to make a green screenshot.
+
+### Draft creation audit atomicity follow-up — 2026-10-01
+
+The admin integration review also identified an inherited split between creating a Business draft and writing its creation audit. These now share one transaction, with the dependent audit bound to the fresh winning draft ID. Audit failure rolls back the draft and the mutation permit; unrelated SQL failures still propagate. Regression coverage exercises the real endpoint and migrated SQLite schema. Independent exact-HEAD review remains required; no remote migration, provisioning or deployment has occurred.
+
+### Admin final re-review corrections — 2026-10-01
+
+Independent review of cd2ec647 required two further corrections: session expiry now uses the authoritative SQL execution clock rather than a pre-submission binding, and typed authorization loss passes through inner brand-upload/registration catches to403. Native delayed-batch, millisecond-equality, and actual endpoint demotion/revocation regressions were added. No new role grant, provider configuration or product rule. New exact-HEAD review/CI still required; not merged/deployed.
+
+### Accepted admin/mail foundation integration — 2026-10-01
+
+PR88 independently accepted exactda4b5c969435cda2f4991f5db709004c17a21179 (83/83 independent targeted tests, Miniflare D1 delayed-expiry rollback probe, actualCI36869157730:635/635+allgates), merged asmainda9f36edbc2b0ea70b9a02e47ddcae75a6646033. All reported admin code blockers resolved; private migration/key/provisioning/browser gates remain operational work. This mail branch now integrates ONLY that acceptedmain, preserving its platform-role schema and mutation assertion alongside the accepted mail snapshot table0027. Full fresh/upgraded migration checks, complete tests/gates and independent exact-HEAD integration-delta review still required; not merged/deployed or sending mail. Prior pending statements above are historical resume snapshots superseded by this entry.
+
+### Current private release resume — 2026-10-01
+
+- PR #88 accepted exact da4b5c969435cda2f4991f5db709004c17a21179; merged main da9f36edbc2b0ea70b9a02e47ddcae75a6646033. PR #86 accepted exact 75be0a42530f76339afb91316c30fbf55e2e5489; merged main 53f8b0b597fccb11633434946cf16a7192cee0ad. Mail uses 0027; admin 0024–0026 are retained and the numbering collision is resolved locally.
+- PR #90 on codex/private-reviewed-release integrates only this accepted main. Its seven lifecycle regressions and exact final integration remain pending Turing’s independent review. Parent combined gates: 736 tests passed; check passed; lint 0 errors/3 existing warnings; build passed. This records parent results, not independent acceptance.
+- Sites remains version 6 from source 0774eebbdc590a3bd42005ace8760cf00141d8bc, private to its single owner. PR #90 is not deployed. The founder authorizes deployment after review; retain version 6 for rollback and verify exact source/audience after publication.
+- Remote migrations 0024–0027, internal MFA key/key-ID configuration, genuine account/reviewer provisioning and browser operational checks remain open. /admin is a placeholder; Business reviewer standing and work-domain proof remain separate. Preserve CSRF/session protection and keep live providers, mail, payments and queue/scheduled drains disabled.
+- The 460-sample static email preview is inert and uses the painted-ring PNG; it proves neither actual delivery nor the new outbound mark. docs/PRIVATE_SITE_UPDATE.md and docs/ADMIN_SESSION_SECURITY.md carry current guidance. Earlier release/resume statuses above are superseded historical provenance; no new product rules or launch completion is claimed.

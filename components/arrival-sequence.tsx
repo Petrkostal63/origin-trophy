@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { OrbitalPlanet } from "./orbital-planet";
+import { createArrivalClock } from "@/lib/arrival-clock";
 import { InterfaceAudio } from "@/lib/interface-audio";
 import { arrivalApproach, arrivalFrame, ARRIVAL_DURATION_MS, POPULATION_ESTIMATE } from "@/lib/arrival-timeline";
 export type ArrivalCopy = {
@@ -26,38 +27,40 @@ export function ArrivalSequence({copy,onProceed,choice}:{copy:ArrivalCopy;onProc
   const [originAt,setOriginAt]=useState(0);
   // Whether the sky can draw yet, and whether the clock has started.
   const [live,setLive]=useState(false),[running,setRunning]=useState(false);
+  const [paused,setPaused]=useState(false);
+  const clock=useRef<ReturnType<typeof createArrivalClock>|null>(null);
   const [sound,setSound]=useState(false),[soundError,setSoundError]=useState(false);
   const audio=useRef<InterfaceAudio|null>(null);
   const begin=useRef(()=>{}), land=useRef(()=>{});
   const question=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{
     const engine=new InterfaceAudio(()=>new AudioContext());audio.current=engine;
-    let raf=0,start:number|undefined,waiting=0,begun=false;
+    let waiting=0,begun=false;
     const query=matchMedia("(prefers-reduced-motion: reduce)");
     const finish=()=>{
-      begun=true;cancelAnimationFrame(raf);clearTimeout(waiting);setRunning(true);
+      begun=true;clearTimeout(waiting);setRunning(true);
       setFrame(arrivalFrame(ARRIVAL_DURATION_MS));setApproach(1);setOriginAt(Infinity);engine.play("metal",performance.now(),!document.hidden);
     };
-    const change=()=>{if(query.matches)finish();};
-    const tick=(now:number)=>{
-      start??=now;const elapsed=now-start,next=arrivalFrame(elapsed);
-      setFrame(next);setApproach(arrivalApproach(elapsed));setOriginAt(elapsed/1000);
-      if(next.phase==="landed")finish();else raf=requestAnimationFrame(tick);
-    };
+    const timer=createArrivalClock({requestFrame:requestAnimationFrame,cancelFrame:cancelAnimationFrame,
+      onTick:elapsed=>{setFrame(arrivalFrame(elapsed));setApproach(arrivalApproach(elapsed));setOriginAt(elapsed/1000);},
+      onFinish:finish});
+    clock.current=timer;
+    const change=()=>{if(query.matches)timer.finish();};
     // The clock starts once the sky can draw the opening, so a slow first load
     // never starts the story halfway through its bang - or, if the sky is slow
     // or cannot draw at all, after a short wait, without it.
-    begin.current=()=>{if(begun)return;begun=true;clearTimeout(waiting);setRunning(true);raf=requestAnimationFrame(tick);};
-    land.current=finish;
-    if(query.matches)finish();else waiting=window.setTimeout(()=>begin.current(),SKY_WAIT_MS);
+    begin.current=()=>{if(begun)return;begun=true;clearTimeout(waiting);setRunning(true);timer.start();};
+    land.current=()=>timer.finish();
+    if(query.matches)timer.finish();else waiting=window.setTimeout(()=>begin.current(),SKY_WAIT_MS);
     const silence=()=>{if(document.hidden){engine.disable();setSound(false);}};
     query.addEventListener("change",change);document.addEventListener("visibilitychange",silence);
     return()=>{
-      begin.current=()=>{};land.current=()=>{};cancelAnimationFrame(raf);clearTimeout(waiting);
+      begin.current=()=>{};land.current=()=>{};timer.dispose();clock.current=null;clearTimeout(waiting);
       query.removeEventListener("change",change);document.removeEventListener("visibilitychange",silence);engine.dispose();audio.current=null;
     };
   },[]);
   useEffect(()=>{if(live)begin.current();},[live]);
+  useEffect(()=>{clock.current?.setPaused(paused);},[paused]);
   const finished=frame.phase==="landed", asking=Boolean(choice);
   // Where there is a question, skipping or Escape goes to it, never past it:
   // the first press lands the arrival and shows the question, and Escape at
@@ -82,10 +85,10 @@ export function ArrivalSequence({copy,onProceed,choice}:{copy:ArrivalCopy;onProc
     const ready=await audio.current?.enable();setSound(Boolean(ready));setSoundError(!ready);
     if(ready)audio.current?.play("glass",performance.now());
   }
-  return <div className={"arrival-sequence arrival-"+frame.phase+(running?"":" arrival-waiting")+(live?" arrival-live":"")+(asking?" arrival-asking":"")}>
+  return <div className={"arrival-sequence arrival-"+frame.phase+(running?"":" arrival-waiting")+(live?" arrival-live":"")+(asking?" arrival-asking":"")+(paused?" arrival-paused":"")}>
     {/* The gold seed: a stand-in while the sky loads, and the whole opening where it cannot draw. */}
     <div className="origin-birth" aria-hidden="true"><span/><i/><b/></div>
-    <OrbitalPlanet pause={copy.pause} resume={copy.resume} priority={1} approach={approach} centre origin={originAt} onLive={setLive}/>
+    <OrbitalPlanet pause={copy.pause} resume={copy.resume} priority={1} approach={approach} centre origin={originAt} onLive={setLive} onPauseChange={setPaused}/>
     <div className="arrival-content">
       <p className="arrival-brand" translate="no">ORIGIN TROPHY</p>
       <h2 id="arrival-title" tabIndex={-1}>{copy.imagine}</h2>

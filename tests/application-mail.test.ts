@@ -1,3 +1,8 @@
+import type { ApplicationMailSender } from "../lib/email/application-mail.ts";
+import { SqlMailRequestStore } from "../lib/email/provider-requests.ts";
+import { renderMail as renderLegacyMail } from "../lib/email/legacy-v1/templates.ts";
+import { deliverTransactional } from "../lib/email/delivery.ts";
+import { testRequestStore } from "./helpers/mail-requests.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -105,7 +110,7 @@ function resend(statuses:number[]=[]) {
     const status=statuses.shift()??200;
     return status===200?Response.json({id:`re_app_${requests.length}`}):new Response("no",{status});
   }) as typeof fetch;
-  return {requests,transport,sender:createApplicationMailSender(preview,{transport})};
+  return {requests,transport,sender:createApplicationMailSender(preview,{requests:testRequestStore(),transport})};
 }
 
 test("a submission is mailed once as received, to the applicant, with the application page as its link",async()=>{
@@ -134,7 +139,7 @@ test("a submission is mailed once as received, to the applicant, with the applic
     assert.ok(body.text.includes("https://origin-trophy.petrko63.workers.dev/join/business"));
     const sent=sql.prepare(`SELECT state,provider_message_id AS id,template_version AS version
       FROM application_mail_outbox`).get() as Record<string,unknown>;
-    assert.deepEqual({...sent},{state:"delivered",id:"re_app_1",version:"application_received.v1"});
+    assert.deepEqual({...sent},{state:"delivered",id:"re_app_1",version:"application_received.v2"});
     // Nothing further to send, and projecting again adds nothing.
     assert.deepEqual(await deliverPendingApplicationMail(db,4_300,mail.sender),
       {delivered:0,failed:0,cancelled:0,parked:0});
@@ -174,7 +179,7 @@ test("picking up sends nothing; a change request carries the reviewer's words; r
 
 test("acceptance and rejection are mailed as approved and rejected, without the reviewer's own notes",async()=>{
   for(const [decision,purpose,subject] of [
-    ["accepted","application_approved","Your application was approved: Acme Works"],
+    ["accepted","application_approved","Approved: Acme Works"],
     ["rejected","application_rejected","Decision on your application: Acme Works"],
   ] as const) {
     const {sql,db,onboarding,submission,workflow}=await setup();
@@ -273,4 +278,67 @@ test("the webhook finds application mail too: delivery state and a hard bounce",
     const event=sql.prepare("SELECT outbox_id AS outbox FROM mail_webhook_events").get() as {outbox:string};
     assert.match(event.outbox,/^application-mail:/);
   } finally { sql.close(); }
+});
+
+test("application outbox retries the frozen v2 request across a worker/config change after lost acceptance",async()=>{
+  const {sql,db,onboarding,submission}=await setup();
+  try {
+    await submitted(sql,onboarding,submission);
+    await projectApplicationMail(db,4_000);
+    const bodies:string[]=[],keys:string[]=[];
+    let accepted:string|undefined;
+    const transport=(async(_url:unknown,init?:RequestInit)=>{
+      const body=String(init?.body);bodies.push(body);keys.push(new Headers(init?.headers).get("Idempotency-Key")??"");
+      if(!accepted){accepted=body;throw new TypeError("lost provider response");}
+      if(body!==accepted)return Response.json({name:"invalid_idempotent_request"},{status:409});
+      return Response.json({id:"re_app_original"});
+    }) as typeof fetch;
+    const requests=new SqlMailRequestStore(db,PROTECTOR,()=>4200);
+    assert.equal((await deliverPendingApplicationMail(db,4_100,
+      createApplicationMailSender(preview,{requests,transport,locale:"cs"}))).failed,1);
+    const changed={...preview,MAIL_FROM_NAME:"Updated house",MAIL_REPLY_TO:"billing@origintrophy.com"};
+    assert.equal((await deliverPendingApplicationMail(db,4_200,
+      createApplicationMailSender(changed,{requests:new SqlMailRequestStore(db,PROTECTOR,()=>4200),transport,locale:"en"}))).delivered,1);
+    assert.equal(keys.length,2);assert.equal(keys[0],keys[1]);
+    assert.ok(bodies[0]===bodies[1],"the original complete body, including mark, must win");
+    assert.equal(JSON.parse(bodies[1]).attachments.length,1);
+    assert.equal(sql.prepare("SELECT template_version AS v FROM application_mail_outbox").get()!.v,"application_received.v2");
+    assert.equal((await deliverPendingApplicationMail(db,4_300,
+      createApplicationMailSender(preview,{requests,transport}))).delivered,0);
+  } finally {sql.close();}
+});
+
+test("legacy application acceptance survives the v1 to v2 migration under the same key",async()=>{
+  const {sql,db,onboarding,submission}=await setup();
+  try {
+    // Model the pre-migration database with an actual committed application/outbox.
+    sql.exec("DROP TABLE mail_provider_requests");
+    await submitted(sql,onboarding,submission);
+    await projectApplicationMail(db,4_000);
+    const bodies:string[]=[],keys:string[]=[];
+    let accepted:string|undefined;
+    const transport=(async(_url:unknown,init?:RequestInit)=>{
+      const body=String(init?.body);bodies.push(body);keys.push(new Headers(init?.headers).get("Idempotency-Key")??"");
+      if(!accepted){accepted=body;throw new TypeError("lost provider response");}
+      if(body!==accepted)return Response.json({name:"invalid_idempotent_request"},{status:409});
+      return Response.json({id:"re_app_original"});
+    }) as typeof fetch;
+    const legacy:ApplicationMailSender={async send({purpose,deliveryKey,email,companyName,notes}) {
+      const data={companyName,notes:notes??"",link:preview.APP_BASE_URL+"/join/business"};
+      const mail=renderLegacyMail(purpose,"en",data);
+      const result=await deliverTransactional(preview,{to:email,subject:mail.subject,text:mail.text,html:mail.html,
+        idempotencyKey:deliveryKey},transport);
+      if(result.status!=="accepted")throw new Error("not accepted");
+      return {providerMessageId:result.providerId,templateVersion:mail.templateVersion};
+    }};
+    assert.equal((await deliverPendingApplicationMail(db,4_100,legacy)).failed,1);
+    sql.exec(readFileSync("drizzle/0027_mail_provider_requests.sql","utf8"));
+    assert.equal(sql.prepare("SELECT renderer_version AS v FROM mail_provider_requests").get()!.v,"v1");
+    assert.equal((await deliverPendingApplicationMail(db,4_200,
+      createApplicationMailSender(preview,{requests:new SqlMailRequestStore(db,PROTECTOR,()=>4200),transport}))).delivered,1);
+    assert.equal(keys.length,2);assert.equal(keys[0],keys[1]);
+    assert.ok(bodies[0]===bodies[1],"legacy v1 provider bytes must be recovered");
+    assert.equal(JSON.parse(bodies[1]).attachments,undefined);
+    assert.equal(sql.prepare("SELECT template_version AS v FROM application_mail_outbox").get()!.v,"application_received.v1");
+  } finally {sql.close();}
 });

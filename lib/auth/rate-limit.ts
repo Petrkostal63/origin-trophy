@@ -100,6 +100,13 @@ export function trustedClientIdentity(request:Request):string {
 export const AUTH_RATE_RULES={
   signUp:{limit:5,windowMs:60*60*1000},
   signIn:{limit:10,windowMs:15*60*1000},
+  // Keyed on the identifier typed into the form rather than on the source, so
+  // guesses against one account are capped however many sources they come from.
+  // Tighter than the per-source limit because a real person signing in to the
+  // same account ten times in an hour is already unusual, while an attacker
+  // needs thousands. Counted for identifiers that do not exist too, so the
+  // refusal never doubles as an account-existence oracle.
+  signInPerAccount:{limit:10,windowMs:60*60*1000},
   verificationRequest:{limit:5,windowMs:60*60*1000},
   passwordResetRequest:{limit:5,windowMs:60*60*1000},
   passwordResetComplete:{limit:10,windowMs:60*60*1000},

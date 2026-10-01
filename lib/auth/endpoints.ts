@@ -1,3 +1,4 @@
+import { MutationPermissionError } from "./mutation-database.ts";
 import { AccountService, MAX_RESET_REQUEST_AGE_MS } from "./accounts.ts";
 import { AuthorizationService } from "./guards.ts";
 import { AccountLifecycleService } from "./lifecycle.ts";
@@ -7,7 +8,7 @@ import { clearedSessionCookie, sessionCookie } from "./cookies.ts";
 import { CsrfProtection, csrfCookie, ANONYMOUS_BINDING } from "./csrf.ts";
 import {
   authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity,
-  guardMutation, guardRate, readField, readJsonBody, type AuthContext,
+  guardMutation, mutationHandler, guardRate, readField, readJsonBody, type AuthContext,
 } from "./http.ts";
 
 /**
@@ -18,7 +19,7 @@ import {
  * P0.2B services that already passed review.
  */
 const services=(context:AuthContext)=>({
-  accounts:new AccountService(context.db,context.iterations),
+  accounts:new AccountService(context.db,context.iterations,context.protector),
   authorization:new AuthorizationService(context.db),
   lifecycle:new AccountLifecycleService(context.db,context.iterations),
   notifications:new NotificationPreferenceService(context.db),
@@ -39,9 +40,10 @@ export async function handleCsrfToken(request:Request,context:AuthContext):Promi
   return authResponse({token},200,{"Set-Cookie":csrfCookie(token,context.secureCookies)});
 }
 
-export async function handleSignUp(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const limited=await guardRate(context,"signUp",clientIdentity(request));
   if(limited)return limited;
   const body=await readJsonBody(request);
@@ -51,19 +53,37 @@ export async function handleSignUp(request:Request,context:AuthContext):Promise<
     // Neutral by construction: the service returns the same result whether or
     // not the address was taken, so there is nothing here to branch on.
     await accounts.signUp({email:readField(body,"email"),password:readField(body,"password")},context.now());
-  } catch { return authError("invalid_request",400); }
+  } catch(error) {
+    if(error instanceof MutationPermissionError)throw error;
+    return authError("invalid_request",400);
+  }
   return authResponse({status:"verification_pending"},202);
 }
 
-export async function handleSignIn(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleSignIn(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const limited=await guardRate(context,"signIn",clientIdentity(request));
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
+  // Two counters, because one address is the thing an attacker attacks and one
+  // source is the thing they spread out. The limit above is per source, which a
+  // botnet defeats by using many; this one is per identifier, which caps the
+  // guesses any single account can receive no matter how many sources try. It is
+  // consumed for every identifier, existing or not, and its refusal is the same
+  // 429 either way, so it cannot be used to ask whether an account exists.
+  const identifier=readField(body,"email").trim().toLowerCase();
+  const perAccount=await guardRate(context,"signInPerAccount",identifier);
+  if(perAccount)return perAccount;
   const { accounts }=services(context);
-  const result=await accounts.signIn({email:readField(body,"email"),password:readField(body,"password")},context.now());
+  const result=await accounts.signIn({email:readField(body,"email"),password:readField(body,"password"),
+    totpCode:readField(body,"totpCode")},context.now());
+  // Named separately from a rejection: it is only ever reached with a correct
+  // password, and the person needs to be told a code is wanted.
+  if(result.status==="second_factor_required")
+    return authError("second_factor_required",401);
   if(result.status!=="authenticated")return authError("invalid_credentials",401);
   // The session identity changed, so the CSRF token is re-bound to it; a token
   // minted while anonymous must not keep working against the new session.
@@ -81,8 +101,11 @@ export async function handleSignIn(request:Request,context:AuthContext):Promise<
 
 /** Revokes the server-side session; clearing the cookie alone would prove nothing. */
 export async function handleSignOut(request:Request,context:AuthContext):Promise<Response> {
-  const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  // The one mutation a read-only role may make: a session that cannot be ended
+  // would be left live on whatever machine the guest credential was used on.
+  const blocked=await guardMutation(request,context,{guestMay:"sign-out"});
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { accounts,authorization }=services(context);
   const identity=await authorization.optionalSession(request,context.now());
   if(identity)await accounts.signOut(identity,context.now());
@@ -95,9 +118,10 @@ export async function handleSignOut(request:Request,context:AuthContext):Promise
   ]});
 }
 
-export async function handleRequestEmailVerification(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleRequestEmailVerification(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { accounts,authorization }=services(context);
   let account;
   try { account=await authorization.requireActiveAccount(request,context.now()); }
@@ -113,9 +137,10 @@ export async function handleRequestEmailVerification(request:Request,context:Aut
   return authResponse({status:"verification_sent"},202);
 }
 
-export async function handleVerifyEmail(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleVerifyEmail(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
   const { accounts }=services(context);
@@ -125,9 +150,10 @@ export async function handleVerifyEmail(request:Request,context:AuthContext):Pro
     :authError("verification_failed",400);
 }
 
-export async function handlePasswordResetRequest(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandlePasswordResetRequest(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const body=await readJsonBody(request);
   // The limit is keyed on the client address only. Keying it on the mailbox as
   // well would make a known address run out of attempts on a different schedule
@@ -150,9 +176,10 @@ export async function handlePasswordResetRequest(request:Request,context:AuthCon
   return authResponse({status:"reset_requested"},202);
 }
 
-export async function handlePasswordResetComplete(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandlePasswordResetComplete(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const limited=await guardRate(context,"passwordResetComplete",clientIdentity(request));
   if(limited)return limited;
   const body=await readJsonBody(request);
@@ -164,9 +191,10 @@ export async function handlePasswordResetComplete(request:Request,context:AuthCo
     :authError("reset_failed",400);
 }
 
-export async function handlePasswordChange(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandlePasswordChange(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { accounts,authorization }=services(context);
   let account;
   try { account=await authorization.requireActiveAccount(request,context.now()); }
@@ -216,9 +244,10 @@ export async function handleReadNotificationPreferences(request:Request,context:
     categories:NOTIFICATION_CATEGORIES},200);
 }
 
-export async function handleUpdateNotificationPreferences(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleUpdateNotificationPreferences(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization,notifications }=services(context);
   let account;
   try { account=await authorization.requireActiveAccount(request,context.now()); }
@@ -243,9 +272,10 @@ export async function handleUpdateNotificationPreferences(request:Request,contex
  * session, because it revokes every session the account has: a stolen cookie
  * must not be enough to lock the real owner out.
  */
-export async function handleAccountDeactivate(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleAccountDeactivate(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization,lifecycle }=services(context);
   let account;
   try { account=await authorization.requireActiveAccount(request,context.now()); }
@@ -273,9 +303,10 @@ export async function handleAccountDeactivate(request:Request,context:AuthContex
  * No session is issued here. Success restores the account and the person signs
  * in through the reviewed sign-in path.
  */
-export async function handleAccountReactivate(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleAccountReactivate(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const limited=await guardRate(context,"accountReactivate",clientIdentity(request));
   if(limited)return limited;
   const body=await readJsonBody(request);
@@ -297,9 +328,10 @@ export async function handleAccountReactivate(request:Request,context:AuthContex
  * withdrawal goes through the reactivation route rather than an authenticated
  * one - there is no authenticated session left to use.
  */
-export async function handleAccountDeletionRequest(request:Request,context:AuthContext):Promise<Response> {
+async function guardedhandleAccountDeletionRequest(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);
-  if(blocked)return blocked;
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
   const { authorization,lifecycle }=services(context);
   let account;
   try { account=await authorization.requireActiveAccount(request,context.now()); }
@@ -316,3 +348,15 @@ export async function handleAccountDeletionRequest(request:Request,context:AuthC
 }
 
 export { CsrfProtection, MAX_RESET_REQUEST_AGE_MS };
+
+export const handleSignUp=mutationHandler(guardedhandleSignUp);
+export const handleSignIn=mutationHandler(guardedhandleSignIn);
+export const handleRequestEmailVerification=mutationHandler(guardedhandleRequestEmailVerification);
+export const handleVerifyEmail=mutationHandler(guardedhandleVerifyEmail);
+export const handlePasswordResetRequest=mutationHandler(guardedhandlePasswordResetRequest);
+export const handlePasswordResetComplete=mutationHandler(guardedhandlePasswordResetComplete);
+export const handlePasswordChange=mutationHandler(guardedhandlePasswordChange);
+export const handleUpdateNotificationPreferences=mutationHandler(guardedhandleUpdateNotificationPreferences);
+export const handleAccountDeactivate=mutationHandler(guardedhandleAccountDeactivate);
+export const handleAccountReactivate=mutationHandler(guardedhandleAccountReactivate);
+export const handleAccountDeletionRequest=mutationHandler(guardedhandleAccountDeletionRequest);

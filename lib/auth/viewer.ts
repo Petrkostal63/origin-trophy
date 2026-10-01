@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { SessionService } from "./session.ts";
 import { SESSION_COOKIE_NAME } from "./cookies.ts";
+import { readPlatformRole, type PlatformRole } from "./roles.ts";
 import type { AccountLifecycleState } from "./lifecycle.ts";
 
 /**
@@ -20,6 +21,13 @@ export type Viewer={
   emailVerified:boolean;
   workEmailVerified:boolean;
   lifecycleState:AccountLifecycleState;
+  /**
+   * What this viewer may do to the platform. Read from the account row through
+   * the same session resolution as everything else, never from a header, and it
+   * grants nothing on its own: a page may use it to decide what to render, and
+   * every mutation still authorises server-side in its own endpoint.
+   */
+  platformRole:PlatformRole;
 };
 
 export async function readViewer():Promise<Viewer|null> {
@@ -33,14 +41,15 @@ export async function readViewer():Promise<Viewer|null> {
     const identity=await new SessionService(db).resolve(cookie,Date.now());
     if(!identity)return null;
     const row=await db.prepare(`SELECT email_verified_at AS emailVerifiedAt,
-      work_email_verified_at AS workEmailVerifiedAt,lifecycle_state AS lifecycleState
+      work_email_verified_at AS workEmailVerifiedAt,lifecycle_state AS lifecycleState,platform_role AS platformRole
       FROM accounts WHERE id=?`).bind(identity.accountId)
-      .first<{emailVerifiedAt:number|null;workEmailVerifiedAt:number|null;lifecycleState:string}>();
+      .first<{emailVerifiedAt:number|null;workEmailVerifiedAt:number|null;lifecycleState:string;platformRole:string|null}>();
     if(!row)return null;
     return {accountId:identity.accountId,email:identity.email,
       emailVerified:row.emailVerifiedAt!==null,
       workEmailVerified:row.workEmailVerifiedAt!==null,
-      lifecycleState:row.lifecycleState as AccountLifecycleState};
+      lifecycleState:row.lifecycleState as AccountLifecycleState,
+      platformRole:readPlatformRole(row.platformRole)};
   } catch {
     // A page must not fail to render because the session store hiccuped; it
     // renders signed-out instead, and every protected action still refuses

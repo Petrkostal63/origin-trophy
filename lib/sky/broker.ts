@@ -18,6 +18,7 @@ export type Host={
   priority:number;
   visible:boolean;
   paused:boolean;
+  reducedMotion:boolean;
   approach:number;
   shift:number;
   /** Stand the Earth in the middle of a tall screen. */
@@ -55,16 +56,14 @@ function choose() {
       resizer=new ResizeObserver(()=>{if(owner)scene?.setSize(owner.element.clientWidth,owner.element.clientHeight);});
       resizer.observe(owner.element);
       scene.setSize(owner.element.clientWidth,owner.element.clientHeight);
-      void scene.ready.then(()=>owner?.onReady(true),()=>owner?.onReady(false));
     }
   }
   if(owner) {
+    scene.setReducedMotion(owner.reducedMotion);
     scene.setApproach(owner.approach); scene.setShift(owner.shift); scene.setCentre(owner.centre);
     scene.setOrigin(owner.origin); scene.setActive(owner.visible&&!owner.paused);
-    // An opening needs no textures, so its host is ready once it has drawn a
-    // first frame - which compiled its shaders. The arrival's clock starts
-    // after that pause, never during the bang.
-    if(fresh&&Number.isFinite(owner.origin))owner.onReady(true);
+    // Readiness is a live rendered state, not the one-time texture promise.
+    owner.onReady(scene.isReady());
   }
 }
 
@@ -80,7 +79,9 @@ function ensureScene():Promise<SkyScene|undefined> {
     const mine=generation;
     loading=import("./scene.ts").then(({createSkyScene})=>{
       if(mine!==generation||hosts.size===0)return undefined;
-      scene=createSkyScene({reducedMotion:reducedMotion()});
+      scene=createSkyScene({reducedMotion:reducedMotion(),onReady:ready=>{
+        if(mine===generation)owner?.onReady(ready);
+      }});
       // Measurement handle, only when asked for with ?skydebug.
       if(scene&&typeof location==="object"&&new URLSearchParams(location.search).has("skydebug"))
         (window as unknown as {__originSky?:SkyScene}).__originSky=scene;

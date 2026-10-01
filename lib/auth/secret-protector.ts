@@ -24,7 +24,12 @@ export interface SecretProtector {
 export const ENVELOPE_VERSION="v1-aes-256-gcm";
 const NONCE_BYTES=12;
 
-const toBase64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes));
+const toBase64=(bytes:Uint8Array)=> {
+  let binary="";
+  for(let offset=0;offset<bytes.length;offset+=32768)
+    binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));
+  return btoa(binary);
+};
 function fromBase64(value:string):Uint8Array {
   const binary=atob(value);
   const bytes=new Uint8Array(binary.length);

@@ -1,3 +1,4 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -67,6 +68,7 @@ function setup(clock={value:10_000}) {
     verificationScheduler:{schedule:async intent=>{verificationScheduled.push(intent);}},
     appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
   };
+  installDatabaseClock(sql,context.now);
   return {sql,db,context,clock,scheduled,verificationScheduled,verificationDelivered,
     accounts:new AccountService(db,ITERATIONS)};
 }
