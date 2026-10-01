@@ -232,6 +232,43 @@ Capture mode (`MAIL_PROVIDER=capture`) is for tests. It never touches the
 network, accepts only `*.test` recipients, needs an explicit sink, and is
 refused in production.
 
+## The look: a letter from the house
+
+Every mail is set in one layout, `lib/email/layout.ts`, so all 23 templates in
+all 20 locales share one look. Since 1 October 2026 it is a letter from the
+house. The founder asked for the OT direction and the feel of a company
+instead of plain mails, and no space programme.
+
+- The site's night surrounds one sheet of warm paper, at most 600 px wide.
+- The wordmark `ORIGIN TROPHY` sits above the sheet in champagne gold over a
+  short gold rule. A gold edge seals the top of the sheet.
+- The heading is in the site's serif (Georgia) and the body in Helvetica/Arial.
+- The action is the site's gold button: a gradient where clients support it,
+  solid gold elsewhere. The same link is written out beneath it for clients
+  that strip buttons.
+- Reviewer notes appear as a quoted block, with a gold rule on the side where
+  reading starts.
+- The letter closes with a signature, *Origin Trophy*. The service or
+  marketing footer follows on the night.
+
+The layout keeps these rules:
+
+- Nothing loads from anywhere: no images, fonts, stylesheets, scripts or
+  tracking, so blocked remote content changes nothing.
+- It is built from tables with inline styles, plus `bgcolor` for Outlook. The
+  one `<style>` block only tightens the sheet on narrow screens.
+- The inbox preview line is the first paragraph.
+- Arabic mirrors through `dir="rtl"`.
+- The output depends only on the words, so a retry repeats the same bytes.
+
+Wording, versions and languages stay in `templates.ts` and the catalogue. The
+layout changes no copy, so no template version changes with it.
+
+A deploy that changes the layout changes the bytes of every mail. A send retried
+across that deploy reuses its idempotency key with a new body, so the provider
+refuses it and the outbox parks it like any refused message. The same holds for
+a wording change. Deploy layout changes while the mail outbox is empty.
+
 ## Gates before `MAIL_ENABLED=true`
 
 All of them, in the founder-only preview first:

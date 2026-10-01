@@ -1816,6 +1816,18 @@ model already carries both participant types and separate ranking universes.
 > exactly two mails through the drain, one key each; a failing account drain
 > leaves the application pass working and the queue messages acknowledged; and
 > both outboxes share the one cap and backoff.
+>
+> **The house look (2026-10-01, branch `claude/mail-ot-letter`, stacked on PR
+> #83, awaiting review).** The founder asked for mail with the OT direction and
+> the feel of a company, and no space programme. Every mail is now set in one
+> layout, `lib/email/layout.ts`: a sheet of warm paper on the site's night, the
+> gold wordmark above it, a serif heading, the site's gold button with its link
+> written out beneath, a closing signature, then the footer. Wording, template
+> versions, locales, escaping, link rules and "nothing loaded from anywhere" are
+> unchanged (`tests/mail-layout.test.ts`; `docs/EMAIL.md`, "The look"). No
+> checkbox changes: the layout serves the templates whose boxes stay as they
+> were. #79's renderer can use it the same way, with one call in place of its
+> HTML.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 

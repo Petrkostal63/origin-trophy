@@ -1,7 +1,9 @@
 import { MAIL_TEMPLATE_CATALOG, type MailTemplateId } from "./template-catalog.ts";
 import { mailDirection, resolveMailLocale, SERVICE_MAIL_FOOTER, type MailLocale } from "./mail-locales.ts";
 import { localizedLaunchCriticalParts, type MailParts } from "./launch-critical-locales.ts";
+import { renderLetter, safeHref } from "./layout.ts";
 export type { MailTemplateId } from "./template-catalog.ts";
+export { escapeHtml } from "./layout.ts";
 
 /**
  * Transactional mail templates: versioned, rendered to HTML and plain text.
@@ -398,18 +400,6 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
   }
 }
 
-const ESCAPES:Readonly<Record<string,string>>={"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"};
-export function escapeHtml(value:string):string {
-  return value.replace(/[&<>"']/g,char=>ESCAPES[char]);
-}
-
-/** Only absolute http(s) links are ever rendered; anything else is refused. */
-function safeHref(href:string):string {
-  const url=new URL(href);
-  if(url.protocol!=="https:"&&url.protocol!=="http:")throw new Error("Unsafe mail link");
-  return url.href;
-}
-
 function renderText(id:MailTemplateId,p:Parts,locale:MailLocale):string {
   const blocks=[p.heading,...p.paragraphs];
   if(p.quote)blocks.push(p.quote.split(/\r?\n/).map(line=>`> ${line}`).join("\n"));
@@ -418,28 +408,10 @@ function renderText(id:MailTemplateId,p:Parts,locale:MailLocale):string {
   return blocks.join("\n\n")+"\n";
 }
 
+/** The words, set in the house letter (layout.ts). */
 function renderHtml(id:MailTemplateId,p:Parts,locale:MailLocale):string {
-  const para=(text:string)=>`<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">${escapeHtml(text)}</p>`;
-  const quote=p.quote?`<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid #b8a068;background:#f7f5ef;font-size:15px;line-height:1.6;">${
-    p.quote.split(/\r?\n/).map(escapeHtml).join("<br>")}</blockquote>`:"";
-  // The button, then the same link written out for clients that strip buttons.
-  const link=p.action?escapeHtml(safeHref(p.action.href)):"";
-  const action=p.action?`<p style="margin:8px 0 24px;"><a href="${link}" style="display:inline-block;padding:12px 20px;background:#141414;color:#f4f2ed;text-decoration:none;font-size:15px;">${escapeHtml(p.action.label)}</a></p>
-<p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#555555;word-break:break-all;"><a href="${link}" style="color:#555555;">${link}</a></p>`:"";
-  const dir=mailDirection(locale);
-  return `<!doctype html>
-<html lang="${locale}"${dir==="rtl"?' dir="rtl"':""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.subject)}</title></head>
-<body style="margin:0;padding:0;background:#f4f2ed;color:#141414;">
-<div style="max-width:560px;margin:0 auto;padding:32px 24px;font-family:Helvetica,Arial,sans-serif;">
-<p style="margin:0 0 24px;font-size:12px;letter-spacing:.2em;color:#8a7a55;">ORIGIN TROPHY</p>
-<h1 style="margin:0 0 16px;font-size:22px;font-weight:600;">${escapeHtml(p.heading)}</h1>
-${p.paragraphs.map(para).join("\n")}
-${quote}${action}
-${p.after.map(para).join("\n")}
-<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#777777;">${escapeHtml(footerFor(id,locale))}</p>
-</div>
-</body></html>
-`;
+  return renderLetter({lang:locale,dir:mailDirection(locale),subject:p.subject,heading:p.heading,
+    paragraphs:p.paragraphs,quote:p.quote,action:p.action,after:p.after,footer:footerFor(id,locale)});
 }
 
 export function renderMail<T extends MailTemplateId>(id:T,locale:string|null|undefined,data:MailTemplateData[T]):RenderedMail {
