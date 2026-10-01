@@ -1,8 +1,10 @@
 import { PermanentMailRejection } from "../auth/accounts.ts";
 import type { Database } from "../preseason/repository.ts";
 import { mailAppUrl, type MailEnvironment } from "./config.ts";
-import { deliverTransactional, MailDeliveryError, type TransactionalMessage } from "./delivery.ts";
+import { deliverPreparedTransactional, prepareProviderRequest, ensureDeliveryEnabled, MailDeliveryError, type TransactionalMessage } from "./delivery.ts";
 import { renderMail } from "./templates.ts";
+import { renderMail as renderLegacyMail } from "./legacy-v1/templates.ts";
+import { MailRequestError, type MailRequestStore } from "./provider-requests.ts";
 
 /**
  * Mail about a Business application (P0.4 slice 5): received, changes
@@ -162,6 +164,7 @@ export async function deliverPendingApplicationMail(db:Database,now:number,sende
 export type ApplicationMailSenderOptions={
   /** Locale of the rendered mail; English unless a caller knows better. */
   locale?:string;
+  requests?:MailRequestStore;
   transport?:typeof fetch;
   capture?:(message:Readonly<TransactionalMessage>)=>void|Promise<void>;
 };
@@ -180,18 +183,26 @@ export function createApplicationMailSender(env:MailEnvironment,options:Applicat
         let link:string;
         try { link=mailAppUrl(env,APPLICATION_MAIL_PATH); }
         catch { throw new MailDeliveryError("configuration"); }
-        const rendered=purpose==="application_changes_requested"
-          ?renderMail(purpose,options.locale,{companyName,notes:notes??"",link})
-          :renderMail(purpose,options.locale,{companyName,link});
-        const result=await deliverTransactional(env,{to:email,subject:rendered.subject,text:rendered.text,
-          html:rendered.html,idempotencyKey:deliveryKey},options.transport,options.capture);
+        ensureDeliveryEnabled(env);
+        if(!options.requests)throw new MailDeliveryError("configuration");
+        const request=await options.requests.resolve(deliveryKey,purpose,email,version=>{
+          const renderer=version==="v1"?renderLegacyMail:renderMail;
+          const rendered=purpose==="application_changes_requested"
+            ?renderer(purpose,options.locale,{companyName,notes:notes??"",link})
+            :renderer(purpose,options.locale,{companyName,link});
+          return prepareProviderRequest(env,{to:email,subject:rendered.subject,text:rendered.text,
+            html:rendered.html,idempotencyKey:deliveryKey},rendered.templateVersion);
+        });
+        const result=await deliverPreparedTransactional(env,deliveryKey,request,options.transport,options.capture);
+
         if(result.status==="accepted")
-          return {providerMessageId:result.providerId,templateVersion:rendered.templateVersion};
+          return {providerMessageId:result.providerId,templateVersion:request.templateVersion};
         if(result.status==="captured")
-          return {providerMessageId:`captured:${deliveryKey}`,templateVersion:rendered.templateVersion};
+          return {providerMessageId:`captured:${deliveryKey}`,templateVersion:request.templateVersion};
         throw new MailDeliveryError("configuration");
       } catch(error) {
-        if(error instanceof MailDeliveryError&&error.code==="rejected")throw new PermanentMailRejection();
+        if((error instanceof MailDeliveryError||error instanceof MailRequestError)&&error.code==="rejected")throw new PermanentMailRejection();
+        if(error instanceof MailRequestError)throw new MailDeliveryError(error.code);
         throw error;
       }
     },

@@ -1,3 +1,4 @@
+import { testRequestStore } from "./helpers/mail-requests.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -75,8 +76,8 @@ function resend(statuses:number[]=[]) {
 
 function services(db:Database,transport:typeof fetch,protector:SecretProtector=PROTECTOR):MailServices {
   return {db,accounts:new AccountService(db,MINIMUM_ITERATIONS),onboarding:new BusinessOnboardingService(db),protector,
-    sender:createAuthMailSender(preview,{transport}),
-    applicationSender:createApplicationMailSender(preview,{transport})};
+    sender:createAuthMailSender(preview,{requests:testRequestStore(),transport}),
+    applicationSender:createApplicationMailSender(preview,{requests:testRequestStore(),transport})};
 }
 
 const reset=(requestId:string,requestedAt=NOW-1_000)=>({kind:"password_reset_request",requestId,email:EMAIL,requestedAt});
@@ -211,7 +212,7 @@ test("a mail that keeps failing is parked after the last attempt and never offer
 
 test("the retry delays must be whole, non-negative milliseconds",()=>withAccount(async(_sql,db)=>{
   const accounts=new AccountService(db,MINIMUM_ITERATIONS);
-  const sender=createAuthMailSender(preview,{transport:resend().transport});
+  const sender=createAuthMailSender(preview,{requests:testRequestStore(),transport:resend().transport});
   for(const retryDelaysMs of [[-1],[1.5],[Number.NaN]])
     await assert.rejects(accounts.deliverPendingAuthMail(NOW,PROTECTOR,sender,25,{retryDelaysMs}),/retryDelaysMs/);
   await assert.rejects(accounts.failExhaustedAuthMail(NOW,0),/maxAttempts/);

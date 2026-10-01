@@ -67,6 +67,48 @@ that subdomain only. They must never replace or shadow the apex MX.
 
 ## Transactional mail
 
+## Template catalogue and language policy
+
+`lib/email/template-catalog.ts` is the canonical list of every Business-v1 mail
+Origin Trophy may emit. A template can exist before its business event is wired;
+only a committed event/outbox path can actually send it.
+
+The catalogue currently covers 23 templates across:
+
+- account/security;
+- Business verification and review;
+- brand approval/rejection;
+- payment/refund;
+- support/top-ups;
+- sponsored-ranking movement;
+- support/contact acknowledgement;
+- newsletter confirmation/welcome.
+
+English is canonical. Locale coverage is **per template**, never assumed for the
+whole mail system. A requested language is used only when that exact template is
+marked reviewed in the catalogue. Otherwise the entire message renders in
+English and its HTML is labelled `lang="en"`; partial mixed-language mail is
+not allowed.
+
+Launch-localization priority is explicit in metadata:
+
+- **launch-critical** — account/security actions, Business verification/review,
+  brand decisions and money movement. These templates are available in all 20
+  supported product locales. English and the existing Czech copy remain on
+  their reviewed paths; the other 18 locales use the same versioned renderer,
+  locale-aware UTC date formatting and the same escaping/link rules.
+- **fallback-ok** — ranking notifications, contact acknowledgement and
+  newsletter mail intentionally remain canonical-English fallback for now.
+
+Arabic launch-critical mail renders with `lang="ar" dir="rtl"`. If an Arabic
+visitor requests a fallback-ok template, the complete message falls back to
+English and is labelled `lang="en"`; mixed-language mail is not emitted.
+
+Marketing remains structurally separate. Newsletter templates are marked
+`delivery:"marketing"`, use a marketing footer, and must not be routed through
+mandatory service/security preferences. All other catalogue entries are
+transactional.
+
 - Provider: **Resend**, behind `lib/email/delivery.ts` (the adapter).
 - Sending subdomain: `mail.origintrophy.com`.
 - Sender: `Origin Trophy <notifications@mail.origintrophy.com>`.
@@ -189,6 +231,67 @@ closed.
 Capture mode (`MAIL_PROVIDER=capture`) is for tests. It never touches the
 network, accepts only `*.test` recipients, needs an explicit sink, and is
 refused in production.
+
+## The look: the site, in a mail
+
+Every mail is set in one layout, `lib/email/layout.ts`, so all 23 templates in
+all 20 locales share one look. On 1 October 2026 the founder asked for the OT
+direction and the feel of a company instead of plain mails, with no space
+programme. A first draft set each mail as a paper letter. The founder found it
+lacked the logo and did not feel like OT, and asked for livelier words. The
+look is now the site itself:
+
+- The site's night (`#0a0a0c`), with the orbit mark and the wordmark
+  `ORIGIN TROPHY` above one card (`#121216`, the site's card).
+- In English and Czech, a gold kicker above the heading names the kind of
+  mail: "Your account / Tvůj účet", "Payment / Platba", "Sponsored ranking /
+  Sponzorovaný žebříček". Other locales have no kicker until one is written
+  for them. English is never borrowed for it.
+- The heading is set like the homepage's: a large serif, tightly tracked. The
+  body uses the system sans the site falls back to (SF, Segoe UI, Roboto).
+- The action is the site's gold button: a gradient where clients support it,
+  solid gold elsewhere. The same link is written out beneath it for clients
+  that strip buttons.
+- Reviewer notes appear as a quoted block, with a gold rule on the side where
+  reading starts. The footer sits quietly on the night.
+
+The mark is the only image. `lib/email/mark.svg` (the approved orbit mark) is
+rendered by `node scripts/generate-mail-mark.mjs` into `lib/email/mark.ts`, a
+128 px PNG of about 3.6 kB. The delivery adapter attaches it inline under
+Content-ID `ot-mark` to every message whose HTML shows it. Nothing is fetched to
+display it, so it shows with remote content blocked, and opening a mail tells
+nobody anything.
+
+The layout keeps these rules:
+
+- No remote images, fonts, stylesheets, scripts or tracking.
+- It is built from tables with inline styles, plus `bgcolor` for Outlook. The
+  one `<style>` block only tightens the card on narrow screens.
+- The inbox preview line is the first paragraph.
+- Arabic mirrors through `dir="rtl"`.
+- The output depends only on the words, so a retry repeats the same bytes,
+  attachment included.
+
+The English and Czech wording was rewritten in the same pass, in the site's
+voice. It is short and sure of itself, with no "!", and Czech uses "ty" and
+stays gender-neutral. Account and security mail stays calm. Money and ranking
+mail keeps its exact meaning: only confirmed eligible support counts, and a
+sponsored position is paid visibility, never a verdict on quality. Every
+template moved to `.v2`. The other 18 locales keep their existing translations
+until they are rewritten in the same voice.
+
+Both outbox senders now persist the complete provider request, encrypted, before
+network I/O. A retry reuses those original bytes and the same key across layout,
+wording, attachment and configuration changes. Existing pending v1 requests
+retain an immutable compatibility renderer; new requests use the current one.
+The first rollout must pause old senders before the additive backfill and keep
+their original configuration. See [Mail provider replay safety](MAIL_PROVIDER_REPLAY.md)
+for the exact migration/rollout sequence, provider dedup deadline and regressions.
+
+HTTP 409 distinguishes an in-flight duplicate (retryable) from a mismatched
+payload under the same key (permanent). The provider's error text is never
+returned or logged. The browser approval viewer/export maps the bundled mark
+to a self-contained data URL; actual emails still use the inline CID attachment.
 
 ## Gates before `MAIL_ENABLED=true`
 
