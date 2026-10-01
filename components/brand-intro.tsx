@@ -103,17 +103,15 @@ export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;repl
       <div className="intro-world" aria-hidden="true"/>
       <div className="intro-art" aria-hidden="true">
         <svg className="intro-mark" viewBox="0 0 200 200">
-          {/* The orbit mark (public/brand/ot-mark.svg), drawn line by line. */}
           <defs>
-            <mask id="intro-behind" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><rect x="86" y="36" width="28" height="48" fill="#000"/></mask>
-            <mask id="intro-before" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M115.5 130.3 A80 34 -24 0 1 84.6 141.2" fill="none" stroke="#000" strokeWidth="18"/></mask>
+            <mask id="intro-ring-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+              <path className="intro-mark-stroke" pathLength="1" d="M69.02 158.28 A66 66 0 1 1 115.97 164.04"
+                fill="none" stroke="#fff" strokeWidth="48" strokeLinecap="round"/>
+            </mask>
+            <clipPath id="intro-ring-point"><circle cx="100" cy="100" r="16"/></clipPath>
           </defs>
-          <g fill="none" stroke="currentColor" strokeLinecap="round">
-            <path pathLength="1" strokeWidth="5" d="M26.9 132.5 A80 34 -24 0 1 173.1 67.5" mask="url(#intro-behind)"/>
-            <g mask="url(#intro-before)"><path pathLength="1" strokeWidth="9" strokeLinecap="butt" d="M100 50 V166"/><path pathLength="1" strokeWidth="9" strokeLinecap="butt" d="M60 50 H140"/></g>
-            <path pathLength="1" strokeWidth="5" d="M173.1 67.5 A80 34 -24 0 1 26.9 132.5"/>
-          </g>
-          <circle className="intro-mark-point" cx="169.6" cy="62.6" r="7" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2"/>
+          <image href="/brand/ot-mark.webp" width="200" height="200" mask="url(#intro-ring-reveal)"/>
+          <g className="intro-mark-point"><image href="/brand/ot-mark.webp" width="200" height="200" clipPath="url(#intro-ring-point)"/></g>
         </svg>
         <span className="intro-name" translate="no">ORIGIN TROPHY</span>
       </div>

@@ -1,3 +1,4 @@
+import { foundingMeter } from "@/lib/founding-meter";
 import { WorldHorizons } from "@/components/world-horizons";
 import { OrbitalPlanet } from "@/components/orbital-planet";
 import { experienceLabels } from "@/lib/i18n/experience";
@@ -68,7 +69,7 @@ export default async function Home() {
             only (lib/preseason/runtime.ts): one light per place, dark once
             taken. Left out entirely when the count cannot be read. */}
         {places&&<p className="founding-places"><span>{t.foundingOpen}</span>
-          <span className="founding-places-meter" aria-hidden="true">{Array.from({length:places.limit},(_,index)=><i key={index} className={index<places.taken?"taken":undefined}/>)}</span>
+          <span className="founding-places-meter" aria-hidden="true">{foundingMeter(places.limit,places.taken).map((filled,index)=><i key={index} className={filled?"taken":undefined}/>)}</span>
           <strong dir="ltr">{new Intl.NumberFormat(locale).format(places.open)} / {new Intl.NumberFormat(locale).format(places.limit)}</strong></p>}
         <p>{t.prices}</p></div>
       <SiteLink href="/join" className="nav-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>

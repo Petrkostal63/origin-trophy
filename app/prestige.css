@@ -5,6 +5,10 @@
   --muted-foreground:#a3a4af; --border:#ffffff18; --ring:#e7cd89;
   --gold:#d2b976; --gold-light:#f6e9c6; --gold-deep:#a58a50;
   --font-sans:Inter,"SF Pro Display","Segoe UI",Arial,sans-serif;
+  /* The name beside the painted ring: a high-contrast serif in quiet capitals,
+     the label under a painting. Bodoni where the system has one, else Didot,
+     else Georgia. */
+  --font-mark:"Bodoni Moda","Bodoni 72","Bodoni MT",Didot,"Didot LT STD","Libre Bodoni",Georgia,"Times New Roman",serif;
   --space-page:clamp(20px,5.5vw,100px); --radius:12px;
 }
 body { background:radial-gradient(ellipse at 95% 5%,#24263044,transparent 38%),var(--background); }
@@ -16,7 +20,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .site-header { min-height:88px; padding:18px var(--space-page); gap:24px; background:#0a0a0ceb; border-bottom:1px solid var(--border); }
 .brand { gap:10px; flex-shrink:0; }
 .brand-mark { width:36px; height:40px; }
-.brand-signature { font-size:.69rem; letter-spacing:.19em; }
+.brand-signature { font-size:.8rem; letter-spacing:.26em; }
 .header-controls { gap:18px; }
 .header-controls nav { gap:20px; font-size:.78rem; }
 .header-account { gap:12px; }
