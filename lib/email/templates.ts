@@ -23,7 +23,8 @@ export { escapeHtml } from "./layout.ts";
  *   speaks as "ty", like the rest of the site, and is written gender-neutral.
  * - English is the canonical fallback. Locale coverage is template-specific:
  *   a translation is rendered only after that exact template is marked reviewed
- *   in the canonical catalogue. Otherwise the whole mail stays English.
+ *   in the canonical catalogue. The seven fallback-ok templates support English
+ *   and Czech; other locales receive a whole English message.
  */
 
 export type { MailLocale } from "./mail-locales.ts";
@@ -84,11 +85,13 @@ export function resolveMailLocaleForTemplate(id:MailTemplateId,value:string|null
 /** One mail, before rendering: a heading, paragraphs, an optional action, then what follows it. */
 type Parts=MailParts;
 
-const MARKETING_FOOTER=
-  "You receive this because you asked for Origin Trophy updates. Use the link above to manage your email preferences or unsubscribe.";
+const MARKETING_FOOTER={
+  en:"You receive this because you asked for Origin Trophy updates. Use the link above to manage your email preferences or unsubscribe.",
+  cs:"Tenhle e-mail dostáváš na základě svého přihlášení k novinkám Origin Trophy. Odkazem výše můžeš upravit nastavení e-mailů nebo odběr zrušit.",
+};
 
 function footerFor(id:MailTemplateId,locale:MailLocale):string {
-  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER:SERVICE_MAIL_FOOTER[locale];
+  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER[locale==="cs"?"cs":"en"]:SERVICE_MAIL_FOOTER[locale];
 }
 
 /** An absolute moment, in UTC and said so, since the reader's time zone is unknown. */
@@ -185,12 +188,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
       return cs?{
         subject:`Logo potřebuje úpravu: ${name}`,heading:"Logo potřebuje úpravu.",
         paragraphs:[`Logo firmy ${name} tentokrát neprošlo. Kontrola k němu napsala:`],
-        quote:d.notes,action:{label:"Otevřít přihlášku",href:d.link},
+        quote:d.notes,action:{label:"Nahrát nové logo",href:d.link},
         after:["Nové logo nahraješ přímo v přihlášce."],
       }:{
         subject:`Logo needs attention: ${name}`,heading:"Your logo needs a change.",
         paragraphs:[`The logo for ${name} wasn't approved this time. The reviewer wrote:`],
-        quote:d.notes,action:{label:"Open your application",href:d.link},
+        quote:d.notes,action:{label:"Upload a new logo",href:d.link},
         after:["You can upload a new logo right in your application."],
       };
     }
@@ -214,13 +217,13 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
         subject:`Platba nebyla potvrzena: ${name}`,heading:"Platba neprošla.",
         paragraphs:[`Platba ${amount} pro ${name} nebyla potvrzena.`,
           "Do sponzorovaného pořadí se za ni nic nepřipsalo."],
-        action:{label:"Otevřít Business",href:d.link},
+        action:{label:"Zkusit platbu znovu",href:d.link},
         after:["Chceš to zkusit znovu? Vrať se do Origin Trophy a spusť novou platbu."],
       }:{
         subject:`Payment not confirmed: ${name}`,heading:"The payment didn't go through.",
         paragraphs:[`A payment of ${amount} for ${name} was not confirmed.`,
           "Nothing was added to the sponsored ranking for it."],
-        action:{label:"Open Business",href:d.link},
+        action:{label:"Try payment again",href:d.link},
         after:["Want to try again? Return to Origin Trophy and start a new payment."],
       };
     }
@@ -254,7 +257,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "ranking_overtaken": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
-      return {
+      return cs?{
+        subject:`Změna pořadí: ${name} je na ${d.position}. místě`,heading:"Někdo se posunul před tebe.",
+        paragraphs:[`${name} je teď na ${d.position}. místě ve svém sponzorovaném žebříčku.`,
+          "Pořadí se mění, když potvrzená způsobilá podpora nebo vrácení platby změní žebříček."],
+        action:{label:"Zobrazit žebříček",href:d.link},after:[],
+      }:{
         subject:`Ranking update: ${name} is now #${d.position}`,heading:"Someone moved ahead.",
         paragraphs:[`${name} is now #${d.position} in its sponsored ranking.`,
           "Positions move whenever confirmed eligible support or a refund changes the board."],
@@ -263,7 +271,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "ranking_entered_top_three": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
-      return {
+      return cs?{
+        subject:`${name} je v první trojici`,heading:"Mezi prvními třemi.",
+        paragraphs:[`${name} je teď na ${d.position}. místě, v první trojici svého sponzorovaného žebříčku.`,
+          "Sponzorované pořadí odráží potvrzenou způsobilou propagační podporu, nikoli hodnocení kvality."],
+        action:{label:"Zobrazit žebříček",href:d.link},after:[],
+      }:{
         subject:`${name} is in the top three`,heading:"Top three.",
         paragraphs:[`${name} is now #${d.position}, inside the top three of its sponsored ranking.`,
           "Sponsored positions reflect confirmed eligible promotional support, not a judgement of quality."],
@@ -272,7 +285,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "ranking_new_number_one": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
-      return {
+      return cs?{
+        subject:`${name} je na prvním místě`,heading:"První místo.",
+        paragraphs:[`${name} je teď na prvním místě ve svém sponzorovaném žebříčku.`,
+          "Pořadí odráží potvrzenou způsobilou propagační podporu podle současných pravidel žebříčku."],
+        action:{label:"Zobrazit žebříček",href:d.link},after:[],
+      }:{
         subject:`${name} is #1`,heading:"Number one.",
         paragraphs:[`${name} is now #1 in its sponsored ranking.`,
           "The position reflects confirmed eligible promotional support under the current ranking rules."],
@@ -281,7 +299,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "ranking_left_top_three": {
       const d=data as RankingMail;const name=oneLine(d.companyName);
-      return {
+      return cs?{
+        subject:`Změna pořadí: ${name}`,heading:"Mimo první trojici.",
+        paragraphs:[`${name} je teď na ${d.position}. místě a už není v první trojici.`,
+          "Sponzorované pořadí se mění, když potvrzená způsobilá podpora nebo vrácené platby změní žebříček."],
+        action:{label:"Zobrazit žebříček",href:d.link},after:[],
+      }:{
         subject:`Ranking update: ${name}`,heading:"Out of the top three.",
         paragraphs:[`${name} is now #${d.position} and no longer in the top three.`,
           "Sponsored positions move whenever confirmed eligible support or refunds change the board."],
@@ -290,7 +313,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "support_request_received": {
       const d=data as MailTemplateData["support_request_received"];
-      return {
+      return cs?{
+        subject:`Zprávu máme: ${oneLine(d.reference,60)}`,heading:"Zpráva dorazila.",
+        paragraphs:[`Díky za zprávu. Její číslo je ${oneLine(d.reference,60)}.`,
+          "Někdo z naší podpory si ji přečte a odpoví ti."],
+        action:{label:"Otevřít Origin Trophy",href:d.link},after:[],
+      }:{
         subject:`We received your message: ${oneLine(d.reference,60)}`,heading:"Message received.",
         paragraphs:[`Thank you for writing. Your reference is ${oneLine(d.reference,60)}.`,
           "A person from our support team will reply once they've read it."],
@@ -299,7 +327,13 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "newsletter_confirmation": {
       const d=data as LinkMail;
-      return {
+      return cs?{
+        subject:"Potvrď odběr novinek Origin Trophy",heading:"Ještě jeden klik.",
+        paragraphs:["Přišla od tebe žádost o novinky Origin Trophy.",
+          `Potvrď ji odkazem níže. Funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
+        action:{label:"Potvrdit odběr novinek",href:d.link},
+        after:["Pokud žádost není od tebe, e-mail ignoruj. Bez potvrzení odběr novinek nezapneme."],
+      }:{
         subject:"Confirm Origin Trophy updates",heading:"One more click.",
         paragraphs:["You asked for Origin Trophy updates.",
           `Confirm with the link below. It works once and expires on ${moment(locale,d.expiresAt)}.`],
@@ -309,7 +343,12 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
     }
     case "newsletter_welcome": {
       const d=data as MailTemplateData["newsletter_welcome"];
-      return {
+      return cs?{
+        subject:"Odběr novinek Origin Trophy je potvrzený",heading:"Jsi u toho.",
+        paragraphs:["Tvůj odběr novinek Origin Trophy je potvrzený.",
+          "Budeme ti posílat zprávy o produktu a spuštění, odděleně od servisních a bezpečnostních e-mailů."],
+        action:{label:"Upravit nastavení e-mailů",href:d.preferencesLink},after:[],
+      }:{
         subject:"You're subscribed to Origin Trophy updates",heading:"You're in.",
         paragraphs:["Your subscription to Origin Trophy updates is confirmed.",
           "We'll use it for product and launch news, kept apart from service and security emails."],
@@ -383,11 +422,11 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
       return cs?{
         subject:`Přihláška potřebuje úpravy: ${name}`,heading:"Ještě pár úprav.",
         paragraphs:[`U přihlášky firmy ${name} prosíme o pár úprav:`],quote:d.notes,
-        action:{label:"Otevřít přihlášku",href:d.link},after:["Uprav přihlášku, pošli ji znovu a my se na ni podíváme."],
+        action:{label:"Upravit přihlášku",href:d.link},after:["Uprav přihlášku, pošli ji znovu a my se na ni podíváme."],
       }:{
         subject:`Your application needs changes: ${name}`,heading:"A few changes, please.",
         paragraphs:[`We'd like a few changes to the application for ${name}:`],quote:d.notes,
-        action:{label:"Open your application",href:d.link},after:["Update the application, send it again, and we'll take another look."],
+        action:{label:"Edit your application",href:d.link},after:["Update the application, send it again, and we'll take another look."],
       };
     }
     case "application_approved": {

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { locales } from "../lib/i18n/locales.ts";
+import { SERVICE_MAIL_FOOTER } from "../lib/email/mail-locales.ts";
+import { renderMail as legacyMail } from "../lib/email/legacy-v1/templates.ts";
 import {
   MAIL_TEMPLATE_CATALOG, type MailTemplateId,
 } from "../lib/email/template-catalog.ts";
@@ -84,7 +86,7 @@ test("fallback-ok templates remain canonical English outside explicitly reviewed
   for(const id of ids){
     const spec=MAIL_TEMPLATE_CATALOG[id];
     if(spec.localizationPriority!=="fallback_ok")continue;
-    for(const requested of ["cs","de","ja","ar"]){
+    for(const requested of ["de","ja","ar"]){
       assert.equal(resolveMailLocaleForTemplate(id,requested),"en",id+"/"+requested);
       const mail=render(id,requested);
       assert.equal(mail.locale,"en",id+"/"+requested);
@@ -192,4 +194,93 @@ test("newsletter templates carry a marketing footer, service mail never does",()
 
 test("escapeHtml covers characters interpolated into mail markup",()=>{
   assert.equal(escapeHtml(HOSTILE),"&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;Co&quot; &#39;Ltd&#39;");
+});
+
+test("recovery actions keep the supplied app destination in HTML and plaintext in all 20 locales",()=>{
+  const link='https://origintrophy.com/join/business?view=payment&return=%22quoted%22#payment';
+  const expectedCs={payment_failed:"Zkusit platbu znovu",application_changes_requested:"Upravit přihlášku",brand_asset_rejected:"Nahrát nové logo"};
+  const expectedEn={payment_failed:"Try payment again",application_changes_requested:"Edit your application",brand_asset_rejected:"Upload a new logo"};
+  for(const id of Object.keys(expectedCs) as (keyof typeof expectedCs)[])
+    for(const [locale] of locales){
+      const data={...samples[id],link};
+      const mail=renderMail(id,locale,data);
+      const old=legacyMail(id,locale,data);
+      const action=mail.text.split("\n\n").find(block=>block.endsWith("\n"+link));
+      assert.ok(action,id+"/"+locale+"/plaintext destination");
+      const label=action.split(":\n")[0];
+      if(locale==="cs")assert.equal(label,expectedCs[id]);
+      if(locale==="en")assert.equal(label,expectedEn[id]);
+      assert.notEqual(label,old.text.split("\n\n").find(block=>block.endsWith("\n"+link))?.split(":\n")[0],id+"/"+locale+"/new action");
+      assert.ok(mail.html.includes(">"+escapeHtml(label)+"</a>"),id+"/"+locale+"/HTML action");
+      assert.deepEqual([...mail.html.matchAll(/href="([^"]*)"/g)].map(match=>match[1]),[escapeHtml(link),escapeHtml(link)]);
+      assert.equal(mail.templateVersion,id+".v3");
+      assert.doesNotMatch(mail.html,/<form|<script|checkout\.stripe|\/api\/payments/i);
+    }
+});
+
+test("recovery actions reject unsafe hrefs and keep reviewer notes as escaped, untranslated data",()=>{
+  for(const id of ["payment_failed","application_changes_requested","brand_asset_rejected"] as const)
+    for(const [locale] of locales)
+      for(const link of ["javascript:alert(1)","data:text/html,attack","/api/payments/retry","//evil.example/path"])
+        assert.throws(()=>renderMail(id,locale,{...samples[id],link}),id+"/"+locale);
+  const notes='Please replace <script>alert("private")</script>\nhttps://evil.example/retry';
+  for(const id of ["application_changes_requested","brand_asset_rejected"] as const){
+    const mail=renderMail(id,"cs",{...samples[id],notes});
+    assert.ok(mail.text.includes("> "+notes.replace("\n","\n> ")));
+    assert.ok(mail.html.includes(escapeHtml(notes.split("\n")[0])));
+    assert.doesNotMatch(mail.html,/<script|href="https:\/\/evil\.example/);
+  }
+});
+
+test("success and refund messages retain their normal actions and unchanged template versions",()=>{
+  for(const id of ["payment_confirmed","payment_refunded","support_topup_confirmed","brand_asset_approved","application_approved"] as const)
+    for(const [locale] of locales){
+      const mail=render(id,locale);
+      assert.equal(mail.templateVersion,id+".v2");
+      const action=mail.text.split("\n\n").find(block=>block.endsWith("\n"+LINK));
+      assert.ok(action,id+"/"+locale+"/existing destination");
+      const failed=render("payment_failed",locale).text.split("\n\n").find(block=>block.endsWith("\n"+LINK));
+      assert.notEqual(action,failed,id+"/"+locale+"/not a payment retry");
+      assert.doesNotMatch(action??"",/Try payment again|Zkusit platbu znovu|Upload a new logo|Nahrát nové logo/);
+    }
+});
+
+test("all 23 Czech messages localize every authored block, action and the appropriate footer",()=>{
+  for(const id of ids){
+    // Reviewer notes are data and may be any language; use Czech data here.
+    const data={...samples[id],notes:"Zkontroluj prosím zapsaný název firmy."};
+    const cs=renderMail(id,"cs-CZ",data as never),en=renderMail(id,"en",data as never);
+    assert.equal(cs.locale,"cs",id);
+    assert.match(cs.html,/^<!doctype html>\n<html lang="cs">/,id);
+    assert.notEqual(cs.subject,en.subject,id+"/subject");
+    for(const block of en.text.split("\n\n")){
+      if(block.startsWith("> ")||block.startsWith("--\n"))continue;
+      assert.ok(!cs.text.includes(block.trim()),id+"/authored block stays English");
+    }
+    if(id.startsWith("newsletter_")){
+      assert.match(cs.text,/Odkazem výše můžeš upravit nastavení e-mailů nebo odběr zrušit\./,id);
+      assert.doesNotMatch(cs.text,/This is a service email|You receive this because|Tohle je servisní e-mail/);
+    }else{
+      assert.ok(cs.text.endsWith(SERVICE_MAIL_FOOTER.cs+"\n"),id+"/service footer");
+      assert.ok(cs.html.includes(SERVICE_MAIL_FOOTER.cs),id+"/HTML service footer");
+      assert.doesNotMatch(cs.text,/This is a service email|You receive this because/);
+    }
+    assert.doesNotMatch(cs.html,/>Your account<|>Sponsored ranking<|>Updates</,id+"/kicker");
+  }
+  assert.match(render("newsletter_confirmation","cs").text,/vyprší 25\. září 2026 v 8:00 UTC\./);
+  assert.match(render("newsletter_confirmation","cs").text,/Bez potvrzení odběr novinek nezapneme\./);
+});
+
+test("Czech ranking notices preserve support, refunds and no-quality-verdict meaning",()=>{
+  assert.match(render("ranking_entered_top_three","cs").text,/potvrzenou způsobilou propagační podporu, nikoli hodnocení kvality/);
+  assert.match(render("ranking_new_number_one","cs").text,/podle současných pravidel žebříčku/);
+  for(const id of ["ranking_overtaken","ranking_left_top_three"] as const)
+    assert.match(render(id,"cs").text,/potvrzená způsobilá podpora nebo vrácen/);
+});
+
+test("only the ten edited template versions advance",()=>{
+  const changed=new Set(["payment_failed","application_changes_requested","brand_asset_rejected",
+    "ranking_overtaken","ranking_entered_top_three","ranking_new_number_one","ranking_left_top_three",
+    "support_request_received","newsletter_confirmation","newsletter_welcome"]);
+  for(const id of ids)assert.equal(MAIL_TEMPLATE_VERSIONS[id],id+(changed.has(id)?".v3":".v2"),id);
 });

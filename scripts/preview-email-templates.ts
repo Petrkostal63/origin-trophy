@@ -18,11 +18,11 @@ const samples:MailTemplateData={
   work_email_verification:{link,expiresAt:at},
   work_email_verified:company,
   application_received:company,
-  application_changes_requested:{...company,notes:"Please correct the registered name. / Uprav prosím zapsaný název firmy."},
+  application_changes_requested:{...company,notes:"Please correct the registered name."},
   application_approved:company,
   application_rejected:company,
   brand_asset_approved:company,
-  brand_asset_rejected:{...company,notes:"Please upload a clearer logo. / Nahraj prosím ostřejší logo."},
+  brand_asset_rejected:{...company,notes:"Please upload a clearer logo."},
   payment_confirmed:payment,
   payment_failed:payment,
   payment_refunded:payment,
@@ -62,7 +62,15 @@ const names:Record<MailTemplateId,string>={
 };
 const ids=Object.keys(MAIL_TEMPLATE_CATALOG) as MailTemplateId[];
 const messages=Object.fromEntries(ids.map(id=>[id,Object.fromEntries(locales.map(([locale])=>
-  [locale,(()=>{const mail=renderMail(id,locale,samples[id] as never);return {...mail,previewHtml:previewMailHtml(mail.html)};})()]))]));
+  [locale,(()=>{
+    // Demo notes follow the selected preview language; real reviewer notes are never translated.
+    const sample=locale==="cs"&&id==="application_changes_requested"
+      ?{...company,notes:"Uprav prosím zapsaný název firmy."}
+      :locale==="cs"&&id==="brand_asset_rejected"
+        ?{...company,notes:"Nahraj prosím ostřejší logo."}:samples[id];
+    const mail=renderMail(id,locale,sample as never);
+    return {...mail,previewHtml:previewMailHtml(mail.html)};
+  })()]))]));
 const payload=JSON.stringify({names,locales,catalog:MAIL_TEMPLATE_CATALOG,messages})
   .replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
 const html=`<!doctype html>
