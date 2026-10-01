@@ -2817,3 +2817,34 @@ Next: independent review, merge, apply `0024` to the preview database with
 `npm run cf:preview:migrate`, deploy, and only then ask the founder to run the
 two bootstrap commands - the passwords are theirs to choose and nobody else
 ever sees them.
+
+### Operational administrator security correction — 2026-10-01
+
+- Original PR #54 HEAD c14b7d2f7c90506b228d8eab7e810a5b052100d1 has actual
+  passing CI 36675062398: 555 tests and check/lint/build. Independent inspection
+  reproduced security failures; green CI is not acceptance.
+- Correction branch: `codex/admin-auth-hardening`, based on that exact #54 HEAD.
+  It requires independent review and is not deployed or accepted.
+- Administrator login requires an intact sealed second factor. The bootstrap
+  CLI and SQL builder refuse password-only administrator provisioning.
+- A successful TOTP step is consumed once in the same atomic batch as the
+  fresh session and success audit. Replays/concurrent losers create no session
+  or success audit. Higher accepted steps exclude older accepted-window codes.
+- Session creation rechecks enabled state, verified credential, platform role
+  and exact enrollment inside that batch. Disable/password/role/factor changes
+  between inspection and commit fail closed. Audit failure rolls back the
+  session and factor consumption.
+- Migration `0025_totp_replay.sql` adds the consumed-step column and has not
+  been applied remotely. Pending mail replay PR #86 has a conflicting `0024`:
+  reconcile numbering on the accepted integration branch before combining
+  these migrations; do not apply pending branches blindly together.
+- PR #85 remains unaccepted. Operational admin does not automatically satisfy
+  the existing Business reviewer role/work-domain guard. Do not invent proof.
+- Independent Claude review attempt returned HTTP 429, weekly limit resetting
+  2026-10-03 19:00 Europe/Prague; no independent approval was produced.
+  Review #85/#86 exact HEADs and this correction when a reviewer is available.
+  No production mail, payment, role provisioning or merge occurred.
+
+Local correction gates: targeted admin tests 28/28; full suite 573/573; check
+PASS; lint PASS with the three existing warnings; build PASS. This is
+implementation validation, not independent acceptance or production readiness.

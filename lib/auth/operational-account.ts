@@ -47,11 +47,13 @@ const quote=(value:string)=>`'${value.replace(/'/g,"''")}'`;
 export function operationalAccountSql(plan:OperationalAccountPlan):string {
   if(plan.role===DEFAULT_PLATFORM_ROLE)
     throw new Error("Refusing to bootstrap an ordinary account: those are created by signing up");
+  if(plan.role==="admin"&&plan.sealedTotp===null)
+    throw new Error("An administrator requires a sealed second factor");
   const username=quote(plan.username);
   const email=quote(plan.email);
   const totp=plan.sealedTotp===null
-    ?"totp_secret=NULL,totp_enrolled_at=NULL"
-    :`totp_secret=${quote(plan.sealedTotp)},totp_enrolled_at=${plan.now}`;
+    ?"totp_secret=NULL,totp_enrolled_at=NULL,totp_last_used_step=NULL"
+    :`totp_secret=${quote(plan.sealedTotp)},totp_enrolled_at=${plan.now},totp_last_used_step=NULL`;
   return [
     // Created only when it is genuinely absent. Either unique index finding a row
     // means the account is already there and must be updated, not inserted.

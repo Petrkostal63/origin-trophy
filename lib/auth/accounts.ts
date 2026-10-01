@@ -1,6 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
 import { readLoginIdentifier, readSealedSecret } from "./login-identifier.ts";
-import { verifyTotp } from "./totp.ts";
+import { matchingTotpStep } from "./totp.ts";
 import { SessionService, type SessionIdentity } from "./session.ts";
 import {
   DEFAULT_ITERATIONS, emailSchema, equalizeVerificationCost, hashPassword, passwordSchema,
@@ -260,6 +260,10 @@ export class AccountService {
     // `second_factor_required` answer - reached with a correct password and no
     // code presented - tells the person a code is wanted, which is the one thing
     // they need to know to finish signing in.
+    // A damaged or unenrolled admin never falls back to password-only.
+    if((row.platformRole==="admin"&&(row.totpEnrolledAt===null||row.totpSecret===null))
+      ||(row.totpEnrolledAt===null)!==(row.totpSecret===null))return {status:"rejected"};
+    let totpStep:number|null=null;
     if(row.totpEnrolledAt!==null) {
       const secret=row.totpSecret===null?null:await this.protector?.open(
         readSealedSecret(row.totpSecret),`totp:${row.accountId}`);
@@ -270,14 +274,16 @@ export class AccountService {
       }
       const presented=typeof input.totpCode==="string"?input.totpCode.trim():"";
       if(presented==="")return {status:"second_factor_required"};
-      if(!await verifyTotp(secret,presented,now)) {
+      totpStep=await matchingTotpStep(secret,presented,now);
+      if(totpStep===null) {
         await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
           {reason:"second_factor_invalid"},now);
         return {status:"rejected"};
       }
     }
-    const session=await this.sessions.create(row.accountId,now);
-    await this.audit(`signin:${session.sessionId}`,row.accountId,"account.signin",{sessionId:session.sessionId},now);
+    const session=await this.sessions.createAuthenticated(row.accountId,now,{...row,
+      platformRole:row.platformRole??"user",totpStep});
+    if(!session)return {status:"rejected"};
     return {status:"authenticated",token:session.token,sessionId:session.sessionId,accountId:row.accountId,expiresAt:session.expiresAt};
   }
 

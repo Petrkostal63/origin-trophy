@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Database } from "../preseason/repository.ts";
+import type { StoredCredential } from "./password.ts";
 import { timingSafeEqual } from "./password.ts";
 import { readPlatformRole, type PlatformRole } from "./roles.ts";
 
@@ -33,6 +34,11 @@ export function parseSessionCookie(value:string|null|undefined):{id:string;secre
   return {id,secret};
 }
 
+/** Exact facts verified by sign-in; never supplied by the browser. */
+export type VerifiedSignIn=StoredCredential&{
+  platformRole:string;totpSecret:string|null;totpEnrolledAt:number|null;totpStep:number|null;
+};
+
 export class SessionService {
   private readonly db:Database;
   constructor(db:Database){this.db=db;}
@@ -47,6 +53,47 @@ export class SessionService {
     await this.db.prepare(`INSERT INTO auth_sessions(id,token_hash,account_id,created_at,expires_at,last_seen_at)
       VALUES (?,?,?,?,?,?)`).bind(sessionId,await hashToken(secret),accountId,now,expiresAt,now).all();
     return {token:`${sessionId}.${secret}`,sessionId,expiresAt};
+  }
+
+  /**
+   * Recheck the verified credential, role, enabled state and enrollment in SQL.
+   * Session, one-time step and success audit commit or roll back together.
+   */
+  async createAuthenticated(accountId:string,now:number,proof:VerifiedSignIn):
+    Promise<{token:string;sessionId:string;expiresAt:number}|null> {
+    identifier.parse(accountId);
+    if(!Number.isSafeInteger(now)||now<0)throw new Error("Invalid session window");
+    if(proof.totpStep!==null&&(!Number.isSafeInteger(proof.totpStep)||proof.totpStep<0))
+      throw new Error("Invalid authentication proof");
+    if((proof.platformRole==="admin"&&proof.totpStep===null)
+      ||(proof.totpStep===null)!==(proof.totpSecret===null&&proof.totpEnrolledAt===null)
+      ||(proof.totpSecret===null)!==(proof.totpEnrolledAt===null))return null;
+    const sessionId=base64url(crypto.getRandomValues(new Uint8Array(16)));
+    const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+    const expiresAt=now+SESSION_LIFETIME_MS;
+    const replayGuard=proof.totpStep===null?"":" AND (a.totp_last_used_step IS NULL OR a.totp_last_used_step < ?)";
+    const insert=this.db.prepare(`INSERT INTO auth_sessions(id,token_hash,account_id,created_at,expires_at,last_seen_at)
+      SELECT ?,?,a.id,?,?,? FROM accounts a JOIN account_credentials c ON c.account_id=a.id
+      WHERE a.id=? AND a.disabled_at IS NULL AND a.platform_role=?
+        AND a.totp_secret IS ? AND a.totp_enrolled_at IS ?
+        AND c.algorithm=? AND c.iterations=? AND c.salt=? AND c.hash=?${replayGuard}
+      RETURNING id`).bind(sessionId,await hashToken(secret),now,expiresAt,now,
+        accountId,proof.platformRole,proof.totpSecret,proof.totpEnrolledAt,
+        proof.algorithm,proof.iterations,proof.salt,proof.hash,
+        ...(proof.totpStep===null?[]:[proof.totpStep]));
+    const statements=[insert];
+    // This fresh session is the per-attempt winner marker. A losing attempt
+    // cannot use another request's account/step to perform dependent writes.
+    if(proof.totpStep!==null)statements.push(this.db.prepare(`UPDATE accounts SET totp_last_used_step=?
+      WHERE id=? AND EXISTS (SELECT 1 FROM auth_sessions WHERE id=? AND account_id=?)`)
+      .bind(proof.totpStep,accountId,sessionId,accountId));
+    statements.push(this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+      SELECT ?,?,'account.signin',?,?,? WHERE EXISTS
+        (SELECT 1 FROM auth_sessions WHERE id=? AND account_id=?)`)
+      .bind("signin:"+sessionId,accountId,accountId,JSON.stringify({sessionId}),now,sessionId,accountId));
+    const results=await this.db.batch<{id:string}>(statements);
+    if(results[0]?.results.length!==1)return null;
+    return {token:sessionId+"."+secret,sessionId,expiresAt};
   }
 
   /**

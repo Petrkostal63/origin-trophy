@@ -89,29 +89,37 @@ export async function totpCode(secret:string,now:number):Promise<string|null> {
 }
 
 /**
- * Whether a presented code is valid for this secret at this moment.
+ * Return the matching step for atomic replay prevention by the caller.
  *
  * Every accepted step is compared in constant time and the loop always runs to
  * the end, so neither the answer nor its timing says which step matched. Returns
- * false for a malformed secret or a malformed code rather than throwing: a
+ * null for a malformed secret or a malformed code rather than throwing: a
  * caller must not be able to tell a broken record from a wrong code.
  */
-export async function verifyTotp(secret:string,code:string,now:number):Promise<boolean> {
-  if(typeof code!=="string"||!new RegExp(`^[0-9]{${TOTP_DIGITS}}$`).test(code.trim()))return false;
+export async function matchingTotpStep(secret:string,code:string,now:number):Promise<number|null> {
+  if(!Number.isSafeInteger(now)||now<0||typeof code!=="string"||!new RegExp(`^[0-9]{${TOTP_DIGITS}}$`).test(code.trim()))return null;
   const raw=base32Decode(secret);
-  if(!raw)return false;
+  if(!raw||raw.length!==TOTP_SECRET_BYTES)return null;
   const presented=code.trim();
   let key:CryptoKey;
   try {
     key=await crypto.subtle.importKey("raw",raw as BufferSource,{name:"HMAC",hash:"SHA-1"},false,["sign"]);
-  } catch { return false; }
+  } catch { return null; }
   const step=Math.floor(now/1000/TOTP_STEP_SECONDS);
-  let matched=false;
+  let matched:number|null=null;
   for(let offset=-TOTP_WINDOW_STEPS;offset<=TOTP_WINDOW_STEPS;offset++) {
-    const expected=await codeForCounter(key,step+offset);
+    const candidate=step+offset;
+    if(candidate<0)continue;
+    const expected=await codeForCounter(key,candidate);
     let difference=0;
     for(let i=0;i<TOTP_DIGITS;i++)difference|=expected.charCodeAt(i)^presented.charCodeAt(i);
-    matched=matched||difference===0;
+    // Compare all candidates; choose the highest matching step.
+    if(difference===0)matched=candidate;
   }
   return matched;
+}
+
+/** Stateless check; authentication must also consume the step atomically. */
+export async function verifyTotp(secret:string,code:string,now:number):Promise<boolean> {
+  return await matchingTotpStep(secret,code,now)!==null;
 }

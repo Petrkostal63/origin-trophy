@@ -33,7 +33,7 @@ company membership and neither implies the other.
 
 ## Before the first run
 
-1. **Migration `0024_platform_roles.sql` must be applied to the target
+1. **Migrations `0024_platform_roles.sql` and `0025_totp_replay.sql` must be applied to the target
    database**, along with everything before it. For the founder preview that is
    `npm run cf:preview:migrate`; `cf:migrate` is the production command and must
    not be used for the preview.
@@ -46,7 +46,8 @@ company membership and neither implies the other.
 
 ## Creating them
 
-Run these in a real terminal. The script refuses to read a password from a pipe,
+Run these in a real terminal. The script refuses `--no-totp` for administrators before prompting or writing.
+It refuses to read a password from a pipe,
 so it cannot be run from CI or a script — which is the point.
 
 The administrator, with a second factor:
@@ -92,7 +93,9 @@ special URL, no local-only path. Enter the **login name** (`admin-origin` or
 as an address, anything else as a name.
 
 For `admin-origin`, the password alone is answered with "a code is wanted" and a
-six-digit field appears. That refusal only happens when the password was right,
+six-digit field appears. A successfully used code cannot sign in again; wait
+for the authenticator to produce its next code before a second login.
+That refusal only happens when the password was right,
 which is why it is the one message that reveals the next step.
 
 ## Re-running it

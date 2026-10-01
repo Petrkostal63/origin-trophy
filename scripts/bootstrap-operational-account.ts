@@ -47,6 +47,8 @@ function readOptions(argv:string[]):Options {
     throw new Error(`--role must be one of ${PLATFORM_ROLES.join(", ")}`);
   if(role==="user")
     throw new Error("--role user is not an operational account; ordinary accounts are created by signing up");
+  if(role==="admin"&&argv.includes("--no-totp"))
+    throw new Error("An administrator requires a second factor; --no-totp is only for guests");
   if(!/^[a-z0-9-]{3,64}$/.test(database))throw new Error("--database must be a D1 database name");
   return {username,role:role as PlatformRole,database,totp:!argv.includes("--no-totp"),
     email:operationalAccountEmail(username)};

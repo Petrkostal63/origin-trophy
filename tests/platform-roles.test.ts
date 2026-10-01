@@ -113,8 +113,12 @@ function setCookies(response:Response):Record<string,string> {
 /** Signs one seeded account in and returns its cookie jar. */
 async function signedIn(context:AuthContext,identifier:string) {
   const anonymous=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),context));
+  const row=await context.db.prepare("SELECT id,totp_secret AS sealed FROM accounts WHERE username=? OR email=?")
+    .bind(identifier,identifier).first<{id:string;sealed:string|null}>();
+  const secret=row?.sealed?await PROTECTOR.open(JSON.parse(row.sealed),"totp:"+row.id):null;
+  const code=secret?await totpCode(secret,context.now()):undefined;
   const response=await handleSignIn(await post("/api/auth/sign-in",
-    {body:{email:identifier,password:PASSWORD},cookies:anonymous}),context);
+    {body:{email:identifier,password:PASSWORD,totpCode:code},cookies:anonymous}),context);
   assert.equal(response.status,200,`${identifier} must be able to sign in`);
   return {...anonymous,...setCookies(response)};
 }
@@ -141,7 +145,7 @@ test("the three roles are exactly these, and anything else is read as the least 
 test("a guest is refused at every mutation, and a user and an admin are not",async()=>{
   const {sql,context}=setup();
   await seed(sql,{id:"user-1",role:"user"});
-  await seed(sql,{id:"admin-1",role:"admin",username:"admin-origin"});
+  await seed(sql,{id:"admin-1",role:"admin",username:"admin-origin",totpSecret:generateTotpSecret()});
   await seed(sql,{id:"guest-1",role:"guest",username:"guest"});
 
   const guest=await signedIn(context,"guest");
@@ -186,7 +190,7 @@ test("a guest may still end its own session, because a session it cannot end is 
 
 test("signing in works by login name as well as by address, and neither leaks the other",async()=>{
   const {sql,context}=setup();
-  await seed(sql,{id:"admin-1",role:"admin",username:"admin-origin",email:"admin@example.test"});
+  await seed(sql,{id:"admin-1",role:"user",username:"admin-origin",email:"admin@example.test"});
   // Both spellings reach the same account.
   assert.equal((await handleSignIn(await post("/api/auth/sign-in",
     {body:{email:"admin-origin",password:PASSWORD},cookies:await anonymousJar(context)}),context)).status,200);
