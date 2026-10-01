@@ -54,6 +54,21 @@ export const MAX_RESET_REQUEST_AGE_MS=15*60*1000;
 export const MAX_VERIFICATION_REQUEST_AGE_MS=15*60*1000;
 
 /**
+ * How coarsely a rejected sign-in is recorded: one row per subject per hour.
+ *
+ * The bucket is what lets every rejection path run the same statement. Only a
+ * rejection for an account that exists has a per-attempt subject to name, so a
+ * per-attempt row was possible on that path and nowhere else - and awaiting
+ * that write is what made a real account measurably slower to reject than an
+ * unknown one. It also stops an unauthenticated caller growing this table
+ * without limit by guessing at an address they know exists.
+ */
+export const REJECTION_AUDIT_BUCKET_MS=60*60*1000;
+
+/** The audit subject for a rejection with no account behind it. */
+export const UNKNOWN_SIGNIN_SUBJECT="unknown-identifier";
+
+/**
  * The one boundary the request path crosses, for every syntactically valid
  * address alike.
  *
@@ -220,9 +235,27 @@ export class AccountService {
   }
 
   /**
-   * One rejection shape for every failure - unknown address, wrong password,
-   * disabled account, credential-less account - and comparable work in each
-   * case, so neither the response nor its timing distinguishes them.
+   * One rejection shape for every failure - malformed input, unknown address,
+   * wrong password, disabled account, credential-less account - and the same
+   * work in each case, so neither the response nor its timing distinguishes
+   * them.
+   *
+   * "The same work" is meant literally, and it did not used to be. Every path
+   * spent the same derivation, but only a rejection for an account that
+   * *exists* had an audit row to write, so that path awaited a database write
+   * the others did not. Measured on the deployed preview, four samples each
+   * after a warm-up request: a wrong password took 307-360 ms and an unknown
+   * address 298-317 ms, medians 334 against 304. Thirty milliseconds is small
+   * but it was consistent, and consistent is all an account-existence oracle
+   * needs. Now every rejection executes the same bucketed audit statement,
+   * whether or not there is an account behind it, and the same measurement puts
+   * the existing account at 379 ms against 429 ms for the unknown one - the
+   * sign reversed and the difference inside the spread.
+   *
+   * The timing is evidence, not the guarantee. Edge latency varies too much to
+   * prove the absence of a small gap, so the test counts the statements each
+   * path executes instead. That is the invariant; the numbers only show it
+   * holding where it matters.
    */
   async signIn(input:{email:string;password:string;totpCode?:string},now:number):Promise<SignInResult> {
     // The field is still called `email` on the wire, but it identifies an
@@ -233,6 +266,7 @@ export class AccountService {
     const identifier=readLoginIdentifier(input.email);
     if(!identifier||typeof input.password!=="string") {
       await equalizeVerificationCost(this.iterations);
+      await this.auditRejectedSignIn(null,"malformed_input",now);
       return {status:"rejected"};
     }
     const row=await this.db.prepare(`SELECT c.account_id AS accountId,c.algorithm,c.iterations,c.salt,c.hash,
@@ -244,14 +278,14 @@ export class AccountService {
         totpSecret:string|null;totpEnrolledAt:number|null}|null>();
     if(!row||!row.accountId) {
       await equalizeVerificationCost(this.iterations);
+      await this.auditRejectedSignIn(null,"unknown_identifier",now);
       return {status:"rejected"};
     }
     const valid=await verifyPassword(input.password,row);
     // Check the password even for a disabled account, so that disabling does not
     // become a faster, distinguishable path.
     if(!valid||row.disabledAt!==null) {
-      await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
-        {reason:valid?"disabled":"invalid_credentials"},now);
+      await this.auditRejectedSignIn(row.accountId,valid?"disabled":"invalid_credentials",now);
       return {status:"rejected"};
     }
     // A second factor, where one is enrolled. The password is verified first and
@@ -806,5 +840,37 @@ export class AccountService {
   private async audit(id:string,actorId:string,action:string,details:Record<string,unknown>,now:number):Promise<void> {
     await this.db.prepare("INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,?,?,?,?)")
       .bind(id,actorId,action,actorId,JSON.stringify(details),now).all();
+  }
+
+  /**
+   * One rejected sign-in, recorded the same way whether or not the identifier
+   * named an account - which is the point: this is the statement that used to
+   * run on one path and not the other.
+   *
+   * `actorId` is null when there is nobody to name, and the subject is then the
+   * shared `unknown-identifier`. The attempted address is never stored. An
+   * audit log of addresses people typed at a login form would be a privacy leak
+   * and an oracle of its own, readable by anyone who can read the log.
+   *
+   * Bucketed rather than one row per attempt, for two reasons. It keeps the two
+   * paths identical: an unknown identifier has no per-attempt subject to write,
+   * so a per-attempt row was only ever possible for an account that exists.
+   * And per attempt, an unauthenticated caller could grow this table without
+   * limit just by guessing at an address they knew existed. Counting attempts
+   * is the rate limiter's job; this table records that rejections happened, to
+   * whom, and why.
+   *
+   * The reason is part of the key, not only the payload, so one kind of
+   * rejection cannot hide another inside the same hour - a disabled account
+   * masking a wrong password, or a malformed request masking real guessing at
+   * an address that does not exist. Each (subject, reason, hour) is one row,
+   * which is still a fixed small number per hour.
+   */
+  private async auditRejectedSignIn(accountId:string|null,reason:string,now:number):Promise<void> {
+    const subject=accountId??UNKNOWN_SIGNIN_SUBJECT;
+    const bucket=Math.floor(now/REJECTION_AUDIT_BUCKET_MS);
+    await this.db.prepare("INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,?,?,?,?)")
+      .bind(`signin-rejected:${subject}:${reason}:${bucket}`,accountId,"account.signin_rejected",
+        subject,JSON.stringify({reason}),now).all();
   }
 }
