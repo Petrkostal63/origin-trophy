@@ -4,8 +4,8 @@ language: 言語
 rankings: ランキング
 countries: 国
 sectors: 業種
-entry: 創設企業として参加
-chapter: 創設の章
+entry: Business
+chapter: FOUNDING PHASE
 titleA: 世界の舞台に、
 titleB: あなたの場所を。
 hero: 世界はあなたに気づく。問題は、ライバルより先かどうかだ。まずは有料サポートによるランキング、やがて実力で決まる競技へ。
@@ -13,7 +13,7 @@ discover: 見られたい
 preparing: まもなく始動。大きなことには少し時間がかかる。
 ambition: わずかな名前。ひとつの表彰台。
 explore: 表彰台を見る
-board: 創設企業スポンサーランキング
+board: Business Ranking
 boardDesc: 確認済みの対象プロモーション支援額に基づく世界での表示順位。
 all: すべての企業
 empty: 表彰台はまだ空いている。今のところは。
@@ -52,7 +52,7 @@ eligibilityText: 有料参加には業務用メールの確認、企業審査、
 refundsText: この版は支払いを受け付けません。返金、キャンセル、請求、税に関する条件は決済開始前に公開します。確認済みの返金・チャージバックは該当する対象外支援を差し引き、支払いと順位の監査履歴は保持します。
 verificationText: メールボックスの管理、企業ドメインとの関係、法人情報、代表権限は別々に確認します。メール確認だけでは企業の代表権限を証明できません。確認済み掲載はプラットフォーム審査の完了を示し、品質、支払能力、競技成績の独立評価ではありません。
 position: スポンサー順位
-company: 企業
+company: Business
 support: 対象支援額
 companyCount: 企業数
 clear: 絞り込みを解除
@@ -70,14 +70,14 @@ installLater: ブラウザーのメニューからOrigin Trophyを追加でき�
 skip: イントロをスキップ
 replay: イントロを再生
 chooseTitle: あなたの居場所は？
-chooseBusiness: 企業
+chooseBusiness: Business
 chooseBusinessDesc: 見られたいブランド
-choosePerson: 個人
+choosePerson: People
 choosePersonDesc: 見られたい人
 chooseLater: ちょっと覗くだけ
-peopleNav: 個人
+peopleNav: People
 peopleHero: ほとんどの人は見ているだけ。あなたは違う。有料サポートで順位が決まる個人ランキングで、企業とは分かれています。
-peopleBoard: 個人スポンサーランキング
+peopleBoard: People Ranking
 peopleEmpty: 一位の席は空いている。意外にも。
 peopleEmptyDesc: 個人は企業と混ざらない独自のランキングを持ちます。まだ誰も掲載されておらず、サンプルのプロフィールも表示していません。
 peopleOpening: 個人プロフィールはまもなく公開。アカウントは今すぐ作れます。いずれわかります。

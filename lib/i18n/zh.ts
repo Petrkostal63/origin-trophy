@@ -4,8 +4,8 @@ language: 语言
 rankings: 排行榜
 countries: 国家
 sectors: 行业
-entry: 创始企业
-chapter: 创始篇章
+entry: Business
+chapter: FOUNDING PHASE
 titleA: 在世界舞台上
 titleB: 占据一席之地。
 hero: 世界终会注意到你。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
@@ -13,7 +13,7 @@ discover: 我想被看见
 preparing: 即将上线。好事不怕晚。
 ambition: 寥寥数名，一座领奖台。
 explore: 看看领奖台
-board: 创始企业赞助排行榜
+board: Business Ranking
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
 all: 查看所有企业
 empty: 领奖台还空着。暂时。
@@ -52,7 +52,7 @@ eligibilityText: 付费参与需要通过工作邮箱验证、企业审核及代
 refundsText: 本版本不收款。退款、取消、开票及税务条款将在付款开放前公布。已确认的退款和拒付会扣除相应的不合格支持；付款和排名审计历史会保留。
 verificationText: 邮箱控制权、企业域名关联、法人资料及代表权限分别核查。邮箱验证本身不能证明代表企业的权限。已验证资料表示平台审核已完成，不代表对质量、偿付能力或竞技表现的独立评估。
 position: 赞助位置
-company: 企业
+company: Business
 support: 合格支持
 companyCount: 企业数量
 clear: 清除筛选
@@ -70,14 +70,14 @@ installLater: 您可以通过浏览器菜单添加 Origin Trophy。
 skip: 跳过开场
 replay: 重播开场
 chooseTitle: 您属于哪一方？
-chooseBusiness: 企业
+chooseBusiness: Business
 chooseBusinessDesc: 想被看见的品牌
-choosePerson: 个人
+choosePerson: People
 choosePersonDesc: 想被看见的人
 chooseLater: 我只是看看
-peopleNav: 个人
+peopleNav: People
 peopleHero: 大多数人只是看着。你不是。按付费支持排序的个人榜单，与企业分开。
-peopleBoard: 个人赞助榜
+peopleBoard: People Ranking
 peopleEmpty: 第一名的位置空着。出乎意料。
 peopleEmptyDesc: 个人有独立榜单，从不与企业混排。目前还没有人上榜，我们也不展示示例资料。
 peopleOpening: 个人资料即将开放。你现在就可以创建账户。等着瞧。

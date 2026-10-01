@@ -4,8 +4,8 @@ language: Dil
 rankings: Sıralama
 countries: Ülkeler
 sectors: Sektörler
-entry: Kurucu şirketler
-chapter: KURUCU BÖLÜM
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Dünya sahnesinde
 titleB: sizin yeriniz.
 hero: Dünya sizi fark edecek. Soru şu: rakiplerinizden önce mi? Önce ücretli desteğe dayalı bir sıralama, sonra becerinin belirlediği yarışmalar.
@@ -13,7 +13,7 @@ discover: Görünmek istiyorum
 preparing: Yakında başlıyoruz. Büyük işler biraz zaman alır.
 ambition: BİRKAÇ İSİM. TEK KÜRSÜ.
 explore: Kürsüye bakın
-board: Sponsorlu Kurucular Sıralaması
+board: Business Ranking
 boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük.
 all: Tüm şirketler
 empty: Kürsü boş. Şimdilik.
@@ -52,7 +52,7 @@ eligibilityText: Ücretli giriş için doğrulanmış iş e-postası, şirket in
 refundsText: Bu sürüm ödeme almıyor. İade, iptal, fatura ve vergi koşulları ödemelerden önce yayımlanacak. Onaylanmış iadeler ve ters ibrazlar ilgili uygunsuz desteği kaldırır; ödeme ve sıralama denetim geçmişi korunur.
 verificationText: Posta kutusu kontrolü, alan adı ilişkisi, tüzel kişi bilgileri ve temsil yetkisi ayrı kontrollerdir. Doğrulanmış posta kutusu tek başına şirket yetkisini kanıtlamaz. Doğrulanmış profil platform incelemesinin tamamlandığını gösterir; kalite, ödeme gücü veya rekabet performansının bağımsız değerlendirmesi değildir.
 position: Sponsorlu konum
-company: Şirket
+company: Business
 support: Uygun destek
 companyCount: Şirketler
 clear: Filtreleri temizle
@@ -70,14 +70,14 @@ installLater: Origin Trophy’yi tarayıcı menüsünden ekleyebilirsiniz.
 skip: Girişi atla
 replay: Girişi yeniden oynat
 chooseTitle: Yeriniz neresi?
-chooseBusiness: Bir şirket
+chooseBusiness: Business
 chooseBusinessDesc: Görülmek isteyen bir marka
-choosePerson: Bir birey
+choosePerson: People
 choosePersonDesc: Görülmek isteyen biri
 chooseLater: Sadece göz atıyorum
-peopleNav: Bireyler
+peopleNav: People
 peopleHero: Çoğu insan sadece izler. Siz değil. Şirketlerden ayrı, ücretli desteğe göre sıralanan bir bireyler sıralaması.
-peopleBoard: Sponsorlu bireyler sıralaması
+peopleBoard: People Ranking
 peopleEmpty: Bir numaralı yer boş. Şaşırtıcı biçimde.
 peopleEmptyDesc: Bireylerin kendi sıralaması vardır ve şirketlerle asla karışmaz. Henüz kimse yok ve örnek profil göstermiyoruz.
 peopleOpening: Bireysel profiller yakında açılıyor. Hesabınızı şimdiden oluşturabilirsiniz. Göreceksiniz.

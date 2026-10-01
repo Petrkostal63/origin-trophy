@@ -4,8 +4,8 @@ language: 언어
 rankings: 순위
 countries: 국가
 sectors: 업종
-entry: 창립 기업 참여
-chapter: 창립의 시작
+entry: Business
+chapter: FOUNDING PHASE
 titleA: 세계 무대 위,
 titleB: 당신의 자리.
 hero: 세상은 당신을 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
@@ -13,7 +13,7 @@ discover: 주목받고 싶어요
 preparing: 곧 시작합니다. 큰일은 한순간에 이루어지지 않죠.
 ambition: 몇 개의 이름. 하나의 시상대.
 explore: 시상대 보기
-board: 창립 기업 후원 순위
+board: Business Ranking
 boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
 all: 모든 기업 보기
 empty: 시상대는 비어 있습니다. 아직은.
@@ -52,7 +52,7 @@ eligibilityText: 유료 참여에는 검증된 업무 이메일, 기업 심사 �
 refundsText: 이 버전은 결제를 받지 않습니다. 환불, 취소, 청구 및 세금 조건은 결제 시작 전에 공개됩니다. 확인된 환불과 지불 거절은 해당 부적격 지원금을 차감하며 결제와 순위 감사 기록은 보존됩니다.
 verificationText: 이메일함 관리, 기업 도메인 관계, 법인 정보 및 대표 권한은 별도 검사입니다. 이메일 확인만으로 기업 대표 권한이 증명되지는 않습니다. 검증된 프로필은 플랫폼 심사 완료를 뜻하며 품질, 지급 능력 또는 경쟁 실적에 대한 독립 평가가 아닙니다.
 position: 후원 순위
-company: 기업
+company: Business
 support: 적격 지원금
 companyCount: 기업 수
 clear: 필터 해제
@@ -70,14 +70,14 @@ installLater: 브라우저 메뉴에서 Origin Trophy를 추가할 수 있습니
 skip: 소개 건너뛰기
 replay: 소개 다시 보기
 chooseTitle: 당신의 자리는 어디인가요?
-chooseBusiness: 기업
+chooseBusiness: Business
 chooseBusinessDesc: 주목받고 싶은 브랜드
-choosePerson: 개인
+choosePerson: People
 choosePersonDesc: 주목받고 싶은 사람
 chooseLater: 잠깐 구경만
-peopleNav: 개인
+peopleNav: People
 peopleHero: 대부분은 그저 구경만 합니다. 당신은 아니죠. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
-peopleBoard: 개인 후원 순위
+peopleBoard: People Ranking
 peopleEmpty: 1위 자리가 비어 있습니다. 놀랍게도.
 peopleEmptyDesc: 개인은 기업과 섞이지 않는 별도의 순위표를 가집니다. 아직 등록된 사람이 없으며 예시 프로필도 보여주지 않습니다.
 peopleOpening: 개인 프로필이 곧 열립니다. 계정은 지금 바로 만들 수 있습니다. 두고 보세요.

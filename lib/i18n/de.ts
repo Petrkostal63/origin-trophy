@@ -4,8 +4,8 @@ language: Sprache
 rankings: Rangliste
 countries: Länder
 sectors: Branchen
-entry: Gründungsphase
-chapter: DAS GRÜNDUNGSKAPITEL
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Ihr Platz auf der
 titleB: Weltbühne.
 hero: Die Welt wird Sie bemerken. Die Frage ist nur, ob vor Ihrer Konkurrenz. Zuerst eine Rangliste nach bezahlter Unterstützung, später Wettbewerbe, in denen Können entscheidet.
@@ -13,7 +13,7 @@ discover: Ich will gesehen werden
 preparing: Bald geht es los. Große Dinge brauchen einen Moment.
 ambition: WENIGE NAMEN. EIN PODEST.
 explore: Zum Podest
-board: Gesponserte Gründer-Rangliste
+board: Business Ranking
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
 all: Alle Unternehmen
 empty: Das Podest ist leer. Noch.
@@ -52,7 +52,7 @@ eligibilityText: Bezahlter Eintritt erfordert verifizierte Geschäfts-E-Mail, Un
 refundsText: Diese Version nimmt keine Zahlungen an. Erstattungs-, Stornierungs-, Rechnungs- und Steuerbedingungen erscheinen vor Zahlungsöffnung. Bestätigte Erstattungen und Rückbuchungen entfernen entsprechende nicht anrechenbare Unterstützung; Zahlungs- und Ranglistenprüfverläufe bleiben erhalten.
 verificationText: Postfachkontrolle, Domainzugehörigkeit, Rechtsträgerdaten und Vertretungsberechtigung sind separate Prüfungen. Ein verifiziertes Postfach allein belegt keine Unternehmensvollmacht. Ein verifizierter Eintrag bedeutet eine abgeschlossene Plattformprüfung, keine unabhängige Bewertung von Qualität, Zahlungsfähigkeit oder Wettbewerbsleistung.
 position: Gesponserte Position
-company: Unternehmen
+company: Business
 support: Anrechenbare Unterstützung
 companyCount: Unternehmen
 clear: Filter zurücksetzen
@@ -70,14 +70,14 @@ installLater: Origin Trophy lässt sich über das Browsermenü hinzufügen.
 skip: Intro überspringen
 replay: Intro erneut abspielen
 chooseTitle: Wo gehören Sie hin?
-chooseBusiness: Ein Unternehmen
+chooseBusiness: Business
 chooseBusinessDesc: Eine Marke, die gesehen werden will
-choosePerson: Eine Einzelperson
+choosePerson: People
 choosePersonDesc: Ein Mensch, der gesehen werden will
 chooseLater: Ich schaue nur
-peopleNav: Einzelpersonen
+peopleNav: People
 peopleHero: Die meisten schauen nur zu. Sie nicht. Eine Rangliste von Einzelpersonen nach bezahlter Unterstützung, getrennt von Unternehmen.
-peopleBoard: Gesponserte Rangliste der Einzelpersonen
+peopleBoard: People Ranking
 peopleEmpty: Platz eins ist frei. Überraschenderweise.
 peopleEmptyDesc: Einzelpersonen haben eine eigene Rangliste, nie vermischt mit Unternehmen. Noch ist niemand gelistet, und wir zeigen keine Beispielprofile.
 peopleOpening: Profile für Einzelpersonen öffnen bald. Ihr Konto können Sie schon jetzt anlegen. Sie werden sehen.

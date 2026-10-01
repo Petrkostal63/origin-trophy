@@ -4,8 +4,8 @@ language: Ngôn ngữ
 rankings: Xếp hạng
 countries: Quốc gia
 sectors: Ngành
-entry: Doanh nghiệp sáng lập
-chapter: CHƯƠNG KHỞI ĐẦU
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Vị trí của bạn trên
 titleB: sân khấu thế giới.
 hero: Thế giới sẽ chú ý đến bạn. Câu hỏi là: trước hay sau đối thủ của bạn? Trước hết là bảng xếp hạng theo hỗ trợ trả phí, sau đó là những cuộc thi nơi kỹ năng quyết định.
@@ -13,7 +13,7 @@ discover: Tôi muốn được nhìn thấy
 preparing: Sắp ra mắt. Những điều lớn lao cần chút thời gian.
 ambition: VÀI CÁI TÊN. MỘT BỤC VINH QUANG.
 explore: Xem bục vinh quang
-board: Bảng xếp hạng sáng lập được tài trợ
+board: Business Ranking
 boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
 all: Tất cả doanh nghiệp
 empty: Bục vinh quang còn trống. Tạm thời thôi.
@@ -52,7 +52,7 @@ eligibilityText: Tham gia trả phí cần email công việc đã xác minh, r�
 refundsText: Bản này chưa thu tiền. Điều kiện hoàn tiền, hủy, hóa đơn và thuế sẽ công bố trước khi thanh toán. Hoàn tiền và bồi hoàn đã xác nhận loại bỏ phần hỗ trợ không hợp lệ tương ứng; lịch sử kiểm toán được giữ lại.
 verificationText: Kiểm soát hộp thư, liên hệ tên miền, thông tin pháp nhân và quyền đại diện là các kiểm tra riêng. Chỉ xác minh hộp thư không chứng minh quyền đại diện. Hồ sơ đã xác minh nghĩa là hoàn tất kiểm tra nền tảng, không phải đánh giá độc lập về chất lượng, khả năng thanh toán hay thành tích.
 position: Vị trí được tài trợ
-company: Doanh nghiệp
+company: Business
 support: Hỗ trợ hợp lệ
 companyCount: Doanh nghiệp
 clear: Xóa bộ lọc
@@ -70,14 +70,14 @@ installLater: Bạn có thể thêm Origin Trophy từ menu trình duyệt.
 skip: Bỏ qua mở đầu
 replay: Phát lại mở đầu
 chooseTitle: Bạn thuộc về đâu?
-chooseBusiness: Doanh nghiệp
+chooseBusiness: Business
 chooseBusinessDesc: Thương hiệu muốn được nhìn thấy
-choosePerson: Cá nhân
+choosePerson: People
 choosePersonDesc: Người muốn được nhìn thấy
 chooseLater: Chỉ ghé xem
-peopleNav: Cá nhân
+peopleNav: People
 peopleHero: Hầu hết mọi người chỉ đứng xem. Bạn thì không. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
-peopleBoard: Bảng xếp hạng tài trợ cá nhân
+peopleBoard: People Ranking
 peopleEmpty: Vị trí số một vẫn còn trống. Thật bất ngờ.
 peopleEmptyDesc: Cá nhân có bảng xếp hạng riêng, không bao giờ trộn lẫn với doanh nghiệp. Hiện chưa có ai và chúng tôi không hiển thị hồ sơ mẫu.
 peopleOpening: Hồ sơ cá nhân sẽ sớm mở. Bạn đã có thể tạo tài khoản ngay bây giờ. Rồi bạn sẽ thấy.

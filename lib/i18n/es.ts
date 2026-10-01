@@ -4,8 +4,8 @@ language: Idioma
 rankings: Clasificación
 countries: Países
 sectors: Sectores
-entry: Empresas fundadoras
-chapter: EL CAPÍTULO FUNDADOR
+entry: Business
+chapter: FOUNDING PHASE
 titleA: Tu lugar en el
 titleB: escenario mundial.
 hero: El mundo se fijará en ti. La pregunta es si antes que en tu competencia. Primero, un ranking por apoyo pagado; después, competiciones donde decide la habilidad.
@@ -13,7 +13,7 @@ discover: Quiero que me vean
 preparing: Lanzamos pronto. Las grandes cosas llevan su tiempo.
 ambition: POCOS NOMBRES. UN PODIO.
 explore: Ver el podio
-board: Clasificación patrocinada de fundadores
+board: Business Ranking
 boardDesc: Visibilidad global ordenada por apoyo promocional admisible confirmado.
 all: Todas las empresas
 empty: El podio está vacío. Por ahora.
@@ -52,7 +52,7 @@ eligibilityText: La entrada de pago requiere correo laboral verificado, revisió
 refundsText: Esta versión no cobra pagos. Las condiciones de reembolso, cancelación, facturación e impuestos se publicarán antes de abrir los pagos. Los reembolsos y contracargos confirmados eliminan el apoyo no admisible correspondiente; el historial de auditoría se conserva.
 verificationText: El control del buzón, la vinculación al dominio, los datos de la entidad y la autorización del representante son verificaciones distintas. Un buzón verificado no demuestra por sí solo autoridad empresarial. Una ficha verificada indica revisión de la plataforma, no evaluación independiente de calidad, solvencia o rendimiento competitivo.
 position: Posición patrocinada
-company: Empresa
+company: Business
 support: Apoyo admisible
 companyCount: Empresas
 clear: Borrar filtros
@@ -70,14 +70,14 @@ installLater: Puedes añadir Origin Trophy desde el menú del navegador.
 skip: Saltar introducción
 replay: Repetir introducción
 chooseTitle: ¿Cuál es tu lugar?
-chooseBusiness: Una empresa
+chooseBusiness: Business
 chooseBusinessDesc: Una marca que quiere ser vista
-choosePerson: Una persona
+choosePerson: People
 choosePersonDesc: Alguien que quiere ser visto
 chooseLater: Solo echo un vistazo
-peopleNav: Personas
+peopleNav: People
 peopleHero: La mayoría solo mira. Tú no. Un ranking de personas según el apoyo pagado, separado de las empresas.
-peopleBoard: Ranking patrocinado de personas
+peopleBoard: People Ranking
 peopleEmpty: El primer puesto está libre. Sorprendentemente.
 peopleEmptyDesc: Las personas tienen su propio ranking, nunca mezclado con empresas. Todavía no figura nadie y no mostramos perfiles de ejemplo.
 peopleOpening: Los perfiles de personas abrirán pronto. Ya puedes crear tu cuenta. Ya verás.
