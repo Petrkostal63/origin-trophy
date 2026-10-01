@@ -177,11 +177,12 @@ is the whole of its depth.
 On 1 October the founder narrowed the choice to this mark or direction A
 (Počátek: a ring with a point of light at its centre). Both are drawn at real
 size on the canvas's "Finále" boards: browser tab, the phone's header, the
-homepage, the home-screen icon and print. The orbit mark stays unless the
-founder picks A: it carries both letters, the O as the orbit and the T as its
-axis, where a ring round a point is an old, common sign that at 16 px reads as
-a radio button. A's point of light is not lost: it is where the opening's Big
-Bang starts.
+homepage, the home-screen icon and print. The recommendation was the orbit
+mark: it carries both letters, the O as the orbit and the T as its axis, where
+a ring round a point is an old, common sign that at 16 px reads as a radio
+button. A's point of light is not lost: it is where the opening's Big Bang
+starts. The founder then checked the mark and approved it the same day ("Za mě
+kontrola loga v pořádku").
 
 - `public/brand/ot-mark.svg`: transparent, for the header.
 - `public/brand/ot-icon.svg`: on the night, heavier lines, within 40% of the
