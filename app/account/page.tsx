@@ -1,3 +1,6 @@
+import { getLanguage } from "@/lib/i18n/server";
+import { reviewCopy } from "@/lib/i18n/review";
+import { canReviewFor } from "@/lib/business/reviewer-server";
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
@@ -14,6 +17,7 @@ export const dynamic="force-dynamic";
 export default async function AccountPage() {
   const viewer=await readViewer();
   if(!viewer)redirect("/sign-in");
+  const [mayReview,{locale}]=await Promise.all([viewer.emailVerified?canReviewFor(viewer.accountId):false,getLanguage()]);
   return <main className="flow-page">
     <div className="page-kicker">{t.account}</div>
     <h1>{t.accountTitle}</h1>
@@ -35,6 +39,7 @@ export default async function AccountPage() {
     {!viewer.emailVerified&&<VerifyEmailPanel/>}
 
     <div className="flow-actions">
+      {mayReview&&<SiteLink href="/review" className="flow-primary-link">{reviewCopy(locale).title}</SiteLink>}
       <SiteLink href="/join" className="flow-primary-link">{t.joinBusinessCta}</SiteLink>
     </div>
   </main>;

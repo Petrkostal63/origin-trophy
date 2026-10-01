@@ -2771,6 +2771,30 @@ Open items requiring founder or reviewer action:
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
 
+## Resume point — Business final-review workspace (2026-10-01, pending independent review)
+
+Founder authorized completing the Business approval/rejection journey while
+customer mail remains with the founder and Claude. Branch
+codex/business-final-review starts from accepted main
+fe46b65d0dae16f7e53a6ad00eb3d7d5fe1cbbbd; it does not stack on unreviewed #54.
+
+The narrow slice adds /review, an authorized /account link, real application
+review evidence, and final approval/rejection HTTP endpoints over the accepted
+CompanyWorkflow transaction. Existing start/change-request actions work on the
+screen; pending applicant corrections are visibly waiting rather than actionable.
+No new role grant, schema, mail transport, payment, ranking credit or product rule.
+Approval unlocks the existing readiness boundary; checkout remains P0.5.
+
+Regression coverage includes single-winner/replay behavior, reviewer-role and
+membership/disabled-account TOCTOU, audit rollback, literal checks, CSRF/session/
+Origin/rate guards, real persisted applicant/payment state and UI safety/states.
+Details and explicit remaining limits: docs/BUSINESS_REVIEW_WORKSPACE.md.
+
+P0.3/P0.7 checklist items remain unchecked until independent acceptance and
+required integration. Reviewer provisioning/admin integration, full operator
+workspace, browser QA, mail projection and checkout remain separate work.
+Exact HEAD/PR/command results are recorded in the AI REVIEW REQUEST and issue #6.
+Do not merge or deploy this authorization-sensitive slice before independent review.
 ---
 
 ## Sign-in timing oracle — found and fixed 2026-09-29
@@ -2827,3 +2851,7 @@ not a guarantee either:** this one was already there, and was already wrong.
 - Added a regression that preparation/binding records no operation and actual
   completed reads record one each. No production auth, schema, HTTP, provider,
   money or product behavior is changed. This follow-up is not accepted or merged.
+
+### Business final-review accepted-base reconciliation — 2026-10-01
+
+PR #85 was independently reviewed at `72289e2418ed218f5c3aeba6eaca48d4c70afb2e` by a fresh review subagent: APPROVED WITH FOLLOW-UP. The branch now includes accepted main `a2843ad17deb4841438fd0ee972456c4485c6245`, preserving PR #53 rejection-audit behavior and PR #89 executed-query tests. Re-review and exact-HEAD CI are required before merge. Outstanding follow-ups: real reviewer provisioning/browser smoke; refuse suspension overwrite before moderation integration; paginate/separate waiting applications beyond the current 50-row queue. Operational admin role alone must not manufacture Business reviewer standing or work-domain verification.
