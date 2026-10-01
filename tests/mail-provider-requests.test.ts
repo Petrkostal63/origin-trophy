@@ -8,6 +8,7 @@ import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { SqlMailRequestStore, MailRequestError, MAX_PROVIDER_REPLAY_AGE_MS } from "../lib/email/provider-requests.ts";
 import { createAuthMailSender } from "../lib/email/auth-mail-sender.ts";
+import { renderMail } from "../lib/email/templates.ts";
 import { renderMail as legacyMail } from "../lib/email/legacy-v1/templates.ts";
 import { deliverTransactional, prepareProviderRequest, MailDeliveryError } from "../lib/email/delivery.ts";
 import { mailDatabase } from "./helpers/mail-requests.ts";
@@ -264,5 +265,30 @@ test("a delayed canonical read cannot outlive the provider dedup window before n
       {purpose:"password_reset",deliveryKey:KEY,email:EMAIL,token,expiresAt:100_000}),PermanentMailRejection);
     assert.equal(networkCalls,0);
     assert.equal(sql.prepare("SELECT count(*) AS n FROM mail_provider_requests").get()!.n,1);
+  } finally {sql.close();}
+});
+
+test("a v3 copy change cannot overwrite a pending sealed v2 provider body",async()=>{
+  const {sql,db,requests}=setup();
+  try {
+    const id="application_changes_requested";
+    const data={companyName:"Example Company",link:"https://origintrophy.com/join/business",notes:"Correct the company name."};
+    const current=renderMail(id,"cs",data);
+    const key=id+":copy-upgrade-0001";
+    const previous=prepareProviderRequest(env,{to:EMAIL,subject:current.subject,
+      text:current.text.replace("Upravit přihlášku:","Otevřít přihlášku:"),
+      html:current.html.replace(">Upravit přihlášku</a>",">Otevřít přihlášku</a>"),idempotencyKey:key},id+".v2");
+    await requests.resolve(key,id,EMAIL,()=>previous);
+    const envelopeBefore=sql.prepare("SELECT * FROM mail_provider_requests WHERE delivery_key=?").get(key);
+    const after=await new SqlMailRequestStore(db,protector,()=>2500).resolve(key,id,EMAIL,
+      ()=>{throw new Error("Pending requests must not rerender new copy");});
+    assert.deepEqual(after,previous);
+    assert.deepEqual(sql.prepare("SELECT * FROM mail_provider_requests WHERE delivery_key=?").get(key),envelopeBefore);
+    const freshKey=id+":copy-upgrade-0002";
+    const fresh=await requests.resolve(freshKey,id,EMAIL,()=>prepareProviderRequest(env,
+      {to:EMAIL,subject:current.subject,text:current.text,html:current.html,idempotencyKey:freshKey},current.templateVersion));
+    assert.equal(fresh.templateVersion,id+".v3");
+    assert.notEqual(fresh.body,previous.body);
+    assert.match(JSON.parse(fresh.body).text,/Upravit přihlášku:/);
   } finally {sql.close();}
 });

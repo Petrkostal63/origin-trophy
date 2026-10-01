@@ -61,7 +61,7 @@ export type MailTemplateSpec={
 };
 
 const all=Object.freeze(locales.map(([code])=>code)) as readonly Locale[];
-const english=["en"] as const;
+const englishAndCzech=["en","cs"] as const;
 
 export const MAIL_TEMPLATE_CATALOG:Readonly<Record<MailTemplateId,MailTemplateSpec>>=Object.freeze({
   email_verification:{category:"account_security",version:"email_verification.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
@@ -71,20 +71,20 @@ export const MAIL_TEMPLATE_CATALOG:Readonly<Record<MailTemplateId,MailTemplateSp
   work_email_verification:{category:"business_verification",version:"work_email_verification.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   work_email_verified:{category:"business_verification",version:"work_email_verified.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   application_received:{category:"business_review",version:"application_received.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
-  application_changes_requested:{category:"business_review",version:"application_changes_requested.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  application_changes_requested:{category:"business_review",version:"application_changes_requested.v3",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   application_approved:{category:"business_review",version:"application_approved.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   application_rejected:{category:"business_review",version:"application_rejected.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   brand_asset_approved:{category:"brand",version:"brand_asset_approved.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
-  brand_asset_rejected:{category:"brand",version:"brand_asset_rejected.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  brand_asset_rejected:{category:"brand",version:"brand_asset_rejected.v3",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   payment_confirmed:{category:"payment",version:"payment_confirmed.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
-  payment_failed:{category:"payment",version:"payment_failed.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
+  payment_failed:{category:"payment",version:"payment_failed.v3",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   payment_refunded:{category:"payment",version:"payment_refunded.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   support_topup_confirmed:{category:"support",version:"support_topup_confirmed.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
-  ranking_overtaken:{category:"ranking",version:"ranking_overtaken.v2",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
-  ranking_entered_top_three:{category:"ranking",version:"ranking_entered_top_three.v2",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
-  ranking_new_number_one:{category:"ranking",version:"ranking_new_number_one.v2",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
-  ranking_left_top_three:{category:"ranking",version:"ranking_left_top_three.v2",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
-  support_request_received:{category:"contact",version:"support_request_received.v2",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:english},
-  newsletter_confirmation:{category:"newsletter",version:"newsletter_confirmation.v2",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:english},
-  newsletter_welcome:{category:"newsletter",version:"newsletter_welcome.v2",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:english},
+  ranking_overtaken:{category:"ranking",version:"ranking_overtaken.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
+  ranking_entered_top_three:{category:"ranking",version:"ranking_entered_top_three.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
+  ranking_new_number_one:{category:"ranking",version:"ranking_new_number_one.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
+  ranking_left_top_three:{category:"ranking",version:"ranking_left_top_three.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
+  support_request_received:{category:"contact",version:"support_request_received.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
+  newsletter_confirmation:{category:"newsletter",version:"newsletter_confirmation.v3",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
+  newsletter_welcome:{category:"newsletter",version:"newsletter_welcome.v3",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
 });
