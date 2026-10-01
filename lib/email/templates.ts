@@ -12,7 +12,7 @@ export { escapeHtml } from "./layout.ts";
  *   sent message can be traced to the exact wording that produced it.
  * - Every interpolated value is escaped for HTML. Links are built by the caller
  *   from `mailAppUrl` (a trusted origin) and are escaped as attributes too.
- * - No images, tracking pixels, external stylesheets or scripts.
+ * - Only the bundled inline mark; no remote images, tracking pixels, stylesheets or scripts.
  * - A rendered mail depends only on its data, never on the clock. A retry of a
  *   send must repeat the request byte for byte, because the provider honours a
  *   reused idempotency key only for the same body. So a link's expiry is a

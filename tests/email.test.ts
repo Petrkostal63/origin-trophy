@@ -105,3 +105,17 @@ test("an unexpected redirect is a setup fault, not a refusal of the message",asy
       (error:unknown)=>error instanceof MailDeliveryError&&error.code==="configuration",String(status));
   }
 });
+
+test("409 payload mismatch is permanent; concurrent or malformed conflicts stay retryable without body leakage",async()=>{
+  for(const [name,code] of [
+    ["invalid_idempotent_request","rejected"],["concurrent_idempotent_requests","retryable"],
+    ["unknown_provider_category","retryable"],
+  ] as const) {
+    const transport=(async()=>Response.json({name,message:"private auth URL secret"},{status:409})) as typeof fetch;
+    await assert.rejects(()=>deliverTransactional(env,message,transport),
+      (e:unknown)=>e instanceof MailDeliveryError&&e.code===code&&!e.message.includes("private"));
+  }
+  const malformed=(async()=>new Response("private invalid JSON",{status:409})) as typeof fetch;
+  await assert.rejects(()=>deliverTransactional(env,message,malformed),
+    (e:unknown)=>e instanceof MailDeliveryError&&e.code==="retryable"&&!e.message.includes("private"));
+});

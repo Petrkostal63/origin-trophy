@@ -280,10 +280,18 @@ sponsored position is paid visibility, never a verdict on quality. Every
 template moved to `.v2`. The other 18 locales keep their existing translations
 until they are rewritten in the same voice.
 
-A deploy that changes the layout or the wording changes the bytes of every
-mail. A send retried across that deploy reuses its idempotency key with a new
-body, so the provider refuses it and the outbox parks it like any refused
-message. Deploy such changes while the mail outbox is empty.
+Both outbox senders now persist the complete provider request, encrypted, before
+network I/O. A retry reuses those original bytes and the same key across layout,
+wording, attachment and configuration changes. Existing pending v1 requests
+retain an immutable compatibility renderer; new requests use the current one.
+The first rollout must pause old senders before the additive backfill and keep
+their original configuration. See [Mail provider replay safety](MAIL_PROVIDER_REPLAY.md)
+for the exact migration/rollout sequence, provider dedup deadline and regressions.
+
+HTTP 409 distinguishes an in-flight duplicate (retryable) from a mismatched
+payload under the same key (permanent). The provider's error text is never
+returned or logged. The browser approval viewer/export maps the bundled mark
+to a self-contained data URL; actual emails still use the inline CID attachment.
 
 ## Gates before `MAIL_ENABLED=true`
 

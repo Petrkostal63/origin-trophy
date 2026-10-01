@@ -1,3 +1,4 @@
+import { previewMailHtml } from "../lib/email/preview.ts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { locales } from "../lib/i18n/locales.ts";
@@ -61,7 +62,7 @@ const names:Record<MailTemplateId,string>={
 };
 const ids=Object.keys(MAIL_TEMPLATE_CATALOG) as MailTemplateId[];
 const messages=Object.fromEntries(ids.map(id=>[id,Object.fromEntries(locales.map(([locale])=>
-  [locale,renderMail(id,locale,samples[id] as never)]))]));
+  [locale,(()=>{const mail=renderMail(id,locale,samples[id] as never);return {...mail,previewHtml:previewMailHtml(mail.html)};})()]))]));
 const payload=JSON.stringify({names,locales,catalog:MAIL_TEMPLATE_CATALOG,messages})
   .replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
 const html=`<!doctype html>
@@ -86,7 +87,7 @@ nav{max-height:240px;overflow:auto}header,main,aside{padding:20px}iframe{height:
 </style></head><body>
 <header><h1>Origin Trophy · emailové šablony</h1>
 <p>23 skutečných návrhů zpráv · 20 jazyků · HTML i prostý text</p>
-<p id="source">Katalog PR #73, podklad 5bcd045. Návrhy čekají na integraci a review; nejsou všechny zapojené do odesílání.</p>
+<p id="source">Aktuální šablony z tohoto pracovního adresáře. Návrhy čekají na integraci a review; nejsou všechny zapojené do odesílání.</p>
 <small>Lokální náhled. Data jsou výslovně ukázková, odkazy neaktivují účet ani platbu. Nic se neodesílá.</small></header>
 <div class="shell"><aside>
 <label for="language">Jazyk zprávy</label><select id="language"></select>
@@ -121,7 +122,7 @@ function show(){
   byId("name").textContent=data.names[selected];byId("subject").textContent=current.subject;
   byId("version").textContent=current.templateVersion;
   byId("category").textContent=data.catalog[selected].delivery==="marketing"?"Marketing — pouze se souhlasem":"Servisní / bezpečnostní zpráva";
-  byId("message").srcdoc=current.html;byId("plain").textContent=current.text;
+  byId("message").srcdoc=current.previewHtml;byId("plain").textContent=current.text;
   byId("fallback").hidden=current.locale===requested;
   byId("fallback").textContent="Překlad této zprávy ještě není hotový. Zobrazuje se původní anglický text; není to překlad do vybraného jazyka.";
   for(const [id,b] of Object.entries(buttons))b.setAttribute("aria-pressed",String(id===selected));
@@ -136,7 +137,7 @@ byId("htmlButton").onclick=()=>format(false);byId("textButton").onclick=()=>form
 function width(mobile){byId("message").style.maxWidth=mobile?"390px":"100%";byId("plain").style.maxWidth=mobile?"390px":"100%";
   byId("mobileButton").setAttribute("aria-pressed",String(mobile));byId("desktopButton").setAttribute("aria-pressed",String(!mobile));}
 byId("mobileButton").onclick=()=>width(true);byId("desktopButton").onclick=()=>width(false);
-byId("download").onclick=()=>{const url=URL.createObjectURL(new Blob([current.html],{type:"text/html;charset=utf-8"}));
+byId("download").onclick=()=>{const url=URL.createObjectURL(new Blob([current.previewHtml],{type:"text/html;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download=selected+"-"+current.locale+"-preview.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 show();
 </script></body></html>`;

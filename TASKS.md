@@ -2790,3 +2790,13 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+> **Pending review — mail replay repair (2026-10-01).** Branch
+> codex/mail-delivery-replay, based on PR #84 exact fc16c747f8ade77334bdd3de477788bfa4693a21.
+> Repairs deployment retries with an encrypted, immutable provider-request store
+> before network I/O, including preserved pending v1 outboxes, and repairs the
+> founder browser/export mark. Existing auth consumption guards are unchanged.
+> No P0.4 checkbox is completed and no sending/deployment is enabled.
+> docs/MAIL_PROVIDER_REPLAY.md defines rollout, TTL, archive provenance and tests.
+> Needs independent exact-SHA review; this is not acceptance of the stacked
+> mail foundation or the separate Business reviewer/admin integration.

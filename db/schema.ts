@@ -925,3 +925,19 @@ export const platformRoles=sqliteTable("platform_roles",{
   accountId:text("account_id").notNull().references(()=>accounts.id),
   role:text("role").notNull(),createdAt:integer("created_at").notNull(),
 },t=>[primaryKey({columns:[t.accountId,t.role]}),check("platform_role",sql`${t.role} IN ('reviewer','operator')`)]);
+
+/** Complete wire bytes, encrypted; immutable after the first writer wins. */
+export const mailProviderRequests=sqliteTable("mail_provider_requests",{
+  deliveryKey:text("delivery_key").primaryKey(),purpose:text("purpose").notNull(),
+  rendererVersion:text("renderer_version").notNull(),
+  envelopeVersion:text("envelope_version"),envelopeKeyId:text("envelope_key_id"),
+  envelopeNonce:text("envelope_nonce"),envelopeCiphertext:text("envelope_ciphertext"),
+  createdAt:integer("created_at").notNull(),
+},t=>[
+  check("mail_provider_renderer",sql`${t.rendererVersion} IN ('v1','current')`),
+  check("mail_provider_envelope",sql`(
+    ${t.envelopeVersion} IS NULL AND ${t.envelopeKeyId} IS NULL AND ${t.envelopeNonce} IS NULL AND ${t.envelopeCiphertext} IS NULL
+  ) OR (
+    ${t.envelopeVersion} IS NOT NULL AND ${t.envelopeKeyId} IS NOT NULL AND ${t.envelopeNonce} IS NOT NULL AND ${t.envelopeCiphertext} IS NOT NULL
+  )`),
+]);

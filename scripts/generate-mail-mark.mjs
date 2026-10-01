@@ -1,12 +1,12 @@
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { writeFile } from "node:fs/promises";
 // The orbit mark every mail carries inline (lib/email/mark.ts), rendered from
 // lib/email/mark.svg at twice its 64 px display size for sharp screens, on a
 // transparent ground so it sits on the mail's night and still reads when a
 // client inverts the colours.
-const path=url=>url.pathname.replace(/^\/([A-Za-z]:)/,"$1");
-const source=path(new URL("../lib/email/mark.svg",import.meta.url));
-const target=path(new URL("../lib/email/mark.ts",import.meta.url));
+const source=fileURLToPath(new URL("../lib/email/mark.svg",import.meta.url));
+const target=fileURLToPath(new URL("../lib/email/mark.ts",import.meta.url));
 const SIZE=128;
 // Rasterised at four times and scaled down, for clean thin curves.
 const png=await sharp(source,{density:Math.ceil(SIZE/200*72*4)}).resize(SIZE,SIZE,{kernel:"lanczos3"})

@@ -1,3 +1,4 @@
+import { testRequestStore } from "./helpers/mail-requests.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -93,8 +94,8 @@ function queued(body:unknown,attempts=1) {
 
 function services(db:Database,transport:typeof fetch):MailServices {
   return {db,accounts:new AccountService(db,MINIMUM_ITERATIONS),onboarding:new BusinessOnboardingService(db),
-    protector:PROTECTOR,sender:createAuthMailSender(preview,{transport}),
-    applicationSender:createApplicationMailSender(preview,{transport})};
+    protector:PROTECTOR,sender:createAuthMailSender(preview,{requests:testRequestStore(),transport}),
+    applicationSender:createApplicationMailSender(preview,{requests:testRequestStore(),transport})};
 }
 
 async function withAccount(run:(sql:DatabaseSync,db:Database,accounts:AccountService)=>Promise<void>) {

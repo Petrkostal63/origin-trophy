@@ -1,3 +1,4 @@
+import { testRequestStore } from "./helpers/mail-requests.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -75,7 +76,7 @@ test("a password reset goes out through the adapter, is recorded, retried under 
       {kind:"password_reset_request",requestId,email:EMAIL,requestedAt:2_000},2_000,PROTECTOR),{status:"prepared"});
 
     const provider=resend();
-    const sender=createAuthMailSender(preview,{transport:provider.transport});
+    const sender=createAuthMailSender(preview,{requests:testRequestStore(),transport:provider.transport});
     provider.throttleNext(1);
     // Throttled: the row stays pending, one attempt counted, nothing marked delivered.
     assert.deepEqual(await accounts.deliverPendingAuthMail(2_100,PROTECTOR,sender),{delivered:0,failed:1,expired:0,cancelled:0});
@@ -109,7 +110,7 @@ test("an account verification goes out through the adapter and its link verifies
     assert.deepEqual(await accounts.prepareEmailVerificationFulfilment(
       {kind:"email_verification_request",requestId,accountId:"account-1",requestedAt:2_000},2_000,PROTECTOR),{status:"prepared"});
     const provider=resend();
-    const sender=createAuthMailSender(preview,{transport:provider.transport});
+    const sender=createAuthMailSender(preview,{requests:testRequestStore(),transport:provider.transport});
     assert.deepEqual(await accounts.deliverPendingAuthMail(2_100,PROTECTOR,sender),{delivered:1,failed:0,expired:0,cancelled:0});
     assert.deepEqual(provider.keys,[`email_verification:${requestId}`]);
     const token=tokenIn(provider.bodies[0].text,"/verify-email");
@@ -132,7 +133,7 @@ test("a provider refusal parks the row at once; throttling and outages keep it f
         keys.push(new Headers(init?.headers).get("Idempotency-Key")??"");
         return status===200?Response.json({id:"re_ok"}):new Response("no",{status});
       }) as typeof fetch;
-      return {keys,sender:createAuthMailSender(preview,{transport})};
+      return {keys,sender:createAuthMailSender(preview,{requests:testRequestStore(),transport})};
     };
 
     // 422: the message itself is refused. Terminal after one attempt, and no
@@ -171,7 +172,7 @@ test("with mail switched off nothing is marked delivered and the row keeps waiti
     await accounts.preparePasswordResetFulfilment(
       {kind:"password_reset_request",requestId:"reset-request-000002",email:EMAIL,requestedAt:2_000},2_000,PROTECTOR);
     const provider=resend();
-    const sender=createAuthMailSender({...preview,MAIL_ENABLED:"false"},{transport:provider.transport});
+    const sender=createAuthMailSender({...preview,MAIL_ENABLED:"false"},{requests:testRequestStore(),transport:provider.transport});
     assert.deepEqual(await accounts.deliverPendingAuthMail(2_100,PROTECTOR,sender),{delivered:0,failed:1,expired:0,cancelled:0});
     assert.equal(provider.keys.length,0,"the provider was never called");
     const row=sql.prepare("SELECT state FROM auth_mail_outbox WHERE request_id='reset-request-000002'").get() as {state:string};
