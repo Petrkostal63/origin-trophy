@@ -281,11 +281,34 @@ function recording(sql:DatabaseSync):{db:Database;queries:string[]} {
   const inner=adapter(sql);
   const queries:string[]=[];
   const shape=(query:string)=>query.replace(/\s+/g," ").trim().slice(0,60);
+  const wrap=(query:string,statement:Statement):Statement=>({
+    bind:(...values:unknown[])=>wrap(query,statement.bind(...values)),
+    async first<T>() {
+      const result=await statement.first<T>();queries.push(shape(query));return result;
+    },
+    async all<T>() {
+      const result=await statement.all<T>();queries.push(shape(query));return result;
+    },
+  });
   return {queries,db:{
-    prepare(query:string) { queries.push(shape(query)); return inner.prepare(query); },
+    prepare:(query:string)=>wrap(query,inner.prepare(query)),
     batch:inner.batch.bind(inner),
   }};
 }
+
+test("the audit recorder ignores prepared statements until execution completes",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const {db,queries}=recording(sql);
+    const unused=db.prepare("SELECT ? AS value").bind("unused");
+    assert.deepEqual(queries,[],"preparation and binding are not database execution");
+    const executed=db.prepare("SELECT ? AS value").bind("executed");
+    assert.equal((await executed.first<{value:string}>())?.value,"executed");
+    assert.equal(queries.length,1,"only the completed first() is counted");
+    await unused.all();
+    assert.equal(queries.length,2,"all() is also counted on completion");
+  } finally {sql.close();}
+});
 
 test("a rejection for an account that exists does the same work as one for an address that does not",async()=>{
   const sql=migratedDatabase();

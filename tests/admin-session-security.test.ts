@@ -65,7 +65,8 @@ test("an admin missing the second factor cannot authenticate",async()=>{
 test("bootstrap cannot provision an admin without a sealed second factor",async()=>{
   const f=await setup();
   assert.throws(()=>operationalAccountSql({id:"new-admin",username:"new-admin",role:"admin",
-    email:"new-admin@accounts.invalid",sealedTotp:null,credential:f.credential,now:NOW}),/second factor/i);
+    email:"new-admin@accounts.invalid",audit:{operator:"test fixture operator",reason:"Provisioning regression fixture",operationId:crypto.randomUUID()},
+    sealedTotp:null,credential:f.credential,now:NOW}),/second factor/i);
 });
 
 test("replaying the accepted TOTP creates neither another session nor another success audit",async()=>{

@@ -2771,6 +2771,30 @@ Open items requiring founder or reviewer action:
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
 
+## Resume point — Business final-review workspace (2026-10-01, pending independent review)
+
+Founder authorized completing the Business approval/rejection journey while
+customer mail remains with the founder and Claude. Branch
+codex/business-final-review starts from accepted main
+fe46b65d0dae16f7e53a6ad00eb3d7d5fe1cbbbd; it does not stack on unreviewed #54.
+
+The narrow slice adds /review, an authorized /account link, real application
+review evidence, and final approval/rejection HTTP endpoints over the accepted
+CompanyWorkflow transaction. Existing start/change-request actions work on the
+screen; pending applicant corrections are visibly waiting rather than actionable.
+No new role grant, schema, mail transport, payment, ranking credit or product rule.
+Approval unlocks the existing readiness boundary; checkout remains P0.5.
+
+Regression coverage includes single-winner/replay behavior, reviewer-role and
+membership/disabled-account TOCTOU, audit rollback, literal checks, CSRF/session/
+Origin/rate guards, real persisted applicant/payment state and UI safety/states.
+Details and explicit remaining limits: docs/BUSINESS_REVIEW_WORKSPACE.md.
+
+P0.3/P0.7 checklist items remain unchecked until independent acceptance and
+required integration. Reviewer provisioning/admin integration, full operator
+workspace, browser QA, mail projection and checkout remain separate work.
+Exact HEAD/PR/command results are recorded in the AI REVIEW REQUEST and issue #6.
+Do not merge or deploy this authorization-sensitive slice before independent review.
 ---
 
 ## Platform roles, `admin-origin` and `guest`
@@ -2901,3 +2925,27 @@ not a guarantee either:** this one was already there, and was already wrong.
 ### Admin foundation accepted-base reconciliation — 2026-10-01
 
 The correction now includes accepted main `5279dea37c8be43784ccd7cc18ef063e0ccbfbb7`. The awaited bucketed rejected-sign-in audit from PR #53 is preserved alongside guarded session creation and TOTP replay prevention. Full foundation review against current main is still required; no approval, remote migration or deployment is implied by this integration. Independent subagent review is now available at the founder's request, so Claude's weekly limit need not delay that review.
+### Sign-in audit test follow-up — 2026-10-01
+
+- Accepted PR #53 was merged at main 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7
+  after independent exact-SHA review and actual CI 36632932540 (546/546 and
+  check/lint/build). Main post-merge CI 36835412191 is SUCCESS.
+- Separate safe branch `codex/signin-audit-execution` implements its nonblocking
+  test-only follow-up: the SQL recorder counts completed first()/all() calls,
+  including bound statements, rather than merely prepare(). An unused prepared
+  statement no longer satisfies the rejected-signin work-path assertion.
+- Added a regression that preparation/binding records no operation and actual
+  completed reads record one each. No production auth, schema, HTTP, provider,
+  money or product behavior is changed. This follow-up is not accepted or merged.
+
+### Business final-review accepted-base reconciliation — 2026-10-01
+
+PR #85 was independently reviewed at `72289e2418ed218f5c3aeba6eaca48d4c70afb2e` by a fresh review subagent: APPROVED WITH FOLLOW-UP. The branch now includes accepted main `a2843ad17deb4841438fd0ee972456c4485c6245`, preserving PR #53 rejection-audit behavior and PR #89 executed-query tests. Re-review and exact-HEAD CI are required before merge. Outstanding follow-ups: real reviewer provisioning/browser smoke; refuse suspension overwrite before moderation integration; paginate/separate waiting applications beyond the current 50-row queue. Operational admin role alone must not manufacture Business reviewer standing or work-domain verification.
+
+### Independent admin foundation review corrections — 2026-10-01
+
+PR #88 review at `ac1959ba3a14bd62d48eda6c1d513a4f8fe89cb9` returned CHANGES REQUIRED: shell argument splitting on Windows, bytewise Unicode password corruption, missing provisioning audit and guest demotion/revocation during browser writes. Corrections remain under independent re-review; they are not deployed or accepted. The branch includes accepted main `26fb4de694cf779748f969f8841560ab1f0175bd` (Business final-review PR #85 accepted at exact `fbe3f2fbf736a8be7a92453ed99c0cd59bae3388`, actual CI36839445339:561/561 plus check/lint/build). PR #89 executed-query tests were accepted at `2814b6e607a7275c1189144fbaae46e9cc4b3f06`.
+
+Authenticated browser mutation contexts now carry a request-local database capability that rechecks enabled/current nonguest standing and the original active unexpired session in the same atomic D1 batch as every write. Migration0026 provides a named CHECK assertion; its transient row is removed before commit, and rejection rolls the entire batch back. Existing domain/ownership/revision guards remain necessary. Anonymous credential/token paths and the explicitly permitted guest sign-out retain their semantics. Rate-limit/session telemetry is not a claim that guest Business data may mutate. MFA rejection audits use the accepted hourly bucket.
+
+Remote schema migration, secure envelope-key configuration, real reviewer-role/work-domain provisioning, private deployment/browser smoke and mail-worker rollout remain separate operational gates. Do not fabricate proof or enable payments/email to make a green screenshot.

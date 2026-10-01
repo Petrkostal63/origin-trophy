@@ -302,8 +302,13 @@ async function bootstrap(sql:DatabaseSync,options:{username:string;role:Platform
   const credential=await hashPassword(options.password,ITERATIONS);
   const sealed=options.totpSecret===undefined?null
     :JSON.stringify(await PROTECTOR.seal(options.totpSecret,`totp:${id}`));
-  sql.exec(operationalAccountSql({id,username:options.username,role:options.role,email,
-    credential,sealedTotp:sealed,now:options.now??10_000}));
+  sql.exec("BEGIN");
+  try {
+    sql.exec(operationalAccountSql({id,username:options.username,role:options.role,email,
+      audit:{operator:"test fixture operator",reason:"Provisioning regression fixture",operationId:crypto.randomUUID()},
+      credential,sealedTotp:sealed,now:options.now??10_000}));
+    sql.exec("COMMIT");
+  } catch(error) {sql.exec("ROLLBACK");throw error;}
   return {id,email};
 }
 
@@ -383,5 +388,6 @@ test("the bootstrap path cannot invent a role or an ordinary account",async()=>{
   // created by signing up, with a password nobody else has typed.
   assert.throws(()=>operationalAccountSql({id:"x",username:"someone",role:"user",
     email:operationalAccountEmail("someone"),sealedTotp:null,now:10_000,
+    audit:{operator:"test fixture operator",reason:"Provisioning regression fixture",operationId:crypto.randomUUID()},
     credential:{algorithm:"x",iterations:1,salt:"s",hash:"h"}}),/ordinary account/);
 });

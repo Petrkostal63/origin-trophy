@@ -35,18 +35,16 @@ a nonnegative integer. Existing enrollments start with no consumed step.
 Explicit operational re-enrollment resets the counter with a new factor.
 There is no public API for resetting the consumed counter.
 
-This depends on pending PR #54 and 0024_platform_roles.sql. No remote migration
+The whole PR #54 foundation is included in PR #88, together with 0024_platform_roles.sql. No remote migration
 or provisioning occurred. Independent review is required. Before combining
 mail replay PR #86, reconcile its conflicting 0024 and test the complete fresh
 and upgraded migration chain. Deploy code only after the column exists.
 
 Business reviewer permissions remain independently guarded; an administrator
-is not automatically granted them. PR #85 and mail replay PR #86 still need their own acceptance. Sign-in timing
+is not automatically granted them. Business workspace PR #85 is independently accepted; genuine reviewer provisioning and browser smoke remain outstanding. Mail replay PR #86 still needs full-line acceptance. Sign-in timing
 PR #53 was independently accepted at 4fcab4ba362599eec1147169bd6569a5a314631c
 and merged to main as 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7 after this
-correction was implemented. This branch still uses original #54 as its base:
-integrate the new accepted main before final acceptance and preserve #53's
-awaited bucketed rejection-audit contract. This patch does not enable customer
+correction was implemented. This branch now includes accepted main26fb4de694cf779748f969f8841560ab1f0175bd, preserving #53's awaited bucketed rejection-audit contract and #89's executed-query tests. This patch does not enable customer
 mail/payments or complete staff-role/workspace integration.
 
 ## Regression evidence
@@ -61,3 +59,9 @@ Tests use the real migrated SQLite schema, KDF, TOTP, encrypted factor and SQL
 service. Simulated concurrent state changes happen at the commit boundary.
 Concurrent batches serialize like D1, avoiding artificial nested transactions
 on one SQLite connection. No production credentials are used.
+
+## Browser mutation capability
+
+The mutation guard returns a request-local context, not a boolean/null permission. Every current caller must adopt it (enforced by the return type). Authenticated non-exempt writes are wrapped in a D1 batch whose first statement asserts the original session is live, unrevoked and unexpired, and the current account is active, enabled and user/admin. The named CHECK in0026_mutation_authorization.sql aborts the whole batch on lost standing; the assertion is deleted before a successful commit. Binding and first/all execution remain wrapped, including WITH-prefixed writes. Existing domain SQL guards are retained. No shared context or browser identity assertion supplies this capability.
+
+Only the named assertion failure becomes a generic authorization refusal. Other SQL failures still propagate to the existing service/HTTP boundary. Anonymous token/credential flows and named guest sign-out remain available as before. External queue acceptance is not a distributed DB transaction and is not retroactively undone by a later role change; no provider transport is enabled here.

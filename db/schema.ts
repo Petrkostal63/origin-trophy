@@ -937,3 +937,8 @@ export const platformRoles=sqliteTable("platform_roles",{
   accountId:text("account_id").notNull().references(()=>accounts.id),
   role:text("role").notNull(),createdAt:integer("created_at").notNull(),
 },t=>[primaryKey({columns:[t.accountId,t.role]}),check("platform_role",sql`${t.role} IN ('reviewer','operator')`)]);
+
+// Transaction-local browser mutation assertions; successful batches retain no rows.
+export const mutationAuthorizationGuards=sqliteTable("mutation_authorization_guards",{
+  id:text("id").primaryKey(),allowed:integer("allowed").notNull(),
+},t=>[check("mutation_authorization_allowed",sql`${t.allowed} = 1`)]);

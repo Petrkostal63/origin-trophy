@@ -302,16 +302,14 @@ export class AccountService {
       const secret=row.totpSecret===null?null:await this.protector?.open(
         readSealedSecret(row.totpSecret),`totp:${row.accountId}`);
       if(secret===null||secret===undefined) {
-        await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
-          {reason:"second_factor_unreadable"},now);
+        await this.auditRejectedSignIn(row.accountId,"second_factor_unreadable",now);
         return {status:"rejected"};
       }
       const presented=typeof input.totpCode==="string"?input.totpCode.trim():"";
       if(presented==="")return {status:"second_factor_required"};
       totpStep=await matchingTotpStep(secret,presented,now);
       if(totpStep===null) {
-        await this.audit(`signin-rejected:${row.accountId}:${now}`,row.accountId,"account.signin_rejected",
-          {reason:"second_factor_invalid"},now);
+        await this.auditRejectedSignIn(row.accountId,"second_factor_invalid",now);
         return {status:"rejected"};
       }
     }
