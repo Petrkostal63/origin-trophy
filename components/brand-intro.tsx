@@ -1,4 +1,5 @@
 "use client";
+import { ArrivalSequence, type ArrivalCopy } from "./arrival-sequence";
 import { useEffect, useRef, useState } from "react";
 import { VisionSequence, type VisionCopy } from "./vision-sequence";
 
@@ -26,7 +27,9 @@ export function worldCookie(world:World,secure:boolean):string {
  * The intro, and on a first visit the question that follows it.
  *
  * A visitor who has not yet said whether they are here as a company or as an
- * individual is asked once the mark has drawn itself. The answer only decides
+ * individual is asked once the mark has drawn itself - or, with the arrival,
+ * where the arrival lands, over the real Earth as the count reaches one,
+ * rather than on a page of its own after it. The answer only decides
  * where they go. It is not an account and it grants nothing. A company or an
  * individual is then shown the vision - picture yourself at number one - and
  * from there goes on: a company to the join page or the companies' board, an
@@ -37,13 +40,14 @@ export function worldCookie(world:World,secure:boolean):string {
  * behind it is inert, focus moves to its heading once it appears, and Escape
  * means "just looking" or "continue".
  */
-export function BrandIntro({skip,replay,choice,vision}:{skip:string;replay:string;choice?:WorldChoice;vision?:VisionFacts}) {
+export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;replay:string;choice?:WorldChoice;vision?:VisionFacts;arrival?:ArrivalCopy}) {
   const [iteration,setIteration]=useState(0);
-  const [stage,setStage]=useState<"ask"|"vision"|"done">(choice?"ask":"done");
+  const [dismissed,setDismissed]=useState(false);
+  const [stage,setStage]=useState<"arrival"|"ask"|"vision"|"done">(arrival?"arrival":choice?"ask":"done");
   const [world,setWorld]=useState<"business"|"person">("business");
   const overlay=useRef<HTMLDivElement>(null);
-  const dismiss=()=>overlay.current?.classList.add("intro-dismissed");
-  const open=stage!=="done";
+  const dismiss=()=>setDismissed(true);
+  const open=stage!=="done"&&!dismissed;
 
   const proceed=(to:"business"|"person"=world)=>{
     setStage("done");
@@ -51,56 +55,68 @@ export function BrandIntro({skip,replay,choice,vision}:{skip:string;replay:strin
     dismiss();
   };
 
+  const finishArrival=()=>{if(choice)setStage("ask");else{setStage("done");dismiss();}};
+
   const choose=(chosen:World)=>{
     document.cookie=worldCookie(chosen,location.protocol==="https:");
     if(chosen==="browse"){setStage("done");dismiss();return;}
-    if(vision){setWorld(chosen);setStage("vision");return;}
+    if(vision&&!arrival){setWorld(chosen);setStage("vision");return;}
     proceed(chosen);
   };
 
   useEffect(()=>{
     const own=overlay.current;
     if(!open||!own)return;
+    const previousFocus=document.activeElement;
+    const previousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
     const behind=[...document.querySelectorAll("body > *, main > *")]
       .filter(element=>element!==own&&!element.contains(own)&&!own.contains(element));
     behind.forEach(element=>element.setAttribute("inert",""));
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const heading=stage==="ask"?"intro-choice-title":"intro-vision-title";
-    const timer=setTimeout(()=>document.getElementById(heading)?.focus(),reduced||stage==="vision"?100:2000);
+    const heading=stage==="arrival"?"arrival-title":stage==="ask"?"intro-choice-title":"intro-vision-title";
+    const timer=setTimeout(()=>document.getElementById(heading)?.focus({preventScroll:true}),reduced||stage==="vision"||stage==="arrival"?100:2000);
     const onKey=(event:KeyboardEvent)=>{
       if(event.key!=="Escape")return;
-      if(stage==="ask")choose("browse");else proceed();
+      // An arrival carrying the question handles Escape itself (arrival-sequence.tsx).
+      if(stage==="arrival"){if(!choice)finishArrival();}else if(stage==="ask")choose("browse");else proceed();
     };
     document.addEventListener("keydown",onKey);
     return ()=>{
       behind.forEach(element=>element.removeAttribute("inert"));
+      document.body.style.overflow=previousOverflow;
+      if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus({preventScroll:true});
       clearTimeout(timer);
       document.removeEventListener("keydown",onKey);
     };
   // `choose` and `proceed` are recreated each render but only write a cookie,
   // state, or the location.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[stage,iteration]);
+  },[stage,iteration,open]);
 
   return <>
+    <noscript><style>{".brand-intro-sequence,.intro-replay{display:none!important}"}</style></noscript>
     <div key={iteration} ref={overlay}
-      className={`brand-intro brand-intro-sequence${open?" brand-intro-choice":""}${stage==="vision"?" brand-intro-vision":""}`}
+      className={`brand-intro brand-intro-sequence${stage==="arrival"?" brand-intro-arrival":""}${dismissed?" intro-dismissed":""}${open?" brand-intro-choice":""}${stage==="vision"?" brand-intro-vision":""}`}
       role={open?"dialog":undefined} aria-modal={open?true:undefined}
-      aria-labelledby={stage==="ask"?"intro-choice-title":stage==="vision"?"intro-vision-title":undefined}
+      aria-labelledby={stage==="arrival"?"arrival-title":stage==="ask"?"intro-choice-title":stage==="vision"?"intro-vision-title":undefined}
       onAnimationEnd={e=>{if(!open&&e.target===e.currentTarget)dismiss();}}>
       <div className="intro-world" aria-hidden="true"/>
       <div className="intro-art" aria-hidden="true">
-        <svg className="intro-mark" viewBox="0 0 512 512">
-          <g fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path pathLength="1" d="M311 126C247 64 143 95 107 173C60 274 117 379 211 385C246 388 273 378 298 357C275 370 251 376 222 374C134 368 83 277 117 186C146 109 236 82 292 126Z"/>
-            <path pathLength="1" d="M326 151C361 198 370 287 322 332L322 349C382 304 389 215 326 151Z"/>
-            <path pathLength="1" d="M155 136L377 136Q394 136 415 128L389 156Q385 143 360 143L309 143L309 366Q309 392 337 397L259 397Q287 392 287 366L287 172Q287 146 259 144Z"/>
-            <circle cx="203" cy="249" r="14" pathLength="1"/>
-          </g>
+        <svg className="intro-mark" viewBox="0 0 200 200">
+          <defs>
+            <mask id="intro-ring-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+              <path className="intro-mark-stroke" pathLength="1" d="M69.02 158.28 A66 66 0 1 1 115.97 164.04"
+                fill="none" stroke="#fff" strokeWidth="48" strokeLinecap="round"/>
+            </mask>
+            <clipPath id="intro-ring-point"><circle cx="100" cy="100" r="16"/></clipPath>
+          </defs>
+          <image href="/brand/ot-mark.webp" width="200" height="200" mask="url(#intro-ring-reveal)"/>
+          <g className="intro-mark-point"><image href="/brand/ot-mark.webp" width="200" height="200" clipPath="url(#intro-ring-point)"/></g>
         </svg>
         <span className="intro-name" translate="no">ORIGIN TROPHY</span>
       </div>
-      {stage==="ask"&&choice
+      {stage==="arrival"&&arrival?<ArrivalSequence key={iteration} copy={arrival} onProceed={finishArrival}
+          choice={choice?{...choice,onChoose:choose}:undefined}/>:stage==="ask"&&choice
         ?<div className="intro-choice">
             <h2 id="intro-choice-title" tabIndex={-1}>{choice.title}</h2>
             <div className="intro-choice-options">
@@ -119,6 +135,6 @@ export function BrandIntro({skip,replay,choice,vision}:{skip:string;replay:strin
               ctaHref={world==="business"?"/join":"/sign-up"} onProceed={()=>proceed()}/>
           :<button type="button" className="intro-skip" onClick={dismiss}>{skip} ↗</button>}
     </div>
-    <button type="button" className="intro-replay" onClick={()=>setIteration(i=>i+1)}>{replay} ↻</button>
+    <button type="button" className="intro-replay" onClick={()=>{setDismissed(false);setIteration(i=>i+1);if(arrival)setStage("arrival");}}>{replay} ↻</button>
   </>;
 }

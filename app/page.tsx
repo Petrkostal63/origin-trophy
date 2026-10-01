@@ -1,13 +1,18 @@
+import { foundingMeter } from "@/lib/founding-meter";
+import { WorldHorizons } from "@/components/world-horizons";
+import { OrbitalPlanet } from "@/components/orbital-planet";
+import { experienceLabels } from "@/lib/i18n/experience";
 import { SiteLink } from "@/components/site-link";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { BrandIntro } from "@/components/brand-intro";
-import { publicBoard } from "@/lib/preseason/runtime";
+import { foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
 import { regionName, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
 import { cookies, headers } from "next/headers";
 export const dynamic="force-dynamic";
 export default async function Home() {
-  const [board,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),getLanguage(),cookies(),headers()]);
+  const [board,places,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
+  const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   // Only a visitor who has not yet said whether they are a company or an
   // individual is asked, after the intro, and then shown the vision. See
@@ -25,10 +30,13 @@ export default async function Home() {
     country:countryCode?regionName(countryCode,locale):null,
     businessTaken:worldFirstTaken(board.rows),
   }:undefined;
-  return <main>
-    <BrandIntro skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
+  const countries=[...new Set(board.rows.map(row=>row.country))].sort();
+  return <main className="prestige-home">
+    <BrandIntro arrival={{locale,imagine:t.visionImagine,people:t.visionPeople,one:t.visionOne,invitation:experience.invitation,
+      proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.boardDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
       businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
+      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42}/>
       <div className="hero-stage">
       <div className="hero-content">
         <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>
@@ -36,9 +44,43 @@ export default async function Home() {
         <p className="eyebrow">{t.chapter}</p>
         <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
         <p className="lede">{t.hero}</p>
-        <SiteLink href="/join" className="nav-cta hero-entry">{t.discover}<span aria-hidden="true">↗</span></SiteLink>
+        <SiteLink href="/join" className="nav-cta hero-entry">{experience.join}<span aria-hidden="true">↗</span></SiteLink>
+        <SiteLink href="/rankings" className="hero-secondary">{experience.viewBoard} <span aria-hidden="true">↓</span></SiteLink>
         <p className="hero-note">{t.preparing}</p>
       </div>
+      </div>
+      <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{experience.viewBoard} ↓</a></div>
+    </section>
+    {/* The fork the arrival's question offers, kept on the page for everyone
+        who answered it long ago, said "just looking", or never saw it: the
+        companies' way in and the individuals' own board. The question's own
+        words, so it reads the same in every language. */}
+    <section className="world-choice" aria-labelledby="world-choice-title">
+      <h2 id="world-choice-title">{t.chooseTitle}</h2>
+      <div className="world-doors">
+        <SiteLink href="/join" className="world-door world-door-business" data-glow><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+        <SiteLink href="/people" className="world-door world-door-person" data-glow><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+      </div>
+    </section>
+    <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>
+      <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
+      <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.entry}</h2>
+        {/* The Founding Ten places still open, counted from confirmed entries
+            only (lib/preseason/runtime.ts): one light per place, dark once
+            taken. Left out entirely when the count cannot be read. */}
+        {places&&<p className="founding-places"><span>{t.foundingOpen}</span>
+          <span className="founding-places-meter" aria-hidden="true">{foundingMeter(places.limit,places.taken).map((filled,index)=><i key={index} className={filled?"taken":undefined}/>)}</span>
+          <strong dir="ltr">{new Intl.NumberFormat(locale).format(places.open)} / {new Intl.NumberFormat(locale).format(places.limit)}</strong></p>}
+        <p>{t.prices}</p></div>
+      <SiteLink href="/join" className="nav-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
+    </section>
+    <section className="ranking-section" id="founding-board">
+      <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>
+      <SponsoredBoard rows={board.rows.slice(0,10)} state={board.state} podium/><SponsoredDisclosure/>
+    </section>
+    <section className="global-section" aria-labelledby="global-title">
+      <div className="global-heading"><div><p className="eyebrow" translate="no">ORIGIN / WORLD</p><h2 id="global-title">{t.countries}</h2><p>{t.countriesDesc}</p></div>
+      {board.state==="ready"&&<dl className="global-metrics"><div><dt>{t.companyCount}</dt><dd>{new Intl.NumberFormat(locale).format(board.rows.length)}</dd></div><div><dt>{t.countries}</dt><dd>{new Intl.NumberFormat(locale).format(countries.length)}</dd></div></dl>}</div>
       <SiteLink href="/countries" className="world-stage" aria-label={t.countries}>
         <div className="world-canvas" aria-hidden="true">
           <div className="world-backdrop"/>
@@ -49,12 +91,8 @@ export default async function Home() {
         </div>
         <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>
       </SiteLink>
-      </div>
-      <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{t.explore} ↓</a></div>
-    </section>
-    <section className="ranking-section" id="founding-board">
-      <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>
-      <SponsoredBoard rows={board.rows.slice(0,5)} state={board.state} podium/><SponsoredDisclosure/>
+      {countries.length>0&&<div className="country-presence">{countries.map(country=><SiteLink key={country} href={`/rankings?country=${encodeURIComponent(country)}`}><bdi>{regionName(country,locale)||country}</bdi> <span aria-hidden="true">↗</span></SiteLink>)}</div>}
+      <WorldHorizons locale={locale}/>
     </section>
     {/* The same three steps /join shows, in the same words, so the homepage
         promises nothing the entry page does not. */}
@@ -63,11 +101,18 @@ export default async function Home() {
         <p className="eyebrow entry-eyebrow">{t.entry}</p>
         <h2 id="entry-title">{t.joinTitle}</h2>
         <p className="entry-lede">{t.joinDesc}</p>
-        <SiteLink href="/join" className="nav-cta entry-cta">{t.discover} <span aria-hidden="true">↗</span></SiteLink>
+        <SiteLink href="/join" className="nav-cta entry-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
       </div>
       <ol className="entry-steps">{[[t.step1,t.step1Desc],[t.step2,t.step2Desc],[t.step3,t.step3Desc]].map(([title,text],index)=>
         <li key={title}><span className="entry-step-number" aria-hidden="true"><bdi>{place(index+1)}</bdi></span><h3>{title}</h3><p>{text}</p></li>)}
       </ol>
+    </section>
+    <section className="mobile-ecosystem">
+      <div className="mobile-copy"><p className="eyebrow" translate="no">ORIGIN / EVERYWHERE</p><h2>{t.installDesc}</h2><p>{t.boardDesc}</p><SiteLink href="/rankings" className="nav-cta">{t.rankings} <span aria-hidden="true">↗</span></SiteLink></div>
+      <div className="phone-shell"><div className="phone-camera" aria-hidden="true"/><div className="phone-screen"><span className="phone-brand" translate="no">ORIGIN TROPHY</span><p className="eyebrow">{t.sponsored}</p><h3>{t.board}</h3>
+        {board.state==="unavailable"?<p>{t.unavailable}</p>:board.rows.length===0?<div className="phone-empty"><span aria-hidden="true">—</span><p>{t.empty}</p></div>:<ol className="phone-ranks">{board.rows.slice(0,3).map(row=><li key={row.id}><bdi>#{row.rank}</bdi><SiteLink href={`/companies/${encodeURIComponent(row.slug)}`}><bdi translate="no">{row.name}</bdi></SiteLink></li>)}</ol>}
+        <SiteLink href="/join" className="phone-action">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
+      </div></div>
     </section>
     <section className="games-strip">
       <div><span>{t.next}</span><h2><SiteLink href="/games" translate="no">Origin Games</SiteLink></h2><p className="games-motto">{t.gamesTitle}</p></div>

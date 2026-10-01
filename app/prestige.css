@@ -1,0 +1,599 @@
+/* Origin material system: obsidian, optical glass, warm metal.
+   Additive visual layer; no route, permission, pricing or ranking behavior. */
+:root {
+  --background:#0a0a0c; --foreground:#f2f2f5; --card:#121216; --card-foreground:#f2f2f5;
+  --muted-foreground:#a3a4af; --border:#ffffff18; --ring:#e7cd89;
+  --gold:#d2b976; --gold-light:#f6e9c6; --gold-deep:#a58a50;
+  --font-sans:Inter,"SF Pro Display","Segoe UI",Arial,sans-serif;
+  /* The name beside the painted ring: a high-contrast serif in quiet capitals,
+     the label under a painting. Bodoni where the system has one, else Didot,
+     else Georgia. */
+  --font-mark:"Bodoni Moda","Bodoni 72","Bodoni MT",Didot,"Didot LT STD","Libre Bodoni",Georgia,"Times New Roman",serif;
+  --space-page:clamp(20px,5.5vw,100px); --radius:12px;
+}
+body { background:radial-gradient(ellipse at 95% 5%,#24263044,transparent 38%),var(--background); }
+h1,h2,h3 { text-wrap:balance; }
+button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:2px solid var(--ring); outline-offset:5px;
+}
+.site-header { min-height:88px; padding:18px var(--space-page); gap:24px; background:#0a0a0ceb; border-bottom:1px solid var(--border); }
+.brand { gap:10px; flex-shrink:0; }
+.brand-mark { width:36px; height:40px; }
+.brand-signature { font-size:.8rem; letter-spacing:.26em; }
+.header-controls { gap:18px; }
+.header-controls nav { gap:20px; font-size:.78rem; }
+.header-account { gap:12px; }
+.header-signin,.header-register { font-size:.76rem; }
+.header-register { border-color:#ffffff28; border-radius:7px; }
+.language-picker { border-radius:7px; background:#141418; }
+.nav-cta,.flow-primary-link,.flow-button-primary {
+  display:inline-flex; align-items:center; justify-content:center; gap:24px; min-height:46px; padding:12px 21px;
+  border:1px solid #eddbab88; border-radius:8px; background:linear-gradient(125deg,#e6d7ad,#c7a95f);
+  color:#19160e; font:600 .82rem/1.35 var(--font-sans); box-shadow:inset 0 1px 0 #fff5,0 5px 22px #0003;
+  text-decoration:none; transition:transform .18s ease,box-shadow .18s ease;
+}
+.nav-cta:hover,.flow-primary-link:hover,.flow-button-primary:hover { color:#17130b; transform:translateY(-2px); box-shadow:inset 0 1px 0 #fff6,0 8px 28px #cbaa4a18; }
+/* The phone-only copy of the entry, beside the language; see the 600px rules. */
+.header-locale-row { display:contents; }
+.header-join { display:none; }
+.sound-preference { position:relative; }
+.sound-toggle { display:flex; align-items:center; justify-content:center; gap:8px; min-width:44px; min-height:44px;
+  border:1px solid #ffffff25; border-radius:50%; background:#ffffff04; color:#b5b6c1; cursor:pointer; }
+.sound-toggle svg { width:18px; height:18px; }
+.sound-toggle[aria-pressed=true] { color:#f2e7c8; border-color:#dbc68b70; background:#d6bb6a0b; }
+.sound-bars { display:none; }
+.sound-error { position:absolute; z-index:25; inset-inline-end:0; top:52px; width:240px; padding:12px; border:1px solid var(--border);
+  background:#19191f; color:var(--foreground); border-radius:8px; font-size:.8rem; line-height:1.5; }
+.prestige-home .preseason-hero { padding:clamp(40px,5vw,80px) var(--space-page) 24px; overflow:hidden; border-bottom:0; background:none; }
+.prestige-home .hero-stage { max-width:1440px; grid-template-columns:1.08fr 1fr; gap:10px; }
+.prestige-home .hero-content { margin:0; padding:35px 0 55px; text-align:start; z-index:2; }
+.prestige-home .hero-monogram { display:none; }
+.prestige-home .hero-wordmark { margin:0 0 35px; color:#b0b2bd; font-size:.63rem; letter-spacing:.32em; }
+.prestige-home .hero-content .eyebrow { color:#d2bc83; font-weight:500; letter-spacing:.17em; margin-bottom:22px; justify-content:flex-start; }
+.prestige-home .hero-content .eyebrow::before { content:""; width:6px; height:6px; border-radius:50%; background:#e6d6a6; box-shadow:0 0 12px #e6d6a633; }
+.prestige-home .hero-stage h1 { font-family:var(--font-sans); font-size:clamp(3.5rem,5.6vw,6.1rem); letter-spacing:-.065em; line-height:1.025; font-weight:430; }
+.prestige-home .hero-stage h1 em { color:#e7e8ee; font-style:normal; font-weight:290; }
+.prestige-home .hero-content .lede { max-width:480px; margin:25px 0 0; text-wrap:pretty; font-size:1rem; line-height:1.8; color:#a7a8b4; }
+.prestige-home .hero-entry { margin-top:30px; }
+.prestige-home .hero-secondary { display:inline-flex; align-items:center; gap:12px; padding:14px 18px; font-size:.81rem; color:#c3c4ce; }
+.prestige-home .hero-note { margin-top:18px; font-size:.75rem; color:#9c9da8; }
+.prestige-home .hero-bottom { display:flex; justify-content:space-between; padding-block:25px 8px; border-top:1px solid var(--border); font-size:.65rem; letter-spacing:.18em; color:#a5a7b4; }
+.founding-offer { display:grid; grid-template-columns:130px 1fr auto; align-items:center; gap:35px; margin:46px var(--space-page) 0;
+  padding:30px 35px; border:1px solid #d8c08925; border-radius:14px; background:linear-gradient(112deg,#cbb7840a,#14141980 50%,#12121670);
+  box-shadow:inset 0 1px 0 #fff4; }
+.founding-seal { display:flex; align-items:center; flex-direction:column; justify-content:center; width:112px; height:135px; position:relative;
+  clip-path:polygon(50% 0,96% 20%,96% 73%,50% 100%,4% 73%,4% 20%);
+  background:linear-gradient(145deg,#e8d7a2,#65502d 28%,#1f1d19 45%,#b29a58 76%,#f0e0b7);
+  color:#eadbb4; box-shadow:inset 0 0 35px #0008; }
+.founding-seal::before { content:""; position:absolute; inset:3px; z-index:-1; clip-path:inherit; background:#17161a; }
+.founding-seal span { font-size:9px; letter-spacing:3px; }
+.founding-seal strong { font-size:46px; line-height:1.15; font-weight:300; text-shadow:0 1px 1px #000; }
+.founding-seal small { font-size:7px; letter-spacing:1.7px; }
+.founding-offer-copy { max-width:730px; }
+.founding-offer .eyebrow { margin-bottom:8px; font-size:.61rem; color:#ceb77d; }
+.founding-offer h2 { font-size:clamp(1.6rem,2.5vw,2.3rem); letter-spacing:-.04em; font-weight:420; }
+.founding-offer p:last-child { margin:12px 0 0; font-size:.8rem; line-height:1.75; color:#aaaab6; }
+.prestige-home .ranking-section { padding:100px var(--space-page) 70px; }
+.section-heading h2,.global-heading h2,.mobile-copy h2,.entry-heading h2 { font-size:clamp(2.2rem,3.7vw,4rem); line-height:1.1; font-family:var(--font-sans); font-weight:400; letter-spacing:-.05em; }
+.section-heading .eyebrow { font-size:.65rem; letter-spacing:.2em; color:#9b9da9; }
+.section-heading>a { font-size:.8rem; color:#c2c3cc; }
+.board-empty-stage { display:grid; grid-template-columns:1fr .9fr; border:1px solid #ffffff13; border-radius:14px; overflow:hidden;
+  padding:35px; background:radial-gradient(ellipse at 20% 50%,#707c9a12,transparent 70%),#101014; }
+.board-empty-copy { padding:25px; }
+.board-empty-copy h2 { font-size:clamp(1.8rem,2.6vw,2.8rem); font-weight:350; letter-spacing:-.04em; }
+.board-empty-copy .eyebrow { color:#c9b685; font-size:.62rem; }
+.board-empty-copy p:not(.eyebrow) { font-size:.87rem; line-height:1.8; color:#a5a6b2; }
+.empty-podium { width:100%; }
+.podium-grid { gap:14px; border:0; align-items:end; }
+.podium-card { position:relative; min-width:0; padding:28px; border:1px solid #ffffff1a; border-radius:12px; background:linear-gradient(160deg,#ffffff07,#121216); overflow:hidden; }
+.podium-card:first-child { min-height:335px; border-color:#ddc27c55; background:radial-gradient(at 80% 0,#dcbf6a13,transparent 80%),#121216; }
+.podium-card[data-rank="2"] { border-color:#c2cad332; }
+.podium-card[data-rank="3"] { border-color:#a880663b; }
+.podium-card .eyebrow { font-size:.59rem; margin-bottom:20px; }
+.podium-rank { font-size:4.8rem; line-height:1; font-weight:240; letter-spacing:-.055em; color:#d5dce8; }
+.podium-card[data-rank="1"] .podium-rank { color:#e5cb8e; }
+.podium-card[data-rank="3"] .podium-rank { color:#cbad96; }
+.podium-card h2 { margin-top:18px; font-size:1.4rem; }
+.podium-card strong { font-size:1.6rem; }
+.podium-card p { font-size:.78rem; }
+.table-shell { border-color:#ffffff24; border-radius:10px; background:#10101488; overflow:hidden; }
+.table-shell [data-slot=table-head] { color:#9fa1b0; font-size:.6rem; letter-spacing:.12em; padding:18px; }
+.table-shell [data-slot=table-cell] { padding:20px 18px; height:78px; font-size:.87rem; border-color:#ffffff0d; }
+.table-shell [data-slot=table-body] [data-slot=table-row]:hover { background:#ffffff04; }
+.company-link { font-size:.96rem; font-weight:500; }
+.method-note { grid-template-columns:155px 1fr; gap:22px; border-color:#ffffff10; }
+.method-note p { font-size:.76rem; line-height:1.8; color:#a0a2af; }
+.method-note>span { color:#a0a2af; font-size:.58rem; }
+.disclosure-lead { color:#c3c4ce; }
+.global-section { padding:65px var(--space-page) 80px; border-block:1px solid #ffffff0c; background:#0d0d1190; }
+.global-heading { display:flex; justify-content:space-between; align-items:center; gap:40px; }
+.global-heading .eyebrow { font-size:.62rem; margin-bottom:14px; }
+.global-heading p { color:#a1a3b0; font-size:.88rem; line-height:1.7; }
+.global-metrics { display:flex; gap:45px; margin:0; text-align:end; }
+.global-metrics dt { color:#9b9eac; font-size:.68rem; margin-bottom:5px; }
+.global-metrics dd { margin:0; color:#dedfe6; font-weight:280; font-size:2.6rem; font-variant-numeric:tabular-nums; }
+.global-section .world-stage { margin-top:25px; border:0; padding:30px 0 0; max-width:1100px; margin-inline:auto; }
+.global-section .world-canvas { height:auto; aspect-ratio:1080/450; }
+.global-section .world-caption { font-size:.65rem; letter-spacing:.12em; color:#b2b4c1; }
+.global-section .world-backdrop { opacity:.45; }
+.country-presence { display:flex; flex-wrap:wrap; gap:10px; margin-top:25px; }
+.country-presence a { border:1px solid var(--border); padding:9px 15px; border-radius:30px; font-size:.78rem; color:#b4b7c5; }
+.entry-section { padding:90px var(--space-page); gap:70px; background:none; border-bottom:1px solid #ffffff0c; }
+.entry-heading { max-width:480px; }
+.entry-heading .entry-lede { color:#a9abb7; font-size:.94rem; line-height:1.8; }
+.entry-step-number { color:#d2d4de; background:none; -webkit-text-fill-color:currentColor; font-size:2.4rem; font-weight:250; }
+.entry-steps li { padding:26px 0; border-color:#ffffff19; }
+.entry-steps h3 { font-family:var(--font-sans); font-weight:450; font-size:1.1rem; }
+.entry-steps p { color:#a0a2af; font-size:.85rem; line-height:1.75; }
+.mobile-ecosystem { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:70px; padding:90px var(--space-page);
+  overflow:hidden; background:radial-gradient(ellipse at 77% 52%,#46526920,transparent 50%); }
+.mobile-copy { max-width:480px; }
+.mobile-copy>p:not(.eyebrow) { color:#a2a5b2; font-size:.95rem; line-height:1.75; margin-block:25px; }
+.mobile-copy .eyebrow { font-size:.61rem; color:#9b9eae; margin-bottom:20px; }
+.phone-shell { position:relative; width:290px; min-height:495px; margin:auto; padding:9px; border:1px solid #b7bac755; border-radius:40px;
+  background:linear-gradient(145deg,#5d606c,#131317 26%,#40414b 80%,#0d0d11); box-shadow:30px 30px 70px #0007,inset 0 0 0 3px #111117; transform:rotate(6deg); }
+.phone-camera { position:absolute; z-index:2; width:75px; height:16px; border-radius:20px; background:#070709; left:calc(50% - 37px); top:18px; border:1px solid #292932; }
+.phone-screen { min-height:475px; border-radius:31px; padding:49px 23px 25px; background:radial-gradient(at 90% 30%,#3b40572a,transparent 60%),#101014; overflow:hidden; }
+.phone-brand { display:block; font-size:8px; letter-spacing:2.2px; color:#dedbe0; padding-bottom:30px; border-bottom:1px solid #ffffff16; }
+.phone-screen .eyebrow { font-size:7px; letter-spacing:1px; margin:28px 0 10px; color:#c6b78d; }
+.phone-screen h3 { font-size:22px; letter-spacing:-.7px; font-weight:350; line-height:1.15; margin:0; }
+.phone-empty { padding:25px 0; }
+.phone-empty>span { font-size:44px; color:#b6a273; font-weight:200; }
+.phone-empty p { color:#a7a9b8; font-size:12px; line-height:1.6; }
+.phone-ranks { list-style:none; padding:15px 0; }
+.phone-ranks li { display:flex; gap:12px; border-bottom:1px solid var(--border); padding:17px 0; font-size:12px; }
+.phone-ranks li>bdi { color:#dac891; }
+.phone-ranks a { overflow-wrap:anywhere; }
+.phone-action { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0; border-top:1px solid #ddc78840; color:#e6d1a2; font-size:11px; }
+.games-strip { padding:65px var(--space-page); background:#101014; border-color:#ffffff13; }
+.games-strip h2 { font-family:var(--font-sans); font-weight:300; }
+.games-strip .games-motto { font-family:var(--font-sans); color:#c1c4d1; font-size:1.15rem; font-weight:350; }
+.games-strip p,.games-strip .games-rule { color:#a0a2af; font-size:.82rem; }
+.inner-page,.company-page,.join-page { padding-inline:var(--space-page); }
+.profile-grid { border:1px solid #ffffff20; border-radius:16px; background:linear-gradient(115deg,#ffffff03,#14141a80); overflow:hidden; }
+.profile-main { padding:45px; }
+.profile-main h1 { font-size:clamp(2.5rem,5vw,5.5rem); line-height:1.03; font-weight:380; }
+.profile-summary { color:#a8aab9; line-height:1.8; font-size:1rem; }
+.profile-score { padding:45px; background:radial-gradient(ellipse at 50% 20%,#d7be7a12,transparent 65%); }
+.profile-score>strong { color:#e8d3a1; font-weight:230; font-variant-numeric:tabular-nums; }
+.profile-status { border-radius:7px; border-color:#ffffff20; }
+.profile-cta { display:inline-flex; padding:14px 20px; border:1px solid #c9ba9055; border-radius:7px; color:#e4d3ac; background:#d0b16a08; cursor:pointer; font:500 .8rem var(--font-sans); }
+.share-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:28px; }
+.share-actions a { font-size:.8rem; padding:12px; border:1px solid #ffffff20; border-radius:7px; color:#bebfca; }
+.share-actions [role=status] { flex-basis:100%; font-size:.85rem; color:#c6c7d1; }
+.flow-page { max-width:520px; margin:65px auto; padding:38px; border:1px solid #ffffff1a; border-radius:18px;
+  background:linear-gradient(155deg,#ffffff05,#111116); box-shadow:0 35px 75px #0002; }
+.flow-page.flow-wide { max-width:760px; }
+.flow-page h1 { font-size:clamp(1.8rem,4vw,2.6rem); font-weight:400; letter-spacing:-.04em; }
+.flow-intro,.flow-note { color:#a9abba; line-height:1.7; }
+.flow-form input,.flow-form select,.flow-form textarea { border:1px solid #ffffff28; background:#09090d; border-radius:7px; min-height:47px; }
+.vertical-card { border-radius:12px; background:#141419; border-color:#ffffff20; }
+.vertical-open { border-color:#d8bc754d; }
+.vertical-card h2 { font-weight:400; }
+.application-state { border-radius:10px; border-color:#ffffff20; background:#141419; }
+footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#979aa8; gap:30px; }
+.policy-links { font-size:.72rem; line-height:1.8; gap:15px; }
+@media (max-width:1200px) {
+  .site-header { flex-wrap:wrap; }
+  .header-controls { display:contents; }
+  .header-controls nav { order:5; width:100%; justify-content:center; padding-top:8px; flex-wrap:wrap; }
+  .header-account { margin-inline-start:auto; }
+  .header-controls nav .nav-cta { min-height:34px; padding:7px 13px; }
+  .founding-offer { grid-template-columns:105px 1fr; gap:26px; }
+  .founding-offer>.nav-cta { grid-column:2; justify-self:start; }
+  .founding-seal { width:98px; height:118px; grid-row:span 2; }
+}
+@media (max-width:850px) {
+  .prestige-home .hero-stage { grid-template-columns:1fr; gap:0; }
+  .prestige-home .hero-content { padding:10px 0 0; text-align:start; max-width:650px; }
+  .prestige-home .hero-content .hero-wordmark { text-align:start; margin-bottom:22px; }
+  .prestige-home .hero-stage h1 { font-size:clamp(3rem,9vw,5rem); }
+  .prestige-home .hero-content .lede { margin-inline:0; }
+  .prestige-home .ranking-section { padding-top:65px; }
+  .board-empty-stage { grid-template-columns:1fr; padding:25px; }
+  .board-empty-stage .empty-podium { max-width:480px; margin:auto; }
+  .board-empty-copy { padding:15px 0; }
+  .podium-grid { grid-template-columns:1fr; }
+  .podium-card:first-child { min-height:0; }
+  .podium-card { display:grid; grid-template-columns:80px 1fr; gap:4px 20px; }
+  .podium-card .eyebrow { grid-column:2; margin-bottom:5px; }
+  .podium-rank { grid-row:1 / span 5; align-self:center; font-size:3.6rem; }
+  .podium-card h2 { margin-top:0; }
+  .podium-card p { margin:5px 0; }
+  .entry-section { gap:35px; }
+  .global-heading { align-items:flex-start; }
+  .global-metrics { gap:20px; }
+  .mobile-ecosystem { gap:20px; }
+  .profile-main,.profile-score { padding:26px; }
+}
+@media (max-width:600px) {
+  .site-header { gap:12px; padding-block:13px; }
+  .brand-signature { display:none; }
+  .brand-mark { width:28px; height:32px; }
+  .header-account { margin-inline-start:auto; gap:9px; order:1; width:auto; }
+  .sound-preference { order:2; }
+  .language-picker { margin-inline-start:0; }
+  .header-register,.header-signin { font-size:.66rem; }
+  .header-register { padding:7px; }
+  .sound-toggle { min-width:40px; min-height:40px; }
+  /* The four links spread across the width - never a strip that scrolls, whose
+     last item, the gold entry, sat cut off at the edge. The entry has its own
+     place beside the language instead (site-header.tsx). */
+  .header-controls nav { justify-content:space-between; gap:4px 14px; padding-top:2px; flex-wrap:wrap; }
+  .header-controls nav .nav-cta { display:none; }
+  .header-controls nav a:not(.nav-cta) { font-size:.76rem; min-height:32px; }
+  .header-locale-row { display:flex; order:3; flex-basis:100%; align-items:center; justify-content:space-between; gap:12px; }
+  .header-locale-row .header-join { display:inline-flex; min-height:40px; padding:8px 16px; }
+  .prestige-home .preseason-hero { padding-top:30px; }
+  .prestige-home .hero-content .eyebrow { font-size:.61rem; }
+  .prestige-home .hero-wordmark { display:none; }
+  .prestige-home .hero-stage h1 { font-size:clamp(2.7rem,10.7vw,4rem); }
+  .prestige-home .hero-content .lede { font-size:.9rem; line-height:1.75; }
+  .prestige-home .hero-secondary { padding-inline:0; margin-inline-start:20px; }
+  .prestige-home .hero-bottom { font-size:.55rem; letter-spacing:.1em; gap:15px; }
+  .founding-offer { margin-top:25px; padding:22px; grid-template-columns:64px 1fr; gap:12px 18px; }
+  .founding-offer-copy { display:contents; }
+  .founding-offer-copy .eyebrow,.founding-offer-copy h2 { grid-column:2; }
+  .founding-offer-copy p:last-child { grid-column:1 / -1; }
+  .founding-seal { width:64px; height:82px; grid-row:1 / span 2; align-self:start; }
+  .founding-seal strong { font-size:30px; }
+  .founding-seal span { font-size:6px; }
+  .founding-seal small { font-size:4px; letter-spacing:1px; }
+  .founding-offer h2 { font-size:1.5rem; }
+  .founding-offer .eyebrow { font-size:.5rem; }
+  .founding-offer p:last-child { font-size:.76rem; }
+  .founding-offer>.nav-cta { grid-column:1 / -1; width:100%; }
+  .section-heading { flex-direction:column; align-items:flex-start; gap:16px; }
+  .section-heading h2 { font-size:2.05rem; }
+  .method-note { grid-template-columns:1fr; gap:12px; }
+  .table-shell { overflow:auto; }
+  .table-shell table { min-width:500px; }
+  .global-section { padding-block:48px; }
+  .global-heading { flex-direction:column; gap:15px; }
+  .global-metrics { text-align:start; gap:36px; }
+  .global-metrics dd { font-size:2.1rem; }
+  .global-section .world-stage { margin-top:0; padding-top:20px; }
+  .entry-section { padding-block:60px; }
+  .mobile-ecosystem { grid-template-columns:1fr; gap:40px; padding-block:60px; }
+  .phone-shell { transform:rotate(3deg); width:270px; }
+  .phone-screen { min-height:440px; }
+  .games-strip { padding-block:45px; }
+  .flow-page { margin:30px 16px; padding:26px 22px; width:auto; }
+  .profile-grid { grid-template-columns:1fr; }
+  .profile-main { border-inline-end:0; border-bottom:1px solid var(--border); }
+  footer { flex-direction:column; gap:18px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nav-cta,.flow-primary-link,.flow-button-primary { transition:none; }
+  .nav-cta:hover,.flow-primary-link:hover,.flow-button-primary:hover { transform:none; }
+}
+/* A world emerging from darkness: a finite, skippable cinematic introduction. */
+.prestige-home .preseason-hero { position:relative; isolation:isolate; background:radial-gradient(ellipse at 85% 80%,#26304722,transparent 65%); }
+.prestige-home .hero-stage { position:relative; z-index:1; pointer-events:none; grid-template-columns:1.15fr .85fr; }
+.prestige-home .hero-content { pointer-events:auto; max-width:690px; }
+.prestige-home .hero-stage h1 { font-family:Georgia,"Times New Roman",serif; font-weight:400; letter-spacing:-.055em; text-shadow:0 2px 30px #0008; }
+.prestige-home .hero-stage h1 em { color:#e9cb89; font-weight:400; }
+.prestige-home .hero-content .lede { color:#c2c3cb; }
+.prestige-home .hero-bottom { position:relative; z-index:2; }
+.orbital-planet { position:relative; width:100%; aspect-ratio:1; isolation:isolate; }
+.planet-fallback,.planet-canvas { position:absolute; inset:0; }
+.planet-canvas canvas { width:100%; height:100%; display:block; }
+.planet-fallback { inset:0; border-radius:50%; background:url("/brand/earth-blue-marble-globe.webp") center / 92% no-repeat; mix-blend-mode:screen; }
+.planet-canvas { opacity:0; }
+.planet-ready .planet-canvas { opacity:1; }
+.planet-ready .planet-fallback { opacity:0; }
+.planet-motion { position:absolute; bottom:3%; inset-inline-end:12%; z-index:3; min-height:40px; padding:8px 14px; border:1px solid #c1d0e833;
+  border-radius:30px; background:#090b11dc; color:#c9ccd5; font:400 .68rem var(--font-sans); cursor:pointer; }
+.prestige-home .preseason-hero>.orbital-planet { position:absolute; width:min(94vw,1120px); right:-16%; top:-100px; z-index:0; }
+.prestige-home .preseason-hero::after { content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:linear-gradient(90deg,#090a0ef7 0%,#090a0ead 36%,transparent 64%),linear-gradient(0deg,#0a0a0c,transparent 23%); }
+.prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:20%; inset-inline-end:22%; }
+.brand-intro-arrival { padding:0; background:#050609; }
+.brand-intro-arrival>.intro-art,.brand-intro-arrival>.intro-world { display:none; }
+.arrival-sequence { position:relative; isolation:isolate; min-height:100dvh; width:100%; display:flex; align-items:center; justify-content:center;
+  padding:80px 24px 100px; overflow:clip; background:radial-gradient(ellipse at 50% 65%,#101825,transparent 72%),#050609; }
+.arrival-sequence>.orbital-planet { position:absolute; z-index:-1; width:min(105vw,1150px); top:50%; left:50%; transform:translate(-50%,-50%);
+  opacity:.82; transition:opacity 1.6s ease,transform 2s ease; }
+.arrival-birth>.orbital-planet { opacity:0; transform:translate(-50%,-50%) scale(.72); }
+.arrival-sequence .planet-motion { inset-inline-end:12%; bottom:15%; pointer-events:auto; }
+.arrival-content { position:relative; z-index:1; text-align:center; width:min(980px,100%); text-shadow:0 2px 25px #000; }
+.brand-intro .arrival-brand { color:#b8b6b1; font:500 .7rem var(--font-sans); letter-spacing:.4em; margin:0 0 35px; padding:0; }
+.arrival-content h2 { margin:0 0 10px; font:400 clamp(1.7rem,4vw,3.2rem)/1.1 Georgia,serif; color:#f1eee7; }
+.brand-intro .arrival-label { min-height:1.5em; margin:20px 0 4px; padding:0; font:400 .75rem var(--font-sans); letter-spacing:.14em; color:#cbc9c5; }
+.brand-intro .arrival-number { padding:0; margin:0; font:300 clamp(2rem,7.5vw,6rem)/1.2 var(--font-sans); letter-spacing:-.035em; color:#f5ecd7; font-variant-numeric:tabular-nums; }
+.arrival-birth .arrival-number,.arrival-birth .arrival-label { visibility:hidden; }
+.arrival-landed .arrival-number { font-size:clamp(7rem,18vw,13rem); line-height:.95; color:#eed49c; }
+.arrival-reveal { min-height:170px; visibility:hidden; }
+.arrival-landed .arrival-reveal { visibility:visible; }
+.brand-intro .arrival-invitation { margin:22px 0 16px; padding:0; font:400 clamp(1.5rem,3.5vw,3rem)/1.15 Georgia,serif; letter-spacing:-.02em; }
+.brand-intro .arrival-disclosure { max-width:520px; margin:0 auto 26px; padding:0; font:400 .79rem/1.6 var(--font-sans); color:#c4c4ca; letter-spacing:0; }
+.arrival-controls { position:absolute; bottom:28px; right:clamp(20px,4vw,70px); display:flex; gap:12px; }
+.arrival-controls button { min-height:44px; border:1px solid #9b9eaa44; border-radius:24px; background:#090b11dc; color:#d9d9df; font:.75rem var(--font-sans); padding:10px 16px; cursor:pointer; }
+.arrival-controls button[aria-pressed=true] { color:#f0d69b; border-color:#f0d69b88; }
+.arrival-source { position:absolute; bottom:42px; left:clamp(20px,4vw,70px); color:#b4b4be; font-size:.6rem; letter-spacing:.06em; }
+.brand-intro .arrival-sound-error { position:absolute; bottom:80px; padding:10px; color:#ddd; font-size:.8rem; }
+.origin-birth { position:absolute; inset:0; z-index:0; pointer-events:none; display:grid; place-items:center; }
+.origin-birth>* { position:absolute; border-radius:50%; opacity:0; }
+.origin-birth span { width:10px; height:10px; background:#ebd39f; box-shadow:0 0 25px #dfbd6c,0 0 90px #cfaa6570; }
+.origin-birth i { width:90px; height:90px; border:1px solid #f0d6a377; box-shadow:0 0 30px #e3bf6840,inset 0 0 30px #e3bf6820; }
+.origin-birth b { width:150px; height:150px; background:radial-gradient(circle,#b78e4a38,transparent 68%); }
+@media (prefers-reduced-motion:no-preference) {
+  .origin-birth span { animation:origin-seed 2.2s ease-out both; }
+  .origin-birth i { animation:origin-wave 2.4s .4s cubic-bezier(.2,.5,.3,1) both; }
+  .origin-birth b { animation:origin-wave 2.1s .6s ease-out both; }
+  .arrival-landed .arrival-reveal { animation:arrival-reveal .7s ease both; }
+}
+@keyframes origin-seed { 0% { opacity:0; transform:scale(.2); } 30%,55% { opacity:.9; } 100% { opacity:0; transform:scale(2); } }
+@keyframes origin-wave { 0% { opacity:0; transform:scale(.1); } 24% { opacity:.65; } 100% { opacity:0; transform:scale(8); } }
+@keyframes arrival-reveal { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@media(max-width:850px) {
+  .prestige-home .hero-stage { grid-template-columns:1fr; }
+  .prestige-home .preseason-hero>.orbital-planet { width:115vw; right:-34%; top:-20px; opacity:.7; }
+  .prestige-home .hero-content { padding-bottom:15px; }
+  .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:5%; inset-inline-end:30%; }
+  .arrival-sequence .planet-motion { bottom:6%; inset-inline-end:30%; }
+}
+@media(max-width:600px) {
+  .prestige-home .preseason-hero>.orbital-planet { top:100px; }
+  .prestige-home .hero-content .lede { max-width:90%; }
+  .prestige-home .hero-secondary { display:flex; margin:6px 0 0; }
+  .arrival-sequence { padding:80px 20px 130px; }
+  .arrival-sequence>.orbital-planet { width:155vw; top:44%; }
+  .arrival-reveal { min-height:210px; }
+  .arrival-source { bottom:90px; left:20px; }
+  .arrival-controls { bottom:25px; left:20px; right:20px; justify-content:space-between; }
+  .arrival-controls button { font-size:.68rem; padding:10px 12px; }
+  .arrival-sequence .planet-motion { bottom:7%; inset-inline-end:28%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .arrival-sequence>.orbital-planet { transition:none; }
+  .origin-birth { display:none; }
+}
+#arrival-title:focus { outline:none; }
+/* Keep the pause control in the hero while its decorative globe overflows. */
+.prestige-home .preseason-hero>.orbital-planet { inset:0; width:100%; height:100%; aspect-ratio:auto; }
+.prestige-home .preseason-hero>.orbital-planet .planet-canvas,
+.prestige-home .preseason-hero>.orbital-planet .planet-fallback { inset:auto; width:min(94vw,1120px); height:min(94vw,1120px); right:-16%; top:-100px; }
+.prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:85px; inset-inline-end:30px; }
+@media(max-width:850px) {
+ .prestige-home .preseason-hero>.orbital-planet .planet-canvas,
+ .prestige-home .preseason-hero>.orbital-planet .planet-fallback { width:115vw; height:115vw; right:-34%; top:-20px; }
+}
+@media(max-width:600px) {
+ .prestige-home .preseason-hero>.orbital-planet .planet-canvas,
+ .prestige-home .preseason-hero>.orbital-planet .planet-fallback { top:100px; }
+ .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:85px; inset-inline-end:auto; inset-inline-start:24px; }
+}
+
+/* A quiet, explicitly playful coda, never a navigation or launch roadmap. */
+.world-horizons { margin-top:38px; padding-top:30px; border-top:1px solid #ffffff12; text-align:center; }
+.world-horizons ul { display:flex; justify-content:center; gap:clamp(20px,7vw,110px); padding:0; margin:0; list-style:none; }
+.world-horizons li { flex:0 1 180px; min-width:0; display:flex; align-items:center; flex-direction:column; }
+.world-horizons strong { color:#dedee4; font-size:.8rem; font-weight:450; margin-top:13px; }
+.world-horizons small { color:#aaaab5; font-size:.67rem; line-height:1.6; margin-top:5px; }
+.world-horizons p { color:#aaaab5; font-size:.72rem; line-height:1.7; margin:26px 0 0; }
+.horizon-orb { display:block; width:60px; height:60px; border-radius:50%; box-shadow:inset -13px -4px 16px #000c,0 0 22px #a6c6ea10; }
+.horizon-earth { background:url("/brand/earth-blue-marble-globe.webp") center / 112% no-repeat; }
+/* The Moon and Mars are rendered from their real surface maps
+   (scripts/generate-planet-orbs.mjs): the Moon's near side, Mars with its
+   northern cap. The inset shadow above lights all three globes alike. */
+.horizon-moon { background:url("/sky/moon-orb.webp") center / 100% no-repeat; }
+.horizon-mars { background:url("/sky/mars-orb.webp") center / 100% no-repeat; }
+@media(max-width:600px) { .world-horizons ul { gap:14px; } .horizon-orb { width:48px; height:48px; } .world-horizons small { font-size:.62rem; } }
+
+.arrival-sequence::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at center,#03050a99 0%,#03050a55 37%,transparent 72%); }
+
+/* The real sky. One full-bleed canvas behind the arrival and the hero, instead
+   of a framed planet: the stars, the Moon and Mars need the whole view, and
+   the Earth is placed inside it by the camera, not by the box. */
+.arrival-sequence>.orbital-planet,
+.prestige-home .preseason-hero>.orbital-planet { inset:0; top:0; left:0; right:0; width:auto; height:auto; aspect-ratio:auto; transform:none; }
+.arrival-sequence>.orbital-planet { opacity:1; transition:opacity 1.4s ease; }
+/* Hidden through the birth unless the sky can draw the opening itself, which
+   begins from a single point on black and so shows from the first frame. */
+.arrival-birth:not(.arrival-live)>.orbital-planet { opacity:0; transform:none; }
+.planet-canvas { transition:opacity .9s ease; }
+.arrival-live>.orbital-planet,.arrival-live .planet-canvas { transition-duration:.3s; }
+/* The gold seed stands in while the sky loads, breathing where the
+   singularity will be, and gives way to it the moment it can draw. Where the
+   sky never comes, the seed's own short animation is the whole opening. */
+.arrival-live .origin-birth { display:none; }
+.arrival-waiting .origin-birth span { animation:origin-wait 1.6s ease-in-out infinite; }
+.arrival-waiting .origin-birth :is(i,b) { animation:none; }
+@keyframes origin-wait { 0%,100% { opacity:.45; transform:scale(.5); } 50% { opacity:.9; transform:scale(.75); } }
+/* The veil that keeps the words legible over the Earth would dim the bang;
+   it gathers only as the Earth arrives. */
+.arrival-sequence::before { transition:opacity 1.2s ease; }
+.arrival-live.arrival-birth::before { opacity:.3; }
+/* The canvas fills its host at every width. The earlier refinement sized it
+   as a 1120px square pushed off the right edge, which cut the sky into a box
+   and the Earth at the screen's edge; the camera places the Earth now. */
+.prestige-home .preseason-hero>.orbital-planet .planet-canvas,
+.arrival-sequence>.orbital-planet .planet-canvas { inset:0; top:0; right:0; left:0; width:auto; height:auto; }
+/* Until the scene has drawn, and without WebGL: the static globe roughly where
+   and as large as the Earth will be, so it does not jump when the sky arrives -
+   centred in the arrival, at 71% across in the hero. */
+.orbital-planet .planet-fallback,
+.prestige-home .preseason-hero>.orbital-planet .planet-fallback { inset:auto; top:50%; left:50%; right:auto;
+  width:auto; height:min(60%,62vmin); aspect-ratio:1; transform:translate(-50%,-50%); }
+.prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:71%; }
+@media (max-width:899px) {
+  .prestige-home .preseason-hero>.orbital-planet { opacity:1; }
+  .prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:50%; top:50%; }
+}
+/* Credit for the sky's imagery - present because the licence asks for it, quiet
+   because it is not the point of the page. */
+footer .sky-credit { flex-basis:100%; margin:14px 0 0; font-size:.62rem; letter-spacing:.04em; color:#6d7080; }
+footer .sky-credit a { color:inherit; text-decoration:underline; text-underline-offset:2px; }
+
+/* Taking hold of the sky (orbital-planet.tsx). A drag turns the camera round
+   the Earth. On touch only a sideways drag does, so the page still scrolls;
+   the arrival never scrolls, so there it takes both directions. */
+.orbital-planet { touch-action:pan-y; }
+.arrival-sequence>.orbital-planet { touch-action:none; }
+.planet-ready .planet-canvas { cursor:grab; }
+.planet-held,.planet-held .planet-canvas { cursor:grabbing; user-select:none; }
+/* The arrival's words lie over the Earth; a drag that starts on them reaches
+   the sky beneath, and only the controls keep the pointer. */
+.arrival-content,.arrival-controls { pointer-events:none; }
+.arrival-content :is(a,button),.arrival-controls button { pointer-events:auto; }
+/* The pause control: a small round icon, not a pill of words that sat on the
+   hero's text on a phone. In the arrival it is centred on the row of controls. */
+.planet-motion { display:grid; place-items:center; width:40px; height:40px; min-height:0; padding:0; border-radius:50%; }
+.planet-motion svg { width:14px; height:14px; fill:currentColor; }
+.planet-motion:hover,.planet-motion:focus-visible { color:#f2e7c8; border-color:#dbc68b70; }
+.planet-motion[aria-pressed=true] { color:#f0d69b; border-color:#f0d69b88; }
+.arrival-sequence .planet-motion { inset-inline:auto; left:50%; bottom:30px; transform:translateX(-50%); }
+@media(max-width:600px) { .arrival-sequence .planet-motion { bottom:27px; } }
+/* With the Earth in the middle, the invitation can fall on the bright day side.
+   A tight halo keeps small words legible on cloud; a soft pool of shadow sits
+   under the block without drawing a box round it. */
+.arrival-reveal { position:relative; }
+.arrival-reveal::before { content:""; position:absolute; inset:-28px -8%; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at center,#03050ab8 0%,#03050a66 45%,transparent 72%); }
+.brand-intro .arrival-invitation,.brand-intro .arrival-disclosure,.brand-intro .arrival-label { text-shadow:0 0 2px #000d,0 1px 10px #000,0 0 26px #000; }
+
+/* The question where the arrival lands (arrival-sequence.tsx): company,
+   individual, or just looking - asked over the real Earth at the moment the
+   count reaches one, not on a page of its own once the film is over. */
+.arrival-choice { width:min(560px,100%); margin:0 auto; }
+.brand-intro .arrival-choice-title { margin:0 0 12px; padding:0; font:500 .68rem/1.4 var(--font-sans); letter-spacing:.3em; text-transform:uppercase; color:#e2c887; }
+.arrival-choice-title:focus { outline:none; }
+.arrival-choice-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.arrival-choice-options button { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:5px; min-height:78px;
+  padding:14px 16px; border:1px solid #ffffff2e; border-radius:12px; background:#0a0c12b8; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  color:#f4f0e6; text-align:start; text-shadow:none; cursor:pointer; transition:border-color .2s ease,background-color .2s ease,transform .2s ease; }
+.arrival-choice-options button:hover,.arrival-choice-options button:focus-visible { border-color:#e2c887; background:#16130cd6; transform:translateY(-2px); }
+.arrival-choice-options strong { font:500 1.02rem/1.2 var(--font-sans); letter-spacing:-.01em; }
+.brand-intro .arrival-choice-options span { padding:0; font:400 .74rem/1.4 var(--font-sans); letter-spacing:0; color:#c2c2ca; }
+.arrival-choice-later { margin-top:12px; padding:8px 10px; border:0; background:none; color:#bab8b1; font:400 .8rem var(--font-sans);
+  text-decoration:underline; text-decoration-color:#ffffff45; text-underline-offset:4px; cursor:pointer; }
+.arrival-choice-later:hover,.arrival-choice-later:focus-visible { color:#f4f0e6; }
+.brand-intro .arrival-asking .arrival-disclosure { margin-bottom:18px; }
+/* The question makes the landed arrival taller; on a short phone the one and
+   the gaps give way, so nothing slides under the controls at the bottom. */
+@media (max-width:600px) and (max-height:760px) {
+  .brand-intro .arrival-asking.arrival-landed .arrival-number { font-size:clamp(4.5rem,16vw,6.5rem); }
+  .brand-intro .arrival-asking .arrival-brand { margin-bottom:16px; }
+  .brand-intro .arrival-asking .arrival-invitation { margin:10px 0 8px; }
+  .arrival-asking .arrival-reveal { min-height:0; }
+}
+
+/* The same fork on the homepage (page.tsx): two doors in the question's own words. */
+.world-choice { margin:56px var(--space-page) 0; }
+.world-choice h2 { margin:0 0 22px; font:400 clamp(1.9rem,3vw,2.8rem)/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.04em; color:#f1eee7; }
+html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
+.world-doors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.world-door { position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; min-height:210px; padding:30px 32px;
+  border:1px solid #ffffff1c; border-radius:var(--radius); overflow:hidden; isolation:isolate; color:#f3efe6; text-decoration:none;
+  background:#0e1016; transition:border-color .25s ease,transform .25s ease; }
+.world-door::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; }
+.world-door-business::before { background:radial-gradient(90% 120% at 100% 0%,#d8b86a26,transparent 60%); }
+.world-door-person::before { background:radial-gradient(90% 120% at 100% 0%,#8fb0ff1f,transparent 60%); }
+.world-door strong { font:400 clamp(2rem,3.4vw,3rem)/1 Georgia,"Times New Roman",serif; letter-spacing:-.045em; }
+.world-door span { color:#b6b7c2; font-size:.92rem; line-height:1.5; }
+.world-door i { position:absolute; top:24px; inset-inline-end:26px; font-style:normal; font-size:1.1rem; color:#e2c887; transition:transform .25s ease; }
+.world-door:hover,.world-door:focus-visible { border-color:#d8bc7570; transform:translateY(-3px); }
+.world-door:hover i,.world-door:focus-visible i { transform:translate(3px,-3px); }
+@media (max-width:600px) {
+  .world-choice { margin-top:40px; }
+  .world-doors { grid-template-columns:1fr; gap:12px; }
+  .world-door { min-height:0; padding:26px 22px 22px; }
+  .world-door strong { font-size:1.9rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .arrival-choice-options button,.world-door,.world-door i { transition:none; }
+  .arrival-choice-options button:hover,.arrival-choice-options button:focus-visible,
+  .world-door:hover,.world-door:focus-visible,.world-door:hover i,.world-door:focus-visible i { transform:none; }
+}
+
+/* The hero's sky now turns visibly on every screen, so its pause control must
+   be reachable on a phone too, where the text covers the whole width. The
+   planet no longer forms its own stacking layer, which lets the control rise
+   above the text while the canvas stays beneath it; on a phone it sits at the
+   hero's lower corner, beside the short closing line, clear of the words. */
+.prestige-home .preseason-hero>.orbital-planet { z-index:auto; isolation:auto; }
+@media (max-width:600px) {
+  .prestige-home .preseason-hero>.orbital-planet .planet-motion { bottom:22px; inset-inline-start:auto; inset-inline-end:20px; }
+}
+
+/* The ceremony (empty-podium.tsx and the podium cards). Gold, silver and
+   bronze mark rank only - never a win, which a sponsored place cannot be. */
+.empty-podium-mote { opacity:0; }
+@keyframes podium-mote { 0% { transform:translateY(16px); opacity:0; } 25%,70% { opacity:.85; } 100% { transform:translateY(-24px); opacity:0; } }
+@keyframes podium-lamp { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion:no-preference) {
+  .empty-podium-mote { animation:podium-mote 9s linear infinite; }
+  /* The lights come on as the stage scrolls into view: third, second, first.
+     Where scroll-linked animation is not supported they are simply on. */
+  @supports (animation-timeline: view()) {
+    .empty-podium { view-timeline-name:--podium; }
+    .empty-podium-beam,.empty-podium-pool { animation:podium-lamp linear both; animation-timeline:--podium; }
+    .empty-podium-beam-3,.empty-podium-pool-3 { animation-range:entry 0% entry 55%; }
+    .empty-podium-beam-2,.empty-podium-pool-2 { animation-range:entry 25% entry 80%; }
+    .empty-podium-beam-1,.empty-podium-pool-1 { animation-range:entry 50% cover 45%; }
+  }
+}
+@media (prefers-reduced-motion:reduce) { .empty-podium-mote { opacity:.5; } }
+
+/* Once companies stand on it: second, first, third, as a podium stands, each
+   edged in its metal, with its number cast in it. */
+.podium-card::before { content:""; position:absolute; inset:0 0 auto; height:2px; background:var(--metal); }
+.podium-card[data-rank="1"] { --metal:linear-gradient(90deg,#a97e33,#fff3cf 30%,#caa04f 60%,#efd79e);
+  box-shadow:0 40px 90px -50px #e8c77a66,inset 0 1px 0 #fff3cf22; }
+.podium-card[data-rank="2"] { --metal:linear-gradient(90deg,#858d9b,#fff 30%,#a7afbd 60%,#dfe4ec); }
+.podium-card[data-rank="3"] { --metal:linear-gradient(90deg,#87502a,#f8cfa6 30%,#b3713c 60%,#dfa678); }
+.podium-card[data-rank] .podium-rank { background:var(--metal); -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent; }
+@media (min-width:851px) {
+  .podium-card[data-rank="2"] { order:1; }
+  .podium-card[data-rank="1"] { order:2; }
+  .podium-card[data-rank="3"] { order:3; }
+}
+
+/* The world map is the real Earth at night (NASA Black Marble), in the same
+   frame as the borders drawn over it (scripts/generate-sky-derivatives.mjs):
+   the gold borders fall on the coastlines, and the lights beneath are cities,
+   never markers of companies or activity. The borders step back so the lights
+   can be seen; the lights breathe a little, only where motion is welcome. */
+.global-section .world-backdrop { background-image:url("/sky/world-night.webp"); background-size:contain; opacity:1; filter:none; animation:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); }
+.global-section .world-borders-glow { opacity:.5; }
+@keyframes night-breathe { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.16); } }
+@media (prefers-reduced-motion:no-preference) {
+  .global-section .world-backdrop { animation:night-breathe 9s ease-in-out infinite; }
+}
+
+/* Founding Ten places still open (page.tsx): one light per place, gold while
+   open, dark once a confirmed entry has taken it. */
+.founding-places { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:10px 0 14px;
+  font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:#cbb98f; }
+.founding-places-meter { display:inline-flex; gap:6px; }
+.founding-places-meter i { width:9px; height:9px; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff3cf,#caa04f 60%,#8a6a2a); box-shadow:0 0 8px #e8c77a55; }
+.founding-places-meter i.taken { background:#26262c; box-shadow:inset 0 0 0 1px #ffffff14; }
+.founding-places strong { font:500 .92rem var(--font-sans); letter-spacing:0; text-transform:none; color:#f1e6c8; font-variant-numeric:tabular-nums; }
+@media (max-width:600px) { .founding-places { grid-column:1 / -1; margin:2px 0 4px; } }
+
+/* "Try it" on the empty podium (podium-preview.tsx): the visitor's own
+   company on the first place, on their screen only. */
+.board-empty-copy .podium-preview { display:block; margin:22px 0 8px; font-size:.82rem; color:#d9cfb6; }
+.podium-preview-input { width:min(360px,100%); min-height:46px; padding:10px 14px; border:1px solid #ffffff2a; border-radius:9px;
+  background:#0b0c11; color:#f4f0e6; font:500 1rem var(--font-sans); }
+.podium-preview-input::placeholder { color:#6f7180; }
+.podium-preview-input:focus { outline:none; border-color:#e2c887; box-shadow:0 0 0 3px #e2c88726; }
+.board-empty-copy .podium-preview-note { margin:8px 0 0; font-size:.72rem; line-height:1.6; color:#8d8f9c; }
+.empty-podium-tag { letter-spacing:.32em; }
+
+/* A soft light under the pointer on the cards marked data-glow
+   (components/cursor-glow.tsx): only with a mouse or trackpad, only where the
+   pointer is, and faint - a lamp carried across a dark room, not a spotlight. */
+[data-glow] { position:relative; isolation:isolate; }
+[data-glow]::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; opacity:0;
+  background:radial-gradient(300px circle at var(--glow-x,50%) var(--glow-y,50%),#e2c8871c,transparent 70%); transition:opacity .35s ease; }
+@media (hover:hover) and (pointer:fine) { [data-glow]:hover::after { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { [data-glow]::after { transition:none; } }
+
+/* User pause freezes the fallback opening along with the arrival clock. */
+.arrival-sequence.arrival-paused .origin-birth>* { animation-play-state:paused; }

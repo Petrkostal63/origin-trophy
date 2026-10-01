@@ -62,8 +62,8 @@ a:focus-visible { outline: 2px solid var(--ring); outline-offset: 5px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: .82rem; font-weight: 700; letter-spacing: .16em; }
 .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #5b5a56; background: linear-gradient(145deg, #262625, #090909 62%); }
 .brand-mark svg { width: 16px; }
-.brand-mark { background:transparent url("/brand/ot-mark.svg") center / contain no-repeat; border:0; width:42px; height:42px; }
-.brand-signature { font-size:.875rem; font-weight:400; letter-spacing:.19em; text-transform:uppercase; }
+.brand-mark { background:transparent url("/brand/ot-mark-small.webp") center / contain no-repeat; border:0; width:42px; height:42px; }
+.brand-signature { font-family:var(--font-mark); font-size:.9rem; font-weight:400; letter-spacing:.24em; text-transform:uppercase; }
 .company-page h1 { overflow-wrap:anywhere; }
 nav { display: flex; align-items: center; gap: 2rem; color: #aaa9a4; font-size: .86rem; }
 nav a:hover, nav a:focus-visible { color: white; }
@@ -247,8 +247,8 @@ footer { display: flex; justify-content: space-between; padding: 2rem 4.5vw; col
 .world-backdrop { width:100%; aspect-ratio:1080 / 450; background:url("/brand/world-map.svg") center / contain no-repeat; opacity:1; filter:brightness(2); animation:world-breathe 7s ease-in-out infinite; }
 .hero-content { position:relative; max-width:850px; margin:0 auto; padding-bottom:3rem; }
 .hero-content::before { content:none; }
-.hero-monogram { width:154px; height:154px; margin:0 auto; background:url("/brand/ot-mark.svg") center / contain no-repeat; }
-.hero-wordmark { margin:-.25rem 0 2.5rem; color:#d9c8aa; font-size:.875rem; letter-spacing:.38em; padding-left:.38em; }
+.hero-monogram { width:154px; height:154px; margin:0 auto; background:url("/brand/ot-mark.webp") center / contain no-repeat; }
+.hero-wordmark { margin:-.25rem 0 2.5rem; color:#d9c8aa; font-family:var(--font-mark); font-size:.95rem; letter-spacing:.38em; padding-left:.38em; }
 .hero-content .eyebrow { justify-content:center; margin-bottom:1.25rem; font-size:.75rem; font-weight:400; letter-spacing:.2em; }
 .hero-content h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(3rem,6.3vw,6rem); font-weight:400; line-height:1.03; letter-spacing:-.045em; }
 .hero-content h1 em { font-weight:400; }
@@ -261,6 +261,7 @@ footer { display: flex; justify-content: space-between; padding: 2rem 4.5vw; col
 .hero-bottom a span { margin-left:1rem; }
 .brand-intro { display:none; position:fixed; inset:0; z-index:100; background:#080808; align-items:center; justify-content:center; flex-direction:column; pointer-events:none; }
 .brand-intro span { font-size:.875rem; letter-spacing:.35em; color:#d9c8aa; padding-left:.35em; }
+.brand-intro .intro-name { font-family:var(--font-mark); font-size:1rem; }
 .brand-intro-active { display:flex; animation:brand-welcome 1.1s ease both; }
 @keyframes brand-welcome { 0%,35% { opacity:1; } 100% { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .brand-intro-active { display:none; } .hero-entry { transition:none; } }
@@ -295,15 +296,17 @@ footer { display: flex; justify-content: space-between; padding: 2rem 4.5vw; col
 .intro-replay { display:block; position:absolute; top:106px; inset-inline-end:4.5vw; z-index:2; border:0; background:none; color:#aaa69e; padding:.5rem; font:inherit; font-size:.75rem; cursor:pointer; }
 .brand-intro-sequence { display:flex; opacity:1; visibility:visible; pointer-events:none; animation:intro-curtain 3.8s ease forwards; }
 .intro-art { display:flex; flex-direction:column; align-items:center; }
-.intro-mark { width:clamp(210px,30vw,330px); color:#ddc8a4; overflow:visible; }
-.intro-mark path,.intro-mark circle { stroke-dasharray:1; stroke-dashoffset:1; animation:intro-draw 1.65s .1s ease forwards,intro-fill .75s 1.35s ease forwards; }
+.intro-mark { width:clamp(210px,30vw,330px); overflow:visible; }
+/* The ring paints itself: the brush goes round once, then touches the centre. */
+.intro-mark .intro-mark-stroke { stroke-dasharray:1; stroke-dashoffset:1; animation:intro-draw 1.65s .1s cubic-bezier(.45,.05,.3,1) forwards; }
+.intro-mark .intro-mark-point { transform-box:fill-box; transform-origin:center; transform:scale(0); animation:intro-dot .5s 1.62s cubic-bezier(.2,.9,.3,1.15) forwards; }
 .intro-name { opacity:0; transform:translateY(8px); animation:intro-name .8s 1.3s ease forwards; }
 .intro-skip { position:absolute; inset-inline-end:4.5vw; bottom:2rem; border:1px solid #55514a; background:transparent; color:#d6d1c7; padding:.75rem 1rem; cursor:pointer; pointer-events:auto; font:inherit; font-size:.875rem; }
 .brand-intro.intro-dismissed { display:none; }
 button:focus-visible { outline:2px solid var(--ring); outline-offset:4px; }
 body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-backdrop { animation:map-arrive 4.5s ease both,world-breathe 7s ease-in-out infinite; }
 @keyframes intro-draw { to { stroke-dashoffset:0; } }
-@keyframes intro-fill { from { fill:transparent; } to { fill:currentColor; } }
+@keyframes intro-dot { to { transform:scale(1); } }
 @keyframes intro-name { to { opacity:1; transform:translateY(0); } }
 @keyframes intro-curtain { 0%,78% { opacity:1; visibility:visible; } 100% { opacity:0; visibility:hidden; } }
 @keyframes map-arrive { 0%,66% { opacity:0; } 100% { opacity:1; } }
@@ -318,7 +321,8 @@ html[lang="zh"] h1,html[lang="ja"] h1,html[lang="ko"] h1,html[lang="hi"] h1,html
 html[lang="zh"] em,html[lang="ja"] em,html[lang="ko"] em,html[lang="hi"] em,html[lang="bn"] em,html[lang="ar"] em { font-style:normal; }
 @media (prefers-reduced-motion:reduce) {
   .brand-intro-sequence { animation:intro-curtain .8s linear forwards; }
-  .intro-mark path,.intro-mark circle { animation:none; stroke-dashoffset:0; fill:currentColor; }
+  .intro-mark .intro-mark-stroke { animation:none; stroke-dashoffset:0; }
+  .intro-mark .intro-mark-point { animation:none; transform:none; }
   .intro-name { animation:none; opacity:1; transform:none; }
   body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-backdrop { animation:none; }
   .world-backdrop,.intro-world { animation:none; }
@@ -548,7 +552,7 @@ body:has(.brand-intro-sequence:not(.intro-dismissed)) .world-borders-glow { opac
 @keyframes border-pulse { 0%, 100% { opacity: .28; } 50% { opacity: .85; } }
 @keyframes border-sweep { 0% { transform: translateX(0); } 65%, 100% { transform: translateX(323%); } }
 @keyframes podium-light { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
-@keyframes podium-seat { 0%, 100% { stroke: #6d6b65; } 50% { stroke: #f2e5c9; } }
+@keyframes podium-seat { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes podium-top { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 3.5; } }
 @keyframes cta-sheen { 0% { transform: translateX(0) skewX(-18deg); } 35%, 100% { transform: translateX(520%) skewX(-18deg); } }
 

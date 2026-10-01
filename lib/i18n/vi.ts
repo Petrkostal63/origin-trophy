@@ -92,4 +92,9 @@ visionYou: BẠN
 visionContinue: Tiếp tục vào trang
 visionPeople: Người trên Trái Đất
 visionOne: Chỉ một người sẽ là số một.
+previewPrompt: Thử xem: nhập tên công ty của bạn.
+previewPlaceholder: Tên công ty
+previewNote: Chỉ là bản xem trước trên màn hình của bạn. Không có gì được lưu hay công bố.
+previewTag: XEM TRƯỚC
+foundingOpen: Suất Founding Ten còn trống
 `);

@@ -35,17 +35,47 @@ a nonnegative integer. Existing enrollments start with no consumed step.
 Explicit operational re-enrollment resets the counter with a new factor.
 There is no public API for resetting the consumed counter.
 
-The whole PR #54 foundation is included in PR #88, together with 0024_platform_roles.sql. No remote migration
-or provisioning occurred. Independent review is required. Before combining
-mail replay PR #86, reconcile its conflicting 0024 and test the complete fresh
-and upgraded migration chain. Deploy code only after the column exists.
+PR #88 includes the original PR #54 foundation and administrator migrations
+0024_platform_roles.sql, 0025_totp_replay.sql and
+0026_mutation_authorization.sql. It was independently accepted at exact
+da4b5c969435cda2f4991f5db709004c17a21179 and merged as main
+da9f36edbc2b0ea70b9a02e47ddcae75a6646033. Mail PR #86 was independently
+accepted at exact 75be0a42530f76339afb91316c30fbf55e2e5489 and merged as main
+53f8b0b597fccb11633434946cf16a7192cee0ad. Its migration now uses 0027;
+the numbering collision is resolved locally and admin 0024–0026 remain intact.
 
-Business reviewer permissions remain independently guarded; an administrator
-is not automatically granted them. Business workspace PR #85 is independently accepted; genuine reviewer provisioning and browser smoke remain outstanding. Mail replay PR #86 still needs full-line acceptance. Sign-in timing
-PR #53 was independently accepted at 4fcab4ba362599eec1147169bd6569a5a314631c
-and merged to main as 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7 after this
-correction was implemented. This branch now includes accepted main26fb4de694cf779748f969f8841560ab1f0175bd, preserving #53's awaited bucketed rejection-audit contract and #89's executed-query tests. This patch does not enable customer
-mail/payments or complete staff-role/workspace integration.
+PR #90, codex/private-reviewed-release, integrates only this accepted main.
+The parent reports combined gates of 736 passing tests, check/build passed,
+and lint with 0 errors and 3 existing warnings. Turing’s independent review
+of the exact final integration, including seven lifecycle regressions, is
+still pending. These gates do not establish deployment or operational readiness.
+
+Remote migrations 0024–0027, secure internal MFA envelope-key and key-ID
+configuration, real account provisioning, and browser operational checks are
+not yet done. Follow docs/OPERATIONAL_ACCOUNTS.md for provisioning. Apply the
+required schema and configure the key/key ID before rolling out dependent
+authentication code; keep secrets out of documentation, logs and review artifacts.
+
+/admin remains a placeholder without operational tools. Business workspace
+PR #85 is independently accepted, but genuine reviewer provisioning and browser
+smoke remain outstanding. Business reviewer standing and work-domain proof are
+separate from the administrator role; that role grants neither automatically.
+CSRF/session protections remain in force. No live provider, customer mail,
+payments, payouts or queue/scheduled drain is enabled by this integration.
+
+The current Sites version is 6, source
+0774eebbdc590a3bd42005ace8760cf00141d8bc, private to its single owner.
+PR #90 is not deployed. The founder authorizes deployment after review;
+docs/PRIVATE_SITE_UPDATE.md records the remaining release and operational gates.
+
+### Superseded historical provenance
+
+Sign-in timing PR #53 was accepted at 4fcab4ba362599eec1147169bd6569a5a314631c
+and merged as main 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7. Subsequent
+accepted main 26fb4de694cf779748f969f8841560ab1f0175bd preserved its awaited
+bucketed rejection-audit contract and PR #89 executed-query tests. These are
+historical foundations; earlier statements that PR #88/#86 acceptance or
+migration-number reconciliation remained pending are superseded above.
 
 ## Regression evidence
 

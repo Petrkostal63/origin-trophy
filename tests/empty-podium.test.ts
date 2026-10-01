@@ -59,3 +59,37 @@ test("it is decoration: hidden from assistive technology, not focusable, not a l
   assert.doesNotMatch(markup,/<a[\s>]|href=/);
   assert.doesNotMatch(markup,/<animate|<set[\s>]|<animateTransform|<animateMotion/);
 });
+
+async function renderWith(props:Record<string,string>):Promise<string> {
+  const built=await esbuild.build({
+    entryPoints:[path.join(root,"components/empty-podium.tsx")],
+    bundle:true, write:false, format:"esm", platform:"node", target:"es2022",
+    jsx:"automatic", tsconfig:path.join(root,"tsconfig.json"),
+    external:["react","react-dom","react-dom/server"],
+  });
+  const tmp=path.join(root,`.empty-podium-test-${process.pid}-${Date.now()}-with.mjs`);
+  fs.writeFileSync(tmp,built.outputFiles[0].text);
+  try {
+    const {EmptyPodium}=await import(pathToFileURL(tmp).href);
+    const {renderToStaticMarkup}=await import("react-dom/server");
+    const React=await import("react");
+    return renderToStaticMarkup(React.createElement(EmptyPodium,props));
+  } finally { fs.unlinkSync(tmp); }
+}
+
+test("the preview draws the visitor's own name on the first place, marked as a preview, and nothing more",async()=>{
+  const markup=await renderWith({locale:"cs",claimant:"Pekárna U Nováků",tag:"NÁHLED"});
+  assert.deepEqual(drawnText(markup),["02","01","03","Pekárna U Nováků","NÁHLED"]);
+  // The first place's reserved mark gives way to the plate; the others stay.
+  assert.equal(markup.match(/class="empty-podium-seat/g)?.length,2);
+  // A long name is set narrower to fit, never cut short.
+  const long=await renderWith({locale:"en",claimant:"International Consolidated Holdings",tag:"PREVIEW"});
+  assert.ok(drawnText(long).includes("International Consolidated Holdings"));
+  assert.match(long,/textLength="/);
+});
+
+test("the preview keeps the name on the visitor's screen: nothing stores or sends it",()=>{
+  const source=fs.readFileSync(path.join(root,"components/podium-preview.tsx"),"utf8");
+  assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon|XMLHttpRequest|WebSocket|"use server"/);
+  assert.match(source,/useState\(""\)/,"the name lives in component state");
+});

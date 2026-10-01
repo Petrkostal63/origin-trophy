@@ -4,8 +4,11 @@ import { flows } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 import { LanguagePicker } from "./language-picker";
 import { SignOutButton } from "./sign-out-button";
+import { InterfaceSound } from "./interface-sound";
+import { experienceLabels } from "@/lib/i18n/experience";
 export async function SiteHeader() {
   const [{locale,t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const sound=experienceLabels(locale);
   return <header className="site-header">
     <SiteLink href="/" className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></SiteLink>
     {/* Deliberately unlabelled. This is the page's only navigation landmark, so
@@ -15,7 +18,7 @@ export async function SiteHeader() {
         be a new catalogue key in all twenty languages, and a wrong name is worse
         than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
     <div className="header-controls"><nav>
-      <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{t.entry}</SiteLink>
+      <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>
     </nav>
     {/* Rendered from the resolved session, so it can never show a sign-in the
         server would not honour, and never shows an action the API would refuse. */}
@@ -26,9 +29,15 @@ export async function SiteHeader() {
             <span className="account-chip-email">{viewer.email}</span>
             {!viewer.emailVerified&&<span className="account-chip-flag">{flows.accountNotVerified}</span>}
           </SiteLink><SignOutButton className="header-signout"/></>
-        :<><SiteLink href="/sign-in" className="header-signin">{flows.signIn}</SiteLink>
-          <SiteLink href="/sign-up" className="header-register">{flows.register}</SiteLink></>}
+        :<><SiteLink href="/sign-in" className="header-signin">{sound.signIn}</SiteLink>
+          <SiteLink href="/sign-up" className="header-register">{sound.register}</SiteLink></>}
     </div>
-    <LanguagePicker locale={locale} label={t.language}/></div>
+    <InterfaceSound label={sound.sound} unavailable={sound.unavailable}/>
+    {/* On a phone the language and the way in share a row, so the gold entry is
+        never the item cut off at the end of a scrolling strip. There the copy in
+        the navigation is hidden and this one shown, so exactly one is ever in
+        the page; on wider screens this row dissolves (display:contents). */}
+    <div className="header-locale-row"><LanguagePicker locale={locale} label={t.language}/>
+      <SiteLink href="/join" className="nav-cta header-join">{sound.join}</SiteLink></div></div>
   </header>;
 }

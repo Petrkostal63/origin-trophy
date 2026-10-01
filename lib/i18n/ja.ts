@@ -92,4 +92,9 @@ visionYou: あなた
 visionContinue: サイトへ進む
 visionPeople: 世界の人口
 visionOne: 一位になれるのは、ただひとり。
+previewPrompt: 試してみてください：会社名を入力。
+previewPlaceholder: 会社名
+previewNote: この画面だけのプレビューです。保存も公開もされません。
+previewTag: プレビュー
+foundingOpen: Founding Ten の空き枠
 `);

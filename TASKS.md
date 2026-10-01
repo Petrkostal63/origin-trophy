@@ -1965,6 +1965,24 @@ model already carries both participant types and separate ranking universes.
 > tests pin that, the borders file's identity with the map, and that it is
 > only ever used as a mask.
 
+> **September 30 visual follow-up in PR #52, still awaiting review:** natural-colour
+> NASA Blue Marble Earth replaces the stylised map texture. Local static imagery
+> remains available during loading, WebGL failure and reduced motion. A small
+> translated Earth/Moon/Mars joke adds no destinations or release promises.
+> Existing pricing and real-data-only rules remain unchanged.
+>
+> **Founder-requested glass/metal visual slice (2026-09-29), branch
+> `codex/p09-glass-metal-audio`, awaiting review.** Homepage founding offer
+> uses the existing approved prices and Founding Ten meaning. Lazy pointer-driven
+> WebGL Earth with static/reduced-motion fallback; a skippable, replayable
+> planet-birth/population-to-one artistic intro (2024 UN estimate, never member
+> activity); clear translated navigation actions; secondary trophy concept;
+> opt-in local harp
+> audio; actual board/country counts only; shared profile/form materials;
+> self-contained social SVG and on-demand 4K PNG export. No live data, auth,
+> money, provider or badge-award behavior changes. No P0.9 checkbox is completed
+> by this visual pass. Direction and boundaries: `docs/DESIGN_DIRECTION.md`.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.
@@ -1979,6 +1997,16 @@ model already carries both participant types and separate ranking universes.
 - [ ] Test launch-critical flows as installed PWA on mobile.
 - [ ] Keep brand assets replaceable until final master vector is approved.
 - [ ] Run check/lint/build and commit.
+
+> **October 1, PR #82, awaiting review:** the favicon family is the orbit mark.
+> The browser tab has its own SVG drawing (`public/brand/ot-favicon.svg`), which
+> fills its tile with heavier lines so it reads at 16 px. `public/favicon.ico`
+> carries it at 16/32/48 for browsers without SVG icons. The app, maskable and
+> Apple touch icons come from `public/brand/ot-icon.svg` (`npm run
+> icons:generate`, `tests/pwa.test.ts`). The founder approved the orbit mark on
+> 1 October after seeing it and direction A at real size. The boxes above stay
+> open until this PR is reviewed and the installed-PWA checks have run on real
+> phones.
 
 ## P0.11 — Business legal/trust/customer-support surfaces
 
@@ -2828,6 +2856,8 @@ Do not merge or deploy this authorization-sensitive slice before independent rev
 
 ## Platform roles, `admin-origin` and `guest`
 
+> Historical implementation/resume snapshots follow. Their branch, review and release status is superseded by “Current private release resume — 2026-10-01” at the end of this file; earlier pending-acceptance and migration-collision instructions are not current rollout guidance.
+
 Branch `claude/p0-admin-guest-roles`, rebased onto `main` at `fe46b65`.
 Requested by the founder so they and a tester can walk the real product from a
 real session without being able to change anything.
@@ -2994,3 +3024,11 @@ Independent review of cd2ec647 required two further corrections: session expiry 
 ### Accepted admin/mail foundation integration — 2026-10-01
 
 PR88 independently accepted exactda4b5c969435cda2f4991f5db709004c17a21179 (83/83 independent targeted tests, Miniflare D1 delayed-expiry rollback probe, actualCI36869157730:635/635+allgates), merged asmainda9f36edbc2b0ea70b9a02e47ddcae75a6646033. All reported admin code blockers resolved; private migration/key/provisioning/browser gates remain operational work. This mail branch now integrates ONLY that acceptedmain, preserving its platform-role schema and mutation assertion alongside the accepted mail snapshot table0027. Full fresh/upgraded migration checks, complete tests/gates and independent exact-HEAD integration-delta review still required; not merged/deployed or sending mail. Prior pending statements above are historical resume snapshots superseded by this entry.
+
+### Current private release resume — 2026-10-01
+
+- PR #88 accepted exact da4b5c969435cda2f4991f5db709004c17a21179; merged main da9f36edbc2b0ea70b9a02e47ddcae75a6646033. PR #86 accepted exact 75be0a42530f76339afb91316c30fbf55e2e5489; merged main 53f8b0b597fccb11633434946cf16a7192cee0ad. Mail uses 0027; admin 0024–0026 are retained and the numbering collision is resolved locally.
+- PR #90 on codex/private-reviewed-release integrates only this accepted main. Its seven lifecycle regressions and exact final integration remain pending Turing’s independent review. Parent combined gates: 736 tests passed; check passed; lint 0 errors/3 existing warnings; build passed. This records parent results, not independent acceptance.
+- Sites remains version 6 from source 0774eebbdc590a3bd42005ace8760cf00141d8bc, private to its single owner. PR #90 is not deployed. The founder authorizes deployment after review; retain version 6 for rollback and verify exact source/audience after publication.
+- Remote migrations 0024–0027, internal MFA key/key-ID configuration, genuine account/reviewer provisioning and browser operational checks remain open. /admin is a placeholder; Business reviewer standing and work-domain proof remain separate. Preserve CSRF/session protection and keep live providers, mail, payments and queue/scheduled drains disabled.
+- The 460-sample static email preview is inert and uses the painted-ring PNG; it proves neither actual delivery nor the new outbound mark. docs/PRIVATE_SITE_UPDATE.md and docs/ADMIN_SESSION_SECURITY.md carry current guidance. Earlier release/resume statuses above are superseded historical provenance; no new product rules or launch completion is claimed.

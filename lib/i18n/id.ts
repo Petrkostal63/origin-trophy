@@ -92,4 +92,9 @@ visionYou: ANDA
 visionContinue: Lanjut ke situs
 visionPeople: Manusia di Bumi
 visionOne: Hanya satu yang akan menjadi yang pertama.
+previewPrompt: Coba: ketik nama perusahaan Anda.
+previewPlaceholder: Nama perusahaan
+previewNote: Hanya pratinjau di layar Anda. Tidak ada yang disimpan atau dipublikasikan.
+previewTag: PRATINJAU
+foundingOpen: Tempat Founding Ten yang tersisa
 `);

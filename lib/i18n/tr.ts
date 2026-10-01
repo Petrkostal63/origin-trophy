@@ -92,4 +92,9 @@ visionYou: SİZ
 visionContinue: Siteye devam et
 visionPeople: Dünyadaki insanlar
 visionOne: Yalnızca biri ilk olacak.
+previewPrompt: Deneyin: şirketinizin adını yazın.
+previewPlaceholder: Şirket adı
+previewNote: Yalnızca ekranınızda bir önizleme. Hiçbir şey kaydedilmez veya yayınlanmaz.
+previewTag: ÖNİZLEME
+foundingOpen: Boş Founding Ten yerleri
 `);

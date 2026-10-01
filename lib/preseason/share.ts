@@ -4,15 +4,27 @@ export function sponsoredShareCard(company:BoardRow) {
   const label=Array.from(company.name).slice(0,38).join("");
   const support=new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR"}).format(company.supportMinor/100);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${xml(company.name)} sponsored position ${company.rank}">
-<rect width="1200" height="630" fill="#080808"/>
-<path d="M64 110H1136M64 518H1136" stroke="#55534e"/>
-<text x="64" y="78" fill="#ece8df" font-family="Georgia,serif" font-size="36" font-style="italic">Origin Trophy</text>
-<text x="64" y="164" fill="#b7b1a1" font-family="Arial,sans-serif" font-size="18" letter-spacing="3">SPONSORED FOUNDING BOARD</text>
-<text x="64" y="292" fill="#f5f2ec" font-family="Arial,sans-serif" font-size="64">${xml(label)}</text>
-<text x="64" y="348" fill="#aaa69e" font-family="Arial,sans-serif" font-size="25">${xml(company.country)} / ${xml(company.sector.slice(0,45))}</text>
-<text x="64" y="432" fill="#f5f2ec" font-family="Arial,sans-serif" font-size="32">${xml(support)} confirmed eligible support</text>
-<text x="1136" y="460" text-anchor="end" fill="#c8c2b4" font-family="Georgia,serif" font-size="78">#${company.rank}</text>
-<text x="64" y="559" fill="#aaa69e" font-family="Arial,sans-serif" font-size="19">Paid visibility. Not an independent quality or competitive ranking.</text>
-<text x="64" y="595" fill="#aaa69e" font-family="Arial,sans-serif" font-size="17">origintrophy.com</text>
+<defs>
+  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3e4ba"/><stop offset=".4" stop-color="#8f7645"/><stop offset=".72" stop-color="#e9d3a1"/><stop offset="1" stop-color="#6b5835"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e9edf9" stop-opacity=".22"/><stop offset=".5" stop-color="#8e98b4" stop-opacity=".04"/><stop offset="1" stop-color="#d6dff2" stop-opacity=".18"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#6b7495" stop-opacity=".2"/><stop offset="1" stop-color="#0a0a0c" stop-opacity="0"/></radialGradient>
+  <clipPath id="name"><rect x="70" y="215" width="690" height="85"/></clipPath>
+</defs>
+<rect width="1200" height="630" fill="#0a0a0c"/>
+<ellipse cx="970" cy="280" rx="430" ry="350" fill="url(#halo)"/>
+<rect x="24" y="24" width="1152" height="582" rx="20" fill="none" stroke="#ffffff" stroke-opacity=".14"/>
+<path d="M70 116H1130M70 499H1130" stroke="#ffffff" stroke-opacity=".14"/>
+<text x="70" y="81" fill="#e5e5ed" font-family="Arial,sans-serif" font-size="20" letter-spacing="6">ORIGIN TROPHY</text>
+<text x="70" y="174" fill="#c9b985" font-family="Arial,sans-serif" font-size="13" letter-spacing="3">SPONSORED / COMMERCIAL</text>
+<text x="70" y="271" fill="#f2f2f5" font-family="Arial,sans-serif" font-size="${Array.from(label).length>24?34:48}" clip-path="url(#name)">${xml(label)}</text>
+<text x="70" y="324" fill="#a5a7b6" font-family="Arial,sans-serif" font-size="20">${xml(company.country)} / ${xml(company.sector.slice(0,36))}</text>
+<text x="70" y="408" fill="#e4d3a8" font-family="Arial,sans-serif" font-size="30">${xml(support)}</text>
+<text x="70" y="441" fill="#a5a7b6" font-family="Arial,sans-serif" font-size="15">Confirmed eligible promotional support</text>
+<ellipse cx="966" cy="278" rx="138" ry="169" transform="rotate(24 966 278)" fill="url(#glass)" stroke="url(#metal)" stroke-width="2"/>
+<ellipse cx="966" cy="278" rx="119" ry="146" transform="rotate(24 966 278)" fill="none" stroke="#e5eafa" stroke-opacity=".15"/>
+<text x="966" y="265" text-anchor="middle" fill="#a5a7b6" font-family="Arial,sans-serif" font-size="12" letter-spacing="2">SPONSORED POSITION</text>
+<text x="966" y="344" text-anchor="middle" fill="url(#metal)" font-family="Arial,sans-serif" font-size="${String(company.rank).length>4?50:72}">#${company.rank}</text>
+<text x="70" y="542" fill="#b2b4c3" font-family="Arial,sans-serif" font-size="17">Paid visibility. Not an independent quality or competitive ranking.</text>
+<text x="70" y="577" fill="#a5a7b6" font-family="Arial,sans-serif" font-size="14" letter-spacing="2">origintrophy.com</text>
 </svg>`;
 }
