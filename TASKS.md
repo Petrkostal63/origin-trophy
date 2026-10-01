@@ -2770,3 +2770,47 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+---
+
+## Sign-in timing oracle — found and fixed 2026-09-29
+
+Found while producing the preview smoke evidence for the scrypt ceiling fix,
+not by a test: every unit test passed, because the difference only exists where
+a database write costs a network round trip.
+
+`signIn` answered every failure with the same `401 invalid_credentials` and
+spent the same derivation on every path. But only a rejection for an account
+that **exists** had an audit row to write, so that path awaited a D1 write the
+others did not.
+
+First noticed in a noisy run (wrong password 483, 357, 314, 342 ms against
+unknown 266, 280, 290 ms). Re-measured properly on the deployed preview, four
+samples each after a warm-up request so no cold isolate lands in the data:
+
+- wrong password, known address: 328, 340, 307, 360 ms — median **334**
+- unknown address: 302, 307, 298, 317 ms — median **304**
+
+Thirty milliseconds on a ~300 ms request, not the 60-80 the first run
+suggested. Small, but consistent in every pairing, and consistent is all an
+account-existence oracle needs — which is exactly what answering sign-up and
+sign-in neutrally is meant to prevent.
+
+Fixed by making every rejection run the same bucketed audit statement
+(one row per subject per hour, subject `unknown-identifier` and `actor_id` NULL
+when there is no account). The bucket is what makes the paths identical rather
+than similar: an unknown identifier has no per-attempt subject to name, so a
+per-attempt row was only ever possible where the account exists. It also stops
+an unauthenticated caller growing `audit_events` without limit by guessing at a
+known address. The attempted address is never stored.
+
+Measured again after the fix, same protocol on the same preview: wrong password
+379 ms against unknown 429 ms (pooled across the evening's samples, 460 against
+483). The sign reversed and the difference is inside the spread, so the
+systematic disadvantage for an address that exists is gone.
+
+**The timing is evidence, not the guarantee.** Edge latency varies far too much
+to prove the absence of a small gap — one sample in this run came back at
+1672 ms — so the regression test counts the statements each path executes.
+That is the invariant. **And a comment claiming two paths do comparable work is
+not a guarantee either:** this one was already there, and was already wrong.

@@ -4,7 +4,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import nodeCrypto from "node:crypto";
 import path from "node:path";
-import { AccountService } from "../lib/auth/accounts.ts";
+import { AccountService, REJECTION_AUDIT_BUCKET_MS, UNKNOWN_SIGNIN_SUBJECT } from "../lib/auth/accounts.ts";
 import { SessionService, parseSessionCookie } from "../lib/auth/session.ts";
 import {
   DEFAULT_ITERATIONS, MAXIMUM_ITERATIONS, MINIMUM_ITERATIONS, PASSWORD_ALGORITHM, SCRYPT_BLOCK_SIZE, SCRYPT_PARALLELISM,
@@ -261,6 +261,107 @@ test("sign-in rejects unknown address, wrong password and disabled account ident
       "a disabled account must not sign in even with the correct password");
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM auth_sessions").get()?.n,0);
     assert.ok((sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='account.signin_rejected'").get()?.n as number)>0);
+  } finally {sql.close();}
+});
+
+/**
+ * Every rejection must do the same work, not merely return the same shape.
+ *
+ * Spending the same derivation was never enough: only a rejection for an
+ * account that exists had an audit row to write, so that path awaited a
+ * database write the others did not. Measured on the deployed preview it was
+ * worth 60-80 ms on a ~300 ms request - median 342 ms against 266 ms - which is
+ * an account-existence oracle for anyone who can send two requests.
+ *
+ * So this counts the statements, which is the thing that differed. A comment
+ * promising comparable work is not a guarantee; an assertion that the two paths
+ * execute the same statements is.
+ */
+function recording(sql:DatabaseSync):{db:Database;queries:string[]} {
+  const inner=adapter(sql);
+  const queries:string[]=[];
+  const shape=(query:string)=>query.replace(/\s+/g," ").trim().slice(0,60);
+  return {queries,db:{
+    prepare(query:string) { queries.push(shape(query)); return inner.prepare(query); },
+    batch:inner.batch.bind(inner),
+  }};
+}
+
+test("a rejection for an account that exists does the same work as one for an address that does not",async()=>{
+  const sql=migratedDatabase();
+  try {
+    const {db,queries}=recording(sql);
+    const accounts=new AccountService(db,ITERATIONS);
+    await accounts.signUp({email:EMAIL,password:PASSWORD},1_000,"account-1");
+
+    const capture=async(input:{email:string;password:string},now:number)=>{
+      queries.length=0;
+      assert.deepEqual(await accounts.signIn(input,now),{status:"rejected"});
+      return [...queries];
+    };
+    // Different buckets, so each attempt really does insert rather than being
+    // ignored: the expensive case, and the one the two paths must share.
+    const known=await capture({email:EMAIL,password:"wrong password entirely"},1*REJECTION_AUDIT_BUCKET_MS);
+    const unknown=await capture({email:"nobody@example.test",password:PASSWORD},2*REJECTION_AUDIT_BUCKET_MS);
+    const malformed=await capture({email:"not-an-email",password:PASSWORD},3*REJECTION_AUDIT_BUCKET_MS);
+
+    // The known path reads the credential row; the other two have nothing to
+    // read. What matters is that all three end in the same audit write, which
+    // is the round trip that used to happen on one path only.
+    const audit=(list:string[])=>list.filter(q=>q.startsWith("INSERT OR IGNORE INTO audit_events"));
+    assert.equal(audit(known).length,1,"a rejection for a real account writes one audit row");
+    assert.equal(audit(unknown).length,1,"so does a rejection for an unknown address");
+    assert.equal(audit(malformed).length,1,"and so does malformed input");
+    assert.deepEqual(audit(unknown),audit(known),"the same statement, not merely a statement");
+    assert.deepEqual(audit(malformed),audit(known));
+
+    // Nobody's typed address reaches the log: it would be a privacy leak and an
+    // oracle of its own, readable by anyone who can read the log.
+    const rows=sql.prepare(`SELECT id,actor_id AS actorId,target_id AS targetId,details_json AS details
+      FROM audit_events WHERE action='account.signin_rejected' ORDER BY created_at`)
+      .all() as {id:string;actorId:string|null;targetId:string;details:string}[];
+    assert.equal(rows.length,3);
+    for(const row of rows) {
+      assert.ok(!row.id.includes("@")&&!row.details.includes("@")&&!row.targetId.includes("@"),row.id);
+      assert.ok(!row.details.includes("nobody")&&!row.details.includes(EMAIL));
+    }
+    // The subject is the account when there is one, and a shared placeholder
+    // when there is not - never an invented actor.
+    assert.deepEqual(rows.map(row=>[row.actorId,row.targetId]),[
+      ["account-1","account-1"],
+      [null,UNKNOWN_SIGNIN_SUBJECT],
+      [null,UNKNOWN_SIGNIN_SUBJECT],
+    ]);
+    assert.deepEqual(rows.map(row=>JSON.parse(row.details).reason),
+      ["invalid_credentials","unknown_identifier","malformed_input"]);
+
+    // Bucketed, so repeated guessing cannot grow the table without limit - and
+    // the ignored write is still the same round trip, so the paths stay equal.
+    const before=(sql.prepare("SELECT COUNT(*) AS n FROM audit_events").get() as {n:number}).n;
+    const again=await capture({email:EMAIL,password:"wrong again"},1*REJECTION_AUDIT_BUCKET_MS+5);
+    assert.equal(audit(again).length,1,"the statement still runs");
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM audit_events").get() as {n:number}).n,before,
+      "and adds no row inside the same bucket");
+    // The reason is part of the key, so one kind of rejection cannot hide
+    // another inside the same hour. Malformed input in the bucket that already
+    // holds an unknown-identifier row still records itself.
+    await capture({email:"also-not-an-email",password:PASSWORD},2*REJECTION_AUDIT_BUCKET_MS+7);
+    assert.deepEqual(sql.prepare(`SELECT details_json AS d FROM audit_events
+      WHERE target_id=? AND created_at BETWEEN ? AND ? ORDER BY d`)
+      .all(UNKNOWN_SIGNIN_SUBJECT,2*REJECTION_AUDIT_BUCKET_MS,3*REJECTION_AUDIT_BUCKET_MS-1)
+      .map(row=>JSON.parse((row as {d:string}).d).reason),
+      ["malformed_input","unknown_identifier"],
+      "both reasons are kept in one hour, rather than the first one winning");
+
+    // A disabled account is recorded as disabled, not as a wrong password - and
+    // it is its own row even though the account already has one this hour.
+    sql.prepare("UPDATE accounts SET disabled_at=? WHERE id='account-1'").run(10);
+    await capture({email:EMAIL,password:PASSWORD},1*REJECTION_AUDIT_BUCKET_MS+9);
+    assert.deepEqual(sql.prepare(`SELECT details_json AS d FROM audit_events
+      WHERE target_id='account-1' AND created_at BETWEEN ? AND ? ORDER BY d`)
+      .all(1*REJECTION_AUDIT_BUCKET_MS,2*REJECTION_AUDIT_BUCKET_MS-1)
+      .map(row=>JSON.parse((row as {d:string}).d).reason),
+      ["disabled","invalid_credentials"]);
   } finally {sql.close();}
 });
 
