@@ -777,3 +777,119 @@ test("a stale request cannot change the attestation of a round it never saw",asy
       roundTwo.changeRequest!.id);
   } finally {sql.close();}
 });
+
+const FINAL_CHECKS={legalEntity:true,domain:true,authority:true};
+
+test("final approval uses the submitted evidence, changes verification atomically, and never credits money or ranking",async()=>{
+  const {sql,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await submittedApplication(sql,onboarding,submission);
+    const evidence=(await review.queue("reviewer"))[0].evidence;
+    assert.equal(evidence.legalName,COMPLETE.legalName);
+    assert.equal(evidence.registrationNumber,COMPLETE.registrationNumber);
+    assert.equal(evidence.website,COMPLETE.website);
+    assert.equal(evidence.termsVersion,BUSINESS_PARTICIPATION_TERMS_VERSION);
+    assert.notEqual(evidence.attestedAt,null);
+    await review.startReview("reviewer",companyId,2,"Checking submitted evidence",3_100);
+    const before=count(sql,"SELECT COUNT(*) AS n FROM audit_events");
+    for(const checks of [undefined,{}, {...FINAL_CHECKS,domain:false},{...FINAL_CHECKS,authority:"true"}]) {
+      assert.deepEqual(await review.finalize("reviewer",companyId,3,"accepted","Evidence checked",checks,3_200),
+        {status:"rejected",reason:"checks_required"});
+    }
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM audit_events"),before);
+    assert.deepEqual(await review.finalize("reviewer",companyId,3,"accepted","Evidence checked",FINAL_CHECKS,3_200),
+      {status:"decided",decision:"accepted",companyId,revision:4});
+    assert.deepEqual(row(sql,"SELECT verification,ranking_eligible FROM companies WHERE id=?",companyId),
+      Object.assign(Object.create(null),{verification:"verified",ranking_eligible:0}));
+    const participant=row(sql,`SELECT p.verification_state,p.publication_state,p.ranking_eligible FROM participants p
+      JOIN business_participants bp ON bp.participant_id=p.id WHERE bp.company_id=?`,companyId)!;
+    assert.equal(participant.verification_state,"verified");
+    assert.equal(participant.publication_state,"published");
+    assert.equal(participant.ranking_eligible,0);
+    for(const table of ["payment_orders","support_records","commercial_ledger_entries"])
+      assert.equal(count(sql,`SELECT COUNT(*) AS n FROM ${table}`),0,table);
+    const audit=row(sql,"SELECT details_json FROM audit_events WHERE action='application.transition' ORDER BY created_at DESC LIMIT 1")!;
+    assert.deepEqual(JSON.parse(audit.details_json as string).checks,FINAL_CHECKS);
+    assert.deepEqual(await review.finalize("reviewer",companyId,3,"accepted","Replay",FINAL_CHECKS,3_300),
+      {status:"rejected",reason:"revision_conflict"});
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM audit_events"),before+1);
+  } finally {sql.close();}
+});
+
+test("final rejection records one decision, keeps verification pending, and requires under-review state and notes",async()=>{
+  const {sql,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await submittedApplication(sql,onboarding,submission);
+    assert.deepEqual(await review.finalize("reviewer",companyId,2,"rejected","Not ready",undefined,3_100),
+      {status:"rejected",reason:"not_reviewable"});
+    await review.startReview("reviewer",companyId,2,"Checking",3_100);
+    for(const notes of ["","   ","x".repeat(2001),undefined])
+      assert.deepEqual(await review.finalize("reviewer",companyId,3,"rejected",notes,undefined,3_200),
+        {status:"rejected",reason:"notes_required"});
+    assert.equal((await review.finalize("reviewer",companyId,3,"rejected","Authority not proven",undefined,3_200)).status,"decided");
+    assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)!.state,"rejected");
+    assert.equal(row(sql,"SELECT verification FROM companies WHERE id=?",companyId)!.verification,"pending");
+    assert.deepEqual(await review.queue("reviewer"),[]);
+    assert.deepEqual(await review.finalize("reviewer",companyId,4,"accepted","Try again",FINAL_CHECKS,3_300),
+      {status:"rejected",reason:"not_reviewable"});
+  } finally {sql.close();}
+});
+
+test("a competing final rejection defeats stale approval without a second audit or partial verification",async()=>{
+  const {sql,db,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await submittedApplication(sql,onboarding,submission);
+    await review.startReview("reviewer",companyId,2,"Checking",3_100);
+    const held=heldAtTransaction(db);
+    const slow=new BusinessReviewService(held.db).finalize("reviewer",companyId,3,"accepted","Checked",FINAL_CHECKS,3_200);
+    await held.reached;
+    assert.equal((await review.finalize("reviewer",companyId,3,"rejected","Rejected",undefined,3_210)).status,"decided");
+    const audits=count(sql,"SELECT COUNT(*) AS n FROM audit_events");
+    held.release();
+    assert.deepEqual(await slow,{status:"rejected",reason:"revision_conflict"});
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM audit_events"),audits);
+    assert.equal(row(sql,"SELECT verification FROM companies WHERE id=?",companyId)!.verification,"pending");
+  } finally {sql.close();}
+});
+
+test("final approval refuses reviewer disablement, role removal and own-company membership at its batch boundary",async()=>{
+  for(const race of ["disable","role","membership"] as const) {
+    const {sql,db,onboarding,submission,review}=await setup();
+    try {
+      const companyId=await submittedApplication(sql,onboarding,submission);
+      await review.startReview("reviewer",companyId,2,"Checking",3_100);
+      const audits=count(sql,"SELECT COUNT(*) AS n FROM audit_events");
+      const held=heldAtTransaction(db);
+      const slow=new BusinessReviewService(held.db).finalize("reviewer",companyId,3,"accepted","Checked",FINAL_CHECKS,3_200);
+      await held.reached;
+      if(race==="disable")sql.prepare("UPDATE accounts SET disabled_at=3150,lifecycle_state='self_deactivated' WHERE id='reviewer'").run();
+      if(race==="role")sql.prepare("DELETE FROM platform_roles WHERE account_id='reviewer'").run();
+      if(race==="membership")sql.prepare("INSERT INTO memberships VALUES (?,'reviewer','viewer',3150)").run(companyId);
+      held.release();
+      assert.deepEqual(await slow,{status:"rejected",reason:race==="membership"?"own_company":"forbidden"},race);
+      assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)!.state,"under_review");
+      assert.equal(row(sql,"SELECT verification FROM companies WHERE id=?",companyId)!.verification,"pending");
+      assert.equal(count(sql,"SELECT COUNT(*) AS n FROM audit_events"),audits);
+      const participant=row(sql,`SELECT p.verification_state,p.publication_state FROM participants p
+        JOIN business_participants bp ON bp.participant_id=p.id WHERE bp.company_id=?`,companyId)!;
+      assert.equal(participant.verification_state,"pending");
+      assert.equal(participant.publication_state,"private");
+    } finally {sql.close();}
+  }
+});
+
+test("an audit insertion failure rolls the final decision and all dependent verification changes back",async()=>{
+  const {sql,onboarding,submission,review}=await setup();
+  try {
+    const companyId=await submittedApplication(sql,onboarding,submission);
+    await review.startReview("reviewer",companyId,2,"Checking",3_100);
+    sql.exec(`CREATE TRIGGER fail_final_audit BEFORE INSERT ON audit_events
+      WHEN NEW.action='application.transition' BEGIN SELECT RAISE(ABORT,'test audit outage'); END`);
+    await assert.rejects(review.finalize("reviewer",companyId,3,"accepted","Checked",FINAL_CHECKS,3_200),/test audit outage/);
+    assert.equal(row(sql,"SELECT state FROM applications WHERE company_id=?",companyId)!.state,"under_review");
+    assert.equal(row(sql,"SELECT verification FROM companies WHERE id=?",companyId)!.verification,"pending");
+    const participant=row(sql,`SELECT p.verification_state FROM participants p
+      JOIN business_participants bp ON bp.participant_id=p.id WHERE bp.company_id=?`,companyId)!;
+    assert.equal(participant.verification_state,"pending");
+  } finally {sql.close();}
+});

@@ -2798,3 +2798,88 @@ Open items requiring founder or reviewer action:
   because the Admin console asked for the founder's password again. Gmail went
   live on the apex MX the same day (issue #39). Code never provisions
   Workspace.
+
+## Resume point — Business final-review workspace (2026-10-01, pending independent review)
+
+Founder authorized completing the Business approval/rejection journey while
+customer mail remains with the founder and Claude. Branch
+codex/business-final-review starts from accepted main
+fe46b65d0dae16f7e53a6ad00eb3d7d5fe1cbbbd; it does not stack on unreviewed #54.
+
+The narrow slice adds /review, an authorized /account link, real application
+review evidence, and final approval/rejection HTTP endpoints over the accepted
+CompanyWorkflow transaction. Existing start/change-request actions work on the
+screen; pending applicant corrections are visibly waiting rather than actionable.
+No new role grant, schema, mail transport, payment, ranking credit or product rule.
+Approval unlocks the existing readiness boundary; checkout remains P0.5.
+
+Regression coverage includes single-winner/replay behavior, reviewer-role and
+membership/disabled-account TOCTOU, audit rollback, literal checks, CSRF/session/
+Origin/rate guards, real persisted applicant/payment state and UI safety/states.
+Details and explicit remaining limits: docs/BUSINESS_REVIEW_WORKSPACE.md.
+
+P0.3/P0.7 checklist items remain unchecked until independent acceptance and
+required integration. Reviewer provisioning/admin integration, full operator
+workspace, browser QA, mail projection and checkout remain separate work.
+Exact HEAD/PR/command results are recorded in the AI REVIEW REQUEST and issue #6.
+Do not merge or deploy this authorization-sensitive slice before independent review.
+---
+
+## Sign-in timing oracle — found and fixed 2026-09-29
+
+Found while producing the preview smoke evidence for the scrypt ceiling fix,
+not by a test: every unit test passed, because the difference only exists where
+a database write costs a network round trip.
+
+`signIn` answered every failure with the same `401 invalid_credentials` and
+spent the same derivation on every path. But only a rejection for an account
+that **exists** had an audit row to write, so that path awaited a D1 write the
+others did not.
+
+First noticed in a noisy run (wrong password 483, 357, 314, 342 ms against
+unknown 266, 280, 290 ms). Re-measured properly on the deployed preview, four
+samples each after a warm-up request so no cold isolate lands in the data:
+
+- wrong password, known address: 328, 340, 307, 360 ms — median **334**
+- unknown address: 302, 307, 298, 317 ms — median **304**
+
+Thirty milliseconds on a ~300 ms request, not the 60-80 the first run
+suggested. Small, but consistent in every pairing, and consistent is all an
+account-existence oracle needs — which is exactly what answering sign-up and
+sign-in neutrally is meant to prevent.
+
+Fixed by making every rejection run the same bucketed audit statement
+(one row per subject per hour, subject `unknown-identifier` and `actor_id` NULL
+when there is no account). The bucket is what makes the paths identical rather
+than similar: an unknown identifier has no per-attempt subject to name, so a
+per-attempt row was only ever possible where the account exists. It also stops
+an unauthenticated caller growing `audit_events` without limit by guessing at a
+known address. The attempted address is never stored.
+
+Measured again after the fix, same protocol on the same preview: wrong password
+379 ms against unknown 429 ms (pooled across the evening's samples, 460 against
+483). The sign reversed and the difference is inside the spread, so the
+systematic disadvantage for an address that exists is gone.
+
+**The timing is evidence, not the guarantee.** Edge latency varies far too much
+to prove the absence of a small gap — one sample in this run came back at
+1672 ms — so the regression test counts the statements each path executes.
+That is the invariant. **And a comment claiming two paths do comparable work is
+not a guarantee either:** this one was already there, and was already wrong.
+
+### Sign-in audit test follow-up — 2026-10-01
+
+- Accepted PR #53 was merged at main 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7
+  after independent exact-SHA review and actual CI 36632932540 (546/546 and
+  check/lint/build). Main post-merge CI 36835412191 is SUCCESS.
+- Separate safe branch `codex/signin-audit-execution` implements its nonblocking
+  test-only follow-up: the SQL recorder counts completed first()/all() calls,
+  including bound statements, rather than merely prepare(). An unused prepared
+  statement no longer satisfies the rejected-signin work-path assertion.
+- Added a regression that preparation/binding records no operation and actual
+  completed reads record one each. No production auth, schema, HTTP, provider,
+  money or product behavior is changed. This follow-up is not accepted or merged.
+
+### Business final-review accepted-base reconciliation — 2026-10-01
+
+PR #85 was independently reviewed at `72289e2418ed218f5c3aeba6eaca48d4c70afb2e` by a fresh review subagent: APPROVED WITH FOLLOW-UP. The branch now includes accepted main `a2843ad17deb4841438fd0ee972456c4485c6245`, preserving PR #53 rejection-audit behavior and PR #89 executed-query tests. Re-review and exact-HEAD CI are required before merge. Outstanding follow-ups: real reviewer provisioning/browser smoke; refuse suspension overwrite before moderation integration; paginate/separate waiting applications beyond the current 50-row queue. Operational admin role alone must not manufacture Business reviewer standing or work-domain verification.
