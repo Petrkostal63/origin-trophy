@@ -146,7 +146,7 @@ export async function guardMutation(request:Request,context:AuthContext,
     &&!(options.guestMay&&GUEST_PERMITTED_MUTATIONS.includes(options.guestMay)))
     return authError("read_only_role",403);
   return identity&&!options.guestMay
-    ?{...context,db:mutationDatabase(context.db,identity,context.now)}:context;
+    ?{...context,db:mutationDatabase(context.db,identity)}:context;
 }
 
 /** Translate only authorization loss; unrelated failures retain their existing boundary. */

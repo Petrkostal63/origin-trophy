@@ -1,3 +1,4 @@
+import { MutationPermissionError } from "./mutation-database.ts";
 import { AccountService, MAX_RESET_REQUEST_AGE_MS } from "./accounts.ts";
 import { AuthorizationService } from "./guards.ts";
 import { AccountLifecycleService } from "./lifecycle.ts";
@@ -52,7 +53,10 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
     // Neutral by construction: the service returns the same result whether or
     // not the address was taken, so there is nothing here to branch on.
     await accounts.signUp({email:readField(body,"email"),password:readField(body,"password")},context.now());
-  } catch { return authError("invalid_request",400); }
+  } catch(error) {
+    if(error instanceof MutationPermissionError)throw error;
+    return authError("invalid_request",400);
+  }
   return authResponse({status:"verification_pending"},202);
 }
 

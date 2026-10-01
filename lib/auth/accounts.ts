@@ -1,3 +1,4 @@
+import { MutationPermissionError } from "./mutation-database.ts";
 import type { Database } from "../preseason/repository.ts";
 import { readLoginIdentifier, readSealedSecret } from "./login-identifier.ts";
 import { matchingTotpStep } from "./totp.ts";
@@ -214,6 +215,7 @@ export class AccountService {
           .bind(`account-created:${id}`,id,id,JSON.stringify({provider:PASSWORD_PROVIDER}),now),
       ]);
     } catch(error) {
+      if(error instanceof MutationPermissionError)throw error;
       // The existence check above cannot be atomic with the insert, so two
       // concurrent registrations of the same new address both reach this point
       // and one loses the unique index. The loser must still return the neutral

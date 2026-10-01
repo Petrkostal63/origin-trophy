@@ -1,3 +1,4 @@
+import { MutationPermissionError } from "../auth/mutation-database.ts";
 import type { Database } from "../preseason/repository.ts";
 import {
   COMPANY_MAY_WRITE_BRAND, companyMayWriteBrandBindings, CompanyWorkflow,
@@ -346,7 +347,10 @@ export class BrandAssetService {
     // which would tell somebody to fix a file that is fine.
     let results;
     try { results=await this.#db.batch<{id:string}>(statements); }
-    catch { return {status:"rejected",reason:"storage_unavailable"}; }
+    catch(error) {
+      if(error instanceof MutationPermissionError)throw error;
+      return {status:"rejected",reason:"storage_unavailable"};
+    }
     if((results[1]?.results.length??0)!==1)return this.#explainSubmitLoss(accountId,companyId);
     const asset=await this.#read(assetId);
     return asset?{status:"submitted",asset}:{status:"rejected",reason:"conflict"};

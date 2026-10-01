@@ -13,19 +13,21 @@ export class MutationPermissionError extends Error {
  * is deleted before commit; neither success nor rejection retains a permit.
  * Existing domain/ownership/revision guards remain required and unchanged.
  */
-export function mutationDatabase(db:Database,identity:SessionIdentity,now:()=>number):Database {
+export function mutationDatabase(db:Database,identity:SessionIdentity):Database {
   const statements=new WeakMap<Statement,{inner:Statement;read:boolean}>();
   const execute=async<T>(list:Statement[]):Promise<Array<{results:T[]}>>=>{
     const id=crypto.randomUUID();
-    const time=now();
-    if(!Number.isSafeInteger(time)||time<0)throw new MutationPermissionError();
+    // Evaluate the authoritative millisecond clock inside SQLite execution,
+    // after any D1/network queue delay; equality means the session is expired.
+    // SQLite gives both 'now' calls the same value within this statement.
     const guard=db.prepare(`INSERT INTO mutation_authorization_guards(id,allowed)
       SELECT ?,CASE WHEN EXISTS (
         SELECT 1 FROM auth_sessions s JOIN accounts a ON a.id=s.account_id
-        WHERE s.id=? AND s.account_id=? AND s.revoked_at IS NULL AND s.expires_at>?
+        WHERE s.id=? AND s.account_id=? AND s.revoked_at IS NULL AND s.expires_at>(CAST(strftime('%s','now') AS INTEGER)*1000
+          + CAST(substr(strftime('%f','now'),4,3) AS INTEGER))
           AND a.disabled_at IS NULL AND a.lifecycle_state='active'
           AND a.platform_role IN ('user','admin')) THEN 1 ELSE 0 END`)
-      .bind(id,identity.sessionId,identity.accountId,time);
+      .bind(id,identity.sessionId,identity.accountId);
     const cleanup=db.prepare("DELETE FROM mutation_authorization_guards WHERE id=?").bind(id);
     try {const rows=await db.batch<T>([guard,...list,cleanup]);return rows.slice(1,-1);}
     catch(error) {

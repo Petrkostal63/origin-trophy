@@ -2953,3 +2953,7 @@ Remote schema migration, secure envelope-key configuration, real reviewer-role/w
 ### Draft creation audit atomicity follow-up — 2026-10-01
 
 The admin integration review also identified an inherited split between creating a Business draft and writing its creation audit. These now share one transaction, with the dependent audit bound to the fresh winning draft ID. Audit failure rolls back the draft and the mutation permit; unrelated SQL failures still propagate. Regression coverage exercises the real endpoint and migrated SQLite schema. Independent exact-HEAD review remains required; no remote migration, provisioning or deployment has occurred.
+
+### Admin final re-review corrections — 2026-10-01
+
+Independent review of cd2ec647 required two further corrections: session expiry now uses the authoritative SQL execution clock rather than a pre-submission binding, and typed authorization loss passes through inner brand-upload/registration catches to403. Native delayed-batch, millisecond-equality, and actual endpoint demotion/revocation regressions were added. No new role grant, provider configuration or product rule. New exact-HEAD review/CI still required; not merged/deployed.
