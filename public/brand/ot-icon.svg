@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Origin Trophy</title>
-  <!-- The orbit mark on the night, for the favicon and the app icons: heavier
-       lines so it holds at 16 pixels, and within 40% of the centre so it
-       survives any maskable crop (tests/pwa.test.ts). -->
+  <!-- The orbit mark on the night, for the app icons: heavier lines than the
+       header's, and within 40% of the centre so it survives any maskable crop
+       (tests/pwa.test.ts). The browser tab has its own drawing, ot-favicon.svg,
+       because that safe circle leaves the mark too small at 16 pixels. -->
   <defs>
     <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="170" y2="170">
       <stop offset="0" stop-color="#ecd9a8"/><stop offset=".55" stop-color="#d4b675"/><stop offset="1" stop-color="#b8924b"/>

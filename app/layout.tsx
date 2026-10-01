@@ -14,7 +14,11 @@ export async function generateMetadata():Promise<Metadata> {
     other:{google:"notranslate"},
     manifest:"/manifest.webmanifest",
     appleWebApp:{capable:true,title:"Origin Trophy",statusBarStyle:"black-translucent"},
-    icons:{icon:"/brand/ot-icon.svg",shortcut:"/brand/ot-icon.svg",apple:"/icons/apple-touch-icon.png"},
+    // The tab's own drawing of the mark (public/brand/ot-favicon.svg), with
+    // favicon.ico for browsers that take no SVG icon. The ".ico" declares a
+    // size, and there is no unsized "shortcut icon", so that browsers which
+    // do take SVG keep choosing the SVG.
+    icons:{icon:[{url:"/favicon.ico",sizes:"32x32"},{url:"/brand/ot-favicon.svg",type:"image/svg+xml"}],apple:"/icons/apple-touch-icon.png"},
   };
 }
 export const viewport:Viewport={themeColor:"#080808"};

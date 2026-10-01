@@ -174,8 +174,21 @@ with only a gentle shift across it, thin exact lines, no glow and no bevel.
 The back of the orbit passes behind the axis and the front before it, which
 is the whole of its depth.
 
+On 1 October the founder narrowed the choice to this mark or direction A
+(Počátek: a ring with a point of light at its centre). Both are drawn at real
+size on the canvas's "Finále" boards: browser tab, the phone's header, the
+homepage, the home-screen icon and print. The orbit mark stays unless the
+founder picks A: it carries both letters, the O as the orbit and the T as its
+axis, where a ring round a point is an old, common sign that at 16 px reads as
+a radio button. A's point of light is not lost: it is where the opening's Big
+Bang starts.
+
 - `public/brand/ot-mark.svg`: transparent, for the header.
-- `public/brand/ot-icon.svg`: on the night, heavier lines for 16 px, within
-  40% of the centre for maskable crops; the favicon and the source of every
-  app icon (`npm run icons:generate`).
-- `public/sw.js` cache v3, so returning visitors get the new icons at once.
+- `public/brand/ot-icon.svg`: on the night, heavier lines, within 40% of the
+  centre for maskable crops; the source of every app icon
+  (`npm run icons:generate`).
+- `public/brand/ot-favicon.svg`: the browser tab's own drawing. A favicon is
+  never masked, so the mark fills its tile, with heavier lines still: inside
+  the app icon's safe circle it was a speck at 16 px. `public/favicon.ico`
+  carries it at 16, 32 and 48 px for browsers without SVG icons.
+- `public/sw.js` cache v4, so returning visitors get the new icons at once.
