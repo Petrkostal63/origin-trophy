@@ -44,17 +44,22 @@ accepted at exact 75be0a42530f76339afb91316c30fbf55e2e5489 and merged as main
 53f8b0b597fccb11633434946cf16a7192cee0ad. Its migration now uses 0027;
 the numbering collision is resolved locally and admin 0024–0026 remain intact.
 
-PR #90, codex/private-reviewed-release, integrates only this accepted main.
-The parent reports combined gates of 736 passing tests, check/build passed,
-and lint with 0 errors and 3 existing warnings. Turing’s independent review
-of the exact final integration, including seven lifecycle regressions, is
-still pending. These gates do not establish deployment or operational readiness.
+PR #90, codex/private-reviewed-release, integrated only this accepted main.
+Turing independently APPROVED WITH FOLLOW-UP exact
+f72a53048c7f96a0499426bdccd93d770f132d57, including seven lifecycle regressions.
+Actual CI 36878096497 passed 736 tests and check/lint/build (0 lint errors,
+3 existing warnings); tree 6850de24885bdf91aa9b52477272822803628033.
+It merged as main bf966c0e65cb2f0fcf2e6181749e851dedef4d57;
+actual main CI 36880024373 is SUCCESS.
 
-Remote migrations 0024–0027, secure internal MFA envelope-key and key-ID
-configuration, real account provisioning, and browser operational checks are
-not yet done. Follow docs/OPERATIONAL_ACCOUNTS.md for provisioning. Apply the
-required schema and configure the key/key ID before rolling out dependent
-authentication code; keep secrets out of documentation, logs and review artifacts.
+Post-deployment checks verified the required account role/TOTP fields and
+mutation_authorization_guards/mail_provider_requests tables. The internal MFA
+envelope key is configured as a base64-encoded 32-byte AES key, key ID
+sites-private-k1, with a DPAPI-protected backup. No secret value is documented.
+CSRF protections are preserved. There are 0 application accounts, so genuine
+admin/TOTP provisioning and authenticated operational browser proof remain
+outstanding. Follow docs/OPERATIONAL_ACCOUNTS.md for provisioning; schema/key
+presence alone does not prove a working app-admin or Business reviewer session.
 
 /admin remains a placeholder without operational tools. Business workspace
 PR #85 is independently accepted, but genuine reviewer provisioning and browser
@@ -63,10 +68,21 @@ separate from the administrator role; that role grants neither automatically.
 CSRF/session protections remain in force. No live provider, customer mail,
 payments, payouts or queue/scheduled drain is enabled by this integration.
 
-The current Sites version is 6, source
-0774eebbdc590a3bd42005ace8760cf00141d8bc, private to its single owner.
-PR #90 is not deployed. The founder authorizes deployment after review;
-docs/PRIVATE_SITE_UPDATE.md records the remaining release and operational gates.
+The verified full-foundation rollout at Sites version 7 deployed exact
+f72a53048c7f96a0499426bdccd93d770f132d57.
+Deployment appgdep_6abea27785f881918c977aedb68f9579 SUCCEEDED, environment
+revision 6; policy revision 3 remains single-owner private, without external access.
+The owner browser rendered the homepage and real empty board. With the standard
+OAI-Sites-Authorization Bearer format, owner GET /, /sign-in and /api/auth/csrf
+returned 200; the CSRF token field was present, with no value recorded.
+Anonymous homepage/sign-in/CSRF/brand-mark/email-preview GETs remained 401.
+This proves owner API reads, not an app session, sign-in success or admin/reviewer
+standing. The earlier raw-header-format 401 probe is superseded.
+docs/PRIVATE_SITE_UPDATE.md records that rollout’s exact opaque version and
+remaining gates. The documentation/banner handoff has no authentication or
+provider behavior changes; any private banner publication needs its own
+independent exact-source review and passing CI. Record any subsequent deployed
+version in master issue #6; no later version is claimed here.
 
 ### Superseded historical provenance
 
@@ -75,7 +91,10 @@ and merged as main 5279dea37c8be43784ccd7cc18ef063e0ccbfbb7. Subsequent
 accepted main 26fb4de694cf779748f969f8841560ab1f0175bd preserved its awaited
 bucketed rejection-audit contract and PR #89 executed-query tests. These are
 historical foundations; earlier statements that PR #88/#86 acceptance or
-migration-number reconciliation remained pending are superseded above.
+migration-number reconciliation remained pending are superseded above. Earlier
+version-6 and pending schema/key rollout statements are also historical;
+the verified full-foundation rollout at version 7 does not establish
+account/provider readiness.
 
 ## Regression evidence
 
