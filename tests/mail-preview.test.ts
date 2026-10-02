@@ -65,7 +65,7 @@ test("the checked-in 460-sample payload follows current versions/locales and kee
   assert.ok(html.includes('sandbox="" referrerpolicy="no-referrer"'));
 });
 
-test("Czech preview notes are Czech-only samples while English notes and whole English fallback remain explicit",()=>{
+test("Czech/English sample notes stay intact and all 460 preview messages match the requested locale",()=>{
   const html=readFileSync("public/email-preview/index.html","utf8");
   const data=JSON.parse(html.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)![1]) as {
     messages:Record<MailTemplateId,Record<string,RenderedMail>>};
@@ -77,8 +77,39 @@ test("Czech preview notes are Czech-only samples while English notes and whole E
   }
   for(const id of Object.keys(MAIL_TEMPLATE_CATALOG) as MailTemplateId[]){
     assert.equal(data.messages[id].cs.locale,"cs",id);
-    if(MAIL_TEMPLATE_CATALOG[id].localizationPriority!=="fallback_ok")continue;
-    for(const [locale] of locales)
-      if(locale!=="en"&&locale!=="cs")assert.deepEqual(data.messages[id][locale],data.messages[id].en,id+"/"+locale);
+    for(const [locale] of locales)assert.equal(data.messages[id][locale].locale,locale,id+"/"+locale);
+  }
+});
+
+test("all 20 fixed preview notes use the selected locale without translating real reviewer data",()=>{
+  const html=readFileSync("public/email-preview/index.html","utf8");
+  const data=JSON.parse(html.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)![1]) as {
+    messages:Record<MailTemplateId,Record<string,RenderedMail>>};
+  const topics:Record<string,readonly [string,string]>={
+    en:["registered name","clearer logo"],cs:["zapsaný název","ostřejší logo"],
+    de:["Firmennamen","schärferes Logo"],fr:["raison sociale","logo plus net"],
+    es:["nombre registrado","más nítido"],pt:["nome registrado","mais nítido"],
+    it:["nome registrato","più nitido"],pl:["nazwę firmy","wyraźniejsze logo"],
+    uk:["назву компанії","чіткіший логотип"],ru:["название компании","чёткий логотип"],
+    ar:["اسم الشركة","شعار أوضح"],hi:["पंजीकृत नाम","अधिक स्पष्ट लोगो"],
+    bn:["নিবন্ধিত নাম","স্পষ্ট লোগো"],zh:["注册名称","更清晰"],
+    ja:["登記名","鮮明なロゴ"],ko:["등록된 이름","선명한 로고"],
+    id:["nama perusahaan","lebih jelas"],tr:["kayıtlı adını","net bir logo"],
+    vi:["tên công ty","rõ nét hơn"],nl:["bedrijfsnaam","scherper logo"],
+  };
+  for(const [locale] of locales)
+    for(const [index,id] of (["application_changes_requested","brand_asset_rejected"] as const).entries()){
+      const mail=data.messages[id][locale],note=mail.text.split("\n\n").find(block=>block.startsWith("> "))?.slice(2);
+      assert.equal(mail.locale,locale,id+"/"+locale);
+      assert.ok(note!==undefined,id+"/"+locale+"/demo quote");
+      assert.ok(note.includes(topics[locale][index]),id+"/"+locale+"/localized demo topic");
+      assert.ok(mail.html.includes(note),id+"/"+locale+"/demo HTML");
+      if(locale!=="en")assert.doesNotMatch(note,/Please correct|Please upload/);
+    }
+  const real='Please keep this reviewer text exactly. <b>Company name</b>';
+  for(const [locale] of locales){
+    const mail=renderMail("application_changes_requested",locale,{companyName:"Customer name",link:"https://example.invalid/preview-only",notes:real});
+    assert.ok(mail.text.includes("> "+real),locale+"/real reviewer data preserved");
+    assert.ok(mail.html.includes("Please keep this reviewer text exactly. &lt;b&gt;Company name&lt;/b&gt;"));
   }
 });
