@@ -37,7 +37,7 @@ export async function SiteHeader() {
         never the item cut off at the end of a scrolling strip. There the copy in
         the navigation is hidden and this one shown, so exactly one is ever in
         the page; on wider screens this row dissolves (display:contents). */}
-    <div className="header-locale-row"><LanguagePicker locale={locale} label={t.language}/>
+    <div className="header-locale-row"><LanguagePicker locale={locale} label={t.language} persist={!!viewer&&viewer.platformRole!=="guest"}/>
       <SiteLink href="/join" className="nav-cta header-join">{sound.join}</SiteLink></div></div>
   </header>;
 }

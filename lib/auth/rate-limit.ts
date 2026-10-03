@@ -114,6 +114,7 @@ export const AUTH_RATE_RULES={
   // Authenticated and keyed on the account: lifecycle operations somebody
   // performs on their own account a handful of times, never in a loop.
   accountLifecycle:{limit:5,windowMs:60*60*1000},
+  localePreference:{limit:30,windowMs:60*60*1000},
   notificationPreferences:{limit:30,windowMs:60*60*1000},
   // Unauthenticated and password-checking, so it is keyed on the client address
   // and carries the same budget as sign-in: it is the same kind of target.

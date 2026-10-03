@@ -645,11 +645,11 @@ export class BusinessOnboardingService {
             JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),
             now,...persisted),
         this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
-          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          SELECT ?,?,'work_email_verification',?,?,?,?,?,?,?,?,'pending',0,?,?
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,locale,state,attempts,created_at,updated_at)
+          SELECT ?,?,'work_email_verification',?,?,?,?,?,?,?,?,(SELECT preferred_locale FROM accounts WHERE id=?),'pending',0,?,?
           WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,intent.accountId,prepared.tokenId,draft.workEmail,
-            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,intent.accountId,now,now,...persisted),
       ]);
       if((results[0]?.results.length??0)!==1)return {status:"discarded"};
     } catch(error) {

@@ -1,3 +1,4 @@
+import { getLanguage } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { SiteLink } from "@/components/site-link";
@@ -12,7 +13,7 @@ export default async function SignInPage() {
     <div className="page-kicker">{t.signIn}</div>
     <h1>{t.signInTitle}</h1>
     <p className="flow-intro">{t.signInIntro}</p>
-    <AuthForm mode="sign-in"/>
+    <AuthForm mode="sign-in" locale={(await getLanguage()).locale}/>
     <p className="flow-note"><SiteLink href="/forgot-password">{t.forgotPassword}</SiteLink></p>
   </main>;
 }

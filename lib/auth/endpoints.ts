@@ -1,3 +1,5 @@
+import { chooseLocale } from "../i18n/locales.ts";
+import { readCookie } from "./http.ts";
 import { MutationPermissionError } from "./mutation-database.ts";
 import { AccountService, MAX_RESET_REQUEST_AGE_MS } from "./accounts.ts";
 import { AuthorizationService } from "./guards.ts";
@@ -52,7 +54,8 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
   try {
     // Neutral by construction: the service returns the same result whether or
     // not the address was taken, so there is nothing here to branch on.
-    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password")},context.now());
+    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password"),
+      locale:chooseLocale(readCookie(request,"ot-language")??undefined,request.headers.get("accept-language")??"")},context.now());
   } catch(error) {
     if(error instanceof MutationPermissionError)throw error;
     return authError("invalid_request",400);

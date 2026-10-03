@@ -17,6 +17,8 @@ export function authMailLink(env:MailEnvironment,purpose:AuthMailPurpose,token:s
   catch {throw new MailDeliveryError("configuration");}
 }
 export type AuthMailSenderOptions={
+  /** Legacy v1 only: retain the original sending configuration.
+   * Current messages use their per-message locale, defaulting to English. */
   locale?:string;
   /** Required for durable delivery; no implicit in-memory fallback. */
   requests?:MailRequestStore;
@@ -25,13 +27,13 @@ export type AuthMailSenderOptions={
 };
 export function createAuthMailSender(env:MailEnvironment,options:AuthMailSenderOptions={}):AuthMailSender {
   return {
-    async send({purpose,deliveryKey,email,token,expiresAt}) {
+    async send({purpose,deliveryKey,email,token,expiresAt,locale}) {
       try {
         const link=authMailLink(env,purpose,token);
         ensureDeliveryEnabled(env);
         if(!options.requests)throw new MailDeliveryError("configuration");
         const request=await options.requests.resolve(deliveryKey,purpose,email,version=>{
-          const rendered=(version==="v1"?renderLegacyMail:renderMail)(purpose,options.locale,{link,expiresAt});
+          const rendered=(version==="v1"?renderLegacyMail:renderMail)(purpose,version==="v1"?options.locale:(locale??"en"),{link,expiresAt});
           return prepareProviderRequest(env,{to:email,subject:rendered.subject,text:rendered.text,
             html:rendered.html,idempotencyKey:deliveryKey},rendered.templateVersion);
         });

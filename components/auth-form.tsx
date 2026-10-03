@@ -10,7 +10,7 @@ import {
 import { flows as t } from "@/lib/i18n/flows-en";
 
 type Mode=AuthMode;
-type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"done";message:string};
+type State={kind:"locale-error"}|{kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"done";message:string};
 
 /**
  * Sign-in and sign-up share one form because they differ only in the endpoint
@@ -18,7 +18,7 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"d
  * and invent nothing: sign-up is answered the same way for a new and an existing
  * address, so the copy says "check your inbox" either way and explains why.
  */
-export function AuthForm({mode}:{mode:Mode}) {
+export function AuthForm({mode,locale="en"}:{mode:Mode;locale?:string}) {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
@@ -47,9 +47,18 @@ export function AuthForm({mode}:{mode:Mode}) {
     setState(next.message===null?{kind:"idle"}:{kind:"error",message:next.message});
   }
 
+  async function saveSignInLanguage() {
+    setState({kind:"working"});
+    const saved=await apiPost("/api/account/locale",{locale});
+    // The shared guest can sign in but may never persist account preferences.
+    if(!saved.ok&&saved.error!=="read_only_role") {setState({kind:"locale-error"});return;}
+    window.location.assign("/account");
+  }
+
   async function submit(event:React.FormEvent) {
     event.preventDefault();
     if(working)return;
+    if(state.kind==="locale-error") {await saveSignInLanguage();return;}
     // The form is `noValidate`, so `required` and `minLength` below are inert
     // and nothing stopped an empty or too-short credential from being sent and
     // answered with a message that could not name the field. This says which
@@ -84,7 +93,7 @@ export function AuthForm({mode}:{mode:Mode}) {
     if(mode==="sign-up") { setState({kind:"done",message:t.signUpAccepted}); return; }
     // A full navigation, so the server re-renders the header with the new
     // session instead of the client guessing at it.
-    window.location.assign("/account");
+    await saveSignInLanguage();
   }
 
   return <form className="flow-form" onSubmit={submit} noValidate>
@@ -117,11 +126,12 @@ export function AuthForm({mode}:{mode:Mode}) {
     </label>}
 
     {state.kind==="error"&&<p id={errorId} className="flow-message flow-error" role="alert">{state.message}</p>}
+    {state.kind==="locale-error"&&<p lang="en" role="alert">You are signed in, but your email language could not be saved. Retry, or <SiteLink href="/account">continue to your account</SiteLink>.</p>}
     {state.kind==="done"&&<p className="flow-message flow-success" role="status">{state.message}</p>}
     {mode==="sign-up"&&state.kind==="done"&&<p className="flow-note">{t.signUpNeutral}</p>}
 
     <button type="submit" className="flow-primary" disabled={working}>
-      {working?t.submitting:(mode==="sign-in"?t.signInCta:t.signUpCta)}
+      {working?t.submitting:(state.kind==="locale-error"?"Retry saving language":mode==="sign-in"?t.signInCta:t.signUpCta)}
     </button>
 
     <p className="flow-note">

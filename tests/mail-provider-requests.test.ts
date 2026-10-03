@@ -113,13 +113,14 @@ test("auth outbox recovers an accepted but unacknowledged v2 mail across worker/
   const {sql,db,requests}=setup();
   try {
     const accounts=new AccountService(db,MINIMUM_ITERATIONS);
-    await accounts.signUp({email:EMAIL,password:PASSWORD},1000,"account-1");
+    await accounts.signUp({email:EMAIL,password:PASSWORD,locale:"cs"},1000,"account-1");
     await accounts.preparePasswordResetFulfilment(
       {kind:"password_reset_request",requestId:"reset-request-000001",email:EMAIL,requestedAt:2000},2000,protector);
     const provider=uncertainProvider();
     assert.equal((await accounts.deliverPendingAuthMail(2100,protector,
       createAuthMailSender(env,{requests,transport:provider.transport,locale:"cs"}))).failed,1);
     const changed={...env,MAIL_FROM_NAME:"Updated house",MAIL_REPLY_TO:"billing@origintrophy.com"};
+    sql.prepare("UPDATE accounts SET preferred_locale='en' WHERE id='account-1'").run();
     const next=new AccountService(db,MINIMUM_ITERATIONS);
     assert.equal((await next.deliverPendingAuthMail(2200,protector,
       createAuthMailSender(changed,{requests:new SqlMailRequestStore(db,protector,()=>2500),
@@ -128,6 +129,8 @@ test("auth outbox recovers an accepted but unacknowledged v2 mail across worker/
     assert.deepEqual(provider.keys,[KEY,KEY]);
     assert.ok(provider.bodies[0]===provider.bodies[1],"attachment/from/reply-to/locale must stay identical");
     assert.ok(JSON.parse(provider.bodies[1]).attachments.length===1);
+    assert.match(JSON.parse(provider.bodies[1]).html,/lang="cs"/);
+    assert.equal(sql.prepare("SELECT locale FROM auth_mail_outbox").get()!.locale,"cs");
     assert.equal(sql.prepare("SELECT template_version AS version FROM auth_mail_outbox").get()!.version,"password_reset.v2");
     assert.equal((await next.deliverPendingAuthMail(2300,protector,
       createAuthMailSender(env,{requests,transport:provider.transport}))).delivered,0);
