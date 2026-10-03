@@ -61,7 +61,6 @@ export type MailTemplateSpec={
 };
 
 const all=Object.freeze(locales.map(([code])=>code)) as readonly Locale[];
-const englishAndCzech=["en","cs"] as const;
 
 export const MAIL_TEMPLATE_CATALOG:Readonly<Record<MailTemplateId,MailTemplateSpec>>=Object.freeze({
   email_verification:{category:"account_security",version:"email_verification.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
@@ -80,11 +79,11 @@ export const MAIL_TEMPLATE_CATALOG:Readonly<Record<MailTemplateId,MailTemplateSp
   payment_failed:{category:"payment",version:"payment_failed.v3",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   payment_refunded:{category:"payment",version:"payment_refunded.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
   support_topup_confirmed:{category:"support",version:"support_topup_confirmed.v2",delivery:"transactional",localizationPriority:"launch_critical",reviewedLocales:all},
-  ranking_overtaken:{category:"ranking",version:"ranking_overtaken.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
-  ranking_entered_top_three:{category:"ranking",version:"ranking_entered_top_three.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
-  ranking_new_number_one:{category:"ranking",version:"ranking_new_number_one.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
-  ranking_left_top_three:{category:"ranking",version:"ranking_left_top_three.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
-  support_request_received:{category:"contact",version:"support_request_received.v3",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
-  newsletter_confirmation:{category:"newsletter",version:"newsletter_confirmation.v3",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
-  newsletter_welcome:{category:"newsletter",version:"newsletter_welcome.v3",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:englishAndCzech},
+  ranking_overtaken:{category:"ranking",version:"ranking_overtaken.v4",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:all},
+  ranking_entered_top_three:{category:"ranking",version:"ranking_entered_top_three.v4",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:all},
+  ranking_new_number_one:{category:"ranking",version:"ranking_new_number_one.v4",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:all},
+  ranking_left_top_three:{category:"ranking",version:"ranking_left_top_three.v4",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:all},
+  support_request_received:{category:"contact",version:"support_request_received.v4",delivery:"transactional",localizationPriority:"fallback_ok",reviewedLocales:all},
+  newsletter_confirmation:{category:"newsletter",version:"newsletter_confirmation.v4",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:all},
+  newsletter_welcome:{category:"newsletter",version:"newsletter_welcome.v4",delivery:"marketing",localizationPriority:"fallback_ok",reviewedLocales:all},
 });

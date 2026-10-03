@@ -1,6 +1,7 @@
 import { MAIL_TEMPLATE_CATALOG, type MailCategory, type MailTemplateId } from "./template-catalog.ts";
 import { mailDirection, resolveMailLocale, SERVICE_MAIL_FOOTER, type MailLocale } from "./mail-locales.ts";
 import { localizedLaunchCriticalParts, type MailParts } from "./launch-critical-locales.ts";
+import { localizedRemainingParts, remainingMarketingFooter } from "./remaining-locales.ts";
 import { renderLetter, safeHref } from "./layout.ts";
 export type { MailTemplateId } from "./template-catalog.ts";
 export { escapeHtml } from "./layout.ts";
@@ -23,8 +24,8 @@ export { escapeHtml } from "./layout.ts";
  *   speaks as "ty", like the rest of the site, and is written gender-neutral.
  * - English is the canonical fallback. Locale coverage is template-specific:
  *   a translation is rendered only after that exact template is marked reviewed
- *   in the canonical catalogue. The seven fallback-ok templates support English
- *   and Czech; other locales receive a whole English message.
+ *   in the canonical catalogue. All 23 templates cover all 20 product locales.
+ *   Unknown locale tags still resolve to canonical English.
  */
 
 export type { MailLocale } from "./mail-locales.ts";
@@ -91,7 +92,7 @@ const MARKETING_FOOTER={
 };
 
 function footerFor(id:MailTemplateId,locale:MailLocale):string {
-  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?MARKETING_FOOTER[locale==="cs"?"cs":"en"]:SERVICE_MAIL_FOOTER[locale];
+  return MAIL_TEMPLATE_CATALOG[id].delivery==="marketing"?(remainingMarketingFooter(locale)??MARKETING_FOOTER[locale==="cs"?"cs":"en"]):SERVICE_MAIL_FOOTER[locale];
 }
 
 /** An absolute moment, in UTC and said so, since the reader's time zone is unknown. */
@@ -125,7 +126,8 @@ const KICKERS:Partial<Record<MailLocale,Readonly<Record<MailCategory,string>>>>=
  * visibility, never a verdict on quality.
  */
 function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTemplateId]):Parts {
-  const localized=localizedLaunchCriticalParts(id,locale,data,oneLine);
+  const localized=localizedLaunchCriticalParts(id,locale,data,oneLine)
+    ??localizedRemainingParts(id,locale,data,oneLine);
   if(localized)return localized;
   const cs=locale==="cs";
   switch(id) {

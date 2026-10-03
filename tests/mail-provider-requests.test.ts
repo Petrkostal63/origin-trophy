@@ -292,3 +292,26 @@ test("a v3 copy change cannot overwrite a pending sealed v2 provider body",async
     assert.match(JSON.parse(fresh.body).text,/Upravit přihlášku:/);
   } finally {sql.close();}
 });
+
+test("v4 locale coverage cannot overwrite a sealed v3 newsletter provider request",async()=>{
+  const {sql,db,requests}=setup();
+  try {
+    const purpose="newsletter_welcome",key=purpose+":locale-upgrade-0001";
+    const data={preferencesLink:"https://origintrophy.com/account?view=email"};
+    const english=renderMail(purpose,"en",data);
+    const previous=prepareProviderRequest(env,{to:EMAIL,subject:english.subject,text:english.text,
+      html:english.html,idempotencyKey:key},purpose+".v3");
+    await requests.resolve(key,purpose,EMAIL,()=>previous);
+    const sealed=sql.prepare("SELECT * FROM mail_provider_requests WHERE delivery_key=?").get(key);
+    const again=await new SqlMailRequestStore(db,protector,()=>2500).resolve(key,purpose,EMAIL,
+      ()=>{throw new Error("A pending body must not rerender into another locale");});
+    assert.deepEqual(again,previous);
+    assert.deepEqual(sql.prepare("SELECT * FROM mail_provider_requests WHERE delivery_key=?").get(key),sealed);
+    const freshKey=purpose+":locale-upgrade-0002",arabic=renderMail(purpose,"ar",data);
+    const fresh=await requests.resolve(freshKey,purpose,EMAIL,()=>prepareProviderRequest(env,{
+      to:EMAIL,subject:arabic.subject,text:arabic.text,html:arabic.html,idempotencyKey:freshKey},arabic.templateVersion));
+    assert.equal(fresh.templateVersion,purpose+".v4");
+    assert.equal(JSON.parse(fresh.body).subject,arabic.subject);
+    assert.notEqual(fresh.body,previous.body);
+  } finally {sql.close();}
+});

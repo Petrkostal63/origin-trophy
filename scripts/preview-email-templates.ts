@@ -1,7 +1,7 @@
 import { previewMailHtml } from "../lib/email/preview.ts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { locales } from "../lib/i18n/locales.ts";
+import { locales, type Locale } from "../lib/i18n/locales.ts";
 import { MAIL_TEMPLATE_CATALOG, type MailTemplateId } from "../lib/email/template-catalog.ts";
 import { renderMail, type MailTemplateData } from "../lib/email/templates.ts";
 
@@ -60,14 +60,37 @@ const names:Record<MailTemplateId,string>={
   newsletter_confirmation:"Potvrzení odběru novinek",
   newsletter_welcome:"Uvítání odběratele",
 };
+// These are fixed DEMO notes, not translations of real reviewer input or company names.
+const demoReviewNotes:Record<Locale,readonly [string,string]>={
+  en:["Please correct the registered name.","Please upload a clearer logo."],
+  cs:["Uprav prosím zapsaný název firmy.","Nahraj prosím ostřejší logo."],
+  de:["Bitte korrigieren Sie den eingetragenen Firmennamen.","Bitte laden Sie ein schärferes Logo hoch."],
+  fr:["Veuillez corriger la raison sociale enregistrée.","Veuillez importer un logo plus net."],
+  es:["Corrige el nombre registrado de la empresa.","Sube un logotipo más nítido."],
+  pt:["Corrija o nome registrado da empresa.","Envie um logotipo mais nítido."],
+  it:["Correggi il nome registrato dell’azienda.","Carica un logo più nitido."],
+  pl:["Popraw zarejestrowaną nazwę firmy.","Prześlij wyraźniejsze logo."],
+  uk:["Виправте зареєстровану назву компанії.","Завантажте чіткіший логотип."],
+  ru:["Исправьте зарегистрированное название компании.","Загрузите более чёткий логотип."],
+  ar:["يرجى تصحيح اسم الشركة المسجّل.","يرجى رفع شعار أوضح."],
+  hi:["कृपया कंपनी का पंजीकृत नाम ठीक करें।","कृपया अधिक स्पष्ट लोगो अपलोड करें।"],
+  bn:["অনুগ্রহ করে কোম্পানির নিবন্ধিত নাম সংশোধন করুন।","অনুগ্রহ করে আরও স্পষ্ট লোগো আপলোড করুন।"],
+  zh:["请更正公司注册名称。","请上传更清晰的标志。"],
+  ja:["会社の登記名を修正してください。","より鮮明なロゴをアップロードしてください。"],
+  ko:["회사의 등록된 이름을 수정해 주세요.","더 선명한 로고를 업로드해 주세요."],
+  id:["Harap perbaiki nama perusahaan yang terdaftar.","Harap unggah logo yang lebih jelas."],
+  tr:["Lütfen şirketin kayıtlı adını düzeltin.","Lütfen daha net bir logo yükleyin."],
+  vi:["Vui lòng sửa tên công ty đã đăng ký.","Vui lòng tải lên logo rõ nét hơn."],
+  nl:["Corrigeer de geregistreerde bedrijfsnaam.","Upload een scherper logo."],
+};
 const ids=Object.keys(MAIL_TEMPLATE_CATALOG) as MailTemplateId[];
 const messages=Object.fromEntries(ids.map(id=>[id,Object.fromEntries(locales.map(([locale])=>
   [locale,(()=>{
-    // Demo notes follow the selected preview language; real reviewer notes are never translated.
-    const sample=locale==="cs"&&id==="application_changes_requested"
-      ?{...company,notes:"Uprav prosím zapsaný název firmy."}
-      :locale==="cs"&&id==="brand_asset_rejected"
-        ?{...company,notes:"Nahraj prosím ostřejší logo."}:samples[id];
+    // Choose a localized fixed demo; real reviewer notes are never translated.
+    const sample=id==="application_changes_requested"
+      ?{...company,notes:demoReviewNotes[locale][0]}
+      :id==="brand_asset_rejected"
+        ?{...company,notes:demoReviewNotes[locale][1]}:samples[id];
     const mail=renderMail(id,locale,sample as never);
     return {...mail,previewHtml:previewMailHtml(mail.html)};
   })()]))]));

@@ -82,17 +82,15 @@ test("all launch-critical templates are genuinely available in all 20 product lo
   }
 });
 
-test("fallback-ok templates remain canonical English outside explicitly reviewed locales",()=>{
-  for(const id of ids){
-    const spec=MAIL_TEMPLATE_CATALOG[id];
-    if(spec.localizationPriority!=="fallback_ok")continue;
-    for(const requested of ["de","ja","ar"]){
+test("unknown locales still resolve to a whole canonical English message",()=>{
+  for(const id of ids)
+    for(const requested of ["xx","csb",""]){
+      const actual=render(id,requested),english=render(id,"en");
       assert.equal(resolveMailLocaleForTemplate(id,requested),"en",id+"/"+requested);
-      const mail=render(id,requested);
-      assert.equal(mail.locale,"en",id+"/"+requested);
-      assert.match(mail.html,/^<!doctype html>\n<html lang="en">/,id+"/"+requested);
+      assert.equal(actual.locale,"en");
+      assert.equal(actual.subject,english.subject);
+      assert.ok(actual.text===english.text&&actual.html===english.html,id+"/whole fallback");
     }
-  }
 });
 
 test("hostile supplied values are escaped and cannot become markup or headers",()=>{
@@ -159,17 +157,17 @@ test("mail locale parser follows the same 20 product locales",()=>{
     assert.equal(resolveMailLocale(value),"en",String(value));
 
   assert.equal(resolveMailLocaleForTemplate("payment_confirmed","ja-JP"),"ja");
-  assert.equal(resolveMailLocaleForTemplate("ranking_new_number_one","ja-JP"),"en");
+  assert.equal(resolveMailLocaleForTemplate("ranking_new_number_one","ja-JP"),"ja");
 });
 
-test("Arabic launch-critical mail declares RTL while canonical fallback remains English LTR",()=>{
+test("Arabic account and ranking mail both declare RTL",()=>{
   const arabic=render("payment_confirmed","ar");
   assert.equal(arabic.locale,"ar");
   assert.match(arabic.html,/^<!doctype html>\n<html lang="ar" dir="rtl">/);
 
   const ranking=render("ranking_new_number_one","ar");
-  assert.equal(ranking.locale,"en");
-  assert.match(ranking.html,/^<!doctype html>\n<html lang="en">/);
+  assert.equal(ranking.locale,"ar");
+  assert.match(ranking.html,/^<!doctype html>\n<html lang="ar" dir="rtl">/);
 });
 
 test("reviewed Czech service mail stays calm and speaks as ty",()=>{
@@ -278,9 +276,11 @@ test("Czech ranking notices preserve support, refunds and no-quality-verdict mea
     assert.match(render(id,"cs").text,/potvrzená způsobilá podpora nebo vrácen/);
 });
 
-test("only the ten edited template versions advance",()=>{
+test("only seven remaining purposes advance to v4; accepted versions stay intact",()=>{
   const changed=new Set(["payment_failed","application_changes_requested","brand_asset_rejected",
     "ranking_overtaken","ranking_entered_top_three","ranking_new_number_one","ranking_left_top_three",
     "support_request_received","newsletter_confirmation","newsletter_welcome"]);
-  for(const id of ids)assert.equal(MAIL_TEMPLATE_VERSIONS[id],id+(changed.has(id)?".v3":".v2"),id);
+  const v4=new Set(["ranking_overtaken","ranking_entered_top_three","ranking_new_number_one","ranking_left_top_three",
+    "support_request_received","newsletter_confirmation","newsletter_welcome"]);
+  for(const id of ids)assert.equal(MAIL_TEMPLATE_VERSIONS[id],id+(v4.has(id)?".v4":changed.has(id)?".v3":".v2"),id);
 });

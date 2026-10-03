@@ -74,16 +74,14 @@ test("launch-critical coverage equals the full 20-locale product set",()=>{
   assert.equal(count,16);
 });
 
-test("engagement and marketing templates support Czech with whole English fallback elsewhere",()=>{
-  const fallback=ids.filter(id=>MAIL_TEMPLATE_CATALOG[id].localizationPriority==="fallback_ok");
-  assert.equal(fallback.length,7);
-
-  for(const id of fallback){
-    assert.deepEqual(MAIL_TEMPLATE_CATALOG[id].reviewedLocales,["en","cs"],id);
-    assert.equal(resolveMailLocaleForTemplate(id,"cs-CZ"),"cs",id);
-    for(const requested of locales.map(([code])=>code).filter(code=>code!=="en"&&code!=="cs")){
-      assert.equal(resolveMailLocaleForTemplate(id,requested),"en",id+"/"+requested);
-      assert.deepEqual(renderMail(id,requested,FIXTURES[id] as never),renderMail(id,"en",FIXTURES[id] as never),id+"/"+requested);
+test("engagement and marketing templates now have complete 20-locale coverage",()=>{
+  const engagement=ids.filter(id=>MAIL_TEMPLATE_CATALOG[id].localizationPriority==="fallback_ok");
+  assert.equal(engagement.length,7);
+  for(const id of engagement){
+    assert.deepEqual(MAIL_TEMPLATE_CATALOG[id].reviewedLocales,locales.map(([code])=>code),id);
+    for(const [locale] of locales){
+      assert.equal(resolveMailLocaleForTemplate(id,locale),locale,id+"/"+locale);
+      assert.equal(renderMail(id,locale,FIXTURES[id] as never).locale,locale,id+"/"+locale);
     }
   }
 });
