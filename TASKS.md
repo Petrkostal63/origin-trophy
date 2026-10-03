@@ -1982,6 +1982,26 @@ model already carries both participant types and separate ranking universes.
 > self-contained social SVG and on-demand 4K PNG export. No live data, auth,
 > money, provider or badge-award behavior changes. No P0.9 checkbox is completed
 > by this visual pass. Direction and boundaries: `docs/DESIGN_DIRECTION.md`.
+>
+> **Rankings desire and house-voice pass (2026-10-03), founder-requested, PR #95
+> on `claude/ranking-desire`, awaiting review; no box above is checked by it.**
+> `/rankings` now says why a company would want a place there:
+> - the Founding Ten places are shown as ten seats, lit only for confirmed
+>   founding entries (`foundingPlaces()`);
+> - six benefits list only features that exist today;
+> - the entry tiers come from the live pricing via `tiersOf`, are tested
+>   against `quoteEntry`, and are left out when the pricing cannot be read.
+>
+> The sponsored label still comes first, and the disclosure is unchanged. The
+> 21 new keys are final in en/cs and drafts in the other 18 catalogs, pending
+> review by a native or GPT reader.
+>
+> Site-wide changes:
+> - display headings, podium numerals and step numbers use the homepage serif,
+>   with RTL and CJK fallbacks;
+> - every footer shows the painted mark, the name and the motto;
+> - the name a visitor types onto the empty podium is set larger in the
+>   wordmark's Bodoni, still tagged as a preview and never stored.
 
 ## P0.10 — PWA and mobile
 

@@ -90,6 +90,11 @@ test("a real surface renders its navigation through the boundary",async()=>{
   const markup=await render(await SiteFooter());
   for(const slug of ["terms","privacy","commercial","preseason","refunds","verification"])
     assert.ok(markup.includes(`<a href="/policies/${slug}">`),slug);
+  // The foot of every page signs off with the mark, the untranslated name and
+  // the motto in the visitor's language; the mark is decoration only.
+  assert.match(markup,/<span class="footer-mark" aria-hidden="true"><\/span><span class="footer-wordmark" translate="no">ORIGIN TROPHY<\/span>/);
+  const {catalogs}=await import("../lib/i18n/catalogs.ts");
+  assert.ok(markup.includes(`<span class="footer-motto">${catalogs.en.ambition}</span>`));
 });
 
 /* ------------------------------------------------------------------ */

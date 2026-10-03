@@ -36,6 +36,8 @@ const PEDESTALS=[
 const WIDTH=148;
 const FLOOR=362;
 const SEAT=62;
+/** The widest a claimant's plate may be: wider than the first place, short of the others' marks. */
+const PLATE=228;
 
 /** Where the first place's seat is centred, which is where a claimant lands. */
 const FIRST={x:246+WIDTH/2,y:184-24-SEAT/2};
@@ -134,12 +136,12 @@ export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:strin
     {[[306,40,1.4],[331,78,1],[318,112,1.6],[296,150,.9],[343,136,1.2],[312,22,.8],[337,168,1]].map(([x,y,r],index)=>
       <circle key={index} className="empty-podium-mote" cx={x} cy={y} r={r} fill="#f7e4b3" style={{animationDelay:`${-index*1.3}s`}}/>)}
     {claimant&&(()=>{
-      // A plate as wide as the name needs, never wider than the first place;
-      // a name longer still is set narrower rather than cut.
-      const size=claimant.length>16?12:claimant.length>10?14:16;
+      // A plate as wide as the name needs - up to PLATE, so the name reads at
+      // phone size; a name longer still is set narrower rather than cut.
+      const size=claimant.length>22?17:claimant.length>14?20:24;
       const natural=claimant.length*size*0.62;
-      const width=Math.min(WIDTH,Math.max(SEAT,natural+28));
-      const fit=natural>width-20?{textLength:width-20,lengthAdjust:"spacingAndGlyphs" as const}:{};
+      const width=Math.min(PLATE,Math.max(SEAT,natural+32));
+      const fit=natural>width-24?{textLength:width-24,lengthAdjust:"spacingAndGlyphs" as const}:{};
       return <g className="empty-podium-claimant">
         <circle className="empty-podium-burst" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
           stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
