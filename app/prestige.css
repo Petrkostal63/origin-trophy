@@ -673,3 +673,10 @@ html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) :is(.page-t
 .entry-step-number { font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:2.7rem; color:#e2c887; -webkit-text-fill-color:currentColor; }
 html[dir="rtl"] :is(.board-empty h2,.board-empty-copy h2,.podium-card h2,.entry-step-number) { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
 html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) :is(.board-empty h2,.board-empty-copy h2,.podium-card h2) { letter-spacing:0; }
+/* The steps already close on a hairline; the disclosure under them needs no second one. */
+.rankings-page .rank-steps + .method-note { margin-top:0; padding-top:0; border-top:0; }
+/* In a row the signature keeps its width and the credit takes its own line. */
+footer { flex-wrap:wrap; }
+.footer-brand { flex:none; }
+.footer-wordmark,.footer-motto { white-space:nowrap; }
+@media (min-width:601px) { footer { align-items:center; } }
