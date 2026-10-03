@@ -284,6 +284,7 @@ test("application outbox retries the frozen v2 request across a worker/config ch
   const {sql,db,onboarding,submission}=await setup();
   try {
     await submitted(sql,onboarding,submission);
+    sql.prepare("UPDATE accounts SET preferred_locale='cs' WHERE id='applicant'").run();
     await projectApplicationMail(db,4_000);
     const bodies:string[]=[],keys:string[]=[];
     let accepted:string|undefined;
@@ -296,12 +297,15 @@ test("application outbox retries the frozen v2 request across a worker/config ch
     const requests=new SqlMailRequestStore(db,PROTECTOR,()=>4200);
     assert.equal((await deliverPendingApplicationMail(db,4_100,
       createApplicationMailSender(preview,{requests,transport,locale:"cs"}))).failed,1);
+    sql.prepare("UPDATE accounts SET preferred_locale='en' WHERE id='applicant'").run();
     const changed={...preview,MAIL_FROM_NAME:"Updated house",MAIL_REPLY_TO:"billing@origintrophy.com"};
     assert.equal((await deliverPendingApplicationMail(db,4_200,
       createApplicationMailSender(changed,{requests:new SqlMailRequestStore(db,PROTECTOR,()=>4200),transport,locale:"en"}))).delivered,1);
     assert.equal(keys.length,2);assert.equal(keys[0],keys[1]);
     assert.ok(bodies[0]===bodies[1],"the original complete body, including mark, must win");
     assert.equal(JSON.parse(bodies[1]).attachments.length,1);
+    assert.match(JSON.parse(bodies[1]).html,/lang="cs"/);
+    assert.equal(sql.prepare("SELECT locale FROM application_mail_outbox").get()!.locale,"cs");
     assert.equal(sql.prepare("SELECT template_version AS v FROM application_mail_outbox").get()!.v,"application_received.v2");
     assert.equal((await deliverPendingApplicationMail(db,4_300,
       createApplicationMailSender(preview,{requests,transport}))).delivered,0);

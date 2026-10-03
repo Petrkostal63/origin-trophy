@@ -91,10 +91,10 @@ export async function projectApplicationMail(db:Database,now:number,limit=50):
     const state=row.disabledAt===null?"pending":"cancelled";
     const inserted=await db.prepare(`INSERT OR IGNORE INTO application_mail_outbox(id,event_id,application_id,
         company_id,account_id,purpose,recipient_email,company_name,notes,delivery_key,state,attempts,event_at,
-        created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?) RETURNING id`)
+        created_at,updated_at,locale)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,(SELECT preferred_locale FROM accounts WHERE id=?)) RETURNING id`)
       .bind(`application-mail:${row.eventId}`,row.eventId,row.applicationId,row.companyId,row.accountId,purpose,
-        row.email,row.companyName,notes,`application_mail:${row.eventId}`,state,row.eventAt,now,now)
+        row.email,row.companyName,notes,`application_mail:${row.eventId}`,state,row.eventAt,now,now,row.accountId)
       .all<{id:string}>();
     if(inserted.results.length===1) { if(state==="pending")projected++; else cancelled++; }
   }
@@ -104,7 +104,7 @@ export async function projectApplicationMail(db:Database,now:number,limit=50):
 /** The provider side of one application mail. Same contract as `AuthMailSender`. */
 export interface ApplicationMailSender {
   send(message:{purpose:ApplicationMailPurpose;deliveryKey:string;email:string;companyName:string;
-    notes:string|null}):Promise<{providerMessageId:string;templateVersion?:string}>;
+    notes:string|null;locale?:string}):Promise<{providerMessageId:string;templateVersion?:string}>;
 }
 
 export type ApplicationDrainResult={delivered:number;failed:number;cancelled:number;parked:number};
@@ -137,16 +137,16 @@ export async function deliverPendingApplicationMail(db:Database,now:number,sende
     `CASE ${delays.slice(0,-1).map((_,i)=>`WHEN attempts<=${i+1} THEN ?`).join(" ")} ELSE ? END`;
   const backoff=delays.length===0?"":` AND (last_error_at IS NULL OR last_error_at<=?-(${delay}))`;
   const rows=await db.prepare(`SELECT id,purpose,delivery_key AS deliveryKey,recipient_email AS email,
-      company_name AS companyName,notes
+      company_name AS companyName,notes,locale
     FROM application_mail_outbox WHERE state='pending'${backoff} ORDER BY created_at LIMIT ?`)
     .bind(...(delays.length===0?[]:[now,...delays]),Math.min(Math.max(options.limit??25,1),100))
     .all<{id:string;purpose:ApplicationMailPurpose;deliveryKey:string;email:string;companyName:string;
-      notes:string|null}>();
+      notes:string|null;locale:string}>();
   let delivered=0,failed=0;
   for(const row of rows.results) {
     try {
       const accepted=await sender.send({purpose:row.purpose,deliveryKey:row.deliveryKey,email:row.email,
-        companyName:row.companyName,notes:row.notes});
+        companyName:row.companyName,notes:row.notes,locale:row.locale});
       await db.prepare(`UPDATE application_mail_outbox SET state='delivered',delivered_at=?,provider_message_id=?,
         template_version=?,updated_at=? WHERE id=? AND state='pending'`)
         .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();
@@ -162,7 +162,8 @@ export async function deliverPendingApplicationMail(db:Database,now:number,sende
 }
 
 export type ApplicationMailSenderOptions={
-  /** Locale of the rendered mail; English unless a caller knows better. */
+  /** Legacy v1 only: retain the original sending configuration.
+   * Current messages use their per-message locale, defaulting to English. */
   locale?:string;
   requests?:MailRequestStore;
   transport?:typeof fetch;
@@ -178,7 +179,7 @@ export type ApplicationMailSenderOptions={
 export function createApplicationMailSender(env:MailEnvironment,options:ApplicationMailSenderOptions={}):
   ApplicationMailSender {
   return {
-    async send({purpose,deliveryKey,email,companyName,notes}) {
+    async send({purpose,deliveryKey,email,companyName,notes,locale}) {
       try {
         let link:string;
         try { link=mailAppUrl(env,APPLICATION_MAIL_PATH); }
@@ -187,9 +188,11 @@ export function createApplicationMailSender(env:MailEnvironment,options:Applicat
         if(!options.requests)throw new MailDeliveryError("configuration");
         const request=await options.requests.resolve(deliveryKey,purpose,email,version=>{
           const renderer=version==="v1"?renderLegacyMail:renderMail;
+          // Legacy lineage owns its original global locale; new rows own their snapshot.
+          const requestedLocale=version==="v1"?options.locale:(locale??"en");
           const rendered=purpose==="application_changes_requested"
-            ?renderer(purpose,options.locale,{companyName,notes:notes??"",link})
-            :renderer(purpose,options.locale,{companyName,link});
+            ?renderer(purpose,requestedLocale,{companyName,notes:notes??"",link})
+            :renderer(purpose,requestedLocale,{companyName,link});
           return prepareProviderRequest(env,{to:email,subject:rendered.subject,text:rendered.text,
             html:rendered.html,idempotencyKey:deliveryKey},rendered.templateVersion);
         });

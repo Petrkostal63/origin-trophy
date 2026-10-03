@@ -85,7 +85,7 @@ test("a retry repeats the first request byte for byte, however much later it run
 
 test("Czech mail when asked for, English otherwise",async()=>{
   const {calls,transport}=recorder();
-  await createAuthMailSender(preview,{requests:testRequestStore(),transport,locale:"cs"}).send({purpose:"password_reset",
+  await createAuthMailSender(preview,{requests:testRequestStore(),transport,locale:"en"}).send({purpose:"password_reset",locale:"cs",
     deliveryKey:"password_reset:req_0123456789abcdef",email:"member@example.org",token:TOKEN,expiresAt:NOW+3_600_000});
   assert.equal(calls[0].body.subject,"Obnova hesla");
   assert.match(calls[0].body.html,/<html lang="cs">/);

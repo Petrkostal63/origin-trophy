@@ -3061,3 +3061,26 @@ The canonical 460-sample preview was regenerated with scripts/import-mail-previe
 Targeted mail regressions: 69/69 passed. Coverage includes the complete locale matrix, UTC single-use expiry, Arabic RTL, localized unsubscribe/consent wording, sponsored-support/no-quality-verdict semantics, caller-link and interpolation safety, demo-only localization, and unchanged encrypted v3 provider replay with fresh v4 requests. Local full suite passed 753/753 before a final test-only explicit note-narrowing assertion; the affected preview tests then passed 6/6, the complete TypeScript check passed, and affected-test lint passed. Full lint passed with 0 errors and 3 pre-existing warnings; build passed before that test-only repair, with no product source or preview changes afterward. These are local implementation gates, not final-commit CI or independent acceptance.
 
 Copy is a natural, faithful best-effort translation, not a native-editor certification. No auth, sender, queue, schema, provider/configuration, finance, product-rule, company-name or real-reviewer-note behavior changed. Marketing/service classification and immutable provider payload behavior are preserved; translation completion does not enable marketing transport. Independent exact-source review and actual CI remain required before acceptance/publication. No commit, push or deployment performed; parent owns the review/release workflow.
+
+
+## Resume point — recipient locale propagation (2026-10-03, pending independent review)
+
+PR #93 independently accepted exact 39b7c74 with actual CI 36952886803 (753 tests),
+then merged as accepted main 9cb301404958e3377ea8eea8769823940d002336. This supersedes
+the translation entry's historical pending-review status; no publication is claimed here.
+Branch codex/mail-recipient-locale is rebased onto that accepted main, preserving
+both translation and recipient-locale provider-request regressions. Migration 0028 adds account language
+preference and snapshots to the two existing mail outboxes. New signup uses the
+site resolver without changing a duplicate account; authenticated picker and
+successful sign-in sync through a CSRF/rate/session/role guarded own-account endpoint.
+Anonymous/shared guest selection stays cookie-only. Existing verification/reset/
+work-email fulfilment and application projection carry the snapshot into the immutable
+provider-request render callback; v1 lineage keeps the archived renderer and original
+sender locale. Password-reset scheduling remains lookup-free and intents unchanged.
+
+No welcome/security triggers, translations, provider configuration/activation,
+production migration, secrets or live email. The coherent local commit remains
+pending independent critical review, actual CI and parent-managed push. Pre-rebase
+gates passed: 763/763 tests, check, lint (0 errors/3 existing warnings), and build.
+No P0.4 checklist is marked done. Design and coverage:
+docs/MAIL_RECIPIENT_LOCALE.md. Frozen diff and gate results will be reported to parent.

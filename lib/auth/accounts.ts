@@ -1,3 +1,4 @@
+import { isLocale } from "../i18n/locales.ts";
 import { MutationPermissionError } from "./mutation-database.ts";
 import type { Database } from "../preseason/repository.ts";
 import { readLoginIdentifier, readSealedSecret } from "./login-identifier.ts";
@@ -120,7 +121,7 @@ export interface AuthMailSender {
    * `PermanentMailRejection` when the provider refused this message for good;
    * any other error is treated as transient and retried under the same key.
    */
-  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number}):
+  send(message:{purpose:AuthMailPurpose;deliveryKey:string;email:string;token:string;expiresAt:number;locale?:string}):
     Promise<{providerMessageId:string;templateVersion?:string}>;
 }
 
@@ -194,7 +195,7 @@ export class AccountService {
     this.protector=protector;
   }
 
-  async signUp(input:{email:string;password:string},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
+  async signUp(input:{email:string;password:string;locale?:unknown},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
     const email=emailSchema.parse(input.email);
     passwordSchema.parse(input.password);
     const existing=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
@@ -207,8 +208,8 @@ export class AccountService {
     const credential=await hashPassword(input.password,this.iterations);
     try {
       await this.db.batch([
-        this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES (?,?,?,?,?)")
-          .bind(id,PASSWORD_PROVIDER,email,email,now),
+        this.db.prepare("INSERT INTO accounts(id,provider,subject,email,created_at,preferred_locale) VALUES (?,?,?,?,?,?)")
+          .bind(id,PASSWORD_PROVIDER,email,email,now,isLocale(input.locale)?input.locale:"en"),
         this.db.prepare("INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at) VALUES (?,?,?,?,?,?)")
           .bind(id,credential.algorithm,credential.iterations,credential.salt,credential.hash,now),
         this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'account.created',?,?,?)")
@@ -427,10 +428,10 @@ export class AccountService {
             JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),
             now,...persisted),
         this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
-          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          SELECT ?,?,'email_verification',?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,locale,state,attempts,created_at,updated_at)
+          SELECT ?,?,'email_verification',?,?,?,?,?,?,?,?,(SELECT preferred_locale FROM accounts WHERE id=?),'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
-            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,account.id,now,now,...persisted),
       ]);
       if((results[0]?.results.length??0)!==1)return {status:"discarded"};
     } catch(error) {
@@ -568,10 +569,10 @@ export class AccountService {
             JSON.stringify({tokenId:prepared.tokenId,expiresAt:prepared.expiresAt,requestId:intent.requestId}),now,
             ...persisted),
         this.db.prepare(`INSERT INTO auth_mail_outbox(id,request_id,purpose,account_id,token_id,recipient_email,
-          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,state,attempts,created_at,updated_at)
-          SELECT ?,?,'password_reset',?,?,?,?,?,?,?,?,'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
+          delivery_key,envelope_version,envelope_key_id,envelope_nonce,envelope_ciphertext,locale,state,attempts,created_at,updated_at)
+          SELECT ?,?,'password_reset',?,?,?,?,?,?,?,?,(SELECT preferred_locale FROM accounts WHERE id=?),'pending',0,?,? WHERE ${AuthTokenService.TOKEN_PERSISTED_GUARD}`)
           .bind(`outbox:${intent.requestId}`,intent.requestId,account.id,prepared.tokenId,account.email,
-            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,now,now,...persisted),
+            deliveryKey,sealed.version,sealed.keyId,sealed.nonce,sealed.ciphertext,account.id,now,now,...persisted),
       ]);
       // The token insert reports whether the account was still enabled. Nothing
       // else was written if it was not.
@@ -642,7 +643,7 @@ export class AccountService {
     const rows=await this.db.prepare(`SELECT o.id,o.request_id AS requestId,o.delivery_key AS deliveryKey,
       o.envelope_version AS version,o.envelope_key_id AS keyId,o.envelope_nonce AS nonce,
       o.envelope_ciphertext AS ciphertext,
-      o.purpose AS outboxPurpose,
+      o.purpose AS outboxPurpose,o.locale,
       t.id AS tokenPresent,t.purpose,t.consumed_at AS consumedAt,t.expires_at AS tokenExpiresAt,
       a.disabled_at AS disabledAt,a.email_verified_at AS emailVerifiedAt
       FROM auth_mail_outbox o
@@ -651,7 +652,7 @@ export class AccountService {
       WHERE o.state='pending'${backoff} ORDER BY o.created_at LIMIT ?`)
       .bind(...(delays.length===0?[]:[now,...delays]),limit)
       .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string;
-        outboxPurpose:string;tokenPresent:string|null;purpose:string|null;consumedAt:number|null;
+        outboxPurpose:string;locale:string;tokenPresent:string|null;purpose:string|null;consumedAt:number|null;
         tokenExpiresAt:number|null;disabledAt:number|null;emailVerifiedAt:number|null}>();
     let delivered=0,failed=0,expired=0,cancelled=0;
     for(const row of rows.results) {
@@ -706,7 +707,7 @@ export class AccountService {
       try {
         const accepted=await sender.send({purpose:row.outboxPurpose as AuthMailPurpose,
           deliveryKey:row.deliveryKey,email:payload.email,
-          token:payload.token,expiresAt:payload.expiresAt});
+          token:payload.token,expiresAt:payload.expiresAt,locale:row.locale});
         await this.db.prepare(`UPDATE auth_mail_outbox SET state='delivered',delivered_at=?,
           provider_message_id=?,template_version=?,updated_at=? WHERE id=? AND state='pending'`)
           .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();
