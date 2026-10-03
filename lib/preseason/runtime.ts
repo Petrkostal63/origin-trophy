@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { PreseasonRepository, type Database } from "./repository.ts";
-import { launchPricing } from "./rules.ts";
+import { launchPricing, tiersOf, type EntryTier } from "./rules.ts";
 
 export function repository():PreseasonRepository {
   const db=(env as {DB?:D1Database}).DB;
@@ -30,6 +30,20 @@ export async function foundingPlaces():Promise<{limit:number;taken:number;open:n
     return {limit,taken:Math.min(limit,taken),open:Math.max(0,limit-taken)};
   } catch {
     console.error("founding_places_unavailable");
+    return null;
+  }
+}
+/**
+ * The entry tiers of the live pre-season campaign, as ordinals and minimum
+ * amounts, for showing what the first places cost. Read from the active
+ * pricing (or the launch pricing before any is stored), so the page shows the
+ * same numbers checkout will quote. Null when the pricing cannot be read.
+ */
+export async function entryTiers():Promise<EntryTier[]|null> {
+  try {
+    return tiersOf((await repository().pricing("preseason"))??launchPricing);
+  } catch {
+    console.error("entry_tiers_unavailable");
     return null;
   }
 }

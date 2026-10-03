@@ -97,4 +97,25 @@ previewPlaceholder: Tên công ty
 previewNote: Chỉ là bản xem trước trên màn hình của bạn. Không có gì được lưu hay công bố.
 previewTag: XEM TRƯỚC
 foundingOpen: Suất Founding Ten còn trống
+rankHero: Nơi thế giới nhìn thấy bạn.
+foundingHall: Mười suất cho những người đến đầu tiên. Mỗi suất giữ huy hiệu Founding Ten mãi mãi: huy hiệu ghi nhận thứ tự gia nhập, không phải vị trí trên bảng xếp hạng.
+perksTitle: Một vị trí trên bảng xếp hạng mang lại gì cho bạn
+perk1: Trên bục vinh danh thế giới
+perk1Desc: Tên và logo đã duyệt của bạn trên bảng xếp hạng mà khách truy cập từ mọi quốc gia đều thấy. Ba vị trí đầu đứng trên bục.
+perk2: Trang riêng của doanh nghiệp
+perk2Desc: Logo, mô tả, quốc gia và lĩnh vực trên trang riêng của bạn, kèm dấu doanh nghiệp đã được nền tảng xác minh.
+perk3: Đứng đầu tại quê nhà
+perk3Desc: Bảng xếp hạng có thể xem theo quốc gia và lĩnh vực. Trở thành doanh nghiệp đầu tiên của quốc gia hay lĩnh vực của bạn bắt đầu từ đây.
+perk4: Thẻ để chia sẻ
+perk4Desc: Hình ảnh sẵn có về vị trí của bạn cho LinkedIn, website hoặc thông cáo báo chí. Chỉ một cú nhấp.
+perk5: Huy hiệu Founding Ten
+perk5Desc: Mười doanh nghiệp thanh toán đầu tiên giữ nó mãi mãi. Nó thuộc về người đến trước, không phải người trả nhiều nhất.
+perk6: Bằng 20 ngôn ngữ
+perk6Desc: Origin Trophy nói 20 ngôn ngữ, để mọi người khắp thế giới có thể tìm thấy doanh nghiệp của bạn.
+tiersTitle: Càng sớm càng tốt
+tierRange: Doanh nghiệp thứ {from} đến {through}
+tierOpen: Từ doanh nghiệp thứ {from}
+tierFrom: từ {price}
+tierBadge: + huy hiệu Founding Ten mãi mãi
+tierNote: Mức tham gia tối thiểu dự kiến. Bạn sẽ thấy điều khoản cuối cùng và bảng giá hiện hành trước khi thanh toán.
 `);

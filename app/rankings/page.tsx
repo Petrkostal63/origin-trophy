@@ -1,10 +1,46 @@
 import { SiteLink } from "@/components/site-link";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
-import { publicBoard } from "@/lib/preseason/runtime";
+import { EntryTiers, FoundingHall, RankPerks } from "@/components/rankings-showcase";
+import { entryTiers, foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
+import { experienceLabels } from "@/lib/i18n/experience";
 import { getLanguage } from "@/lib/i18n/server";
 export const dynamic="force-dynamic";
 export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string;sector?:string}>}) {
-  const [board,filters,{t}]=await Promise.all([publicBoard(),searchParams,getLanguage()]);
+  const [board,places,tiers,filters,{t,locale}]=await Promise.all([publicBoard(),foundingPlaces(),entryTiers(),searchParams,getLanguage()]);
   const rows=board.rows.filter(c=>(!filters.country||c.country===filters.country)&&(!filters.sector||c.sector===filters.sector));
-  return <main className="inner-page"><div className="page-kicker">{t.sponsored}</div><div className="page-title-row"><div><h1>{t.board}</h1><p>{t.boardDesc}</p></div></div>{(filters.country||filters.sector)&&<p>{t.filtered}: <bdi>{filters.country} {filters.sector}</bdi>. <SiteLink href="/rankings">{t.clear}</SiteLink></p>}<SponsoredBoard rows={rows} state={board.state} podium/><SponsoredDisclosure/></main>;
+  const experience=experienceLabels(locale);
+  const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
+  // The page names what it is first - the sponsored board - and then says why
+  // a company would want a place on it. Founding places and tiers are left
+  // out when they cannot be read, never guessed.
+  return <main className="inner-page rankings-page">
+    <section className="rank-hero">
+      <div className="rank-hero-copy">
+        <div className="page-kicker">{t.board}</div>
+        <h1>{t.rankHero}</h1>
+        <p className="rank-hero-lede">{t.boardDesc}</p>
+      </div>
+      {places&&<FoundingHall places={places} openLabel={t.foundingOpen} note={t.foundingHall} locale={locale}/>}
+    </section>
+    {(filters.country||filters.sector)&&<p>{t.filtered}: <bdi>{filters.country} {filters.sector}</bdi>. <SiteLink href="/rankings">{t.clear}</SiteLink></p>}
+    <SponsoredBoard rows={rows} state={board.state} podium/>
+    <RankPerks title={t.perksTitle} perks={[
+      {title:t.perk1,text:t.perk1Desc},{title:t.perk2,text:t.perk2Desc},{title:t.perk3,text:t.perk3Desc},
+      {title:t.perk4,text:t.perk4Desc},{title:t.perk5,text:t.perk5Desc},{title:t.perk6,text:t.perk6Desc},
+    ]}/>
+    {tiers&&<EntryTiers tiers={tiers} locale={locale} copy={{title:t.tiersTitle,range:t.tierRange,open:t.tierOpen,
+      from:t.tierFrom,badge:t.tierBadge,note:t.tierNote}}/>}
+    <section className="entry-section rank-steps" aria-labelledby="rank-steps-title">
+      <div className="entry-heading">
+        <p className="eyebrow entry-eyebrow">{t.entry}</p>
+        <h2 id="rank-steps-title">{t.joinTitle}</h2>
+        <p className="entry-lede">{t.joinDesc}</p>
+        <SiteLink href="/join" className="nav-cta entry-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
+      </div>
+      <ol className="entry-steps">{[[t.step1,t.step1Desc],[t.step2,t.step2Desc],[t.step3,t.step3Desc]].map(([title,text],index)=>
+        <li key={title}><span className="entry-step-number" aria-hidden="true"><bdi>{place(index+1)}</bdi></span><h3>{title}</h3><p>{text}</p></li>)}
+      </ol>
+    </section>
+    <SponsoredDisclosure/>
+  </main>;
 }

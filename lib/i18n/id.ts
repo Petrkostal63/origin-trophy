@@ -97,4 +97,25 @@ previewPlaceholder: Nama perusahaan
 previewNote: Hanya pratinjau di layar Anda. Tidak ada yang disimpan atau dipublikasikan.
 previewTag: PRATINJAU
 foundingOpen: Tempat Founding Ten yang tersisa
+rankHero: Tempat dunia melihat Anda.
+foundingHall: Sepuluh tempat untuk yang pertama. Masing-masing menyimpan lencana Founding Ten selamanya: lencana ini menghargai urutan bergabung, bukan posisi di peringkat.
+perksTitle: Apa yang Anda dapat dari tempat di peringkat
+perk1: Di podium dunia
+perk1Desc: Nama dan logo Anda yang disetujui tampil di peringkat yang dilihat pengunjung dari semua negara. Tiga teratas berdiri di podium.
+perk2: Halaman perusahaan sendiri
+perk2Desc: Logo, deskripsi, negara, dan sektor di halaman Anda sendiri, ditandai sebagai perusahaan yang diverifikasi platform.
+perk3: Pertama di negeri sendiri
+perk3Desc: Peringkat juga dapat dilihat per negara dan per sektor. Menjadi perusahaan pertama dari negara atau sektor Anda dimulai di sini.
+perk4: Kartu untuk dibagikan
+perk4Desc: Gambar siap pakai posisi Anda untuk LinkedIn, situs web, atau siaran pers. Sekali klik.
+perk5: Lencana Founding Ten
+perk5Desc: Sepuluh perusahaan pertama yang membayar menyimpannya selamanya. Lencana ini milik yang datang pertama, bukan yang membayar paling banyak.
+perk6: Dalam 20 bahasa
+perk6Desc: Origin Trophy berbicara dalam 20 bahasa, sehingga orang di seluruh dunia dapat menemukan perusahaan Anda.
+tiersTitle: Lebih awal, lebih baik
+tierRange: Perusahaan ke-{from} sampai ke-{through}
+tierOpen: Mulai perusahaan ke-{from}
+tierFrom: mulai {price}
+tierBadge: + lencana Founding Ten selamanya
+tierNote: Jumlah masuk minimum yang direncanakan. Anda akan melihat ketentuan akhir dan daftar harga yang berlaku sebelum membayar.
 `);

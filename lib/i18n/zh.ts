@@ -97,4 +97,25 @@ previewPlaceholder: 公司名称
 previewNote: 仅在你的屏幕上预览。不会保存或发布任何内容。
 previewTag: 预览
 foundingOpen: Founding Ten 剩余名额
+rankHero: 一个让世界看见你的地方。
+foundingHall: 十个名额，留给最早到来的企业。每一家都将永久保留 Founding Ten 徽章：它认可的是加入顺序，而非榜单名次。
+perksTitle: 登上榜单意味着什么
+perk1: 站上世界领奖台
+perk1Desc: 你的名称和已获批准的标志出现在各国访客浏览的榜单上。前三名登上领奖台。
+perk2: 专属企业页面
+perk2Desc: 标志、简介、国家与行业集中在你的专属页面上，并标注为经平台验证的企业。
+perk3: 本国第一
+perk3Desc: 榜单也可按国家和行业查看。成为本国或本行业的第一家企业，从这里开始。
+perk4: 可分享的卡片
+perk4Desc: 一张现成的排名图片，可用于 LinkedIn、官网或新闻稿。一键即得。
+perk5: Founding Ten 徽章
+perk5Desc: 最早付费的十家企业将永久保留它。它属于最先到来的企业，而不是付费最多的企业。
+perk6: 20 种语言
+perk6Desc: Origin Trophy 支持 20 种语言，让世界各地的人都能找到你的企业。
+tiersTitle: 越早越好
+tierRange: 第 {from} 至 {through} 家企业
+tierOpen: 第 {from} 家企业起
+tierFrom: {price} 起
+tierBadge: + 永久 Founding Ten 徽章
+tierNote: 计划中的最低入场金额。付款前你将看到最终条款和有效价目表。
 `);

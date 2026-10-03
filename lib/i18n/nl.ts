@@ -97,4 +97,25 @@ previewPlaceholder: Bedrijfsnaam
 previewNote: Alleen een voorbeeld op uw scherm. Er wordt niets opgeslagen of gepubliceerd.
 previewTag: VOORBEELD
 foundingOpen: Vrije Founding Ten-plaatsen
+rankHero: Een plek waar de wereld u ziet.
+foundingHall: Tien plaatsen voor de eersten. Elk houdt de Founding Ten-badge voorgoed: die erkent de volgorde van instappen, nooit de positie in de ranglijst.
+perksTitle: Wat een plaats in de ranglijst u oplevert
+perk1: Op het wereldpodium
+perk1Desc: Uw naam en goedgekeurde logo in de ranglijst die bezoekers uit alle landen zien. De eerste drie staan op het podium.
+perk2: Een eigen bedrijfspagina
+perk2Desc: Logo, beschrijving, land en sector op een eigen pagina, gemarkeerd als bedrijf dat door het platform is geverifieerd.
+perk3: Eerste in eigen land
+perk3Desc: De ranglijst is ook per land en per sector te bekijken. Het eerste bedrijf uit uw land of sector worden begint hier.
+perk4: Een kaart om te delen
+perk4Desc: Een kant-en-klare afbeelding van uw positie voor LinkedIn, uw website of een persbericht. Met één klik.
+perk5: De Founding Ten-badge
+perk5Desc: De eerste tien betalende bedrijven houden hem voorgoed. Hij hoort bij wie het eerst kwam, niet bij wie het meest betaalt.
+perk6: In 20 talen
+perk6Desc: Origin Trophy spreekt 20 talen, zodat mensen over de hele wereld uw bedrijf kunnen vinden.
+tiersTitle: Hoe eerder, hoe beter
+tierRange: Bedrijven {from} tot en met {through}
+tierOpen: Vanaf bedrijf {from}
+tierFrom: vanaf {price}
+tierBadge: + Founding Ten-badge voorgoed
+tierNote: Geplande minimale instapbedragen. De definitieve voorwaarden en de geldende prijslijst ziet u vóór het betalen.
 `);

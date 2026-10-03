@@ -97,4 +97,25 @@ previewPlaceholder: Nome dell’azienda
 previewNote: Solo un’anteprima sul tuo schermo. Non salviamo né pubblichiamo nulla.
 previewTag: ANTEPRIMA
 foundingOpen: Posti Founding Ten liberi
+rankHero: Un luogo dove il mondo ti vede.
+foundingHall: Dieci posti per i primi. Ognuno conserva per sempre il badge Founding Ten: premia l’ordine di ingresso, mai la posizione in classifica.
+perksTitle: Cosa ti dà un posto in classifica
+perk1: Sul podio mondiale
+perk1Desc: Il tuo nome e il tuo logo approvato nella classifica che vedono visitatori da ogni paese. I primi tre salgono sul podio.
+perk2: Una pagina aziendale tutta tua
+perk2Desc: Logo, descrizione, paese e settore su una pagina tua, segnalata come azienda verificata dalla piattaforma.
+perk3: Primo a casa tua
+perk3Desc: La classifica si può vedere anche per paese e per settore. Essere la prima azienda del tuo paese o del tuo settore comincia qui.
+perk4: Una card da condividere
+perk4Desc: Un’immagine pronta della tua posizione per LinkedIn, il tuo sito o un comunicato stampa. Con un clic.
+perk5: Il badge Founding Ten
+perk5Desc: Le prime dieci aziende paganti lo tengono per sempre. Appartiene a chi è arrivato per primo, non a chi paga di più.
+perk6: In 20 lingue
+perk6Desc: Origin Trophy parla 20 lingue, così persone di tutto il mondo possono trovare la tua azienda.
+tiersTitle: Prima è, meglio è
+tierRange: Aziende da {from} a {through}
+tierOpen: Dall’azienda {from}
+tierFrom: da {price}
+tierBadge: + badge Founding Ten per sempre
+tierNote: Importi minimi di ingresso previsti. Vedrai le condizioni definitive e il listino valido prima di pagare.
 `);

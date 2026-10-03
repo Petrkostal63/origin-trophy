@@ -25,6 +25,21 @@ export const launchPricing: Pricing = {
   topupsEnabled:true,minimumTopupMinor:100,foundingBadgeLimit:10,
   tiers:[{id:"founding-ten",throughOrdinal:10,minimumMinor:2500},{id:"early-founders",throughOrdinal:50,minimumMinor:5000},{id:"standard",throughOrdinal:null,minimumMinor:10000}],
 };
+export type EntryTier={from:number;through:number|null;minimumMinor:number;badge:boolean};
+/**
+ * A pricing's tiers as ordinal ranges for display: each tier runs from the
+ * entry after the previous bound to its own bound (the last is open), and
+ * carries the Founding Ten badge when its first entry is within the badge
+ * limit - the same ordinals `quoteEntry` uses.
+ */
+export function tiersOf(pricing:Pick<Pricing,"foundingBadgeLimit"|"tiers">):EntryTier[] {
+  let from=1;
+  return pricing.tiers.map(tier=>{
+    const row={from,through:tier.throughOrdinal,minimumMinor:tier.minimumMinor,badge:from<=pricing.foundingBadgeLimit};
+    from=(tier.throughOrdinal??from)+1;
+    return row;
+  });
+}
 export function quoteEntry(config:unknown, paidCompanyCount:number, now:number) {
   const c=pricingSchema.parse(config);
   if(!Number.isSafeInteger(paidCompanyCount)||paidCompanyCount<0) throw new Error("Invalid company count");

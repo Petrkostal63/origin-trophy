@@ -97,4 +97,25 @@ previewPlaceholder: 회사 이름
 previewNote: 화면에서만 보이는 미리보기입니다. 아무것도 저장하거나 공개하지 않습니다.
 previewTag: 미리보기
 foundingOpen: 남은 Founding Ten 자리
+rankHero: 세상이 당신을 보는 곳.
+foundingHall: 가장 먼저 온 기업을 위한 열 자리. 각 기업은 Founding Ten 배지를 영구히 간직합니다. 이 배지는 순위가 아니라 참여 순서를 기립니다.
+perksTitle: 랭킹에 오르면 얻는 것
+perk1: 세계 시상대 위에
+perk1Desc: 모든 나라의 방문자가 보는 랭킹에 회사 이름과 승인된 로고가 올라갑니다. 상위 세 곳은 시상대에 섭니다.
+perk2: 회사 전용 페이지
+perk2Desc: 로고, 소개, 국가와 업종을 담은 전용 페이지에 플랫폼이 확인한 기업 표시가 붙습니다.
+perk3: 내 나라에서 첫 번째
+perk3Desc: 랭킹은 국가별, 업종별로도 볼 수 있습니다. 내 나라, 내 업종의 첫 번째 기업이 되는 일은 여기서 시작됩니다.
+perk4: 공유용 카드
+perk4Desc: LinkedIn, 웹사이트, 보도자료에 바로 쓰는 순위 이미지. 클릭 한 번이면 됩니다.
+perk5: Founding Ten 배지
+perk5Desc: 가장 먼저 결제한 열 개 기업이 영구히 간직합니다. 가장 많이 낸 곳이 아니라 가장 먼저 온 곳의 것입니다.
+perk6: 20개 언어로
+perk6Desc: Origin Trophy는 20개 언어를 지원하므로 전 세계 사람들이 당신의 회사를 찾을 수 있습니다.
+tiersTitle: 빠를수록 좋습니다
+tierRange: {from}~{through}번째 기업
+tierOpen: {from}번째 기업부터
+tierFrom: {price}부터
+tierBadge: + 영구 Founding Ten 배지
+tierNote: 계획된 최소 참가 금액입니다. 최종 조건과 유효한 가격표는 결제 전에 확인할 수 있습니다.
 `);
