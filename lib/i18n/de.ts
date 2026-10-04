@@ -12,6 +12,20 @@ hero: Die Welt wird Ihr Unternehmen bemerken. Die Frage ist nur, ob vor Ihrer Ko
 discover: Ich will gesehen werden
 preparing: Bald geht es los. Große Dinge brauchen einen Moment.
 ambition: EINE WELT. EIN PODEST.
+storyNav: Geschichte
+storyTitle: Eine Welt. Ein Podest.
+storyLede: Origin Trophy ist eine Weltbühne mit zwei Ranglisten: eine für Unternehmen, eine für Einzelpersonen. Sie beginnt mit einer Vorsaison, in der Unterstützung die Reihenfolge bestimmt, und geht weiter mit Spielen, in denen nur Ergebnisse zählen.
+storyPreseasonTitle: Die Vorsaison
+storyPreseason: Die gesponserte Rangliste ist jetzt offen. Ein Platz darauf kann unterstützt werden, und wir sagen es offen: Es ist Sichtbarkeit, kein Urteil über Qualität. Es zählt nur bestätigte Unterstützung, und eine Erstattung zieht sie wieder ab.
+storyGamesTitle: Origin Games
+storyGames: Später kommen die Spiele. Dort lässt sich kein Ergebnis kaufen: Es entscheidet nur die Leistung. Die gesponserte Rangliste und die Ergebnisse der Spiele werden nie vermischt.
+storyFoundingTitle: Das Gründungskapitel
+storyFounding: Die ersten zehn Unternehmen behalten das Founding-Ten-Abzeichen für immer. Es zeigt die Reihenfolge, in der sie kamen, nie ihren Platz auf der Rangliste.
+storyRulesTitle: Regeln, die wir nicht beugen
+storyRule1: Die Reihenfolge folgt nur bestätigter Unterstützung, nichts anderem.
+storyRule2: Keine erfundenen Unternehmen, Zahlen oder Aktivitäten.
+storyRule3: Wir zeigen nur genehmigte Logos.
+storyRule4: Die Ergebnisse der Spiele lassen sich nicht kaufen.
 explore: Zum Podest
 board: Gesponserte Rangliste der Gründungsunternehmen
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.

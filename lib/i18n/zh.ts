@@ -12,6 +12,20 @@ hero: 世界终会注意到你的企业。问题只是：会不会比你的对�
 discover: 我想被看见
 preparing: 即将上线。好事不怕晚。
 ambition: 一个世界，一座领奖台。
+storyNav: 我们的故事
+storyTitle: 一个世界，一座领奖台。
+storyLede: Origin Trophy 是一座世界舞台，设有两个榜单：一个属于企业，一个属于个人。它从季前赛开始，由支持决定排序；之后进入比赛，只看成绩。
+storyPreseasonTitle: 季前赛
+storyPreseason: 赞助榜单现已开放。榜上的位置可以获得支持，我们明确说明：这是曝光，而不是对品质的评判。只计算已确认的支持，退款会将其扣除。
+storyGamesTitle: Origin Games
+storyGames: 之后将迎来比赛。在那里，成绩无法购买，只由表现决定。赞助榜单与比赛成绩永不混合。
+storyFoundingTitle: 创始篇章
+storyFounding: 前十家企业将永久保留 Founding Ten 徽章。它记录的是加入的先后顺序，而不是榜单上的位置。
+storyRulesTitle: 我们不会变通的规则
+storyRule1: 排序只取决于已确认的支持。
+storyRule2: 不虚构任何企业、数字或活动。
+storyRule3: 只展示已获批准的标志。
+storyRule4: 比赛成绩无法购买。
 explore: 看看领奖台
 board: 创始企业赞助排行榜
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。

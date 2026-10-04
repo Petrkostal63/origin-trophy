@@ -875,3 +875,32 @@ body:has(.company-page) .site-header .nav-business,
 /* The individuals' quiet way to the companies' home. */
 .people-switch { display:inline-block; margin-top:18px; color:#c9cbd6; font-size:.9rem; text-decoration:underline; text-decoration-color:#ffffff40; text-underline-offset:3px; }
 .people-switch:hover,.people-switch:focus-visible { color:var(--gold); text-decoration-color:currentColor; }
+
+/* The story (app/story/page.tsx): one column of chapters in the house voice,
+   the rules that do not bend, and the two doors it ends on. The homepage's
+   motto leads here. */
+.story-page { max-width:860px; margin:0 auto; padding:70px var(--space-page) 90px; }
+.story-hero h1 { margin:.3em 0 0; font:400 clamp(2.6rem,6vw,4.6rem)/1.05 var(--font-display); letter-spacing:-.04em; color:#f4f2ed; text-wrap:balance; }
+.story-lede { margin:22px 0 0; max-width:60ch; font-size:1.08rem; line-height:1.75; color:#c9cbd6; }
+.story-chapters { list-style:none; margin:60px 0 0; padding:0; display:grid; gap:44px; }
+.story-chapters li { display:grid; grid-template-columns:64px minmax(0,1fr); column-gap:20px; }
+.story-number { grid-row:1 / span 2; font:400 2.4rem/1 var(--font-display); color:#e2c887; font-variant-numeric:lining-nums; }
+.story-chapters h2 { margin:0; font:400 1.7rem/1.2 var(--font-display); color:#f4f2ed; }
+.story-chapters p { margin:10px 0 0; max-width:62ch; line-height:1.75; color:#b9bbc6; }
+.story-rules { margin:64px 0 0; padding:30px 32px; border:1px solid #d2b97640; border-radius:14px; background:linear-gradient(135deg,#d2b9760d,transparent 60%),#111115; }
+.story-rules h2 { margin:0 0 16px; font:400 1.5rem/1.2 var(--font-display); color:#f4f2ed; }
+.story-rules ul { margin:0; padding:0; list-style:none; display:grid; gap:10px; }
+.story-rules li { position:relative; padding-inline-start:22px; color:#d9dae2; line-height:1.6; }
+.story-rules li::before { content:""; position:absolute; inset-inline-start:0; top:.62em; width:8px; height:8px; border-radius:50%; background:var(--gold); box-shadow:0 0 10px #d2b97666; }
+.story-doors { margin:70px 0 0; }
+.story-doors h2 { margin:0 0 22px; font:400 clamp(1.9rem,3vw,2.6rem)/1.1 var(--font-display); color:#f1eee7; }
+html[dir="rtl"] :is(.story-hero h1,.story-number,.story-chapters h2,.story-rules h2,.story-doors h2) { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
+@media (max-width:600px) {
+  .story-page { padding-top:44px; }
+  .story-chapters li { grid-template-columns:44px minmax(0,1fr); column-gap:14px; }
+  .story-number { font-size:1.8rem; }
+  .story-rules { padding:22px; }
+  .story-doors .world-doors { grid-template-columns:1fr; }
+}
+.hero-motto { color:inherit; text-decoration:none; }
+.hero-motto:hover,.hero-motto:focus-visible { color:var(--gold); }

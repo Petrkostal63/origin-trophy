@@ -12,6 +12,20 @@ hero: 世界は御社に気づく。問題は、ライバルより先かどう�
 discover: 見られたい
 preparing: まもなく始動。大きなことには少し時間がかかる。
 ambition: ひとつの世界。ひとつの表彰台。
+storyNav: ストーリー
+storyTitle: ひとつの世界。ひとつの表彰台。
+storyLede: Origin Trophy は、企業と個人それぞれのランキングを持つ、ひとつの世界の舞台です。サポートが順位を決めるプレシーズンから始まり、結果だけが物を言うゲームへと続きます。
+storyPreseasonTitle: プレシーズン
+storyPreseason: スポンサーランキングはすでに公開中です。そこでの位置はサポートできますが、はっきり申し上げます。それは露出であって、品質の評価ではありません。確認済みのサポートだけが数えられ、返金されれば差し引かれます。
+storyGamesTitle: Origin Games
+storyGames: その後、ゲームが始まります。そこでは結果を買うことはできず、実力だけが決めます。スポンサーランキングとゲームの結果が混ざることはありません。
+storyFoundingTitle: 創設の章
+storyFounding: 最初の10社は Founding Ten バッジをずっと保持します。それは参加した順番を示すもので、ランキングの順位ではありません。
+storyRulesTitle: 曲げないルール
+storyRule1: 順位は確認済みのサポートだけで決まります。
+storyRule2: 架空の企業、数字、活動は一切ありません。
+storyRule3: 承認されたロゴだけを表示します。
+storyRule4: ゲームの結果は買えません。
 explore: 表彰台を見る
 board: 創設企業スポンサーランキング
 boardDesc: 確認済みの対象プロモーション支援額に基づく世界での表示順位。

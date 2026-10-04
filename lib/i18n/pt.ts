@@ -12,6 +12,20 @@ hero: O mundo vai notar a sua empresa. A questão é se antes da sua concorrênc
 discover: Quero aparecer
 preparing: Lançamento em breve. Grandes coisas levam um momento.
 ambition: UM MUNDO. UM PÓDIO.
+storyNav: História
+storyTitle: Um mundo. Um pódio.
+storyLede: Origin Trophy é um palco mundial com dois rankings: um para empresas e outro para pessoas. Começa com uma pré-temporada em que o apoio decide a ordem e continua com jogos em que só contam os resultados.
+storyPreseasonTitle: A pré-temporada
+storyPreseason: O ranking patrocinado já está aberto. É possível apoiar uma posição nele, e dizemos isso claramente: é visibilidade, não um julgamento de qualidade. Só conta o apoio confirmado, e um reembolso o retira de novo.
+storyGamesTitle: Origin Games
+storyGames: Depois virão os jogos. Lá um resultado não pode ser comprado: só o desempenho decide. O ranking patrocinado e os resultados dos jogos nunca se misturam.
+storyFoundingTitle: O capítulo fundador
+storyFounding: As dez primeiras empresas mantêm o selo Founding Ten para sempre. Ele marca a ordem em que chegaram, nunca a posição no ranking.
+storyRulesTitle: Regras que não dobramos
+storyRule1: A ordem segue o apoio confirmado e nada mais.
+storyRule2: Nenhuma empresa, número ou atividade inventados.
+storyRule3: Só mostramos logotipos aprovados.
+storyRule4: Os resultados dos jogos não podem ser comprados.
 explore: Ver o pódio
 board: Classificação patrocinada de empresas fundadoras
 boardDesc: Visibilidade global ordenada pelo apoio promocional elegível confirmado.
