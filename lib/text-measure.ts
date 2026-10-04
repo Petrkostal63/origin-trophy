@@ -40,6 +40,8 @@ const VIETNAMESE=/[\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]/u;
  * the acute of "ấ" apart from its letter).
  */
 export function nameFace(name:string):"mark"|"serif"|"vietnamese" {
-  if(/^[\u0000-\u00ff]*$/.test(name))return "mark";
-  return VIETNAMESE.test(name)?"vietnamese":"serif";
+  // Composed first, so a name typed with separate accents is judged as shown.
+  const text=name.normalize("NFC");
+  if(/^[\u0000-\u00ff]*$/.test(text))return "mark";
+  return VIETNAMESE.test(text)?"vietnamese":"serif";
 }

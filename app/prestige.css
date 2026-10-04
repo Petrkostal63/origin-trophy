@@ -300,14 +300,14 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .arrival-sequence .planet-motion { inset-inline-end:12%; bottom:15%; pointer-events:auto; }
 .arrival-content { position:relative; z-index:1; text-align:center; width:min(980px,100%); text-shadow:0 2px 25px #000; }
 .brand-intro .arrival-brand { color:#b8b6b1; font:500 .7rem var(--font-sans); letter-spacing:.4em; margin:0 0 35px; padding:0; }
-.arrival-content h2 { margin:0 0 10px; font:400 clamp(1.7rem,4vw,3.2rem)/1.1 Georgia,serif; color:#f1eee7; }
+.arrival-content h2 { margin:0 0 10px; font:400 clamp(1.7rem,4vw,3.2rem)/1.1 var(--font-display); color:#f1eee7; }
 .brand-intro .arrival-label { min-height:1.5em; margin:20px 0 4px; padding:0; font:400 .75rem var(--font-sans); letter-spacing:.14em; color:#cbc9c5; }
 .brand-intro .arrival-number { padding:0; margin:0; font:300 clamp(2rem,7.5vw,6rem)/1.2 var(--font-sans); letter-spacing:-.035em; color:#f5ecd7; font-variant-numeric:tabular-nums; }
 .arrival-birth .arrival-number,.arrival-birth .arrival-label { visibility:hidden; }
 .arrival-landed .arrival-number { font-size:clamp(7rem,18vw,13rem); line-height:.95; color:#eed49c; }
 .arrival-reveal { min-height:170px; visibility:hidden; }
 .arrival-landed .arrival-reveal { visibility:visible; }
-.brand-intro .arrival-invitation { margin:22px 0 16px; padding:0; font:400 clamp(1.5rem,3.5vw,3rem)/1.15 Georgia,serif; letter-spacing:-.02em; }
+.brand-intro .arrival-invitation { margin:22px 0 16px; padding:0; font:400 clamp(1.5rem,3.5vw,3rem)/1.15 var(--font-display); letter-spacing:-.02em; }
 .brand-intro .arrival-disclosure { max-width:520px; margin:0 auto 26px; padding:0; font:400 .79rem/1.6 var(--font-sans); color:#c4c4ca; letter-spacing:0; }
 .arrival-controls { position:absolute; bottom:28px; right:clamp(20px,4vw,70px); display:flex; gap:12px; }
 .arrival-controls button { min-height:44px; border:1px solid #9b9eaa44; border-radius:24px; background:#090b11dc; color:#d9d9df; font:.75rem var(--font-sans); padding:10px 16px; cursor:pointer; }
@@ -871,7 +871,7 @@ html[dir="rtl"] .prestige-home .preseason-hero>.orbital-planet .planet-fallback 
 body:has(.countries-page) .site-header nav a[href="/countries"],
 body:has(.sectors-page) .site-header nav a[href="/sectors"],
 body:has(.company-page) .site-header .nav-business,
-.site-header nav a[aria-current="page"] { color:var(--gold); }
+.site-header nav a[aria-current] { color:var(--gold); }
 /* The individuals' quiet way to the companies' home. */
 .people-switch { display:inline-block; margin-top:18px; color:#c9cbd6; font-size:.9rem; text-decoration:underline; text-decoration-color:#ffffff40; text-underline-offset:3px; }
 .people-switch:hover,.people-switch:focus-visible { color:var(--gold); text-decoration-color:currentColor; }

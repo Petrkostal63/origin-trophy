@@ -13,7 +13,7 @@ discover: Tôi muốn được nhìn thấy
 preparing: Sắp ra mắt. Những điều lớn lao cần chút thời gian.
 ambition: MỘT THẾ GIỚI. MỘT BỤC VINH QUANG.
 explore: Xem bục vinh quang
-board: Bảng xếp hạng sáng lập được tài trợ
+board: Bảng xếp hạng tài trợ của doanh nghiệp sáng lập
 boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
 all: Tất cả doanh nghiệp
 empty: Bục vinh quang còn trống. Tạm thời thôi.

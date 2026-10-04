@@ -4,7 +4,7 @@ language: Taal
 rankings: Ranglijst
 countries: Landen
 sectors: Sectoren
-entry: Deelname als oprichter
+entry: Oprichtende bedrijven
 chapter: HET EERSTE HOOFDSTUK
 titleA: Uw bedrijf op het
 titleB: wereldtoneel.
@@ -13,7 +13,7 @@ discover: Ik wil gezien worden
 preparing: Binnenkort live. Grote dingen hebben even tijd nodig.
 ambition: ÉÉN WERELD. ÉÉN PODIUM.
 explore: Bekijk het podium
-board: Gesponsorde oprichtersranglijst
+board: Gesponsorde ranglijst van oprichtende bedrijven
 boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promotionele steun.
 all: Alle bedrijven
 empty: Het podium is leeg. Nog wel.

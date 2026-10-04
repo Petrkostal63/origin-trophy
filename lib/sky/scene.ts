@@ -3,7 +3,7 @@ import { skyAt } from "./ephemeris.ts";
 import { decodeStars } from "./stars.ts";
 import { MILKY_WAY_GLSL } from "./galactic.ts";
 import {
-  framedView, MARS_DISPLAY_DISTANCE, MARS_RADIUS, MOON_DISPLAY_DISTANCE, MOON_RADIUS,
+  EARTH_RADIUS, framedView, MARS_DISPLAY_DISTANCE, MARS_RADIUS, MOON_DISPLAY_DISTANCE, MOON_RADIUS,
 } from "./composition.ts";
 import { createOrigin, type Origin } from "./origin.ts";
 import { ORIGIN, originState } from "./origin-timeline.ts";
@@ -68,6 +68,8 @@ export type SkyScene={
    * pixels, and whether each is actually in view and not behind the Earth.
    */
   positions():Record<"moon"|"mars"|"sun",{x:number;y:number;visible:boolean}>;
+  /** The Earth's outline on the canvas, in CSS pixels: for measuring what it may cover. */
+  earth():{left:number;right:number;top:number;bottom:number};
   dispose():void;
 };
 
@@ -327,10 +329,13 @@ export function createSkyScene({reducedMotion,onReady}:{reducedMotion:boolean;on
     // framing must fit inside what is left, or the planet is cut at the edge.
     const vertical=FOV/2*Math.PI/180;
     const across=Math.atan(Math.tan(vertical)*camera.aspect*(1-Math.min(0.9,Math.abs(shift))));
-    // A tall screen lays the Earth and the Moon along its height instead.
+    // A tall screen lays the Earth and the Moon along its height instead. A
+    // shifted Earth stands beside copy, so it is aimed at, not the pair: it then
+    // keeps the same place and size whatever the Moon does, and the copy can be
+    // measured clear of it once for every day (the Moon moves round it instead).
     view=camera.aspect<0.85
       ?framedView(s.moon.direction,s.sun.direction,vertical,4.6,across,centre)
-      :framedView(s.moon.direction,s.sun.direction,Math.min(vertical,across));
+      :framedView(s.moon.direction,s.sun.direction,Math.min(vertical,across),4.6,undefined,shift!==0);
   };
 
   const place=()=>{
@@ -550,6 +555,23 @@ export function createSkyScene({reducedMotion,onReady}:{reducedMotion:boolean;on
     },
     resetTurn(){yaw=0; pitch=0; spinYaw=0; spinPitch=0; holding=false; if(!active)render();},
     stats:()=>({frames,renderMs,pixelRatio}),
+    earth(){
+      // The silhouette is the circle where lines from the camera touch the
+      // sphere; project it and take its extent.
+      const axis=camera.position.clone(), d=axis.length(); axis.normalize();
+      const centre=axis.clone().multiplyScalar(EARTH_RADIUS*EARTH_RADIUS/d);
+      const rho=EARTH_RADIUS*Math.sqrt(Math.max(0,1-EARTH_RADIUS*EARTH_RADIUS/(d*d)));
+      const u=new THREE.Vector3().crossVectors(axis,Math.abs(axis.y)<0.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0)).normalize();
+      const v=new THREE.Vector3().crossVectors(axis,u);
+      let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+      for(let i=0;i<180;i++){
+        const a=i/180*Math.PI*2;
+        const p=centre.clone().addScaledVector(u,Math.cos(a)*rho).addScaledVector(v,Math.sin(a)*rho).project(camera);
+        const x=(p.x+1)/2*width, y=(1-p.y)/2*height;
+        left=Math.min(left,x); right=Math.max(right,x); top=Math.min(top,y); bottom=Math.max(bottom,y);
+      }
+      return {left,right,top,bottom};
+    },
     positions(){
       const out={} as Record<"moon"|"mars"|"sun",{x:number;y:number;visible:boolean}>;
       const earthCentre=new THREE.Vector3();

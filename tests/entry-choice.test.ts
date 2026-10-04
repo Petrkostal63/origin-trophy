@@ -73,7 +73,8 @@ test("a visitor who has answered sees only the intro, with its skip button",asyn
 });
 
 test("the answer is remembered for a year, and just looking only for the visit",async()=>{
-  const {worldCookie}=await load();
+  // The cookie now lives with the other world helpers (lib/world.ts).
+  const {worldCookie}=await import("../lib/world.ts");
   assert.equal(worldCookie("business",true),"ot-world=business; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
   assert.equal(worldCookie("person",false),"ot-world=person; Path=/; Max-Age=31536000; SameSite=Lax");
   assert.equal(worldCookie("browse",true),"ot-world=browse; Path=/; SameSite=Lax; Secure");

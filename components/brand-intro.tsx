@@ -2,9 +2,9 @@
 import { ArrivalSequence, type ArrivalCopy } from "./arrival-sequence";
 import { useEffect, useRef, useState } from "react";
 import { VisionSequence, type VisionCopy } from "./vision-sequence";
+import { worldCookie, type World } from "@/lib/world";
 
 export type WorldChoice={title:string;business:string;businessDesc:string;person:string;personDesc:string;later:string};
-export type World="business"|"person"|"browse";
 /**
  * What the first-visit vision needs to say something true: whether the world's
  * first place on the companies' board is already taken (the board is one world
@@ -13,15 +13,6 @@ export type World="business"|"person"|"browse";
  * no listings yet, so for an individual first place is free.
  */
 export type VisionFacts={copy:VisionCopy;locale:string;country:string|null;businessTaken:boolean};
-
-/**
- * The cookie that remembers which world a visitor chose. A company or an
- * individual is remembered for a year; "just looking" only for this visit, so
- * the question comes back next time rather than being lost.
- */
-export function worldCookie(world:World,secure:boolean):string {
-  return `ot-world=${world}; Path=/${world==="browse"?"":"; Max-Age=31536000"}; SameSite=Lax${secure?"; Secure":""}`;
-}
 
 /**
  * The intro, and on a first visit the question that follows it.

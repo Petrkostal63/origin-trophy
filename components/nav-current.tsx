@@ -1,18 +1,19 @@
 "use client";
 import { useEffect } from "react";
-import { currentNavHref } from "@/lib/world";
+import { currentNav } from "@/lib/world";
 
 /**
  * Marks the navigation link for the page the visitor is on with
- * aria-current="page", so the current board or view is announced, not only
- * coloured. The header is rendered on the server without the path; this reads
- * it in the browser and applies currentNavHref (lib/world.ts).
+ * aria-current - "page" for the page itself, "true" for the board it belongs
+ * to - so the current board or view is announced, not only coloured. The header
+ * is rendered on the server without the path; this reads it in the browser and
+ * applies currentNav (lib/world.ts).
  */
 export function NavCurrent() {
   useEffect(()=>{
-    const href=currentNavHref(location.pathname);
+    const current=currentNav(location.pathname);
     for(const link of document.querySelectorAll<HTMLAnchorElement>(".site-header nav a")){
-      if(href&&link.getAttribute("href")===href)link.setAttribute("aria-current","page");
+      if(current&&link.getAttribute("href")===current.href)link.setAttribute("aria-current",current.value);
       else link.removeAttribute("aria-current");
     }
   },[]);

@@ -13,7 +13,7 @@ discover: Görünmek istiyorum
 preparing: Yakında başlıyoruz. Büyük işler biraz zaman alır.
 ambition: TEK DÜNYA. TEK KÜRSÜ.
 explore: Kürsüye bakın
-board: Sponsorlu Kurucular Sıralaması
+board: Sponsorlu Kurucu Şirketler Sıralaması
 boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük.
 all: Tüm şirketler
 empty: Kürsü boş. Şimdilik.

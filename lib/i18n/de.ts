@@ -13,7 +13,7 @@ discover: Ich will gesehen werden
 preparing: Bald geht es los. Große Dinge brauchen einen Moment.
 ambition: EINE WELT. EIN PODEST.
 explore: Zum Podest
-board: Gesponserte Gründer-Rangliste
+board: Gesponserte Rangliste der Gründungsunternehmen
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
 all: Alle Unternehmen
 empty: Das Podest ist leer. Noch.

@@ -13,7 +13,7 @@ discover: Voglio farmi vedere
 preparing: Presto al via. Le grandi cose richiedono un attimo.
 ambition: UN MONDO. UN PODIO.
 explore: Guarda il podio
-board: Classifica sponsorizzata dei fondatori
+board: Classifica sponsorizzata delle aziende fondatrici
 boardDesc: Visibilità globale ordinata per sostegno promozionale ammissibile confermato.
 all: Tutte le aziende
 empty: Il podio è vuoto. Per ora.

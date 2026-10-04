@@ -22,7 +22,11 @@ export async function generateMetadata():Promise<Metadata> {
   return companiesMetadata(t);
 }
 export default async function Home() {
-  const [board,places,{t,locale,dir},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
+  // A visitor who said they are here as an individual has their own home, and
+  // is sent there before anything else is read.
+  const world=readWorld((await cookies()).get("ot-world")?.value);
+  if(world==="person")redirect("/people");
+  const [board,places,{t,locale,dir},requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),headers()]);
   const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   // Only a visitor who has not yet said whether they are a company or an
@@ -30,9 +34,6 @@ export default async function Home() {
   // BrandIntro. The country is read from this request for this response only,
   // and only ever shown as its name: the board is one world ranking, so the
   // vision's claim - world number one free or taken - does not depend on it.
-  const world=readWorld(jar.get("ot-world")?.value);
-  // A visitor who said they are here as an individual has their own home.
-  if(world==="person")redirect("/people");
   const asking=!world;
   const countryCode=asking?visitorCountryCode(requestHeaders.get("cf-ipcountry")):null;
   // The same request's country, for one more picture: the pin a name the
@@ -72,8 +73,7 @@ export default async function Home() {
       <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{experience.viewBoard} ↓</a></div>
     </section>
     {/* The fork the arrival's question offers, kept on the page for everyone
-        who said "just looking", chose the individuals' world, or never saw
-        it: the companies' way in and the individuals' own board, in the
+        who said "just looking" or never saw it: the companies' way in and the individuals' own board, in the
         question's own words. A visitor who chose to be here as a company is
         not asked again - this page is theirs. */}
     {world!=="business"&&<section className="world-choice" aria-labelledby="world-choice-title">

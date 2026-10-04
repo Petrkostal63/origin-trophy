@@ -94,6 +94,8 @@ test("names are measured by one estimate in every script, and set in one face",(
   for(const name of ["Česká spořitelna","Łódź","İş Bankası","株式会社","Đông Á"])assert.equal(nameFace(name),"serif",name);
   // Georgia draws Vietnamese's stacked marks apart: such a name gets a face that sets them whole.
   for(const name of ["Thế Giới Di Động","Công ty Sữa Việt Nam","Ngân hàng Ưu Việt","Phở Ơi"])assert.equal(nameFace(name),"vietnamese",name);
+  // Typed with separate accents, a name is judged as it is shown.
+  assert.equal(nameFace("Thế Giới Di Động".normalize("NFD")),"vietnamese");
 });
 
 test("the next free Founding Ten seat holds the initials, with the tag and the name under the seats, only while a seat is free",async()=>{

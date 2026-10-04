@@ -1,20 +1,15 @@
-"use client";
 import type { ReactNode } from "react";
-import { SiteLink, type SitePath } from "@/components/site-link";
-import { worldCookie } from "./brand-intro";
-import type { World } from "@/lib/world";
+import { SiteLink } from "@/components/site-link";
+import { worldPath, type Door } from "@/lib/world";
 
 /**
- * A way into one world that also remembers the choice, exactly as the
- * intro's question does: the `ot-world` cookie, and the page marked at once
- * (`data-world`), so the logo, the header and the homepage follow it.
+ * A way into one world that also remembers the choice, as the intro's question
+ * does: a plain link to /world/<world> (app/world/[world]/route.ts), which sets
+ * the `ot-world` cookie on the server and sends the visitor on. It works
+ * without JavaScript, from a new tab, and before the page has loaded.
  */
-export function WorldDoor({world,href,className,glow=false,children}:{world:Exclude<World,"browse">;href:SitePath;className?:string;glow?:boolean;children:ReactNode}) {
-  const remember=()=>{
-    document.cookie=worldCookie(world,location.protocol==="https:");
-    document.documentElement.dataset.world=world;
-  };
+export function WorldDoor({world,href,className,glow=false,children}:{world:"business"|"person";href:Door;className?:string;glow?:boolean;children:ReactNode}) {
   return glow
-    ?<SiteLink href={href} className={className} onClick={remember} data-glow>{children}</SiteLink>
-    :<SiteLink href={href} className={className} onClick={remember}>{children}</SiteLink>;
+    ?<SiteLink href={worldPath(world,href)} className={className} data-glow>{children}</SiteLink>
+    :<SiteLink href={worldPath(world,href)} className={className}>{children}</SiteLink>;
 }

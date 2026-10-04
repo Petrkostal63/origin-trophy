@@ -2153,6 +2153,27 @@ model already carries both participant types and separate ranking universes.
 > - Georgia draws Vietnamese's stacked marks apart from their letter ("khâ ́u"
 >   for "khấu"): Vietnamese headings, and a Vietnamese company name typed on
 >   any page, are set in a serif that keeps them whole.
+>
+> **Re-review of `ea9536f`: CHANGES REQUIRED. Addressed on the same branch:**
+> - the Earth followed the Moon across the screen, so a headline clear today
+>   could cross it on another day. Beside copy, the scene now aims at the
+>   Earth itself: its place and size no longer depend on the date (the Moon
+>   moves round it). Measured from the scene's own projection: the same
+>   outline on 11 dates across the year, and every headline and lede line
+>   clear of it in all 20 languages at 1024-1920 px;
+> - a door to a world is a plain link to `/world/<world>`, which sets the
+>   choice on the server and sends the visitor on (303), so it works without
+>   JavaScript, in a new tab and before the page has loaded;
+> - every page names its world first in tabs and link previews ("Companies ·
+>   ...", "Individuals · ..."), a company's own page names the company with
+>   its sponsored position, and `/rankings/promotion` previews as the board;
+>   the board's name in 14 draft catalogues says companies, not founders;
+> - the navigation marks the page itself as `aria-current="page"` and the
+>   board a page belongs to as `"true"`;
+> - a typed name is judged composed (NFC), and the arrival's titles use the
+>   display face, so Vietnamese is set whole there too;
+> - the individual's redirect comes before any database read; the cookie and
+>   the world type live in `lib/world.ts` and are tested there.
 
 ## P0.10 — PWA and mobile
 

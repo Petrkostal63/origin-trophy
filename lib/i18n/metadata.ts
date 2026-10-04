@@ -15,12 +15,12 @@ export function sharedMetadata(t:Messages):PageMetadata {
   return {title:SITE,description:t.siteDescription};
 }
 
-/** A companies' page: the companies' board, and the page's own description. */
+/** A companies' page: named "Companies" first, then the page; its own description. */
 export function companiesMetadata(t:Messages,description:string=t.hero,name:string=t.board):PageMetadata {
-  return {title:`${SITE} — ${name}`,description};
+  return {title:`${SITE} — ${t.businessNav} · ${name}`,description};
 }
 
-/** The individuals' page: their own board and their own line. */
+/** The individuals' page: named "Individuals" first, then their board; their own line. */
 export function individualsMetadata(t:Messages):PageMetadata {
-  return {title:`${SITE} — ${t.peopleBoard}`,description:t.peopleHero};
+  return {title:`${SITE} — ${t.peopleNav} · ${t.peopleBoard}`,description:t.peopleHero};
 }

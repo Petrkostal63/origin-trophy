@@ -13,7 +13,7 @@ discover: Saya ingin terlihat
 preparing: Segera diluncurkan. Hal besar butuh waktu.
 ambition: SATU DUNIA. SATU PODIUM.
 explore: Lihat podium
-board: Peringkat Pendiri Bersponsor
+board: Peringkat Bersponsor Perusahaan Pendiri
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
 all: Semua perusahaan
 empty: Podium masih kosong. Untuk saat ini.

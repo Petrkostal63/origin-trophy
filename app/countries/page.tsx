@@ -8,7 +8,7 @@ export const dynamic="force-dynamic";
 /** A view of the companies' board, named as one. */
 export async function generateMetadata():Promise<Metadata> {
   const {t}=await getLanguage();
-  return companiesMetadata(t,t.countriesDesc,`${t.board} · ${t.countries}`);
+  return companiesMetadata(t,t.countriesDesc,t.countries);
 }
 export default async function Page() {
   const [board,{t,locale}]=await Promise.all([publicBoard(),getLanguage()]);

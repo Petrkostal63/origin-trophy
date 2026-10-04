@@ -20,6 +20,32 @@ export function worldHome(world:World|null):"/"|"/people" {
   return world==="person"?"/people":"/";
 }
 
+/**
+ * The cookie that remembers which world a visitor chose. A company or an
+ * individual is remembered for a year; "just looking" only for this visit, so
+ * the question comes back next time rather than being lost.
+ */
+export function worldCookie(world:World,secure:boolean):string {
+  return `ot-world=${world}; Path=/${world==="browse"?"":"; Max-Age=31536000"}; SameSite=Lax${secure?"; Secure":""}`;
+}
+
+/** The pages a choice of world may lead to: each world's own, nothing else. */
+export type Door="/"|"/join"|"/people";
+const DOORS:Record<"business"|"person",readonly Door[]>={business:["/","/join"],person:["/people"]};
+
+/**
+ * The address that makes a choice of world: a plain link to /world/<world>,
+ * which sets the cookie on the server and sends the visitor on to `next`.
+ */
+export function worldPath(world:"business"|"person",next:Door):`/world/${string}` {
+  return `/world/${world}?next=${encodeURIComponent(next)}`;
+}
+
+/** Where /world/<world> sends the visitor: the requested page if it is that world's, else its home. */
+export function worldDestination(world:"business"|"person",next:string|null):Door {
+  return DOORS[world].find(door=>door===next)??worldHome(world);
+}
+
 /** Whether the companies' gold way in belongs in this visitor's header. */
 export function offersCompanyEntry(world:World|null):boolean {
   return world!=="person";
@@ -30,9 +56,20 @@ export function offersCompanyEntry(world:World|null):boolean {
  * belongs to: the companies' home and a company's own page belong to the
  * companies' board; shared pages (joining, signing in, the rules) to none.
  */
-export function currentNavHref(pathname:string):"/rankings"|"/countries"|"/sectors"|"/people"|null {
+export type NavHref="/rankings"|"/countries"|"/sectors"|"/people";
+export function currentNavHref(pathname:string):NavHref|null {
   if(pathname==="/people"||pathname.startsWith("/people/"))return "/people";
   if(pathname==="/countries"||pathname==="/sectors"||pathname==="/rankings")return pathname;
   if(pathname==="/"||pathname.startsWith("/companies/"))return "/rankings";
   return null;
+}
+
+/**
+ * How the navigation marks it: aria-current="page" when the link is this very
+ * page, "true" when the page belongs to the link's board - the companies' home
+ * and a company's own page belong to "Companies", but are not that page.
+ */
+export function currentNav(pathname:string):{href:NavHref;value:"page"|"true"}|null {
+  const href=currentNavHref(pathname);
+  return href?{href,value:href===pathname?"page":"true"}:null;
 }
