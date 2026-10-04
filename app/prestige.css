@@ -700,7 +700,10 @@ footer { flex-wrap:wrap; }
 /* The next free Founding Ten seat, held for the name as initials. */
 .founding-hall-seats li { container-type:inline-size; }
 .founding-hall-seats li.yours { border-color:#f1dfae; background:linear-gradient(180deg,#e2c8872e,#e2c88708 78%); box-shadow:0 0 0 1px #f1dfae40,0 0 26px #e2c88740; color:#f3e4bd; }
-.founding-hall-seats .seat-tag { position:absolute; inset-inline:0; top:4px; overflow:hidden; white-space:nowrap; text-align:center; font-family:var(--font-sans); font-weight:600; font-size:clamp(6.5px,calc(94cqi / (var(--chars,6) * .66)),8.5px); line-height:1.5; letter-spacing:.04em; color:#e2c887; }
+.founding-hall-preview { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:12px 0 0; color:#f3e4bd; font-size:.92rem; }
+.founding-hall-preview .seat-tag { font-family:var(--font-sans); font-weight:600; font-size:.62rem; letter-spacing:.24em; color:#e2c887; }
+.founding-hall-preview bdi { font-family:var(--font-mark); overflow-wrap:anywhere; }
+.founding-hall-preview bdi[data-face="serif"] { font-family:var(--font-display); }
 .founding-hall-seats .seat-initials { position:absolute; inset:0; display:grid; place-items:center; font:400 clamp(15px,36cqi,24px)/1 var(--font-mark); letter-spacing:.04em; color:#f6e7bf; text-shadow:0 0 18px #e2c88766; }
 
 /* The phone's first place. */
@@ -710,25 +713,25 @@ footer { flex-wrap:wrap; }
 .phone-preview-name { font:400 17px/1.25 var(--font-mark); color:#f6e7bf; overflow-wrap:anywhere; }
 
 /* The pin over the visitor's country, with the name in a small plate. */
-.map-pin { position:absolute; left:var(--x); top:var(--y); width:0; height:0; z-index:2; pointer-events:none; }
+.map-pin { --beam:26px; position:absolute; left:var(--x); top:var(--y); width:0; height:0; z-index:2; pointer-events:none; }
 .map-pin-dot { position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff6da,#e2c887 55%,#a97e33); box-shadow:0 0 0 3px #e2c88738,0 0 18px 5px #e2c88770; }
-.map-pin-beam { position:absolute; left:-1px; bottom:0; width:2px; height:26px; background:linear-gradient(to top,#f4d58de6,#f4d58d00); }
-.map-pin-label { position:absolute; bottom:26px; left:0; transform:translateX(calc(-50% + var(--shift,0px))); display:grid; gap:2px; width:max-content; max-width:min(72vw,380px); padding:7px 11px 8px; border:1px solid #e2c88780; border-radius:8px; background:#0c0c0fe6; white-space:nowrap; text-align:center; box-shadow:0 12px 30px #000a; }
+.map-pin-beam { position:absolute; left:-1px; bottom:0; width:2px; height:var(--beam); background:linear-gradient(to top,#f4d58de6,#f4d58d00); }
+.map-pin-label { position:absolute; bottom:var(--beam); left:0; transform:translateX(calc(-50% + var(--shift,0px))); display:grid; gap:2px; width:max-content; max-width:min(72vw,380px); padding:7px 11px 8px; border:1px solid #e2c88780; border-radius:8px; background:#0c0c0fe6; white-space:nowrap; text-align:center; box-shadow:0 12px 30px #000a; }
 .map-pin[data-side="start"] .map-pin-label { transform:translateX(calc(-12px + var(--shift,0px))); text-align:start; }
 .map-pin[data-side="end"] .map-pin-label { transform:translateX(calc(-100% + 12px + var(--shift,0px))); text-align:end; }
 .map-pin[data-below] .map-pin-beam { bottom:auto; top:0; background:linear-gradient(to bottom,#f4d58de6,#f4d58d00); }
-.map-pin[data-below] .map-pin-label { bottom:auto; top:26px; }
+.map-pin[data-below] .map-pin-label { bottom:auto; top:var(--beam); }
 .map-pin-name { min-width:0; overflow:hidden; text-overflow:ellipsis; font:400 clamp(.88rem,1.5vw,1.15rem)/1.15 var(--font-mark); letter-spacing:.02em; color:#f6e7bf; }
-.map-pin-label>span { font-size:.68rem; letter-spacing:.04em; color:#c9cbd6; }
+.map-pin-label>span { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:.68rem; letter-spacing:.04em; color:#c9cbd6; }
 .map-pin-label small { font-size:.54rem; letter-spacing:.28em; color:#d9c08a; }
-@media (min-width:900px) { .map-pin-beam { height:44px; } .map-pin-label { bottom:44px; } .map-pin[data-below] .map-pin-label { top:44px; } }
+@media (min-width:900px) { .map-pin { --beam:44px; } }
 
 /* The bar that keeps the name in view once its podium has scrolled away. */
 .preview-bar { position:fixed; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); z-index:40; display:flex; align-items:center; gap:12px; width:min(560px,calc(100% - 24px)); padding:9px 9px 9px 13px; border:1px solid #e2c88766; border-radius:16px; background:#0e0e11ee; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 18px 50px #000b,inset 0 1px 0 #ffffff12; transform:translate(-50%,calc(100% + 34px)); opacity:0; visibility:hidden; }
 .preview-bar[data-shown] { transform:translate(-50%,0); opacity:1; visibility:visible; }
 .preview-bar-mark { flex:none; width:30px; height:30px; background:url("/brand/ot-mark-small.webp") center / contain no-repeat; }
 .preview-bar-name { flex:1; min-width:0; display:grid; gap:1px; line-height:1.15; }
-.preview-bar-name small { font-size:.54rem; letter-spacing:.3em; color:#d9c08a; }
+.preview-bar-name small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:.54rem; letter-spacing:.3em; color:#d9c08a; }
 .preview-bar-name bdi { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:400 1.06rem/1.2 var(--font-mark); color:#f6e7bf; }
 .preview-bar-cta { flex:none; padding:10px 14px; border-radius:10px; background:linear-gradient(135deg,#f1dea8,#c9a65f); color:#17140d; font-size:.82rem; font-weight:600; text-decoration:none; white-space:nowrap; }
 .preview-bar-cta:hover,.preview-bar-cta:focus-visible { background:linear-gradient(135deg,#f7e7bd,#d4b16a); color:#17140d; }

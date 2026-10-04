@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { mapPoint } from "@/lib/country-centers";
 import { previewSlug, usePreviewName } from "@/lib/preview-name";
 import { nameFace, textWidth } from "@/lib/text-measure";
+import { FittedText } from "./fitted-text";
 import { NO_TRANSLATE } from "./empty-podium";
 import type { VisitorCountry } from "./name-preview";
 
@@ -33,10 +34,6 @@ export function PerkArt({kind,copy}:{kind:PerkArtKind;copy:PerkArtCopy}) {
   return <PerkArtView kind={kind} copy={copy} name={usePreviewName()}/>;
 }
 
-/** A line set narrower when the shared estimate says it would run out of its frame. */
-function fit(text:string,size:number,max:number,tracking=.02):{textLength?:number;lengthAdjust?:"spacingAndGlyphs"} {
-  return textWidth(text,size,tracking)>max?{textLength:max,lengthAdjust:"spacingAndGlyphs"}:{};
-}
 
 /** The preview tag's size in the pictures: about 8 CSS px on a phone, more on wider screens. */
 const TAG=7.5;
@@ -81,7 +78,7 @@ export function PerkArtView({kind,copy,name}:{kind:PerkArtKind;copy:PerkArtCopy;
         </g>)}
       <line x1="24" y1="138" x2="256" y2="138" stroke="#e2c887" strokeOpacity=".3"/>
       <rect x={140-plate/2} y="50" width={plate} height="24" fill="#16140f" stroke={real?gold:"#ffffff30"} strokeDasharray={real?undefined:"3 3"}/>
-      <text x="140" y="66" textAnchor="middle" fontSize="12" fill={nameFill} className={nameClass} data-face={face} {...fit(shown,12,plate-14)}>{shown}</text>
+      <FittedText x="140" y="66" textAnchor="middle" fontSize="12" fill={nameFill} className={nameClass} data-face={face} max={plate-14} estimate={textWidth(shown,12,.02)}>{shown}</FittedText>
       {tag(140,43)}
     </Frame>;
   }
@@ -98,7 +95,7 @@ export function PerkArtView({kind,copy,name}:{kind:PerkArtKind;copy:PerkArtCopy;
       <circle cx="46" cy="72" r="19" fill="none" stroke="#e2c88766" strokeDasharray="3 3"/>
       <text x="46" y="74.5" textAnchor="middle" fontSize="6" fill="#8d8f9c" className="perk-art-caps">LOGO</text>
       {tag(76,55,"start")}
-      <text x="76" y="70" fontSize="15" fill={nameFill} className={nameClass} data-face={face} {...fit(shown,15,176)}>{shown}</text>
+      <FittedText x="76" y="70" fontSize="15" fill={nameFill} className={nameClass} data-face={face} max={176} estimate={textWidth(shown,15,.02)}>{shown}</FittedText>
       <rect x="76" y="79" width="84" height="4" rx="2" fill="#ffffff1c"/>
       <rect x="76" y="89" width="56" height="4" rx="2" fill="#ffffff12"/>
       <rect x="26" y="104" width="228" height="26" rx="6" fill="#ffffff06" stroke="#ffffff0f"/>
@@ -126,8 +123,8 @@ export function PerkArtView({kind,copy,name}:{kind:PerkArtKind;copy:PerkArtCopy;
       </g>}
       <g className="perk-art-label">
         <rect x={left} y={top} width={width} height={height} rx="4" fill="#0c0c0f" fillOpacity=".92" stroke={real?"#e2c88799":"#ffffff26"}/>
-        <text x={left+width/2} y={top+12.5} textAnchor="middle" fontSize="8.5" fill={real?"#f3e4bd":"#8d8f9c"} className={nameClass} data-face={face} {...fit(shown,8.5,width-12)}>{shown}</text>
-        {second&&<text x={left+width/2} y={top+25} textAnchor="middle" fontSize={TAG} fill={gold} className="perk-art-tag" {...fit(second,TAG,width-12,.12)}>{second}</text>}
+        <FittedText x={left+width/2} y={top+12.5} textAnchor="middle" fontSize="8.5" fill={real?"#f3e4bd":"#8d8f9c"} className={nameClass} data-face={face} max={width-12} estimate={textWidth(shown,8.5,.02)}>{shown}</FittedText>
+        {second&&<FittedText x={left+width/2} y={top+25} textAnchor="middle" fontSize={TAG} fill={gold} className="perk-art-tag" max={width-12} estimate={textWidth(second,TAG,.12)}>{second}</FittedText>}
       </g>
     </Frame>;
   }
@@ -142,8 +139,8 @@ export function PerkArtView({kind,copy,name}:{kind:PerkArtKind;copy:PerkArtCopy;
         <rect x="34" y="20" width="212" height="110" rx="8" fill="url(#ot-art-card-share)" stroke="#e2c88759"/>
         <image href="/brand/ot-mark-small.webp" x="45" y="30" width="16" height="16"/>
         <text x="66" y="41.5" fontSize="6" fill="#e9dcbc" className="perk-art-wordmark">ORIGIN TROPHY</text>
-        <text x="46" y="66" fontSize="6" fill="#d9c08a" className="perk-art-caps" {...fit(board,6,188,.24)}>{board}</text>
-        <text x="46" y="89" fontSize="18" fill={nameFill} className={nameClass} data-face={face} {...fit(shown,18,188)}>{shown}</text>
+        <FittedText x="46" y="66" fontSize="6" fill="#d9c08a" className="perk-art-caps" max={188} estimate={textWidth(board,6,.24)}>{board}</FittedText>
+        <FittedText x="46" y="89" fontSize="18" fill={nameFill} className={nameClass} data-face={face} max={188} estimate={textWidth(shown,18,.02)}>{shown}</FittedText>
         {tag(46,102,"start")}
         <line x1="46" y1="108" x2="234" y2="108" stroke="#e2c88733"/>
         <text x="46" y="121" fontSize="6" fill="#8d8f9c">origintrophy.com</text>
@@ -161,7 +158,7 @@ export function PerkArtView({kind,copy,name}:{kind:PerkArtKind;copy:PerkArtCopy;
       <text x="140" y="71.5" textAnchor="middle" fontSize="4.3" fill="#d6c69c" className="perk-art-caps perk-art-caps-tight">FOUNDING TEN</text>
       {engraved&&<>
         <rect x="60" y="104" width="160" height="24" rx="3" fill="#16140f" stroke={real?gold:"#ffffff30"} strokeDasharray={real?undefined:"3 3"}/>
-        <text x="140" y="120" textAnchor="middle" fontSize="11.5" fill={nameFill} className={nameClass} data-face={face} {...fit(shown,11.5,144)}>{shown}</text>
+        <FittedText x="140" y="120" textAnchor="middle" fontSize="11.5" fill={nameFill} className={nameClass} data-face={face} max={144} estimate={textWidth(shown,11.5,.02)}>{shown}</FittedText>
         {tag(140,140)}
       </>}
     </Frame>;
@@ -173,11 +170,11 @@ export function PerkArtView({kind,copy,name}:{kind:PerkArtKind;copy:PerkArtCopy;
     <ellipse cx="140" cy="75" rx="26" ry="62" fill="none" stroke="#ffffff0d"/>
     <ellipse cx="140" cy="75" rx="48" ry="62" fill="none" stroke="#ffffff0d"/>
     <line x1="78" y1="75" x2="202" y2="75" stroke="#ffffff0d"/>
-    <text x="140" y="64" textAnchor="middle" fontSize="19" fill={nameFill} className={nameClass} data-face={face} {...fit(shown,19,220)}>{shown}</text>
+    <FittedText x="140" y="64" textAnchor="middle" fontSize="19" fill={nameFill} className={nameClass} data-face={face} max={220} estimate={textWidth(shown,19,.02)}>{shown}</FittedText>
     {tag(140,79)}
     <g className="perk-art-langs">
-      {copy.boards.map((board,index)=><text key={index} x="140" y="101" textAnchor="middle" fontSize="8.5" fill="#c9cbd6"
-        className="perk-art-lang" style={{"--i":index} as CSSProperties} {...fit(board,8.5,230,0)}>{board}</text>)}
+      {copy.boards.map((board,index)=><FittedText key={index} x="140" y="101" textAnchor="middle" fontSize="8.5" fill="#c9cbd6"
+        className="perk-art-lang" style={{"--i":index} as CSSProperties} max={230} estimate={textWidth(board,8.5,0)}>{board}</FittedText>)}
     </g>
   </Frame>;
 }

@@ -11,14 +11,15 @@ const WIDE=/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\ufe30-\ufe4f\u
 
 /**
  * Roughly how wide `text` sets at `size`, in the same units: a wide character
- * one em, a capital .76, anything else .58, a space .3, a combining mark (an
- * accent, a Devanagari or Bengali vowel sign) nothing - plus `tracking` (the
- * letter-spacing, in em) on every character that takes space.
+ * one em, a capital .76, anything else .58, a space .3, a non-spacing or
+ * enclosing mark (an accent, a virama) nothing - spacing vowel signs such as
+ * Devanagari's take room like a letter - plus `tracking` (the letter-spacing,
+ * in em) on every character that takes space.
  */
 export function textWidth(text:string,size:number,tracking=0):number {
   let ems=0;
   for(const char of text){
-    if(/\p{M}/u.test(char))continue;
+    if(/[\p{Mn}\p{Me}]/u.test(char))continue;
     if(WIDE.test(char))ems+=1;
     else if(char===" ")ems+=.3;
     else if(/\p{Lu}/u.test(char))ems+=.76;

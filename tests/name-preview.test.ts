@@ -87,7 +87,8 @@ test("names are measured by one estimate in every script, and set in one face",(
   assert.ok(textWidth("株",10)>=10,"a wide character is a whole em");
   assert.ok(textWidth("MMMM",10)>textWidth("mmmm",10),"capitals are wider");
   // Devanagari and Bengali vowel signs (combining marks) take no width.
-  assert.equal(textWidth("कि",10),textWidth("क",10));
+  assert.equal(textWidth("क्",10),textWidth("क",10),"a virama is non-spacing");
+  assert.ok(textWidth("कि",10)>textWidth("क",10),"a spacing vowel sign takes room");
   assert.ok(Math.abs(textWidth("ab",10,.1)-(textWidth("ab",10)+2))<1e-9,"tracking on every character");
   assert.equal(nameFace("Kovárna Novák"),"mark");
   for(const name of ["Česká spořitelna","Łódź","İş Bankası","株式会社"])assert.equal(nameFace(name),"serif",name);
@@ -99,7 +100,9 @@ test("the next free Founding Ten seat holds the name under the preview tag, and 
   assert.equal(named.match(/<li /g)?.length,10);
   assert.equal(named.match(/class="taken"/g)?.length,3,"confirmed seats stay as they are");
   assert.equal(named.match(/class="yours"/g)?.length,1);
-  assert.match(named,/<li class="yours" style="--i:3"><span class="seat-tag" style="--chars:6">NÁHLED<\/span><b class="seat-initials" translate="no" data-face="mark">KN<\/b><span>4<\/span><\/li>/);
+  assert.match(named,/<li class="yours" style="--i:3"><b class="seat-initials" translate="no" data-face="mark">KN<\/b><span>4<\/span><\/li>/);
+  // The tag stands under the seats, readable in every language, with the whole name.
+  assert.match(named,/<p class="founding-hall-preview" aria-hidden="true"><span class="seat-tag">NÁHLED<\/span> <bdi translate="no" data-face="mark">Kovárna Novák<\/bdi><\/p>/);
   assert.match(html(FoundingSeatsView,{limit:10,taken:0,tag:"NÁHLED",locale:"cs",name:"Česká spořitelna"}),/data-face="serif">ČS</);
   assert.doesNotMatch(html(FoundingSeatsView,{limit:10,taken:3,tag:"NÁHLED",locale:"cs",name:""}),/yours|NÁHLED/,"nothing without a name");
   assert.doesNotMatch(html(FoundingSeatsView,{limit:10,taken:10,tag:"NÁHLED",locale:"cs",name:"Kovárna Novák"}),/yours|NÁHLED/,"no seat when all are taken");
@@ -178,7 +181,7 @@ test("the phone shows the name with the tag on its row and no rank, only for a p
   assert.ok(!named.includes("empty board"));
 });
 
-test("the field leaves an IME's Enter alone, and every name is fitted by the browser's own measure",()=>{
+test("the field leaves an IME's Enter alone, and every fitted line is measured by the browser",()=>{
   const field=fs.readFileSync(path.join(root,"components/podium-preview.tsx"),"utf8");
   assert.match(field,/event\.key!=="Enter"\|\|event\.nativeEvent\.isComposing\|\|event\.keyCode===229/);
   assert.match(field,/onClear=\{\(\)=>\{ type\(""\); field\.current\?\.focus\(\); \}\}/,"clearing from the bar hands the keyboard back to the field");
@@ -187,6 +190,10 @@ test("the field leaves an IME's Enter alone, and every name is fitted by the bro
   assert.match(fitted,/getComputedTextLength\(\)>max/,"narrower only when the line would not fit, never stretched");
   const pin=fs.readFileSync(path.join(root,"components/name-preview.tsx"),"utf8");
   assert.match(pin,/closest<HTMLElement>\("\.world-canvas"\)/,"the map's plate is measured against the map");
+  assert.match(pin,/toggleAttribute\("data-below"\)/,"and flips to the side with room");
+  const art=fs.readFileSync(path.join(root,"components/perk-art.tsx"),"utf8");
+  assert.doesNotMatch(art,/\bfit\(/,"the pictures' lines are measured, not only estimated");
+  assert.ok((art.match(/<FittedText /g)?.length??0)>=9,"every fitted line in the pictures");
   const css=fs.readFileSync(path.join(root,"app/prestige.css"),"utf8");
   assert.doesNotMatch(css,/pin-(ring|halo)[^;]*infinite/,"no pin pulses forever like a live marker");
 });

@@ -36,16 +36,17 @@ export function FoundingSeats(props:{limit:number;taken:number;tag:string;locale
 export function FoundingSeatsView({limit,taken,tag,locale,name}:{limit:number;taken:number;tag:string;locale:string;name:string}) {
   const number=new Intl.NumberFormat(locale);
   const yours=name&&taken<limit?taken:-1;
-  return <ol className="founding-hall-seats" aria-hidden="true">
+  // The seat is too small for a readable tag in every language, so the seat
+  // holds the initials and the tag stands under the seats with the whole name.
+  return <><ol className="founding-hall-seats" aria-hidden="true">
     {Array.from({length:limit},(_,index)=>
       <li key={index} className={index<taken?"taken":index===yours?"yours":undefined} style={{"--i":index} as CSSProperties}>
-        {index===yours&&<>
-          <span className="seat-tag" style={{"--chars":[...tag].length} as CSSProperties}>{tag}</span>
-          <b className="seat-initials" translate="no" data-face={nameFace(name)}>{previewInitials(name,locale)}</b>
-        </>}
+        {index===yours&&<b className="seat-initials" translate="no" data-face={nameFace(name)}>{previewInitials(name,locale)}</b>}
         <span>{number.format(index+1)}</span>
       </li>)}
-  </ol>;
+  </ol>
+  {yours>=0&&<p className="founding-hall-preview" aria-hidden="true"><span className="seat-tag">{tag}</span> <bdi translate="no" data-face={nameFace(name)}>{name}</bdi></p>}
+  </>;
 }
 
 /**
@@ -82,9 +83,25 @@ export function MapPin({country,tag}:{country:VisitorCountry;tag:string}) {
     const plate=label.current;
     const canvas=plate?.closest<HTMLElement>(".world-canvas");
     if(!plate||!canvas)return;
+    const pin=plate.parentElement;
+    // How far the plate sticks out above or below the map.
+    const outside=()=>{ const frame=canvas.getBoundingClientRect(), box=plate.getBoundingClientRect();
+      return Math.max(0,frame.top-box.top)+Math.max(0,box.bottom-frame.bottom); };
     const keepInside=()=>{
       plate.style.setProperty("--shift","0px");
       plate.style.maxWidth=`${Math.max(120,canvas.clientWidth-8)}px`;
+      // Start from the hemisphere's side, and take the other side when it
+      // keeps more of the plate on the map.
+      pin?.style.removeProperty("--beam");
+      pin?.toggleAttribute("data-below",pin.hasAttribute("data-north"));
+      const here=outside();
+      if(pin&&here>0){ pin.toggleAttribute("data-below"); if(outside()>=here)pin.toggleAttribute("data-below"); }
+      // A map too short for beam and plate on either side: the beam gives way.
+      const still=outside();
+      if(pin&&still>0){
+        const beam=parseFloat(getComputedStyle(pin).getPropertyValue("--beam"))||26;
+        pin.style.setProperty("--beam",`${Math.max(6,Math.floor(beam-still-2))}px`);
+      }
       const frame=canvas.getBoundingClientRect(), box=plate.getBoundingClientRect();
       const shift=box.left<frame.left+4?frame.left+4-box.left:box.right>frame.right-4?frame.right-4-box.right:0;
       plate.style.setProperty("--shift",`${Math.round(shift)}px`);
@@ -104,7 +121,7 @@ export function MapPinView({country,tag,name,labelRef}:{country:VisitorCountry;t
   // Pinned to its side near the map's edges, and under the pin in the
   // northern half, over it in the southern.
   const side=point.x<24?"start":point.x>76?"end":"center";
-  return <div className="map-pin" data-side={side} data-below={point.y<50?"":undefined}
+  return <div className="map-pin" data-side={side} data-below={point.y<50?"":undefined} data-north={point.y<50?"":undefined}
     style={{"--x":`${point.x.toFixed(2)}%`,"--y":`${point.y.toFixed(2)}%`} as CSSProperties}>
     <span className="map-pin-beam"/><span className="map-pin-dot"/>
     <span className="map-pin-label" ref={labelRef}>
