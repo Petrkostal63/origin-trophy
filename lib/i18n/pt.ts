@@ -97,4 +97,38 @@ previewPlaceholder: Nome da empresa
 previewNote: Apenas uma prévia na sua tela. Nada é salvo nem publicado.
 previewTag: PRÉVIA
 foundingOpen: Vagas Founding Ten livres
+flowAuthSignIn: Iniciar sessão
+flowAuthSignUp: Criar conta
+flowAuthRegister: Registar
+flowAuthEmail: Email
+flowAuthPassword: Palavra-passe
+flowAuthSignInTitle: Iniciar sessão no Origin Trophy
+flowAuthSignInIntro: Usa o email e a palavra-passe com que te registaste.
+flowAuthSignUpTitle: Cria a tua conta Origin Trophy
+flowAuthSignUpIntro: O email de acesso pode ser pessoal. Mais tarde confirmarás um email profissional separado, durante a candidatura da empresa.
+flowAuthPasswordHint: Pelo menos 12 caracteres. O comprimento importa mais do que os símbolos.
+flowAuthSubmitting: A processar…
+flowAuthSignInCta: Iniciar sessão
+flowAuthSignUpCta: Criar conta
+flowAuthHaveAccount: Já tens conta?
+flowAuthNoAccount: Ainda não tens conta?
+flowAuthSignUpAccepted: Verifica a caixa de entrada. Se esse endereço ainda não estiver registado, uma confirmação está a caminho.
+flowAuthSignUpNeutral: Respondemos da mesma forma, esteja o endereço registado ou não. Esta página não permite descobrir quem tem conta.
+flowAuthInvalidCredentials: Esta combinação de email e palavra-passe não foi aceite.
+flowAuthSecondFactor: Código de verificação
+flowAuthSecondFactorHint: O código de seis dígitos da tua aplicação de autenticação.
+flowAuthSecondFactorWanted: Introduz o código de verificação da tua aplicação de autenticação.
+flowAuthEmailRequired: Introduz o endereço de email da tua conta.
+flowAuthPasswordRequired: Introduz a tua palavra-passe.
+flowAuthPasswordTooShort: A palavra-passe deve ter pelo menos 12 caracteres.
+flowAuthCredentialsRejected: Este email ou palavra-passe não foi aceite. Usa um endereço de email válido e uma palavra-passe com pelo menos 12 caracteres.
+flowAuthGenericFailure: Algo correu mal. Nada foi guardado.
+flowAuthRateLimited: Demasiadas tentativas. Espera um momento e tenta novamente.
+flowAuthOffline: Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.
+flowAuthForgotPassword: Esqueceste-te da palavra-passe?
+flowAuthMailDeferred: O envio de emails ainda não está ativo, por isso não é possível enviar uma mensagem neste momento. É trabalho previsto, não um erro teu.
+flowAuthLocaleSaveFailed: Tens sessão iniciada, mas não foi possível guardar o idioma dos teus emails.
+flowAuthContinueAccount: continuar para a tua conta
+flowAuthRetryLocaleSave: Voltar a guardar o idioma
+flowAuthServiceUnavailable: O início de sessão e o registo estão temporariamente indisponíveis. Tenta novamente mais tarde.
 `);

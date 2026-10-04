@@ -97,4 +97,38 @@ previewPlaceholder: Nome dell’azienda
 previewNote: Solo un’anteprima sul tuo schermo. Non salviamo né pubblichiamo nulla.
 previewTag: ANTEPRIMA
 foundingOpen: Posti Founding Ten liberi
+flowAuthSignIn: Accedi
+flowAuthSignUp: Crea account
+flowAuthRegister: Registrati
+flowAuthEmail: Email
+flowAuthPassword: Password
+flowAuthSignInTitle: Accedi a Origin Trophy
+flowAuthSignInIntro: Usa l’email e la password con cui ti sei registrato.
+flowAuthSignUpTitle: Crea il tuo account Origin Trophy
+flowAuthSignUpIntro: L’email di accesso può essere personale. Confermerai un’email aziendale distinta in seguito, durante la candidatura dell’azienda.
+flowAuthPasswordHint: Almeno 12 caratteri. La lunghezza conta più dei simboli.
+flowAuthSubmitting: Elaborazione…
+flowAuthSignInCta: Accedi
+flowAuthSignUpCta: Crea account
+flowAuthHaveAccount: Hai già un account?
+flowAuthNoAccount: Non hai ancora un account?
+flowAuthSignUpAccepted: Controlla la posta in arrivo. Se l’indirizzo non è ancora registrato, una conferma è in arrivo.
+flowAuthSignUpNeutral: Rispondiamo allo stesso modo sia che l’indirizzo sia già registrato sia che non lo sia. Questa pagina non rivela chi ha un account.
+flowAuthInvalidCredentials: Questa combinazione di email e password non è stata accettata.
+flowAuthSecondFactor: Codice di verifica
+flowAuthSecondFactorHint: Il codice a sei cifre della tua app di autenticazione.
+flowAuthSecondFactorWanted: Inserisci il codice di verifica della tua app di autenticazione.
+flowAuthEmailRequired: Inserisci l’indirizzo email del tuo account.
+flowAuthPasswordRequired: Inserisci la tua password.
+flowAuthPasswordTooShort: La password deve contenere almeno 12 caratteri.
+flowAuthCredentialsRejected: Questa email o password non è stata accettata. Usa un indirizzo email valido e una password di almeno 12 caratteri.
+flowAuthGenericFailure: Qualcosa è andato storto. Non è stato salvato nulla.
+flowAuthRateLimited: Troppi tentativi. Attendi un momento e riprova.
+flowAuthOffline: Impossibile raggiungere il server. Controlla la connessione e riprova.
+flowAuthForgotPassword: Password dimenticata?
+flowAuthMailDeferred: L’invio di email non è ancora attivo, quindi al momento non può essere inviato alcun messaggio. È un’attività prevista, non un tuo errore.
+flowAuthLocaleSaveFailed: Hai effettuato l’accesso, ma non è stato possibile salvare la lingua delle tue email.
+flowAuthContinueAccount: continua al tuo account
+flowAuthRetryLocaleSave: Riprova a salvare la lingua
+flowAuthServiceUnavailable: Accesso e registrazione sono temporaneamente non disponibili. Riprova più tardi.
 `);

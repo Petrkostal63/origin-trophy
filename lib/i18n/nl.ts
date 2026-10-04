@@ -97,4 +97,38 @@ previewPlaceholder: Bedrijfsnaam
 previewNote: Alleen een voorbeeld op uw scherm. Er wordt niets opgeslagen of gepubliceerd.
 previewTag: VOORBEELD
 foundingOpen: Vrije Founding Ten-plaatsen
+flowAuthSignIn: Inloggen
+flowAuthSignUp: Account maken
+flowAuthRegister: Registreren
+flowAuthEmail: E-mail
+flowAuthPassword: Wachtwoord
+flowAuthSignInTitle: Inloggen bij Origin Trophy
+flowAuthSignInIntro: Gebruik het e-mailadres en wachtwoord waarmee u zich registreerde.
+flowAuthSignUpTitle: Uw Origin Trophy-account maken
+flowAuthSignUpIntro: Uw inlogmail mag een persoonlijk adres zijn. U bevestigt later een apart zakelijk e-mailadres tijdens de bedrijfsaanmelding.
+flowAuthPasswordHint: Minstens 12 tekens. Lengte telt meer dan symbolen.
+flowAuthSubmitting: Bezig…
+flowAuthSignInCta: Inloggen
+flowAuthSignUpCta: Account maken
+flowAuthHaveAccount: Heeft u al een account?
+flowAuthNoAccount: Nog geen account?
+flowAuthSignUpAccepted: Controleer uw inbox. Als dat adres nog niet geregistreerd is, is er een bevestiging onderweg.
+flowAuthSignUpNeutral: We antwoorden hetzelfde of een adres al geregistreerd is of niet. Deze pagina kan dus niet worden gebruikt om te achterhalen wie een account heeft.
+flowAuthInvalidCredentials: Deze combinatie van e-mailadres en wachtwoord is niet geaccepteerd.
+flowAuthSecondFactor: Verificatiecode
+flowAuthSecondFactorHint: De zescijferige code uit uw authenticator-app.
+flowAuthSecondFactorWanted: Voer de verificatiecode uit uw authenticator-app in.
+flowAuthEmailRequired: Voer het e-mailadres van uw account in.
+flowAuthPasswordRequired: Voer uw wachtwoord in.
+flowAuthPasswordTooShort: Uw wachtwoord moet minstens 12 tekens hebben.
+flowAuthCredentialsRejected: Dit e-mailadres of wachtwoord is niet geaccepteerd. Gebruik een geldig e-mailadres en een wachtwoord van minstens 12 tekens.
+flowAuthGenericFailure: Er is iets misgegaan. Er is niets opgeslagen.
+flowAuthRateLimited: Te veel pogingen. Wacht even en probeer opnieuw.
+flowAuthOffline: De server was niet bereikbaar. Controleer uw verbinding en probeer opnieuw.
+flowAuthForgotPassword: Wachtwoord vergeten?
+flowAuthMailDeferred: E-mailverzending is nog niet ingeschakeld, dus er kan nu geen bericht worden verzonden. Dit is gepland werk, geen fout van uw kant.
+flowAuthLocaleSaveFailed: U bent ingelogd, maar uw e-mailtaal kon niet worden opgeslagen.
+flowAuthContinueAccount: doorgaan naar uw account
+flowAuthRetryLocaleSave: Taal opnieuw opslaan
+flowAuthServiceUnavailable: Inloggen en registreren zijn tijdelijk niet beschikbaar. Probeer het later opnieuw.
 `);

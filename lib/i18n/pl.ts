@@ -97,4 +97,38 @@ previewPlaceholder: Nazwa firmy
 previewNote: Tylko podgląd na twoim ekranie. Niczego nie zapisujemy ani nie publikujemy.
 previewTag: PODGLĄD
 foundingOpen: Wolne miejsca Founding Ten
+flowAuthSignIn: Zaloguj się
+flowAuthSignUp: Utwórz konto
+flowAuthRegister: Zarejestruj się
+flowAuthEmail: Email
+flowAuthPassword: Hasło
+flowAuthSignInTitle: Zaloguj się do Origin Trophy
+flowAuthSignInIntro: Użyj emaila i hasła podanych przy rejestracji.
+flowAuthSignUpTitle: Utwórz konto Origin Trophy
+flowAuthSignUpIntro: Email logowania może być prywatny. Oddzielny firmowy email potwierdzisz później, podczas zgłoszenia firmy.
+flowAuthPasswordHint: Co najmniej 12 znaków. Długość jest ważniejsza niż symbole.
+flowAuthSubmitting: Przetwarzanie…
+flowAuthSignInCta: Zaloguj się
+flowAuthSignUpCta: Utwórz konto
+flowAuthHaveAccount: Masz już konto?
+flowAuthNoAccount: Nie masz jeszcze konta?
+flowAuthSignUpAccepted: Sprawdź skrzynkę odbiorczą. Jeśli ten adres nie jest jeszcze zarejestrowany, potwierdzenie jest w drodze.
+flowAuthSignUpNeutral: Odpowiadamy tak samo niezależnie od tego, czy adres jest już zarejestrowany. Ta strona nie pozwala ustalić, kto ma konto.
+flowAuthInvalidCredentials: Ta kombinacja emaila i hasła nie została zaakceptowana.
+flowAuthSecondFactor: Kod weryfikacyjny
+flowAuthSecondFactorHint: Sześciocyfrowy kod z aplikacji uwierzytelniającej.
+flowAuthSecondFactorWanted: Wpisz kod weryfikacyjny z aplikacji uwierzytelniającej.
+flowAuthEmailRequired: Wpisz adres email swojego konta.
+flowAuthPasswordRequired: Wpisz hasło.
+flowAuthPasswordTooShort: Hasło musi mieć co najmniej 12 znaków.
+flowAuthCredentialsRejected: Ten email lub hasło nie zostały zaakceptowane. Użyj prawidłowego adresu email i hasła o długości co najmniej 12 znaków.
+flowAuthGenericFailure: Coś poszło nie tak. Nic nie zapisano.
+flowAuthRateLimited: Za dużo prób. Poczekaj chwilę i spróbuj ponownie.
+flowAuthOffline: Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.
+flowAuthForgotPassword: Nie pamiętasz hasła?
+flowAuthMailDeferred: Wysyłanie emaili nie jest jeszcze włączone, więc obecnie nie można wysłać wiadomości. To zaplanowana praca, nie Twój błąd.
+flowAuthLocaleSaveFailed: Jesteś zalogowany, ale nie udało się zapisać języka emaili.
+flowAuthContinueAccount: przejdź do swojego konta
+flowAuthRetryLocaleSave: Ponów zapis języka
+flowAuthServiceUnavailable: Logowanie i rejestracja są tymczasowo niedostępne. Spróbuj później.
 `);

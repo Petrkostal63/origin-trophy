@@ -97,4 +97,38 @@ previewPlaceholder: Назва компанії
 previewNote: Лише попередній перегляд на вашому екрані. Нічого не зберігається і не публікується.
 previewTag: ПЕРЕГЛЯД
 foundingOpen: Вільні місця Founding Ten
+flowAuthSignIn: Увійти
+flowAuthSignUp: Створити обліковий запис
+flowAuthRegister: Реєстрація
+flowAuthEmail: Електронна пошта
+flowAuthPassword: Пароль
+flowAuthSignInTitle: Увійти до Origin Trophy
+flowAuthSignInIntro: Використовуй адресу електронної пошти й пароль, з якими зареєструвався.
+flowAuthSignUpTitle: Створи обліковий запис Origin Trophy
+flowAuthSignUpIntro: Адреса для входу може бути особистою. Окрему робочу адресу компанії підтвердиш пізніше під час подання заявки компанії.
+flowAuthPasswordHint: Щонайменше 12 символів. Довжина важливіша за спеціальні знаки.
+flowAuthSubmitting: Обробка…
+flowAuthSignInCta: Увійти
+flowAuthSignUpCta: Створити обліковий запис
+flowAuthHaveAccount: Уже маєш обліковий запис?
+flowAuthNoAccount: Ще немає облікового запису?
+flowAuthSignUpAccepted: Перевір вхідні листи. Якщо ця адреса ще не зареєстрована, підтвердження вже надсилається.
+flowAuthSignUpNeutral: Відповідь однакова незалежно від того, чи адреса вже зареєстрована. Ця сторінка не дозволяє з’ясувати, хто має обліковий запис.
+flowAuthInvalidCredentials: Цю комбінацію адреси й пароля не прийнято.
+flowAuthSecondFactor: Код підтвердження
+flowAuthSecondFactorHint: Шестизначний код із застосунку автентифікації.
+flowAuthSecondFactorWanted: Введи код підтвердження із застосунку автентифікації.
+flowAuthEmailRequired: Введи адресу електронної пошти свого облікового запису.
+flowAuthPasswordRequired: Введи пароль.
+flowAuthPasswordTooShort: Пароль має містити щонайменше 12 символів.
+flowAuthCredentialsRejected: Цю адресу або пароль не прийнято. Використовуй дійсну адресу й пароль щонайменше з 12 символів.
+flowAuthGenericFailure: Щось пішло не так. Нічого не збережено.
+flowAuthRateLimited: Забагато спроб. Зачекай трохи й спробуй знову.
+flowAuthOffline: Не вдалося зв’язатися із сервером. Перевір з’єднання й спробуй знову.
+flowAuthForgotPassword: Забув пароль?
+flowAuthMailDeferred: Надсилання листів ще не увімкнено, тому зараз повідомлення не може бути надіслане. Це запланована робота, а не твоя помилка.
+flowAuthLocaleSaveFailed: Ти увійшов, але не вдалося зберегти мову листів.
+flowAuthContinueAccount: перейти до свого облікового запису
+flowAuthRetryLocaleSave: Зберегти мову ще раз
+flowAuthServiceUnavailable: Вхід і реєстрація тимчасово недоступні. Спробуй пізніше.
 `);

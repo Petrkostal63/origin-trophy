@@ -97,4 +97,38 @@ previewPlaceholder: 会社名
 previewNote: この画面だけのプレビューです。保存も公開もされません。
 previewTag: プレビュー
 foundingOpen: Founding Ten の空き枠
+flowAuthSignIn: サインイン
+flowAuthSignUp: アカウントを作成
+flowAuthRegister: 登録
+flowAuthEmail: メールアドレス
+flowAuthPassword: パスワード
+flowAuthSignInTitle: Origin Trophy にサインイン
+flowAuthSignInIntro: 登録時のメールアドレスとパスワードを使ってください。
+flowAuthSignUpTitle: Origin Trophy のアカウントを作成
+flowAuthSignUpIntro: ログイン用メールは個人のアドレスでも構いません。企業の申請時に、別の業務用メールを確認します。
+flowAuthPasswordHint: 12文字以上。記号より長さが重要です。
+flowAuthSubmitting: 処理中…
+flowAuthSignInCta: サインイン
+flowAuthSignUpCta: アカウントを作成
+flowAuthHaveAccount: すでにアカウントをお持ちですか？
+flowAuthNoAccount: まだアカウントをお持ちでないですか？
+flowAuthSignUpAccepted: 受信トレイを確認してください。このアドレスが未登録なら、確認メールが届きます。
+flowAuthSignUpNeutral: アドレスが登録済みかどうかに関係なく同じ返答をするため、このページで誰がアカウントを持っているかを調べることはできません。
+flowAuthInvalidCredentials: このメールアドレスとパスワードの組み合わせは受け付けられませんでした。
+flowAuthSecondFactor: 認証コード
+flowAuthSecondFactorHint: 認証アプリの6桁のコード。
+flowAuthSecondFactorWanted: 認証アプリの認証コードを入力してください。
+flowAuthEmailRequired: アカウントのメールアドレスを入力してください。
+flowAuthPasswordRequired: パスワードを入力してください。
+flowAuthPasswordTooShort: パスワードは12文字以上にしてください。
+flowAuthCredentialsRejected: このメールアドレスまたはパスワードは受け付けられませんでした。有効なメールアドレスと12文字以上のパスワードを使ってください。
+flowAuthGenericFailure: 問題が発生しました。何も保存されていません。
+flowAuthRateLimited: 試行回数が多すぎます。少し待ってから再試行してください。
+flowAuthOffline: サーバーに接続できませんでした。接続を確認して再試行してください。
+flowAuthForgotPassword: パスワードを忘れましたか？
+flowAuthMailDeferred: メール送信はまだ有効になっていないため、現在はメッセージを送れません。予定されている作業であり、あなたの操作ミスではありません。
+flowAuthLocaleSaveFailed: サインイン済みですが、メールの言語を保存できませんでした。
+flowAuthContinueAccount: アカウントへ進む
+flowAuthRetryLocaleSave: 言語の保存を再試行
+flowAuthServiceUnavailable: サインインと登録は一時的に利用できません。後で再試行してください。
 `);

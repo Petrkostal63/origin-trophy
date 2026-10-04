@@ -97,4 +97,38 @@ previewPlaceholder: Şirket adı
 previewNote: Yalnızca ekranınızda bir önizleme. Hiçbir şey kaydedilmez veya yayınlanmaz.
 previewTag: ÖNİZLEME
 foundingOpen: Boş Founding Ten yerleri
+flowAuthSignIn: Giriş yap
+flowAuthSignUp: Hesap oluştur
+flowAuthRegister: Kaydol
+flowAuthEmail: E-posta
+flowAuthPassword: Şifre
+flowAuthSignInTitle: Origin Trophy’ye giriş yap
+flowAuthSignInIntro: Kaydolduğun e-posta ve şifreyi kullan.
+flowAuthSignUpTitle: Origin Trophy hesabını oluştur
+flowAuthSignUpIntro: Giriş e-postan kişisel bir adres olabilir. Daha sonra şirket başvurusu sırasında ayrı bir iş e-postasını doğrulayacaksın.
+flowAuthPasswordHint: En az 12 karakter. Uzunluk sembollerden daha önemlidir.
+flowAuthSubmitting: İşleniyor…
+flowAuthSignInCta: Giriş yap
+flowAuthSignUpCta: Hesap oluştur
+flowAuthHaveAccount: Zaten hesabın var mı?
+flowAuthNoAccount: Henüz hesabın yok mu?
+flowAuthSignUpAccepted: Gelen kutunu kontrol et. Bu adres henüz kayıtlı değilse doğrulama yolda.
+flowAuthSignUpNeutral: Adres kayıtlı olsa da olmasa da aynı yanıtı veririz; bu sayfa kimin hesabı olduğunu öğrenmek için kullanılamaz.
+flowAuthInvalidCredentials: Bu e-posta ve şifre birleşimi kabul edilmedi.
+flowAuthSecondFactor: Doğrulama kodu
+flowAuthSecondFactorHint: Kimlik doğrulama uygulamandaki altı haneli kod.
+flowAuthSecondFactorWanted: Kimlik doğrulama uygulamandaki doğrulama kodunu gir.
+flowAuthEmailRequired: Hesabının e-posta adresini gir.
+flowAuthPasswordRequired: Şifreni gir.
+flowAuthPasswordTooShort: Şifren en az 12 karakter olmalıdır.
+flowAuthCredentialsRejected: Bu e-posta adresi veya şifre kabul edilmedi. Geçerli bir e-posta adresi ve en az 12 karakterlik şifre kullan.
+flowAuthGenericFailure: Bir sorun oluştu. Hiçbir şey kaydedilmedi.
+flowAuthRateLimited: Çok fazla deneme. Biraz bekleyip tekrar dene.
+flowAuthOffline: Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.
+flowAuthForgotPassword: Şifreni mi unuttun?
+flowAuthMailDeferred: E-posta gönderimi henüz açılmadı, bu yüzden şu anda mesaj gönderilemiyor. Bu planlanan bir iştir, senin hatan değildir.
+flowAuthLocaleSaveFailed: Giriş yaptın, ancak e-posta dilin kaydedilemedi.
+flowAuthContinueAccount: hesabına devam et
+flowAuthRetryLocaleSave: Dili kaydetmeyi tekrar dene
+flowAuthServiceUnavailable: Giriş ve kayıt geçici olarak kullanılamıyor. Lütfen daha sonra tekrar dene.
 `);

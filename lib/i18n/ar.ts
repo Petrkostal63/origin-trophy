@@ -97,4 +97,38 @@ previewPlaceholder: اسم الشركة
 previewNote: مجرد معاينة على شاشتك. لا يُحفظ ولا يُنشر أي شيء.
 previewTag: معاينة
 foundingOpen: أماكن Founding Ten المتاحة
+flowAuthSignIn: تسجيل الدخول
+flowAuthSignUp: إنشاء حساب
+flowAuthRegister: التسجيل
+flowAuthEmail: البريد الإلكتروني
+flowAuthPassword: كلمة المرور
+flowAuthSignInTitle: تسجيل الدخول إلى Origin Trophy
+flowAuthSignInIntro: استخدم البريد الإلكتروني وكلمة المرور اللذين سجلت بهما.
+flowAuthSignUpTitle: إنشاء حسابك في Origin Trophy
+flowAuthSignUpIntro: يمكن أن يكون بريد الدخول شخصيًا. ستؤكد بريد عمل منفصلًا للشركة لاحقًا أثناء تقديم طلب الشركة.
+flowAuthPasswordHint: 12 حرفًا على الأقل. الطول أهم من الرموز.
+flowAuthSubmitting: جارٍ العمل…
+flowAuthSignInCta: تسجيل الدخول
+flowAuthSignUpCta: إنشاء حساب
+flowAuthHaveAccount: هل لديك حساب بالفعل؟
+flowAuthNoAccount: ليس لديك حساب بعد؟
+flowAuthSignUpAccepted: تحقق من بريدك الوارد. إذا لم يكن هذا العنوان مسجلًا بعد، فالتأكيد في طريقه إليك.
+flowAuthSignUpNeutral: نجيب بالطريقة نفسها سواء كان العنوان مسجلًا أم لا، لذا لا تكشف هذه الصفحة من لديه حساب.
+flowAuthInvalidCredentials: لم تُقبل هذه المجموعة من البريد الإلكتروني وكلمة المرور.
+flowAuthSecondFactor: رمز التحقق
+flowAuthSecondFactorHint: الرمز المكون من ستة أرقام من تطبيق المصادقة.
+flowAuthSecondFactorWanted: أدخل رمز التحقق من تطبيق المصادقة.
+flowAuthEmailRequired: أدخل عنوان البريد الإلكتروني لحسابك.
+flowAuthPasswordRequired: أدخل كلمة المرور.
+flowAuthPasswordTooShort: يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.
+flowAuthCredentialsRejected: لم يُقبل هذا البريد الإلكتروني أو كلمة المرور. استخدم عنوانًا صالحًا وكلمة مرور من 12 حرفًا على الأقل.
+flowAuthGenericFailure: حدث خطأ. لم يُحفظ شيء.
+flowAuthRateLimited: محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مجددًا.
+flowAuthOffline: تعذر الوصول إلى الخادم. تحقق من الاتصال ثم حاول مجددًا.
+flowAuthForgotPassword: نسيت كلمة المرور؟
+flowAuthMailDeferred: إرسال البريد الإلكتروني لم يُفعّل بعد، لذا لا يمكن إرسال رسالة الآن. هذا عمل مخطط له وليس خطأ من جانبك.
+flowAuthLocaleSaveFailed: أنت مسجل الدخول، لكن تعذر حفظ لغة رسائل بريدك.
+flowAuthContinueAccount: المتابعة إلى حسابك
+flowAuthRetryLocaleSave: إعادة محاولة حفظ اللغة
+flowAuthServiceUnavailable: تسجيل الدخول والتسجيل غير متاحين مؤقتًا. يرجى المحاولة لاحقًا.
 `);
