@@ -94,7 +94,7 @@ test("names are measured by one estimate in every script, and set in one face",(
   for(const name of ["Česká spořitelna","Łódź","İş Bankası","株式会社"])assert.equal(nameFace(name),"serif",name);
 });
 
-test("the next free Founding Ten seat holds the name under the preview tag, and only while a seat is free",async()=>{
+test("the next free Founding Ten seat holds the initials, with the tag and the name under the seats, only while a seat is free",async()=>{
   const {FoundingSeatsView,html}=await load("components/name-preview.tsx");
   const named:string=html(FoundingSeatsView,{limit:10,taken:3,tag:"NÁHLED",locale:"cs",name:"Kovárna Novák"});
   assert.equal(named.match(/<li /g)?.length,10);
@@ -167,6 +167,8 @@ test("the map pin needs a name and a known country, and keeps its plate on the m
   assert.match(pin,/data-side="center"/);
   assert.match(pin,/data-below=""/,"the north half's plate hangs under the pin");
   assert.ok(pin.includes("Kovárna Novák")&&pin.includes("Česko")&&pin.includes("NÁHLED"));
+  // On a narrow map only the country may give way: the tag sits outside it.
+  assert.match(pin,/<span class="map-pin-sub"><span class="map-pin-country">Česko<\/span> · <small>NÁHLED<\/small><\/span>/);
   const south:string=html(MapPinView,{country:{code:"AU",name:"Austrálie"},tag:"NÁHLED",name:"Kovárna Novák"});
   assert.doesNotMatch(south,/data-below/);
   assert.match(html(MapPinView,{country:{code:"NZ",name:"Nový Zéland"},tag:"NÁHLED",name:"x"}),/data-side="end"/);

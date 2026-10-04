@@ -722,7 +722,11 @@ footer { flex-wrap:wrap; }
 .map-pin[data-below] .map-pin-beam { bottom:auto; top:0; background:linear-gradient(to bottom,#f4d58de6,#f4d58d00); }
 .map-pin[data-below] .map-pin-label { bottom:auto; top:var(--beam); }
 .map-pin-name { min-width:0; overflow:hidden; text-overflow:ellipsis; font:400 clamp(.88rem,1.5vw,1.15rem)/1.15 var(--font-mark); letter-spacing:.02em; color:#f6e7bf; }
-.map-pin-label>span { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:.68rem; letter-spacing:.04em; color:#c9cbd6; }
+.map-pin-sub { display:flex; justify-content:center; align-items:baseline; gap:.3em; min-width:0; white-space:nowrap; font-size:.68rem; letter-spacing:.04em; color:#c9cbd6; }
+.map-pin-country { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.map-pin-sub small { flex:none; }
+.map-pin[data-side="start"] .map-pin-sub { justify-content:flex-start; }
+.map-pin[data-side="end"] .map-pin-sub { justify-content:flex-end; }
 .map-pin-label small { font-size:.54rem; letter-spacing:.28em; color:#d9c08a; }
 @media (min-width:900px) { .map-pin { --beam:44px; } }
 
@@ -816,3 +820,9 @@ html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-
 /* Review of #96: a typed name outside the Bodoni faces' letters is set in one
    serif on every surface that shows it. */
 :is(.seat-initials,.phone-preview-name,.map-pin-name,.preview-bar-name bdi,.perk-art-name,.empty-podium-claimant-name)[data-face="serif"] { font-family:var(--font-display); }
+/* On a narrow phone the way in takes its own row, so the name keeps the width. */
+@media (max-width:420px) {
+  .preview-bar { flex-wrap:wrap; row-gap:8px; }
+  .preview-bar-cta { order:3; flex:1 1 100%; text-align:center; }
+  :root:has(.preview-bar[data-shown]) footer { padding-bottom:140px; }
+}
