@@ -62,6 +62,16 @@ download: Karte zur gesponserten Sichtbarkeit herunterladen
 verified: Verifiziertes Unternehmen
 countriesDesc: Bestätigte gesponserte Sichtbarkeit nach Unternehmensland.
 sectorsDesc: Bestätigte gesponserte Sichtbarkeit nach Branche.
+leads: An der Spitze
+yourCountry: Ihr Land
+countryEmpty: {country} hat noch kein Unternehmen auf der Rangliste. Das erste, das mitmacht, führt sein Land an.
+noCountries: Noch ist kein Land auf der Rangliste.
+noSectors: Noch ist keine Branche auf der Rangliste. Das erste Unternehmen, das mitmacht, führt seine Branche an.
+countryPosition: Im eigenen Land
+sectorPosition: In der eigenen Branche
+placeAbove: Einen Platz höher
+placeBelow: Einen Platz tiefer
+supportGap: Unterschied in der Unterstützung
 install: Zum Startbildschirm hinzufügen
 installDesc: Origin Trophy auf Ihrem Smartphone.
 ios: In Safari „Teilen“ öffnen und „Zum Home-Bildschirm“ wählen.

@@ -8,6 +8,8 @@ import { readPublicLogoFor } from "@/lib/business/server";
 import { CompanyLogo } from "@/components/company-logo";
 import { SponsoredDisclosure, euro } from "@/components/sponsored-board";
 import { getLanguage } from "@/lib/i18n/server";
+import { regionName } from "@/lib/i18n/visitor-country";
+import { surroundings } from "@/lib/preseason/standings";
 export const dynamic="force-dynamic";
 export default async function CompanyPage({params}:{params:Promise<{slug:string}>}) {
   const [board,{slug},{t,locale}]=await Promise.all([publicBoard(),params,getLanguage()]);
@@ -20,5 +22,18 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
   // service has just verified, or nothing - so no pending, rejected,
   // superseded, legacy or unreadable asset can reach this markup.
   const logo=await readPublicLogoFor(company.id);
-  return <main className="company-page"><SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink><div className="profile-grid"><section className="profile-main"><CompanyLogo logo={logo}/><p className="page-kicker"><bdi>{company.country} · {company.sector}</bdi></p><h1><bdi translate="no">{company.name}</bdi></h1><p className="profile-summary" dir="auto">{company.summary}</p><div className="profile-status"><span>{t.verification}</span><strong>{t.verified}</strong></div></section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{company.rank}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div></aside></div><p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p><ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
+  const number=new Intl.NumberFormat(locale);
+  const country=regionName(company.country,locale)??company.country;
+  const around=surroundings(board.rows,company);
+  return <main className="company-page"><SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink><div className="profile-grid"><section className="profile-main"><CompanyLogo logo={logo}/><p className="page-kicker"><bdi>{country}</bdi> · <bdi>{company.sector}</bdi></p><h1><bdi translate="no">{company.name}</bdi></h1><p className="profile-summary" dir="auto">{company.summary}</p><div className="profile-status"><span>{t.verification}</span><strong>{t.verified}</strong></div>
+    </section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{number.format(company.rank)}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div></aside></div>
+    {/* Where the company stands around itself - in its country, in its sector,
+        between its neighbours on the board - all from the same confirmed rows. */}
+    <ul className="profile-standing">
+      <li><SiteLink href={`/rankings?country=${encodeURIComponent(company.country)}`}><span>{t.countryPosition}</span><strong>#{number.format(around.countryPlace)}</strong><small><bdi>{country}</bdi> · {t.companyCount}: {number.format(around.countryCount)}</small></SiteLink></li>
+      <li><SiteLink href={`/rankings?sector=${encodeURIComponent(company.sector)}`}><span>{t.sectorPosition}</span><strong>#{number.format(around.sectorPlace)}</strong><small><bdi>{company.sector}</bdi> · {t.companyCount}: {number.format(around.sectorCount)}</small></SiteLink></li>
+      {around.above&&<li><SiteLink href={`/companies/${encodeURIComponent(around.above.slug)}`}><span>{t.placeAbove}</span><strong>#{number.format(around.above.rank)} <bdi translate="no">{around.above.name}</bdi></strong>{around.gapMinor!==null&&<small>{t.supportGap}: <bdi>{euro(around.gapMinor,locale)}</bdi></small>}</SiteLink></li>}
+      {around.below&&<li><SiteLink href={`/companies/${encodeURIComponent(around.below.slug)}`}><span>{t.placeBelow}</span><strong>#{number.format(around.below.rank)} <bdi translate="no">{around.below.name}</bdi></strong></SiteLink></li>}
+    </ul>
+    <p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p><ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
 }

@@ -1983,6 +1983,19 @@ model already carries both participant types and separate ranking universes.
 > money, provider or badge-award behavior changes. No P0.9 checkbox is completed
 > by this visual pass. Direction and boundaries: `docs/DESIGN_DIRECTION.md`.
 
+> **Countries, sectors and company profiles (2026-10-04), founder-requested,
+> branch `claude/profiles-places`, awaiting review; no box above is checked by
+> it.** Countries and sectors are standings now: ordered by confirmed support,
+> each with its companies, its support and the company that leads it, linked to
+> the filtered board; countries are named in the visitor’s language. An empty
+> board says so and offers the way in, and a visitor whose country has no
+> company yet is told so plainly (from this request’s country only, never
+> stored). A company profile shows its place in its country and in its sector,
+> its neighbours on the board with the difference in confirmed support to the
+> one above (facts, never a promise of what a payment would change), and its
+> website as a `rel="sponsored"` link (http(s) only). Draft copy in 18
+> languages; en/cs final.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.

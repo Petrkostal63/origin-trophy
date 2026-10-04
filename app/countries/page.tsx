@@ -1,10 +1,31 @@
 import { SiteLink } from "@/components/site-link";
 import { publicBoard } from "@/lib/preseason/runtime";
-import { SponsoredBoard, SponsoredDisclosure, euro } from "@/components/sponsored-board";
+import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { getLanguage } from "@/lib/i18n/server";
+import { headers } from "next/headers";
+import { experienceLabels } from "@/lib/i18n/experience";
+import { regionName, visitorCountryCode } from "@/lib/i18n/visitor-country";
+import { standings } from "@/lib/preseason/standings";
+import { StandingsView } from "@/components/standings-view";
 export const dynamic="force-dynamic";
 export default async function Page() {
-  const [board,{t,locale}]=await Promise.all([publicBoard(),getLanguage()]);
-  const groups=[...new Set(board.rows.map(c=>c.country))].sort((a,b)=>a.localeCompare(b,locale));
-  return <main className="inner-page"><div className="page-kicker">{t.board}</div><div className="page-title-row"><div><h1>{t.countries}</h1><p>{t.countriesDesc}</p></div></div>{!groups.length?<SponsoredBoard {...board}/>:<div className="card-grid">{groups.map(group=>{const rows=board.rows.filter(c=>c.country===group);return <SiteLink key={group} className="standing-card" href={`/rankings?country=${encodeURIComponent(group)}`}><h2><bdi>{group}</bdi></h2><p>{t.companyCount}: {new Intl.NumberFormat(locale).format(rows.length)}</p><p>{t.support}: <bdi>{euro(rows.reduce((sum,c)=>sum+c.supportMinor,0),locale)}</bdi></p></SiteLink>;})}</div>}<SponsoredDisclosure/></main>;
+  const [board,{t,locale},requestHeaders]=await Promise.all([publicBoard(),getLanguage(),headers()]);
+  const name=(code:string)=>regionName(code,locale)??code;
+  const items=standings(board.rows,row=>row.country);
+  // The visitor's own country, read from this request only. When it has no
+  // company on the board yet, the page says so - true, and the open place a
+  // company from there can take - instead of leaving it out silently.
+  const visitor=visitorCountryCode(requestHeaders.get("cf-ipcountry"));
+  const visitorName=visitor?regionName(visitor,locale):null;
+  const missing=visitorName&&!items.some(item=>item.key===visitor)?visitorName:null;
+  const invite=board.state==="ready"&&(missing||!items.length)?<div className="standings-invite">
+    {!items.length&&<p className="standings-empty">{t.noCountries}</p>}
+    {missing&&<p><small className="standing-mine">{t.yourCountry}</small> <bdi>{t.countryEmpty.replace("{country}",missing)}</bdi></p>}
+    <SiteLink className="nav-cta" href="/join">{experienceLabels(locale).join}</SiteLink>
+  </div>:undefined;
+  return <main className="inner-page"><div className="page-kicker">{t.board}</div><div className="page-title-row"><div><h1>{t.countries}</h1><p>{t.countriesDesc}</p></div></div>
+    {board.state==="unavailable"?<SponsoredBoard {...board}/>:<StandingsView locale={locale} invite={invite}
+      labels={{companies:t.companyCount,support:t.support,leads:t.leads,mine:t.yourCountry}}
+      items={items.map(item=>({key:item.key,href:`/rankings?country=${encodeURIComponent(item.key)}`,name:name(item.key),count:item.count,supportMinor:item.supportMinor,leader:item.leader.name,mine:item.key===visitor}))}/>}
+    <SponsoredDisclosure/></main>;
 }

@@ -62,6 +62,16 @@ download: スポンサー表示カードをダウンロード
 verified: 確認済み企業
 countriesDesc: 国別に確認済みのスポンサー表示をご覧ください。
 sectorsDesc: 業種別に確認済みのスポンサー表示をご覧ください。
+leads: 首位
+yourCountry: あなたの国・地域
+countryEmpty: {country}の企業はまだランキングにありません。最初に参加した企業がその国・地域の先頭に立ちます。
+noCountries: ランキングにはまだ国・地域がありません。
+noSectors: ランキングにはまだ業種がありません。最初に参加した企業がその業種の先頭に立ちます。
+countryPosition: 国・地域内
+sectorPosition: 業種内
+placeAbove: ひとつ上
+placeBelow: ひとつ下
+supportGap: サポートの差
 install: ホーム画面に追加
 installDesc: Origin Trophyをスマートフォンに。
 ios: Safariで「共有」を開き、「ホーム画面に追加」を選択してください。

@@ -62,6 +62,16 @@ download: Télécharger la carte de visibilité sponsorisée
 verified: Entreprise vérifiée
 countriesDesc: Explorez la visibilité sponsorisée confirmée par pays.
 sectorsDesc: Explorez la visibilité sponsorisée confirmée par secteur.
+leads: En tête
+yourCountry: Votre pays
+countryEmpty: {country} n’a encore aucune entreprise au classement. La première à participer prendra la tête de son pays.
+noCountries: Aucun pays n’est encore au classement.
+noSectors: Aucun secteur n’est encore au classement. La première entreprise à participer prendra la tête de son secteur.
+countryPosition: Dans son pays
+sectorPosition: Dans son secteur
+placeAbove: Une place au-dessus
+placeBelow: Une place en dessous
+supportGap: Écart de soutien
 install: Ajouter à l’écran d’accueil
 installDesc: Gardez Origin Trophy sur votre téléphone.
 ios: Dans Safari, ouvrez Partager, puis Sur l’écran d’accueil.
