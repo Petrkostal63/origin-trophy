@@ -27,14 +27,20 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
   return <main className="inner-page rankings-page">
     <section className="rank-hero">
       <div className="rank-hero-copy">
-        <div className="page-kicker">{t.board}</div>
-        <h1>{t.rankHero}</h1>
+        {/* The board is named inside the heading, so a heading list read
+            aloud says "sponsored" before the promise too; and the page owns
+            the commercial nature up front, in the disclosure's own words. */}
+        <h1><span className="page-kicker">{t.board}</span>{" "}<span className="rank-hero-title">{t.rankHero}</span></h1>
         <p className="rank-hero-lede">{t.boardDesc}</p>
+        <p className="rank-hero-honest">{t.disclosureLead}</p>
       </div>
       {places&&<FoundingHall places={places} openLabel={t.foundingOpen} note={t.foundingHall} tag={t.previewTag} locale={locale}/>}
     </section>
-    {(filters.country||filters.sector)&&<p>{t.filtered}: <bdi>{filters.country} {filters.sector}</bdi>. <SiteLink href="/rankings">{t.clear}</SiteLink></p>}
-    <SponsoredBoard rows={rows} state={board.state} podium/>
+    {/* A filter's notice is the board's caption, so it stays with the board. */}
+    <div className="rank-board">
+      {(filters.country||filters.sector)&&<p className="rank-filter">{t.filtered}: <bdi>{[filters.country,filters.sector].filter(Boolean).join(" · ")}</bdi>. <SiteLink href="/rankings">{t.clear}</SiteLink></p>}
+      <SponsoredBoard rows={rows} state={board.state} podium/>
+    </div>
     <RankPerks title={t.perksTitle} perks={[
       {title:t.perk1,text:t.perk1Desc},{title:t.perk2,text:t.perk2Desc},{title:t.perk3,text:t.perk3Desc},
       {title:t.perk4,text:t.perk4Desc},{title:t.perk5,text:t.perk5Desc},{title:t.perk6,text:t.perk6Desc},

@@ -1986,11 +1986,29 @@ model already carries both participant types and separate ranking universes.
 > **Rankings desire and house-voice pass (2026-10-03), founder-requested, PR #95
 > on `claude/ranking-desire`, awaiting review; no box above is checked by it.**
 > `/rankings` now says why a company would want a place there:
-> - the Founding Ten places are shown as ten seats, lit only for confirmed
->   founding entries (`foundingPlaces()`);
-> - six benefits list only features that exist today;
-> - the entry tiers come from the live pricing via `tiersOf`, are tested
->   against `quoteEntry`, and are left out when the pricing cannot be read.
+> - the Founding Ten places are shown as ten seats, lit while open and dark
+>   once a confirmed founding entry takes one (`foundingPlaces()`), and only
+>   while the campaign is open;
+> - six benefits: five describe what ships today. The sixth, the Founding Ten
+>   badge, is the approved MASTER_PLAN 2.4 commitment; showing it on a company
+>   is still open P0.5/P0.6 work. The board's promise names no logo until P0.6
+>   renders approved logos there;
+> - the entry tiers come from the live pricing via `tiersOf`, tested ordinal by
+>   ordinal against `quoteEntry`, and are left out when the pricing cannot be
+>   read or the campaign is closed. A tier carries the badge only when every
+>   entry in it is within the limit, and the note says the minimum buys entry,
+>   not a position.
+>
+> The independent review of 4917546 (CHANGES REQUIRED) is addressed in the
+> follow-up commit, which:
+> - corrects the promises and the tier badge;
+> - keeps the Founding Ten panel to exactly ten seats from the shared meter,
+>   lit while a place is open as on the homepage;
+> - fits CJK and capital names inside the plate, setting long names on two
+>   lines and in one face;
+> - corrects the translations the review flagged;
+> - names the board inside the h1, keeps the filter notice with the board, and
+>   adds CJK serif faces, lining figures and serif policy/account titles.
 >
 > The sponsored label still comes first, and the disclosure is unchanged. The
 > 21 new keys are final in en/cs and drafts in the other 18 catalogs, pending

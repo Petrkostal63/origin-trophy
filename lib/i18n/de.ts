@@ -103,8 +103,8 @@ foundingOpen: Freie Founding-Ten-Plätze
 rankHero: Ein Ort, an dem die Welt Sie sieht.
 foundingHall: Zehn Plätze für die Ersten. Jeder behält das Founding-Ten-Abzeichen für immer: Es würdigt die Reihenfolge des Einstiegs, nie die Position in der Rangliste.
 perksTitle: Was Ihnen ein Platz in der Rangliste bringt
-perk1: Auf dem Weltpodest
-perk1Desc: Ihr Name und Ihr freigegebenes Logo in der Rangliste, die Besucher aus allen Ländern sehen. Die ersten drei stehen auf dem Podest.
+perk1: Auf der Weltrangliste
+perk1Desc: Der Name Ihres Unternehmens in der öffentlichen Rangliste, die jeder überall öffnen kann. Die ersten drei stehen auf dem Podest.
 perk2: Eine eigene Unternehmensseite
 perk2Desc: Logo, Beschreibung, Land und Branche auf einer eigenen Seite, gekennzeichnet als von der Plattform verifiziertes Unternehmen.
 perk3: Erster im eigenen Land
@@ -114,11 +114,11 @@ perk4Desc: Ein fertiges Bild Ihrer Position für LinkedIn, Ihre Website oder ein
 perk5: Das Founding-Ten-Abzeichen
 perk5Desc: Die ersten zehn zahlenden Unternehmen behalten es für immer. Es gehört denen, die zuerst kamen, nicht denen, die am meisten zahlen.
 perk6: In 20 Sprachen
-perk6Desc: Origin Trophy spricht 20 Sprachen, damit Menschen auf der ganzen Welt Ihr Unternehmen finden.
+perk6Desc: Origin Trophy spricht 20 Sprachen, damit Menschen auf der ganzen Welt Ihr Unternehmen finden können.
 tiersTitle: Je früher, desto besser
 tierRange: Unternehmen {from} bis {through}
 tierOpen: Ab Unternehmen {from}
 tierFrom: ab {price}
 tierBadge: + Founding-Ten-Abzeichen für immer
-tierNote: Geplante Mindestbeträge für den Einstieg. Die endgültigen Bedingungen und die gültige Preisliste sehen Sie vor der Zahlung.
+tierNote: Geplante Mindestbeträge für den Einstieg. Das Minimum sichert den Einstieg, nicht die Position: Die Reihenfolge richtet sich nach der gesamten bestätigten anrechenbaren Unterstützung. Die endgültigen Bedingungen und die gültige Preisliste sehen Sie vor der Zahlung.
 `);

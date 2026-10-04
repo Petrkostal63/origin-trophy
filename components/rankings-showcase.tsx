@@ -1,13 +1,17 @@
 import type { EntryTier } from "@/lib/preseason/rules";
+import { foundingMeter } from "@/lib/founding-meter";
 import { FoundingSeats, TryItButton } from "./name-preview";
 import { PerkArt, type PerkArtCopy, type PerkArtKind } from "./perk-art";
 
 /**
  * What the rankings page shows around the board, so a company can see why it
- * would want a place there - all of it true today:
- * - the Founding Ten places as seats, lit only for confirmed founding entries;
- * - what a place gives (the podium, a company page, the country and sector
- *   views, the share card, the Founding Ten badge, the 20 languages);
+ * would want a place there:
+ * - the Founding Ten places as seats, lit while open and dark once a
+ *   confirmed founding entry takes one;
+ * - what a place gives: the public world board (its top three on the podium),
+ *   a company page, the country and sector views, the share card and the 20
+ *   languages, all shipped today - and the Founding Ten badge, the
+ *   commitment MASTER_PLAN 2.4 makes to the first ten;
  * - the entry tiers of the live pricing, the same numbers checkout quotes.
  * A name the visitor types on the podium appears in the next free seat and in
  * every picture, marked as a preview there (components/name-preview.tsx).
@@ -18,13 +22,25 @@ import { PerkArt, type PerkArtCopy, type PerkArtKind } from "./perk-art";
 
 const fill=(template:string,values:Record<string,string>)=>template.replace(/\{(\w+)\}/g,(match,key)=>values[key]??match);
 
+/** The panel and its copy speak of ten places; any other limit gets no panel. */
+export const FOUNDING_TEN=10;
+
+/**
+ * The Founding Ten places as seats. Like the homepage's meter, an open place
+ * is lit and a taken one goes dark - the light is the invitation. Drawn from
+ * the shared meter, so a limit or count it cannot draw truthfully hides the
+ * panel rather than drawing something else. A name the visitor previews takes
+ * the first open seat (components/name-preview.tsx).
+ */
 export function FoundingHall({places,openLabel,note,tag,locale}:{
-  places:{limit:number;taken:number;open:number};openLabel:string;note:string;tag:string;locale:string;
+  places:{limit:number;taken:number;open:number};openLabel:string;note:string;tag?:string;locale:string;
 }) {
+  const seats=places.limit===FOUNDING_TEN?foundingMeter(places.limit,places.taken):[];
+  if(!seats.length)return null;
   const number=new Intl.NumberFormat(locale);
   return <aside className="founding-hall" aria-label="Founding Ten">
     <p className="founding-hall-kicker" translate="no">FOUNDING TEN</p>
-    <FoundingSeats limit={places.limit} taken={places.taken} tag={tag} locale={locale}/>
+    <FoundingSeats limit={places.limit} taken={places.taken} tag={tag??""} locale={locale}/>
     <p className="founding-hall-count">
       <strong dir="ltr">{number.format(places.open)}<span> / {number.format(places.limit)}</span></strong>
       <span>{openLabel}</span>

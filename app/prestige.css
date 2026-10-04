@@ -8,6 +8,7 @@
   /* The name beside the painted ring: a high-contrast serif in quiet capitals,
      the label under a painting. Bodoni where the system has one, else Didot,
      else Georgia. */
+  --font-display:Georgia,"Times New Roman",serif;
   --font-mark:"Bodoni Moda","Bodoni 72","Bodoni MT",Didot,"Didot LT STD","Libre Bodoni",Georgia,"Times New Roman",serif;
   --space-page:clamp(20px,5.5vw,100px); --radius:12px;
 }
@@ -75,7 +76,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .founding-offer h2 { font-size:clamp(1.6rem,2.5vw,2.3rem); letter-spacing:-.04em; font-weight:420; }
 .founding-offer p:last-child { margin:12px 0 0; font-size:.8rem; line-height:1.75; color:#aaaab6; }
 .prestige-home .ranking-section { padding:100px var(--space-page) 70px; }
-.section-heading h2,.global-heading h2,.mobile-copy h2,.entry-heading h2 { font-size:clamp(2.2rem,3.7vw,4rem); line-height:1.1; font-family:Georgia,"Times New Roman",serif; font-weight:400; letter-spacing:-.04em; }
+.section-heading h2,.global-heading h2,.mobile-copy h2,.entry-heading h2 { font-size:clamp(2.2rem,3.7vw,4rem); line-height:1.1; font-family:var(--font-display); font-weight:400; letter-spacing:-.04em; }
 .section-heading .eyebrow { font-size:.65rem; letter-spacing:.2em; color:#9b9da9; }
 .section-heading>a { font-size:.8rem; color:#c2c3cc; }
 .board-empty-stage { display:grid; grid-template-columns:1fr .9fr; border:1px solid #ffffff13; border-radius:14px; overflow:hidden;
@@ -272,7 +273,7 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .prestige-home .preseason-hero { position:relative; isolation:isolate; background:radial-gradient(ellipse at 85% 80%,#26304722,transparent 65%); }
 .prestige-home .hero-stage { position:relative; z-index:1; pointer-events:none; grid-template-columns:1.15fr .85fr; }
 .prestige-home .hero-content { pointer-events:auto; max-width:690px; }
-.prestige-home .hero-stage h1 { font-family:Georgia,"Times New Roman",serif; font-weight:400; letter-spacing:-.055em; text-shadow:0 2px 30px #0008; }
+.prestige-home .hero-stage h1 { font-family:var(--font-display); font-weight:400; letter-spacing:-.055em; text-shadow:0 2px 30px #0008; }
 .prestige-home .hero-stage h1 em { color:#e9cb89; font-weight:400; }
 .prestige-home .hero-content .lede { color:#c2c3cb; }
 .prestige-home .hero-bottom { position:relative; z-index:2; }
@@ -482,7 +483,7 @@ footer .sky-credit a { color:inherit; text-decoration:underline; text-underline-
 
 /* The same fork on the homepage (page.tsx): two doors in the question's own words. */
 .world-choice { margin:56px var(--space-page) 0; }
-.world-choice h2 { margin:0 0 22px; font:400 clamp(1.9rem,3vw,2.8rem)/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.04em; color:#f1eee7; }
+.world-choice h2 { margin:0 0 22px; font:400 clamp(1.9rem,3vw,2.8rem)/1.1 var(--font-display); letter-spacing:-.04em; color:#f1eee7; }
 html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
 .world-doors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .world-door { position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; min-height:210px; padding:30px 32px;
@@ -491,7 +492,7 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
 .world-door::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; }
 .world-door-business::before { background:radial-gradient(90% 120% at 100% 0%,#d8b86a26,transparent 60%); }
 .world-door-person::before { background:radial-gradient(90% 120% at 100% 0%,#8fb0ff1f,transparent 60%); }
-.world-door strong { font:400 clamp(2rem,3.4vw,3rem)/1 Georgia,"Times New Roman",serif; letter-spacing:-.045em; }
+.world-door strong { font:400 clamp(2rem,3.4vw,3rem)/1 var(--font-display); letter-spacing:-.045em; }
 .world-door span { color:#b6b7c2; font-size:.92rem; line-height:1.5; }
 .world-door i { position:absolute; top:24px; inset-inline-end:26px; font-style:normal; font-size:1.1rem; color:#e2c887; transition:transform .25s ease; }
 .world-door:hover,.world-door:focus-visible { border-color:#d8bc7570; transform:translateY(-3px); }
@@ -605,7 +606,7 @@ html[dir="rtl"] .world-choice h2,html[dir="rtl"] .world-door strong { font-famil
 .rankings-page .board-empty { margin:0; }
 .rank-hero { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr); gap:clamp(36px,6vw,96px); align-items:end; }
 .rank-hero .page-kicker { color:var(--gold); letter-spacing:.24em; text-transform:uppercase; }
-.rank-hero h1 { margin:.45em 0 0; max-width:12ch; font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:clamp(2.9rem,6.4vw,6rem); line-height:1.02; letter-spacing:-.045em; text-wrap:balance; }
+.rank-hero h1 { margin:.45em 0 0; max-width:12ch; font-family:var(--font-display); font-weight:400; font-size:clamp(2.9rem,6.4vw,6rem); line-height:1.02; letter-spacing:-.045em; text-wrap:balance; }
 html[dir="rtl"] .rank-hero h1 { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
 html[lang="zh"] .rank-hero h1,html[lang="ja"] .rank-hero h1,html[lang="ko"] .rank-hero h1,html[lang="hi"] .rank-hero h1,html[lang="bn"] .rank-hero h1 { max-width:none; letter-spacing:0; line-height:1.3; }
 .rank-hero-lede { max-width:540px; margin:1.6rem 0 0; color:var(--muted-foreground); font-size:1.05rem; line-height:1.75; }
@@ -614,24 +615,23 @@ html[lang="zh"] .rank-hero h1,html[lang="ja"] .rank-hero h1,html[lang="ko"] .ran
 .founding-hall-seats { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
 .founding-hall-seats li { position:relative; aspect-ratio:3 / 4; display:grid; place-items:end center; padding-bottom:9px; border:1px solid #e2c88759; border-radius:9px 9px 3px 3px; background:linear-gradient(180deg,#e2c88712,#e2c88702 70%); color:#cdb57c; font:500 .78rem var(--font-sans); }
 .founding-hall-seats li::before { content:""; position:absolute; inset:-1px; border-radius:inherit; box-shadow:0 0 22px #e2c88733,inset 0 0 14px #e2c8871a; opacity:0; }
-.founding-hall-seats li.taken { border-color:#f1dfae; background:linear-gradient(160deg,#f3e2b2,#c9a65f); color:#19160e; }
 .founding-hall-count { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin:24px 0 8px; }
-.founding-hall-count strong { font:400 2.7rem/1 Georgia,"Times New Roman",serif; color:#f4f2ed; }
+.founding-hall-count strong { font:400 2.7rem/1 var(--font-display); color:#f4f2ed; }
 .founding-hall-count strong span { color:#8d8e98; font-size:1.35rem; }
 .founding-hall-count>span { color:#d6c69c; font-size:.9rem; }
 .founding-hall-note { margin:0; color:var(--muted-foreground); font-size:.86rem; line-height:1.65; }
-.rank-perks h2,.entry-tiers h2 { margin:0 0 34px; font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:clamp(2.1rem,3.8vw,3.4rem); line-height:1.1; letter-spacing:-.035em; }
+.rank-perks h2,.entry-tiers h2 { margin:0 0 34px; font-family:var(--font-display); font-weight:400; font-size:clamp(2.1rem,3.8vw,3.4rem); line-height:1.1; letter-spacing:-.035em; }
 html[dir="rtl"] .rank-perks h2,html[dir="rtl"] .entry-tiers h2,html[dir="rtl"] .rank-perks h3 { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
 .rank-perks ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
 .rank-perks li { padding:28px 26px; border:1px solid var(--border); border-radius:16px; background:linear-gradient(170deg,#ffffff07,#ffffff02); }
 .rank-perk-icon { width:30px; height:30px; fill:none; stroke:var(--gold); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
-.rank-perks h3 { margin:20px 0 8px; font:400 1.32rem/1.25 Georgia,"Times New Roman",serif; color:#f4f2ed; }
+.rank-perks h3 { margin:20px 0 8px; font:400 1.32rem/1.25 var(--font-display); color:#f4f2ed; }
 .rank-perks p { margin:0; color:var(--muted-foreground); font-size:.95rem; line-height:1.7; }
 .entry-tiers ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
 .entry-tiers li { display:flex; flex-direction:column; gap:12px; padding:28px 26px; border:1px solid var(--border); border-radius:16px; }
 .entry-tiers li.entry-tier-founding { border-color:#e2c88780; background:linear-gradient(160deg,#e2c88716,transparent 72%); }
 .entry-tier-range { color:var(--muted-foreground); font:600 .74rem/1.4 var(--font-sans); letter-spacing:.14em; text-transform:uppercase; }
-.entry-tier-price { color:#f4f2ed; font:400 2.5rem/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.02em; }
+.entry-tier-price { color:#f4f2ed; font:400 2.5rem/1.1 var(--font-display); letter-spacing:-.02em; }
 .entry-tier-founding .entry-tier-price { color:var(--gold-light); }
 .entry-tier-badge { color:var(--gold); font-size:.92rem; }
 .entry-tiers-note { margin:20px 0 0; color:var(--muted-foreground); font-size:.86rem; line-height:1.6; }
@@ -654,7 +654,7 @@ html[dir="rtl"] .rank-perks h2,html[dir="rtl"] .entry-tiers h2,html[dir="rtl"] .
 /* One voice for every headline: the homepage's serif, drawn tight, so each
    page reads as part of the same house. Right-to-left and the scripts a Latin
    serif cannot carry keep their own faces and spacing. */
-.page-title-row h1,.join-page h1,.games-page h1,.profile-main h1,.founding-offer h2,.games-strip h2 { font-family:Georgia,"Times New Roman",serif; font-weight:400; letter-spacing:-.045em; }
+.page-title-row h1,.join-page h1,.games-page h1,.profile-main h1,.founding-offer h2,.games-strip h2 { font-family:var(--font-display); font-weight:400; letter-spacing:-.045em; }
 html[dir="rtl"] :is(.page-title-row h1,.join-page h1,.games-page h1,.profile-main h1,.founding-offer h2,.games-strip h2,.section-heading h2,.global-heading h2,.mobile-copy h2,.entry-heading h2) { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
 html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) :is(.page-title-row h1,.join-page h1,.games-page h1,.profile-main h1,.founding-offer h2,.games-strip h2,.section-heading h2,.global-heading h2,.mobile-copy h2,.entry-heading h2,.rank-perks h2,.entry-tiers h2) { letter-spacing:0; }
 
@@ -667,10 +667,10 @@ html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) :is(.page-t
 /* The details speak in the same voice: the podium's places, the board's
    headline and the step numbers in the serif; the name a visitor types onto
    the first place set in the wordmark's Bodoni, as if engraved. */
-.board-empty h2,.board-empty-copy h2,.podium-card h2 { font-family:Georgia,"Times New Roman",serif; font-weight:400; letter-spacing:-.03em; }
-.empty-podium-rank,.podium-rank { font-family:Georgia,"Times New Roman",serif; font-weight:400; letter-spacing:-.02em; }
+.board-empty h2,.board-empty-copy h2,.podium-card h2 { font-family:var(--font-display); font-weight:400; letter-spacing:-.03em; }
+.empty-podium-rank,.podium-rank { font-family:var(--font-display); font-weight:400; letter-spacing:-.02em; }
 .empty-podium-claimant-name { font-family:var(--font-mark); letter-spacing:.06em; }
-.entry-step-number { font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:2.7rem; color:#e2c887; -webkit-text-fill-color:currentColor; }
+.entry-step-number { font-family:var(--font-display); font-weight:400; font-size:2.7rem; color:#e2c887; -webkit-text-fill-color:currentColor; }
 html[dir="rtl"] :is(.board-empty h2,.board-empty-copy h2,.podium-card h2,.entry-step-number) { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
 html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) :is(.board-empty h2,.board-empty-copy h2,.podium-card h2) { letter-spacing:0; }
 /* The steps already close on a hairline; the disclosure under them needs no second one. */
@@ -742,7 +742,7 @@ footer { flex-wrap:wrap; }
 .rank-perks li { display:flex; flex-direction:column; }
 .perk-art { display:block; width:calc(100% + 16px); height:auto; margin:-8px -8px 4px; overflow:visible; }
 .perk-art-name { font-family:var(--font-mark); letter-spacing:.02em; }
-.perk-art-numeral { font-family:Georgia,"Times New Roman",serif; }
+.perk-art-numeral { font-family:var(--font-display); }
 .perk-art-caps,.perk-art-tag { letter-spacing:.24em; }
 .perk-art-caps-tight { letter-spacing:.16em; }
 .perk-art-tag { font-weight:600; }
@@ -782,3 +782,31 @@ footer { flex-wrap:wrap; }
   .preview-bar-cta { padding:9px 11px; font-size:.78rem; }
   .perks-try { margin:-10px 0 22px; }
 }
+
+/* Review of PR #95. One display serif with each script's own serif face
+   behind Georgia, so Japanese, Chinese and Korean headlines stay serif too. */
+html[lang="ja"] { --font-display:Georgia,"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP",serif; }
+html[lang="zh"] { --font-display:Georgia,"Songti SC","STSong","SimSun","Noto Serif CJK SC","Noto Serif SC",serif; }
+html[lang="ko"] { --font-display:Georgia,"AppleMyungjo","Batang","Noto Serif CJK KR","Noto Serif KR",serif; }
+/* Policy and account titles join the house voice. */
+.policy-page h1,.flow-page h1 { font-family:var(--font-display); font-weight:400; letter-spacing:-.02em; }
+html[dir="rtl"] :is(.policy-page h1,.flow-page h1,.entry-tier-price,.founding-hall-count strong,.rank-hero-honest) { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; font-style:normal; }
+/* Prices, counts and places in lining figures, all one height. */
+.entry-tier-price,.founding-hall-count strong,.podium-rank,.empty-podium-rank,.entry-step-number,.founding-hall-seats li { font-variant-numeric:lining-nums; font-feature-settings:"lnum"; }
+/* The Founding Ten seats read like the homepage's meter: an open place is
+   lit, a taken one goes dark. */
+.founding-hall-seats li.taken { border-color:#e2c8872a; background:#0d0d10; color:#6a6557; box-shadow:none; }
+/* The board's name inside the heading, set as the kicker it was. */
+.rank-hero h1 { margin:0; max-width:none; }
+.rank-hero h1 .page-kicker { display:block; margin:0 0 .85rem; font:700 .72rem/1.6 var(--font-sans); letter-spacing:.24em; text-transform:uppercase; color:var(--gold); }
+.rank-hero-title { display:block; max-width:12ch; }
+html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-title { max-width:none; }
+html[dir="rtl"] .rank-hero h1 .page-kicker { letter-spacing:0; }
+/* The page owns what it sells, up front, in the disclosure's own words. */
+.rank-hero-honest { margin:1.1rem 0 0; font:italic 400 1.08rem/1.5 var(--font-display); color:#d9c08a; }
+html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-honest { font-style:normal; }
+/* A filter's notice captions the board it filters. */
+.rank-board { display:grid; gap:18px; }
+.rank-filter { margin:0; color:var(--muted-foreground); font-size:.9rem; }
+/* A typed name outside the Bodoni faces' letters is set in one serif throughout. */
+[data-face="serif"] { font-family:var(--font-display); }

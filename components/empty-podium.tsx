@@ -42,6 +42,46 @@ const PLATE=228;
 /** Where the first place's seat is centred, which is where a claimant lands. */
 const FIRST={x:246+WIDTH/2,y:184-24-SEAT/2};
 
+/**
+ * Roughly how wide a name sets on the plate, in viewBox units: a full-width
+ * character a whole em, a capital wider than a small letter, and the plate's
+ * own letter-spacing (.06em) on every character - so a name is fitted before
+ * it can spill past the plate, in any script.
+ */
+export function plateTextWidth(text:string,size:number):number {
+  let ems=0;
+  for(const char of text){
+    if(/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef]/u.test(char))ems+=1;
+    else if(char===" ")ems+=.3;
+    else if(/\p{Lu}/u.test(char))ems+=.76;
+    else ems+=.58;
+    ems+=.06;
+  }
+  return ems*size;
+}
+
+/** A long name with a space breaks onto two lines nearest its middle; a single word stays whole. */
+export function plateLines(name:string):string[] {
+  const words=name.split(" ");
+  if([...name].length<=18||words.length<2)return [name];
+  let best=[name], gap=Infinity;
+  for(let i=1;i<words.length;i++){
+    const first=words.slice(0,i).join(" "), second=words.slice(i).join(" ");
+    const difference=Math.abs(plateTextWidth(first,1)-plateTextWidth(second,1));
+    if(difference<gap){ best=[first,second]; gap=difference; }
+  }
+  return best;
+}
+
+/**
+ * Which face a typed name is set in: the wordmark's Bodoni while every
+ * letter is one the Bodoni faces carry (Latin-1), or one serif for the whole
+ * name otherwise, so "Česká spořitelna" never mixes two fonts mid-word.
+ */
+export function nameFace(name:string):"mark"|"serif" {
+  return /^[\u0000-\u00ff]*$/.test(name)?"mark":"serif";
+}
+
 /** Stops for each metal: light, shadow, highlight, shadow, light. */
 const METALS={
   gold:["#fbf1d2","#caa04f","#fff3cf","#a97e33","#efd79e"],
@@ -141,11 +181,14 @@ export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:strin
       <circle key={index} className="empty-podium-mote" cx={x} cy={y} r={r} fill="#f7e4b3" style={{animationDelay:`${-index*1.3}s`}}/>)}
     {claimant&&(()=>{
       // A plate as wide as the name needs - up to PLATE, so the name reads at
-      // phone size; a name longer still is set narrower rather than cut.
-      const size=claimant.length>22?17:claimant.length>14?20:24;
-      const natural=claimant.length*size*0.62;
-      const width=Math.min(PLATE,Math.max(SEAT,natural+32));
-      const fit=natural>width-24?{textLength:width-24,lengthAdjust:"spacingAndGlyphs" as const}:{};
+      // phone size. A long name with a space sets on two lines; a name longer
+      // still is set narrower rather than cut, never past the plate.
+      const lines=plateLines(claimant);
+      const size=lines.length>1?18:[...claimant].length>14?20:24;
+      const widest=Math.max(...lines.map(line=>plateTextWidth(line,size)));
+      const width=Math.min(PLATE,Math.max(SEAT,widest+32));
+      const fit=(line:string)=>plateTextWidth(line,size)>width-24?{textLength:width-24,lengthAdjust:"spacingAndGlyphs" as const}:{};
+      const face=nameFace(claimant);
       return <g className="empty-podium-claimant">
         <ellipse className="empty-podium-claim-glow" cx={FIRST.x} cy={FIRST.y} rx={width/2+46} ry="58" fill="url(#ot-podium-pool-gold)"/>
         <circle className="empty-podium-burst" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
@@ -155,8 +198,9 @@ export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:strin
         <g className="empty-podium-token">
           <rect x={FIRST.x-width/2} y={FIRST.y-SEAT/2} width={width} height={SEAT} fill="#16140f"
             stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
-          <text x={FIRST.x} y={FIRST.y+size*0.35} textAnchor="middle" fontSize={size} fontWeight="600"
-            fill="url(#ot-podium-gold)" className="empty-podium-claimant-name" {...fit}>{claimant}</text>
+          {lines.map((line,index)=><text key={index} x={FIRST.x} y={FIRST.y+size*.35+(lines.length>1?(index?11:-11):0)}
+            textAnchor="middle" fontSize={size} fontWeight="600" fill="url(#ot-podium-gold)"
+            className="empty-podium-claimant-name" data-face={face} {...fit(line)}>{line}</text>)}
           {/* A light passes over the plate each time the name changes, as if
               the letters had just been cut; the nested viewport keeps it on
               the plate. Stylesheet motion only, never under reduced motion. */}

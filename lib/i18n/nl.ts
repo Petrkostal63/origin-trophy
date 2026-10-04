@@ -101,10 +101,10 @@ previewClear: Naam wissen
 previewTryIt: Probeer het met de naam van uw bedrijf
 foundingOpen: Vrije Founding Ten-plaatsen
 rankHero: Een plek waar de wereld u ziet.
-foundingHall: Tien plaatsen voor de eersten. Elk houdt de Founding Ten-badge voorgoed: die erkent de volgorde van instappen, nooit de positie in de ranglijst.
+foundingHall: Tien plaatsen voor de eersten. Elke houdt de Founding Ten-badge voorgoed: die erkent de volgorde van instappen, nooit de positie in de ranglijst.
 perksTitle: Wat een plaats in de ranglijst u oplevert
-perk1: Op het wereldpodium
-perk1Desc: Uw naam en goedgekeurde logo in de ranglijst die bezoekers uit alle landen zien. De eerste drie staan op het podium.
+perk1: In de wereldranglijst
+perk1Desc: De naam van uw bedrijf in de openbare ranglijst, voor iedereen en overal te openen. De eerste drie staan op het podium.
 perk2: Een eigen bedrijfspagina
 perk2Desc: Logo, beschrijving, land en sector op een eigen pagina, gemarkeerd als bedrijf dat door het platform is geverifieerd.
 perk3: Eerste in eigen land
@@ -120,5 +120,5 @@ tierRange: Bedrijven {from} tot en met {through}
 tierOpen: Vanaf bedrijf {from}
 tierFrom: vanaf {price}
 tierBadge: + Founding Ten-badge voorgoed
-tierNote: Geplande minimale instapbedragen. De definitieve voorwaarden en de geldende prijslijst ziet u vóór het betalen.
+tierNote: Geplande minimale instapbedragen. Het minimum geeft toegang, geen positie: de volgorde volgt de totale bevestigde in aanmerking komende steun. De definitieve voorwaarden en de geldende prijslijst ziet u vóór het betalen.
 `);

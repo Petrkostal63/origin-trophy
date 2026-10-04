@@ -103,8 +103,8 @@ foundingOpen: Posti Founding Ten liberi
 rankHero: Un luogo dove il mondo ti vede.
 foundingHall: Dieci posti per i primi. Ognuno conserva per sempre il badge Founding Ten: premia l’ordine di ingresso, mai la posizione in classifica.
 perksTitle: Cosa ti dà un posto in classifica
-perk1: Sul podio mondiale
-perk1Desc: Il tuo nome e il tuo logo approvato nella classifica che vedono visitatori da ogni paese. I primi tre salgono sul podio.
+perk1: Nella classifica mondiale
+perk1Desc: Il nome della tua azienda nella classifica pubblica, aperta a chiunque, ovunque. I primi tre salgono sul podio.
 perk2: Una pagina aziendale tutta tua
 perk2Desc: Logo, descrizione, paese e settore su una pagina tua, segnalata come azienda verificata dalla piattaforma.
 perk3: Primo a casa tua
@@ -120,5 +120,5 @@ tierRange: Aziende da {from} a {through}
 tierOpen: Dall’azienda {from}
 tierFrom: da {price}
 tierBadge: + badge Founding Ten per sempre
-tierNote: Importi minimi di ingresso previsti. Vedrai le condizioni definitive e il listino valido prima di pagare.
+tierNote: Importi minimi di ingresso previsti. Il minimo garantisce l’ingresso, non una posizione: l’ordine segue il totale del sostegno idoneo confermato. Vedrai le condizioni definitive e il listino valido prima di pagare.
 `);

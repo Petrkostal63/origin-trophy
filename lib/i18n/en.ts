@@ -69,8 +69,8 @@ export const en = {
   rankHero: "A place where the world sees you.",
   foundingHall: "Ten places for the first. Each keeps the Founding Ten badge for good: it marks the order of entry, never the position on the board.",
   perksTitle: "What a place on the board gives you",
-  perk1: "On the world podium",
-  perk1Desc: "Your name and approved logo on the board visitors see from every country. The top three stand on the podium.",
+  perk1: "On the world board",
+  perk1Desc: "Your company’s name on the public board, open to anyone, anywhere. The top three stand on the podium.",
   perk2: "Your own company page",
   perk2Desc: "Logo, description, country and sector on a page of your own, marked as a company the platform has verified.",
   perk3: "First at home",
@@ -86,6 +86,6 @@ export const en = {
   tierOpen: "From company {from}",
   tierFrom: "from {price}",
   tierBadge: "+ the Founding Ten badge, for good",
-  tierNote: "Planned minimum entry amounts. You will see the final terms and the valid price list before you pay.",
+  tierNote: "Planned minimum entry amounts. The minimum buys entry, not a position: the order follows total confirmed eligible support. You will see the final terms and the valid price list before you pay.",
 } as const;
 export type Messages = { [K in keyof typeof en]: string };

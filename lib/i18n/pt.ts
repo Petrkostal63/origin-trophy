@@ -103,8 +103,8 @@ foundingOpen: Vagas Founding Ten livres
 rankHero: Um lugar onde o mundo vê você.
 foundingHall: Dez vagas para os primeiros. Cada uma mantém para sempre o selo Founding Ten: ele reconhece a ordem de entrada, nunca a posição no ranking.
 perksTitle: O que uma vaga no ranking oferece
-perk1: No pódio mundial
-perk1Desc: Seu nome e seu logo aprovado no ranking que visitantes de todos os países veem. Os três primeiros sobem ao pódio.
+perk1: No ranking mundial
+perk1Desc: O nome da sua empresa no ranking público, aberto a qualquer pessoa, em qualquer lugar. Os três primeiros sobem ao pódio.
 perk2: Uma página própria da empresa
 perk2Desc: Logo, descrição, país e setor numa página própria, marcada como empresa verificada pela plataforma.
 perk3: Primeiro em casa
@@ -114,11 +114,11 @@ perk4Desc: Uma imagem pronta da sua posição para o LinkedIn, o seu site ou um 
 perk5: O selo Founding Ten
 perk5Desc: As dez primeiras empresas pagantes ficam com ele para sempre. Ele pertence a quem chegou primeiro, não a quem paga mais.
 perk6: Em 20 idiomas
-perk6Desc: O Origin Trophy fala 20 idiomas, para que pessoas do mundo todo encontrem a sua empresa.
+perk6Desc: O Origin Trophy fala 20 idiomas, para que pessoas do mundo todo possam encontrar a sua empresa.
 tiersTitle: Quanto antes, melhor
 tierRange: Empresas {from} a {through}
 tierOpen: A partir da empresa {from}
 tierFrom: a partir de {price}
 tierBadge: + selo Founding Ten para sempre
-tierNote: Valores mínimos de entrada previstos. Você verá as condições finais e a tabela de preços vigente antes de pagar.
+tierNote: Valores mínimos de entrada previstos. O mínimo garante a entrada, não uma posição: a ordem segue o total do apoio elegível confirmado. Você verá as condições finais e a tabela de preços vigente antes de pagar.
 `);

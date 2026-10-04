@@ -103,8 +103,8 @@ foundingOpen: Plazas Founding Ten libres
 rankHero: Un lugar donde el mundo te ve.
 foundingHall: Diez plazas para los primeros. Cada una conserva para siempre la insignia Founding Ten: reconoce el orden de llegada, nunca la posición en el ranking.
 perksTitle: Lo que te da un lugar en el ranking
-perk1: En el podio mundial
-perk1Desc: Tu nombre y tu logo aprobado en el ranking que ven visitantes de todos los países. Los tres primeros suben al podio.
+perk1: En el ranking mundial
+perk1Desc: El nombre de tu empresa en el ranking público, abierto a cualquiera, en cualquier lugar. Los tres primeros suben al podio.
 perk2: Tu propia página de empresa
 perk2Desc: Logo, descripción, país y sector en una página propia, marcada como empresa verificada por la plataforma.
 perk3: El primero en casa
@@ -120,5 +120,5 @@ tierRange: Empresas {from} a {through}
 tierOpen: Desde la empresa {from}
 tierFrom: desde {price}
 tierBadge: + insignia Founding Ten para siempre
-tierNote: Importes mínimos de entrada previstos. Verás las condiciones definitivas y la lista de precios vigente antes de pagar.
+tierNote: Importes mínimos de entrada previstos. El mínimo da la entrada, no una posición: el orden sigue el total del apoyo elegible confirmado. Verás las condiciones definitivas y la lista de precios vigente antes de pagar.
 `);
