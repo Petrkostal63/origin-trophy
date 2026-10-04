@@ -81,6 +81,7 @@ peopleTitleB: panggung dunia.
 businessNav: Perusahaan
 siteDescription: Peringkat dunia bersponsor untuk perusahaan dan individu. Satu dunia. Satu podium.
 arrivalDesc: Urutan mengikuti dukungan berbayar yang dikonfirmasi. Perusahaan dan individu masing-masing punya peringkat sendiri.
+iAmCompany: Saya di sini mewakili perusahaan
 peopleHero: Kebanyakan orang hanya menonton. Anda tidak. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
 peopleBoard: Peringkat bersponsor individu
 peopleEmpty: Tempat nomor satu masih kosong. Mengejutkan.

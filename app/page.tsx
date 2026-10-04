@@ -11,14 +11,18 @@ import { regionName, visitorCountry, visitorCountryCode, worldFirstTaken } from 
 import { MapPin, PhonePreview } from "@/components/name-preview";
 import { cookies, headers } from "next/headers";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { companiesMetadata } from "@/lib/i18n/metadata";
+import { WorldDoor } from "@/components/world-door";
+import { readWorld } from "@/lib/world";
 export const dynamic="force-dynamic";
 /** The companies' home describes itself to companies, in link previews too. */
 export async function generateMetadata():Promise<Metadata> {
   const {t}=await getLanguage();
-  return {title:"Origin Trophy — "+t.board,description:t.hero};
+  return companiesMetadata(t);
 }
 export default async function Home() {
-  const [board,places,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
+  const [board,places,{t,locale,dir},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
   const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   // Only a visitor who has not yet said whether they are a company or an
@@ -26,7 +30,9 @@ export default async function Home() {
   // BrandIntro. The country is read from this request for this response only,
   // and only ever shown as its name: the board is one world ranking, so the
   // vision's claim - world number one free or taken - does not depend on it.
-  const world=jar.get("ot-world")?.value;
+  const world=readWorld(jar.get("ot-world")?.value);
+  // A visitor who said they are here as an individual has their own home.
+  if(world==="person")redirect("/people");
   const asking=!world;
   const countryCode=asking?visitorCountryCode(requestHeaders.get("cf-ipcountry")):null;
   // The same request's country, for one more picture: the pin a name the
@@ -47,7 +53,8 @@ export default async function Home() {
       proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.arrivalDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
       businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
-      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42}/>
+      {/* The Earth stands on the side the copy does not: mirrored for right-to-left. */}
+      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={dir==="rtl"?-0.42:0.42}/>
       <div className="hero-stage">
       <div className="hero-content">
         <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>
@@ -55,7 +62,7 @@ export default async function Home() {
         {/* This is the companies' home: it says so before anything else, as the
             individuals' page does for its own visitors. */}
         <p className="eyebrow">{t.businessNav.toLocaleUpperCase(locale)} · {t.chapter}</p>
-        <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
+        <h1>{t.titleA} <em>{t.titleB}</em></h1>
         <p className="lede">{t.hero}</p>
         <SiteLink href="/join" className="nav-cta hero-entry">{experience.join}<span aria-hidden="true">↗</span></SiteLink>
         <SiteLink href="/rankings" className="hero-secondary">{experience.viewBoard} <span aria-hidden="true">↓</span></SiteLink>
@@ -72,8 +79,9 @@ export default async function Home() {
     {world!=="business"&&<section className="world-choice" aria-labelledby="world-choice-title">
       <h2 id="world-choice-title">{t.chooseTitle}</h2>
       <div className="world-doors">
-        <SiteLink href="/join" className="world-door world-door-business" data-glow><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></SiteLink>
-        <SiteLink href="/people" className="world-door world-door-person" data-glow><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+        {/* The doors remember the choice exactly as the question does. */}
+        <WorldDoor world="business" href="/join" className="world-door world-door-business" glow><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
+        <WorldDoor world="person" href="/people" className="world-door world-door-person" glow><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
       </div>
     </section>}
     <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>

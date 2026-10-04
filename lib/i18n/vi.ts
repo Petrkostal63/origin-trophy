@@ -81,6 +81,7 @@ peopleTitleB: sân khấu thế giới.
 businessNav: Doanh nghiệp
 siteDescription: Bảng xếp hạng thế giới được tài trợ dành cho doanh nghiệp và cá nhân. Một thế giới. Một bục vinh quang.
 arrivalDesc: Thứ tự theo mức hỗ trợ trả phí đã xác nhận. Doanh nghiệp và cá nhân có bảng xếp hạng riêng.
+iAmCompany: Tôi đến với tư cách doanh nghiệp
 peopleHero: Hầu hết mọi người chỉ đứng xem. Bạn thì không. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
 peopleBoard: Bảng xếp hạng tài trợ cá nhân
 peopleEmpty: Vị trí số một vẫn còn trống. Thật bất ngờ.

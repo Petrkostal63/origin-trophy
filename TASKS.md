@@ -2086,6 +2086,7 @@ model already carries both participant types and separate ranking universes.
 > - the Founding Ten tag now stands under the seats with the whole name
 >   (about 10 px in every language); the seat keeps the initials;
 > - the bar's tag ellipsizes rather than running under the button.
+>
 > **One world, one podium (2026-10-04), founder-requested, branch
 > `claude/one-world`, stacked on the name preview, awaiting review; no box
 > above is checked by it.** The founder found companies and individuals mixed:
@@ -2110,7 +2111,7 @@ model already carries both participant types and separate ranking universes.
 >   reload;
 > - the arrival, before the question, speaks to both worlds;
 > - the navigation keeps the companies' views together and the individuals'
->   board apart, and marks the visitor's world;
+>   board apart, and marks the page's board;
 > - an individual's logo leads to `/people`;
 > - the gold join button (the companies' entry) is off the individuals' page;
 > - the shared action labels follow each catalogue's formal or informal
@@ -2121,6 +2122,37 @@ model already carries both participant types and separate ranking universes.
 > `/join`'s individuals card and `/sign-up`'s intro (English, `flows-en.ts`),
 > `/account`'s company-only rows, the footer's company-only legal pages, and
 > the Games copy.
+>
+> **Re-review of `4922d2c`: CHANGES REQUIRED. Addressed on the same branch:**
+> - shared pages (the layout's default) carry the brand alone as their title;
+>   the companies' home, board, countries and sectors name the companies'
+>   board, the individuals' page names its own (`lib/i18n/metadata.ts`);
+> - a returning visitor who chose "individual" is sent from `/` to
+>   `/people`, and their header offers no companies' gold way in
+>   (`lib/world.ts`);
+> - the homepage's two doors, and the individuals' page's new "I am here for
+>   a company" link, remember the choice exactly as the intro's question does;
+> - the current board is announced to screen readers (`aria-current`), and
+>   marked on the countries, sectors and company pages too;
+> - the companies' headline is smaller on laptops and wide screens, its two
+>   parts stop short of the Earth's edge, and the German one is split
+>   differently; the lede is narrower on small laptops; right to left, the
+>   Earth stands on the other side of the copy. Measured in a browser: no
+>   headline or lede line crosses the Earth at 900-1920 px in any of the 20
+>   languages;
+> - a headline's second part is a block of its own, so a first part that
+>   wraps is balanced instead of leaving a lone word ("на") on a line;
+> - the tests ask the helpers what they return, in all 20 languages.
+>
+> Found while verifying, fixed on the same branch:
+> - on a 320 px phone the footer's Vietnamese motto and two Dutch compounds
+>   pushed pages 4-13 px sideways. The motto now breaks only between its
+>   sentences, the two Dutch drafts say the same in words that can break, and
+>   the two narrow columns that met them hyphenate or break a long word.
+>   Checked on 11 pages in 20 languages at 320 px;
+> - Georgia draws Vietnamese's stacked marks apart from their letter ("khâ ́u"
+>   for "khấu"): Vietnamese headings, and a Vietnamese company name typed on
+>   any page, are set in a serif that keeps them whole.
 
 ## P0.10 — PWA and mobile
 

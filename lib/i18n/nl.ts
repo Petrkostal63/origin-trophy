@@ -4,7 +4,7 @@ language: Taal
 rankings: Ranglijst
 countries: Landen
 sectors: Sectoren
-entry: Oprichtingsdeelname
+entry: Deelname als oprichter
 chapter: HET EERSTE HOOFDSTUK
 titleA: Uw bedrijf op het
 titleB: wereldtoneel.
@@ -29,7 +29,7 @@ gamesRule: Hier helpt geld niet meer. Voorseizoenssteun koopt zichtbaarheid, gee
 joinTitle: Iemand wordt de eerste. Waarom niet u?
 joinDesc: Oprichtende bedrijven zetten Origin Trophy in beweging en nemen als eerste een plaats in op de gesponsorde ranglijst. U bent er vroeg bij. Dat gebeurt zelden.
 step1: Verifieer uw bedrijf
-step1Desc: Laat uw zakelijke e-mail, bedrijfsgegevens en vertegenwoordigingsbevoegdheid controleren.
+step1Desc: Laat uw zakelijke e-mail, uw bedrijfsgegevens en uw bevoegdheid om het bedrijf te vertegenwoordigen controleren.
 step2: Kies uw steun
 step2Desc: Bekijk het minimumbedrag, de voorwaarden en het effect van extra bijdragen voordat u betaalt.
 step3: Verschijn op de gesponsorde ranglijst
@@ -81,6 +81,7 @@ peopleTitleB: wereldtoneel.
 businessNav: Bedrijven
 siteDescription: De gesponsorde wereldranglijst van bedrijven en personen. Eén wereld. Eén podium.
 arrivalDesc: De volgorde volgt bevestigde betaalde steun. Bedrijven en personen hebben elk hun eigen ranglijst.
+iAmCompany: Ik ben hier namens een bedrijf
 peopleHero: De meeste mensen kijken alleen. U niet. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
 peopleBoard: Gesponsorde ranglijst van personen
 peopleEmpty: Plaats één is vrij. Verrassend genoeg.

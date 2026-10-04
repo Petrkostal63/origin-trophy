@@ -81,6 +81,7 @@ peopleTitleB: światowej scenie.
 businessNav: Firmy
 siteDescription: Sponsorowany światowy ranking firm i osób. Jeden świat. Jedno podium.
 arrivalDesc: Kolejność wyznacza potwierdzone płatne wsparcie. Firmy i osoby mają osobne rankingi.
+iAmCompany: Jestem tu w imieniu firmy
 peopleHero: Większość tylko patrzy. Ty nie. Ranking osób według płatnego wsparcia, oddzielony od firm.
 peopleBoard: Sponsorowany ranking osób
 peopleEmpty: Miejsce numer jeden jest wolne. O dziwo.

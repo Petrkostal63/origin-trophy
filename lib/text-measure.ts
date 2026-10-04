@@ -29,11 +29,17 @@ export function textWidth(text:string,size:number,tracking=0):number {
   return ems*size;
 }
 
+/** Letters only Vietnamese writes: its tone-marked vowels, and ơ and ư. */
+const VIETNAMESE=/[\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]/u;
+
 /**
  * Which face a typed name is set in: the wordmark's Bodoni while every letter
  * is one the Bodoni faces carry (Latin-1), or one serif for the whole name
- * otherwise, so "Česká spořitelna" never mixes two fonts mid-word.
+ * otherwise, so "Česká spořitelna" never mixes two fonts mid-word - for a
+ * Vietnamese name, a serif that sets its stacked marks whole (Georgia draws
+ * the acute of "ấ" apart from its letter).
  */
-export function nameFace(name:string):"mark"|"serif" {
-  return /^[\u0000-\u00ff]*$/.test(name)?"mark":"serif";
+export function nameFace(name:string):"mark"|"serif"|"vietnamese" {
+  if(/^[\u0000-\u00ff]*$/.test(name))return "mark";
+  return VIETNAMESE.test(name)?"vietnamese":"serif";
 }

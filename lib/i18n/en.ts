@@ -47,6 +47,7 @@ export const en = {
   businessNav: "Companies",
   siteDescription: "The sponsored world ranking of companies and individuals. One world. One podium.",
   arrivalDesc: "The order follows confirmed paid support. Companies and individuals each have their own board.",
+  iAmCompany: "I am here for a company",
   peopleHero: "Most people just watch. You don’t. A board of individuals ranked by paid support, kept apart from companies.",
   peopleBoard: "Sponsored board of individuals",
   peopleEmpty: "Place number one is free. Surprisingly.",

@@ -94,7 +94,10 @@ test("a real surface renders its navigation through the boundary",async()=>{
   // the motto in the visitor's language; the mark is decoration only.
   assert.match(markup,/<span class="footer-mark" aria-hidden="true"><\/span><span class="footer-wordmark" translate="no">ORIGIN TROPHY<\/span>/);
   const {catalogs}=await import("../lib/i18n/catalogs.ts");
-  assert.ok(markup.includes(`<span class="footer-motto">${catalogs.en.ambition}</span>`));
+  // Each of the motto's sentences is kept whole, so a narrow phone breaks it
+  // only between them.
+  assert.ok(markup.includes(`<span class="footer-motto"><span>ONE WORLD.</span> <span>ONE PODIUM.</span></span>`));
+  assert.equal(catalogs.en.ambition,"ONE WORLD. ONE PODIUM.");
 });
 
 /* ------------------------------------------------------------------ */

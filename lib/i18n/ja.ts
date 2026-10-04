@@ -81,6 +81,7 @@ peopleTitleB: あなたの場所を。
 businessNav: 企業
 siteDescription: 企業と個人のためのスポンサー世界ランキング。ひとつの世界。ひとつの表彰台。
 arrivalDesc: 順位は確認済みの有料サポートで決まります。企業と個人には、それぞれ別のランキングがあります。
+iAmCompany: 企業として利用する
 peopleHero: ほとんどの人は見ているだけ。あなたは違う。有料サポートで順位が決まる個人ランキングで、企業とは分かれています。
 peopleBoard: 個人スポンサーランキング
 peopleEmpty: 一位の席は空いている。意外にも。
