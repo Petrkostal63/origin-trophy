@@ -198,7 +198,7 @@ export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:strin
             <rect width="45%" height="100%" fill="url(#ot-podium-sweep)"/>
           </svg>
         </g>
-        {tag&&<text x={FIRST.x} y={FIRST.y-SEAT/2-12} textAnchor="middle" fontSize="17" fontWeight="600"
+        {tag&&<text x={FIRST.x} y={FIRST.y-SEAT/2-12} textAnchor="middle" fontSize="18" fontWeight="600"
           fill="url(#ot-podium-gold)" className="empty-podium-tag">{tag}</text>}
       </g>;
     })()}

@@ -2033,7 +2033,7 @@ model already carries both participant types and separate ranking universes.
 >     world map with a pin over the visitor's country, the share card, the
 >     Founding Ten badge (only while a place is open) and the board's name
 >     turning through all twenty languages;
-> - **on `/`:** the map's pin and the phone's first place;
+> - **on `/`:** the map's pin and the name on the phone's board row;
 > - **on both:** a bar that keeps the name in view, with the way in and a way to
 >   clear it.
 >
@@ -2072,6 +2072,20 @@ model already carries both participant types and separate ranking universes.
 > - single-letter initials when capitalised;
 > - a quiet reassurance under the promises once a name is typed.
 >
+> **Re-review of `f280993`: APPROVED WITH FOLLOW-UP. Follow-ups done on the
+> same branch:**
+> - every fitted line in the six pictures is measured by the browser, as the
+>   plate's are: never wider than its frame, never stretched. Checked in a
+>   browser for 16 names at 390 px (cs) and 1440 px (ar), including
+>   Devanagari, emoji, W×20 and wide Cyrillic;
+> - spacing vowel signs now count in the estimate;
+> - the map's plate takes the side with room and, on a map too short for
+>   either side, shortens its beam. It stays inside the map on all four sides
+>   (15 country and language cases × 5 widths × 2 paths);
+> - the plate's country line ellipsizes instead of spilling;
+> - the Founding Ten tag now stands under the seats with the whole name
+>   (about 10 px in every language); the seat keeps the initials;
+> - the bar's tag ellipsizes rather than running under the button.
 > **One world, one podium (2026-10-04), founder-requested, branch
 > `claude/one-world`, stacked on the name preview, awaiting review; no box
 > above is checked by it.** The founder found companies and individuals mixed:
