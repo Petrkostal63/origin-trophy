@@ -100,8 +100,8 @@ foundingOpen: Boş Founding Ten yerleri
 rankHero: Dünyanın sizi gördüğü yer.
 foundingHall: İlk gelenler için on yer. Her biri Founding Ten rozetini sonsuza dek korur: rozet sıralamadaki yeri değil, katılım sırasını onurlandırır.
 perksTitle: Sıralamada bir yer size ne kazandırır
-perk1: Dünya kürsüsünde
-perk1Desc: Adınız ve onaylı logonuz, her ülkeden ziyaretçilerin gördüğü sıralamada. İlk üç kürsüde yer alır.
+perk1: Dünya sıralamasında
+perk1Desc: Şirketinizin adı, herkesin her yerden açabileceği herkese açık sıralamada. İlk üç kürsüde yer alır.
 perk2: Size ait şirket sayfası
 perk2Desc: Logo, açıklama, ülke ve sektör, platform tarafından doğrulanmış şirket işaretiyle kendi sayfanızda.
 perk3: Kendi ülkenizde ilk
@@ -117,5 +117,5 @@ tierRange: {from}. ile {through}. şirket arası
 tierOpen: {from}. şirketten itibaren
 tierFrom: en az {price}
 tierBadge: + kalıcı Founding Ten rozeti
-tierNote: Planlanan asgari giriş tutarları. Nihai koşulları ve geçerli fiyat listesini ödeme yapmadan önce göreceksiniz.
+tierNote: Planlanan asgari giriş tutarları. Asgari tutar girişi sağlar, sıralamayı değil: sıra, onaylanmış uygun desteğin toplamına göre belirlenir. Nihai koşulları ve geçerli fiyat listesini ödeme yapmadan önce göreceksiniz.
 `);

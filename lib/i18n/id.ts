@@ -100,8 +100,8 @@ foundingOpen: Tempat Founding Ten yang tersisa
 rankHero: Tempat dunia melihat Anda.
 foundingHall: Sepuluh tempat untuk yang pertama. Masing-masing menyimpan lencana Founding Ten selamanya: lencana ini menghargai urutan bergabung, bukan posisi di peringkat.
 perksTitle: Apa yang Anda dapat dari tempat di peringkat
-perk1: Di podium dunia
-perk1Desc: Nama dan logo Anda yang disetujui tampil di peringkat yang dilihat pengunjung dari semua negara. Tiga teratas berdiri di podium.
+perk1: Di peringkat dunia
+perk1Desc: Nama perusahaan Anda di peringkat publik yang dapat dibuka siapa saja, di mana saja. Tiga teratas berdiri di podium.
 perk2: Halaman perusahaan sendiri
 perk2Desc: Logo, deskripsi, negara, dan sektor di halaman Anda sendiri, ditandai sebagai perusahaan yang diverifikasi platform.
 perk3: Pertama di negeri sendiri
@@ -117,5 +117,5 @@ tierRange: Perusahaan ke-{from} sampai ke-{through}
 tierOpen: Mulai perusahaan ke-{from}
 tierFrom: mulai {price}
 tierBadge: + lencana Founding Ten selamanya
-tierNote: Jumlah masuk minimum yang direncanakan. Anda akan melihat ketentuan akhir dan daftar harga yang berlaku sebelum membayar.
+tierNote: Jumlah masuk minimum yang direncanakan. Minimum memberi Anda tempat masuk, bukan posisi: urutan mengikuti total dukungan memenuhi syarat yang telah dikonfirmasi. Anda akan melihat ketentuan akhir dan daftar harga yang berlaku sebelum membayar.
 `);

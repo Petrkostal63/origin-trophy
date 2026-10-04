@@ -100,8 +100,8 @@ foundingOpen: Wolne miejsca Founding Ten
 rankHero: Miejsce, w którym widzi cię świat.
 foundingHall: Dziesięć miejsc dla pierwszych. Każde zachowuje na zawsze odznakę Founding Ten: wyróżnia kolejność wejścia, nigdy pozycję w rankingu.
 perksTitle: Co daje ci miejsce w rankingu
-perk1: Na światowym podium
-perk1Desc: Twoja nazwa i zatwierdzone logo w rankingu, który oglądają odwiedzający ze wszystkich krajów. Pierwsza trójka stoi na podium.
+perk1: W światowym rankingu
+perk1Desc: Nazwa twojej firmy w publicznym rankingu, który każdy może otworzyć z dowolnego miejsca. Pierwsza trójka stoi na podium.
 perk2: Własna strona firmy
 perk2Desc: Logo, opis, kraj i branża na własnej stronie, oznaczonej jako firma zweryfikowana przez platformę.
 perk3: Pierwszy u siebie
@@ -111,11 +111,11 @@ perk4Desc: Gotowa grafika twojej pozycji na LinkedIn, stronę lub do komunikatu 
 perk5: Odznaka Founding Ten
 perk5Desc: Pierwsze dziesięć płacących firm zachowuje ją na zawsze. Należy do tych, którzy przyszli pierwsi, nie do tych, którzy płacą najwięcej.
 perk6: W 20 językach
-perk6Desc: Origin Trophy mówi 20 językami, więc twoją firmę znajdą ludzie na całym świecie.
+perk6Desc: Origin Trophy mówi 20 językami, więc twoją firmę mogą znaleźć ludzie na całym świecie.
 tiersTitle: Im wcześniej, tym lepiej
 tierRange: Firmy od {from} do {through}
 tierOpen: Od firmy {from}
 tierFrom: od {price}
 tierBadge: + odznaka Founding Ten na zawsze
-tierNote: Planowane minimalne kwoty wejścia. Ostateczne warunki i obowiązujący cennik zobaczysz przed płatnością.
+tierNote: Planowane minimalne kwoty wejścia. Minimum daje wejście, nie pozycję: kolejność wynika z łącznego potwierdzonego kwalifikowanego wsparcia. Ostateczne warunki i obowiązujący cennik zobaczysz przed płatnością.
 `);

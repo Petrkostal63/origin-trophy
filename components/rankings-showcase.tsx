@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { EntryTier } from "@/lib/preseason/rules";
+import { foundingMeter } from "@/lib/founding-meter";
 
 /**
  * What the rankings page shows around the board, so a company can see why it
@@ -15,15 +16,26 @@ import type { EntryTier } from "@/lib/preseason/rules";
 
 const fill=(template:string,values:Record<string,string>)=>template.replace(/\{(\w+)\}/g,(match,key)=>values[key]??match);
 
+/** The panel and its copy speak of ten places; any other limit gets no panel. */
+export const FOUNDING_TEN=10;
+
+/**
+ * The Founding Ten places as seats. Like the homepage's meter, an open place
+ * is lit and a taken one goes dark - the light is the invitation. Drawn from
+ * the shared meter, so a limit or count it cannot draw truthfully hides the
+ * panel rather than drawing something else.
+ */
 export function FoundingHall({places,openLabel,note,locale}:{
   places:{limit:number;taken:number;open:number};openLabel:string;note:string;locale:string;
 }) {
+  const seats=places.limit===FOUNDING_TEN?foundingMeter(places.limit,places.taken):[];
+  if(!seats.length)return null;
   const number=new Intl.NumberFormat(locale);
   return <aside className="founding-hall" aria-label="Founding Ten">
     <p className="founding-hall-kicker" translate="no">FOUNDING TEN</p>
     <ol className="founding-hall-seats" aria-hidden="true">
-      {Array.from({length:places.limit},(_,index)=>
-        <li key={index} className={index<places.taken?"taken":undefined} style={{"--i":index} as React.CSSProperties}><span>{number.format(index+1)}</span></li>)}
+      {seats.map((taken,index)=>
+        <li key={index} className={taken?"taken":undefined} style={{"--i":index} as React.CSSProperties}><span>{number.format(index+1)}</span></li>)}
     </ol>
     <p className="founding-hall-count">
       <strong dir="ltr">{number.format(places.open)}<span> / {number.format(places.limit)}</span></strong>

@@ -28,14 +28,17 @@ export const launchPricing: Pricing = {
 export type EntryTier={from:number;through:number|null;minimumMinor:number;badge:boolean};
 /**
  * A pricing's tiers as ordinal ranges for display: each tier runs from the
- * entry after the previous bound to its own bound (the last is open), and
- * carries the Founding Ten badge when its first entry is within the badge
- * limit - the same ordinals `quoteEntry` uses.
+ * entry after the previous bound to its own bound (the last is open) - the
+ * same ordinals `quoteEntry` uses. A tier carries the Founding Ten badge only
+ * when every entry in it is within the badge limit, so a tier that runs past
+ * the limit, or never ends, never promises the badge to entries that will not
+ * get it.
  */
 export function tiersOf(pricing:Pick<Pricing,"foundingBadgeLimit"|"tiers">):EntryTier[] {
   let from=1;
   return pricing.tiers.map(tier=>{
-    const row={from,through:tier.throughOrdinal,minimumMinor:tier.minimumMinor,badge:from<=pricing.foundingBadgeLimit};
+    const badge=tier.throughOrdinal!==null&&tier.throughOrdinal<=pricing.foundingBadgeLimit;
+    const row={from,through:tier.throughOrdinal,minimumMinor:tier.minimumMinor,badge};
     from=(tier.throughOrdinal??from)+1;
     return row;
   });
