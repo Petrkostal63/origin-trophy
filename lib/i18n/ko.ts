@@ -7,11 +7,11 @@ sectors: 업종
 entry: 창립 기업 참여
 chapter: 창립의 시작
 titleA: 세계 무대 위,
-titleB: 당신의 자리.
-hero: 세상은 당신을 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
+titleB: 당신의 회사.
+hero: 세상은 당신의 회사를 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
 discover: 주목받고 싶어요
 preparing: 곧 시작합니다. 큰일은 한순간에 이루어지지 않죠.
-ambition: 몇 개의 이름. 하나의 시상대.
+ambition: 하나의 세계. 하나의 시상대.
 explore: 시상대 보기
 board: 창립 기업 후원 순위
 boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
@@ -76,6 +76,9 @@ choosePerson: 개인
 choosePersonDesc: 주목받고 싶은 사람
 chooseLater: 잠깐 구경만
 peopleNav: 개인
+peopleTitleA: 세계 무대 위,
+peopleTitleB: 당신의 자리.
+businessNav: 기업
 peopleHero: 대부분은 그저 구경만 합니다. 당신은 아니죠. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
 peopleBoard: 개인 후원 순위
 peopleEmpty: 1위 자리가 비어 있습니다. 놀랍게도.

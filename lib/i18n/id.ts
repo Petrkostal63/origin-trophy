@@ -6,12 +6,12 @@ countries: Negara
 sectors: Sektor
 entry: Perusahaan pendiri
 chapter: BAB PENDIRIAN
-titleA: Tempat Anda di
+titleA: Perusahaan Anda di
 titleB: panggung dunia.
-hero: Dunia akan memperhatikan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
+hero: Dunia akan memperhatikan perusahaan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
 discover: Saya ingin terlihat
 preparing: Segera diluncurkan. Hal besar butuh waktu.
-ambition: SEGELINTIR NAMA. SATU PODIUM.
+ambition: SATU DUNIA. SATU PODIUM.
 explore: Lihat podium
 board: Peringkat Pendiri Bersponsor
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
@@ -76,6 +76,9 @@ choosePerson: Individu
 choosePersonDesc: Seseorang yang ingin terlihat
 chooseLater: Hanya mengintip
 peopleNav: Individu
+peopleTitleA: Tempat Anda di
+peopleTitleB: panggung dunia.
+businessNav: Perusahaan
 peopleHero: Kebanyakan orang hanya menonton. Anda tidak. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
 peopleBoard: Peringkat bersponsor individu
 peopleEmpty: Tempat nomor satu masih kosong. Mengejutkan.

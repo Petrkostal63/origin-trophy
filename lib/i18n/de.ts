@@ -6,12 +6,12 @@ countries: Länder
 sectors: Branchen
 entry: Gründungsphase
 chapter: DAS GRÜNDUNGSKAPITEL
-titleA: Ihr Platz auf der
+titleA: Ihr Unternehmen auf der
 titleB: Weltbühne.
-hero: Die Welt wird Sie bemerken. Die Frage ist nur, ob vor Ihrer Konkurrenz. Zuerst eine Rangliste nach bezahlter Unterstützung, später Wettbewerbe, in denen Können entscheidet.
+hero: Die Welt wird Ihr Unternehmen bemerken. Die Frage ist nur, ob vor Ihrer Konkurrenz. Zuerst eine Rangliste nach bezahlter Unterstützung, später Wettbewerbe, in denen Können entscheidet.
 discover: Ich will gesehen werden
 preparing: Bald geht es los. Große Dinge brauchen einen Moment.
-ambition: WENIGE NAMEN. EIN PODEST.
+ambition: EINE WELT. EIN PODEST.
 explore: Zum Podest
 board: Gesponserte Gründer-Rangliste
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
@@ -76,6 +76,9 @@ choosePerson: Eine Einzelperson
 choosePersonDesc: Ein Mensch, der gesehen werden will
 chooseLater: Ich schaue nur
 peopleNav: Einzelpersonen
+peopleTitleA: Ihr Platz auf der
+peopleTitleB: Weltbühne.
+businessNav: Unternehmen
 peopleHero: Die meisten schauen nur zu. Sie nicht. Eine Rangliste von Einzelpersonen nach bezahlter Unterstützung, getrennt von Unternehmen.
 peopleBoard: Gesponserte Rangliste der Einzelpersonen
 peopleEmpty: Platz eins ist frei. Überraschenderweise.

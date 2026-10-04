@@ -7,11 +7,11 @@ sectors: Sektörler
 entry: Kurucu şirketler
 chapter: KURUCU BÖLÜM
 titleA: Dünya sahnesinde
-titleB: sizin yeriniz.
-hero: Dünya sizi fark edecek. Soru şu: rakiplerinizden önce mi? Önce ücretli desteğe dayalı bir sıralama, sonra becerinin belirlediği yarışmalar.
+titleB: şirketiniz.
+hero: Dünya şirketinizi fark edecek. Soru şu: rakiplerinizden önce mi? Önce ücretli desteğe dayalı bir sıralama, sonra becerinin belirlediği yarışmalar.
 discover: Görünmek istiyorum
 preparing: Yakında başlıyoruz. Büyük işler biraz zaman alır.
-ambition: BİRKAÇ İSİM. TEK KÜRSÜ.
+ambition: TEK DÜNYA. TEK KÜRSÜ.
 explore: Kürsüye bakın
 board: Sponsorlu Kurucular Sıralaması
 boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük.
@@ -76,6 +76,9 @@ choosePerson: Bir birey
 choosePersonDesc: Görülmek isteyen biri
 chooseLater: Sadece göz atıyorum
 peopleNav: Bireyler
+peopleTitleA: Dünya sahnesinde
+peopleTitleB: sizin yeriniz.
+businessNav: Şirketler
 peopleHero: Çoğu insan sadece izler. Siz değil. Şirketlerden ayrı, ücretli desteğe göre sıralanan bir bireyler sıralaması.
 peopleBoard: Sponsorlu bireyler sıralaması
 peopleEmpty: Bir numaralı yer boş. Şaşırtıcı biçimde.

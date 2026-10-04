@@ -6,12 +6,12 @@ countries: 国家
 sectors: 行业
 entry: 创始企业
 chapter: 创始篇章
-titleA: 在世界舞台上
-titleB: 占据一席之地。
-hero: 世界终会注意到你。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
+titleA: 让你的企业
+titleB: 站上世界舞台。
+hero: 世界终会注意到你的企业。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
 discover: 我想被看见
 preparing: 即将上线。好事不怕晚。
-ambition: 寥寥数名，一座领奖台。
+ambition: 一个世界，一座领奖台。
 explore: 看看领奖台
 board: 创始企业赞助排行榜
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
@@ -76,6 +76,9 @@ choosePerson: 个人
 choosePersonDesc: 想被看见的人
 chooseLater: 我只是看看
 peopleNav: 个人
+peopleTitleA: 在世界舞台上
+peopleTitleB: 占据一席之地。
+businessNav: 企业
 peopleHero: 大多数人只是看着。你不是。按付费支持排序的个人榜单，与企业分开。
 peopleBoard: 个人赞助榜
 peopleEmpty: 第一名的位置空着。出乎意料。

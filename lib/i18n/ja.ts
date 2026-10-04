@@ -7,11 +7,11 @@ sectors: 業種
 entry: 創設企業として参加
 chapter: 創設の章
 titleA: 世界の舞台に、
-titleB: あなたの場所を。
-hero: 世界はあなたに気づく。問題は、ライバルより先かどうかだ。まずは有料サポートによるランキング、やがて実力で決まる競技へ。
+titleB: 御社の名前を。
+hero: 世界は御社に気づく。問題は、ライバルより先かどうかだ。まずは有料サポートによるランキング、やがて実力で決まる競技へ。
 discover: 見られたい
 preparing: まもなく始動。大きなことには少し時間がかかる。
-ambition: わずかな名前。ひとつの表彰台。
+ambition: ひとつの世界。ひとつの表彰台。
 explore: 表彰台を見る
 board: 創設企業スポンサーランキング
 boardDesc: 確認済みの対象プロモーション支援額に基づく世界での表示順位。
@@ -76,6 +76,9 @@ choosePerson: 個人
 choosePersonDesc: 見られたい人
 chooseLater: ちょっと覗くだけ
 peopleNav: 個人
+peopleTitleA: 世界の舞台に、
+peopleTitleB: あなたの場所を。
+businessNav: 企業
 peopleHero: ほとんどの人は見ているだけ。あなたは違う。有料サポートで順位が決まる個人ランキングで、企業とは分かれています。
 peopleBoard: 個人スポンサーランキング
 peopleEmpty: 一位の席は空いている。意外にも。

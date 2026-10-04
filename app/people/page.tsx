@@ -21,7 +21,8 @@ export default async function PeoplePage() {
     <section className="preseason-hero people-hero">
       <div className="hero-content">
         <p className="eyebrow entry-eyebrow">{t.peopleNav}</p>
-        <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
+        {/* The individuals' own title: the companies' home speaks to companies. */}
+        <h1>{t.peopleTitleA}<br/><em>{t.peopleTitleB}</em></h1>
         <p className="lede">{t.peopleHero}</p>
         {/* Signed-in visitors already have the only thing there is to create. */}
         {!viewer&&<SiteLink href="/sign-up" className="nav-cta hero-entry">{t.peopleCta}<span aria-hidden="true">↗</span></SiteLink>}

@@ -18,7 +18,9 @@ export async function SiteHeader() {
         be a new catalogue key in all twenty languages, and a wrong name is worse
         than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
     <div className="header-controls"><nav>
-      <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>
+      {/* The two boards by whom they rank - companies, individuals - so
+          neither reads as the other's. */}
+      <SiteLink href="/rankings">{t.businessNav}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>
     </nav>
     {/* Rendered from the resolved session, so it can never show a sign-in the
         server would not honour, and never shows an action the API would refuse. */}

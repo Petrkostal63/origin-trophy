@@ -141,8 +141,9 @@ test("a returning visitor's arrival still ends in a plain way on, with no questi
   assert.doesNotMatch(markup,/arrival-asking|arrival-choice/);
 });
 
-test("the homepage keeps the fork for everyone, in the question's own words",()=>{
+test("the homepage keeps the fork for everyone who has not chosen to be here as a company, in the question's own words",()=>{
   const page=fs.readFileSync(path.join(root,"app/page.tsx"),"utf8");
+  assert.ok(page.includes('{world!=="business"&&<section className="world-choice"'),"a company is not asked again on its own home");
   const section=/<section className="world-choice"[\s\S]*?<\/section>/.exec(page)?.[0]??"";
   assert.ok(section,"the section is on the page");
   for(const key of ["chooseTitle","chooseBusiness","chooseBusinessDesc","choosePerson","choosePersonDesc"])

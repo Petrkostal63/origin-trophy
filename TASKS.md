@@ -2071,6 +2071,22 @@ model already carries both participant types and separate ranking universes.
 > - the pictures are marked untranslatable;
 > - single-letter initials when capitalised;
 > - a quiet reassurance under the promises once a name is typed.
+>
+> **One world, one podium (2026-10-04), founder-requested, branch
+> `claude/one-world`, stacked on the name preview, awaiting review; no box
+> above is checked by it.** The founder found companies and individuals mixed:
+> the companies' home and the individuals' page shared one headline, so
+> switching between them looked like the same page speaking to someone else.
+> Now:
+> - the home is the companies' home: its eyebrow says so first, and its
+>   headline and lede speak to a company;
+> - the individuals' page keeps its own title (`peopleTitleA/B`);
+> - the navigation names the boards Companies / Individuals;
+> - a visitor who chose to be here as a company is not asked "where do you
+>   belong?" again on their own home.
+>
+> The motto is now "One world. One podium." Copy is final in en/cs, drafts in
+> the other 18 catalogs.
 
 ## P0.10 — PWA and mobile
 

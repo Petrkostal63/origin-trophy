@@ -6,12 +6,12 @@ countries: Landen
 sectors: Sectoren
 entry: Oprichtingsdeelname
 chapter: HET EERSTE HOOFDSTUK
-titleA: Uw plek op het
+titleA: Uw bedrijf op het
 titleB: wereldtoneel.
-hero: De wereld zal u opmerken. De vraag is alleen of dat vóór uw concurrenten gebeurt. Eerst een ranglijst op betaalde steun, later wedstrijden waarin vaardigheid beslist.
+hero: De wereld zal uw bedrijf opmerken. De vraag is alleen of dat vóór uw concurrenten gebeurt. Eerst een ranglijst op betaalde steun, later wedstrijden waarin vaardigheid beslist.
 discover: Ik wil gezien worden
 preparing: Binnenkort live. Grote dingen hebben even tijd nodig.
-ambition: EEN PAAR NAMEN. ÉÉN PODIUM.
+ambition: ÉÉN WERELD. ÉÉN PODIUM.
 explore: Bekijk het podium
 board: Gesponsorde oprichtersranglijst
 boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promotionele steun.
@@ -76,6 +76,9 @@ choosePerson: Een persoon
 choosePersonDesc: Iemand die gezien wil worden
 chooseLater: Ik kijk alleen even
 peopleNav: Personen
+peopleTitleA: Uw plek op het
+peopleTitleB: wereldtoneel.
+businessNav: Bedrijven
 peopleHero: De meeste mensen kijken alleen. U niet. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
 peopleBoard: Gesponsorde ranglijst van personen
 peopleEmpty: Plaats één is vrij. Verrassend genoeg.
