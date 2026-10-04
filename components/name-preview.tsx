@@ -26,7 +26,8 @@ const reducedMotion=()=>typeof matchMedia==="function"&&matchMedia("(prefers-red
 /**
  * The Founding Ten seats: lit while open, dark once a confirmed founding entry
  * takes one. A previewed name takes the next open seat - the one a company
- * entering now would be next in line for - as initials under the preview tag.
+ * entering now would be next in line for - as initials, with the preview tag
+ * and the whole name under the seats.
  * With every seat taken there is no next seat, and nothing is previewed.
  */
 export function FoundingSeats(props:{limit:number;taken:number;tag:string;locale:string}) {
@@ -126,7 +127,8 @@ export function MapPinView({country,tag,name,labelRef}:{country:VisitorCountry;t
     <span className="map-pin-beam"/><span className="map-pin-dot"/>
     <span className="map-pin-label" ref={labelRef}>
       <bdi className="map-pin-name" translate="no" data-face={nameFace(name)}>{name}</bdi>
-      <span>{country.name} · <small>{tag}</small></span>
+      {/* Only the country gives way on a narrow map; the tag stays whole. */}
+      <span className="map-pin-sub"><span className="map-pin-country">{country.name}</span> · <small>{tag}</small></span>
     </span>
   </div>;
 }
