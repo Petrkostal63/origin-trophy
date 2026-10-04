@@ -2020,6 +2020,72 @@ model already carries both participant types and separate ranking universes.
 > - every footer shows the painted mark, the name and the motto;
 > - the name a visitor types onto the empty podium is set larger in the
 >   wordmark's Bodoni, still tagged as a preview and never stored.
+>
+> **"Your name, everywhere" (2026-10-04), founder-requested, branch
+> `claude/name-everywhere`, stacked on PR #95, awaiting review; no box above is
+> checked by it.** A company name a visitor types on the empty podium now appears
+> in every picture where a company's name would one day stand, on that screen
+> only:
+> - **on `/rankings`:**
+>   - the next free Founding Ten seat, as initials, only while a seat is free;
+>   - six new pictures for the six promises, replacing the line icons: the
+>     podium, the company page with the address the board would really give, a
+>     world map with a pin over the visitor's country, the share card, the
+>     Founding Ten badge (only while a place is open) and the board's name
+>     turning through all twenty languages;
+> - **on `/`:** the map's pin and the name on the phone's board row;
+> - **on both:** a bar that keeps the name in view, with the way in and a way to
+>   clear it.
+>
+> Every picture carries the preview tag inside itself whenever it shows a name.
+> Without a name, the pictures show a neutral "your company" and no country.
+> The name lives in one variable of the tab's memory (`lib/preview-name.ts`):
+> it is never stored or sent, and a reload or a page change forgets it.
+>
+> The country comes from Cloudflare's `cf-ipcountry`:
+> - unlike the first-visit vision, it is read for every view of `/` and
+>   `/rankings`;
+> - it is sent in that page's own data (no-store), never stored;
+> - it is drawn only under a name the visitor typed.
+>
+> The map points (`lib/country-centers.ts`) are held by a test on the map's own
+> land; only BH, MO and MT, which the map leaves out, may stand just off it.
+>
+> Four new keys are final in en/cs and drafts in the other 18 catalogs.
+>
+> **Independent review of `c1e1e38`: CHANGES REQUIRED. Addressed on the same
+> branch:**
+> - the map's plate is measured and kept inside the map at every width, with no
+>   sideways scroll (16 countries × 5 widths checked in a browser);
+> - an IME's Enter no longer closes the field;
+> - the preview tag sits beside every name at a readable size;
+> - the phone shows no rank;
+> - the pin's ring plays once instead of pulsing like a live marker;
+> - clearing from the bar returns the keyboard to the field;
+> - one shared text estimate (`lib/text-measure.ts`) sizes every frame, with
+>   combining marks counted as zero width;
+> - the plate's lines are measured by the browser (`FittedText`), so a name in
+>   any script fits its plate and is never stretched - this also closes #95's
+>   remaining follow-up;
+> - names outside Latin-1 are set in one face everywhere;
+> - the pictures are marked untranslatable;
+> - single-letter initials when capitalised;
+> - a quiet reassurance under the promises once a name is typed.
+>
+> **Re-review of `f280993`: APPROVED WITH FOLLOW-UP. Follow-ups done on the
+> same branch:**
+> - every fitted line in the six pictures is measured by the browser, as the
+>   plate's are: never wider than its frame, never stretched. Checked in a
+>   browser for 16 names at 390 px (cs) and 1440 px (ar), including
+>   Devanagari, emoji, W×20 and wide Cyrillic;
+> - spacing vowel signs now count in the estimate;
+> - the map's plate takes the side with room and, on a map too short for
+>   either side, shortens its beam. It stays inside the map on all four sides
+>   (15 country and language cases × 5 widths × 2 paths);
+> - the plate's country line ellipsizes instead of spilling;
+> - the Founding Ten tag now stands under the seats with the whole name
+>   (about 10 px in every language); the seat keeps the initials;
+> - the bar's tag ellipsizes rather than running under the button.
 
 ## P0.10 — PWA and mobile
 

@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
 import type { EntryTier } from "@/lib/preseason/rules";
 import { foundingMeter } from "@/lib/founding-meter";
+import { FoundingSeats, TryItButton } from "./name-preview";
+import { PerkArt, type PerkArtCopy, type PerkArtKind } from "./perk-art";
 
 /**
  * What the rankings page shows around the board, so a company can see why it
@@ -12,6 +13,8 @@ import { foundingMeter } from "@/lib/founding-meter";
  *   languages, all shipped today - and the Founding Ten badge, the
  *   commitment MASTER_PLAN 2.4 makes to the first ten;
  * - the entry tiers of the live pricing, the same numbers checkout quotes.
+ * A name the visitor types on the podium appears in the next free seat and in
+ * every picture, marked as a preview there (components/name-preview.tsx).
  * No company, count or activity here is invented, and nothing reads a
  * sponsored position as a verdict on quality: the badge marks the order of
  * entry, never a position.
@@ -26,20 +29,18 @@ export const FOUNDING_TEN=10;
  * The Founding Ten places as seats. Like the homepage's meter, an open place
  * is lit and a taken one goes dark - the light is the invitation. Drawn from
  * the shared meter, so a limit or count it cannot draw truthfully hides the
- * panel rather than drawing something else.
+ * panel rather than drawing something else. A name the visitor previews takes
+ * the first open seat (components/name-preview.tsx).
  */
-export function FoundingHall({places,openLabel,note,locale}:{
-  places:{limit:number;taken:number;open:number};openLabel:string;note:string;locale:string;
+export function FoundingHall({places,openLabel,note,tag,locale}:{
+  places:{limit:number;taken:number;open:number};openLabel:string;note:string;tag?:string;locale:string;
 }) {
   const seats=places.limit===FOUNDING_TEN?foundingMeter(places.limit,places.taken):[];
   if(!seats.length)return null;
   const number=new Intl.NumberFormat(locale);
   return <aside className="founding-hall" aria-label="Founding Ten">
     <p className="founding-hall-kicker" translate="no">FOUNDING TEN</p>
-    <ol className="founding-hall-seats" aria-hidden="true">
-      {seats.map((taken,index)=>
-        <li key={index} className={taken?"taken":undefined} style={{"--i":index} as React.CSSProperties}><span>{number.format(index+1)}</span></li>)}
-    </ol>
+    <FoundingSeats limit={places.limit} taken={places.taken} tag={tag??""} locale={locale}/>
     <p className="founding-hall-count">
       <strong dir="ltr">{number.format(places.open)}<span> / {number.format(places.limit)}</span></strong>
       <span>{openLabel}</span>
@@ -48,22 +49,20 @@ export function FoundingHall({places,openLabel,note,locale}:{
   </aside>;
 }
 
-// Line icons, one per perk, in the order of RankPerks.
-const ICONS:ReactNode[]=[
-  <path key="podium" d="M3 20.5h18M5 20.5v-6h4.4v6M9.8 20.5V8.5h4.4v12M14.6 20.5v-4h4.4v4"/>,
-  <g key="page"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9.2" r="2.4"/><path d="M8.5 15h7M8.5 18h4.8"/></g>,
-  <g key="home"><path d="M12 21s-6.2-5.6-6.2-11a6.2 6.2 0 0 1 12.4 0c0 5.4-6.2 11-6.2 11z"/><circle cx="12" cy="10" r="2.2"/></g>,
-  <g key="share"><rect x="3" y="7" width="13.5" height="12" rx="2"/><path d="M13.5 4H20v6.5M20 4l-7.5 7.5"/></g>,
-  <g key="badge"><path d="M12 2.8l7.8 4.5v9.4L12 21.2l-7.8-4.5V7.3z"/><path d="M9.2 9.6l1.5-1v6.8M13.4 10.4c0-1.2.7-1.9 1.6-1.9s1.6.7 1.6 1.9v3.2c0 1.2-.7 1.9-1.6 1.9s-1.6-.7-1.6-1.9z"/></g>,
-  <g key="languages"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.9 3.2 2.9 14.8 0 18M12 3c-2.9 3.2-2.9 14.8 0 18"/></g>,
-];
+/** The pictures go with the promises in this order. */
+export const PERK_ART:readonly PerkArtKind[]=["podium","page","home","share","badge","languages"];
 
-export function RankPerks({title,perks}:{title:string;perks:readonly {title:string;text:string}[]}) {
+/**
+ * The promises, each with its picture; `tryIt` - only where the page has the
+ * podium's name field - offers the way back up to it.
+ */
+export function RankPerks({title,perks,art,tryIt}:{title:string;perks:readonly {title:string;text:string}[];art:PerkArtCopy;tryIt?:{label:string;shown:string}}) {
   return <section className="rank-perks" aria-labelledby="rank-perks-title">
     <h2 id="rank-perks-title">{title}</h2>
+    {tryIt&&<TryItButton label={tryIt.label} shown={tryIt.shown}/>}
     <ul>
       {perks.map((perk,index)=><li key={perk.title} data-glow>
-        <svg className="rank-perk-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[index]}</svg>
+        <PerkArt kind={PERK_ART[index]} copy={art}/>
         <h3>{perk.title}</h3>
         <p>{perk.text}</p>
       </li>)}

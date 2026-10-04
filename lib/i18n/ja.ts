@@ -96,6 +96,10 @@ previewPrompt: 試してみてください：会社名を入力。
 previewPlaceholder: 会社名
 previewNote: この画面だけのプレビューです。保存も公開もされません。
 previewTag: プレビュー
+previewYourCompany: あなたの会社
+previewClear: 名前を消去
+previewTryIt: 自社の名前で試してみる
+previewShownHere: 御社の名前で表示しています。この画面の中だけです。
 foundingOpen: Founding Ten の空き枠
 rankHero: 世界があなたを見つける場所。
 foundingHall: 最初の企業のための10の枠。各社は Founding Ten バッジを永久に保持します。バッジが示すのは参加の順番であり、ランキングの順位ではありません。

@@ -7,7 +7,8 @@ import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-boar
 import { BrandIntro } from "@/components/brand-intro";
 import { foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
-import { regionName, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
+import { regionName, visitorCountry, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
+import { MapPin, PhonePreview } from "@/components/name-preview";
 import { cookies, headers } from "next/headers";
 export const dynamic="force-dynamic";
 export default async function Home() {
@@ -21,6 +22,9 @@ export default async function Home() {
   // vision's claim - world number one free or taken - does not depend on it.
   const asking=!jar.get("ot-world");
   const countryCode=asking?visitorCountryCode(requestHeaders.get("cf-ipcountry")):null;
+  // The same request's country, for one more picture: the pin a name the
+  // visitor previews on the podium gets on the map. Shown only under that name.
+  const visitor=visitorCountry(requestHeaders.get("cf-ipcountry"),locale);
   // An unavailable board only looks empty, so it gets no vision rather than a
   // "number one is free" nobody checked.
   const vision=asking&&board.state==="ready"?{
@@ -88,6 +92,10 @@ export default async function Home() {
               crossing the whole world. Ambience only - it never marks a country,
               a company or an event, because nothing here has happened yet. */}
           <div className="world-borders-glow"><div className="world-borders"><span className="world-borders-light"/></div></div>
+          {/* The one exception, and only on the visitor's own screen: a name they
+              typed on the podium gets a pin over their own country, tagged as
+              a preview, its ring playing once - never an event or a company. */}
+          <MapPin country={visitor} tag={t.previewTag}/>
         </div>
         <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>
       </SiteLink>
@@ -110,7 +118,7 @@ export default async function Home() {
     <section className="mobile-ecosystem">
       <div className="mobile-copy"><p className="eyebrow" translate="no">ORIGIN / EVERYWHERE</p><h2>{t.installDesc}</h2><p>{t.boardDesc}</p><SiteLink href="/rankings" className="nav-cta">{t.rankings} <span aria-hidden="true">↗</span></SiteLink></div>
       <div className="phone-shell"><div className="phone-camera" aria-hidden="true"/><div className="phone-screen"><span className="phone-brand" translate="no">ORIGIN TROPHY</span><p className="eyebrow">{t.sponsored}</p><h3>{t.board}</h3>
-        {board.state==="unavailable"?<p>{t.unavailable}</p>:board.rows.length===0?<div className="phone-empty"><span aria-hidden="true">—</span><p>{t.empty}</p></div>:<ol className="phone-ranks">{board.rows.slice(0,3).map(row=><li key={row.id}><bdi>#{row.rank}</bdi><SiteLink href={`/companies/${encodeURIComponent(row.slug)}`}><bdi translate="no">{row.name}</bdi></SiteLink></li>)}</ol>}
+        {board.state==="unavailable"?<p>{t.unavailable}</p>:board.rows.length===0?<PhonePreview tag={t.previewTag}><div className="phone-empty"><span aria-hidden="true">—</span><p>{t.empty}</p></div></PhonePreview>:<ol className="phone-ranks">{board.rows.slice(0,3).map(row=><li key={row.id}><bdi>#{row.rank}</bdi><SiteLink href={`/companies/${encodeURIComponent(row.slug)}`}><bdi translate="no">{row.name}</bdi></SiteLink></li>)}</ol>}
         <SiteLink href="/join" className="phone-action">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
       </div></div>
     </section>

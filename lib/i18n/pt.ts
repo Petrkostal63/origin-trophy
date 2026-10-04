@@ -96,6 +96,10 @@ previewPrompt: Experimente: escreva o nome da sua empresa.
 previewPlaceholder: Nome da empresa
 previewNote: Apenas uma prévia na sua tela. Nada é salvo nem publicado.
 previewTag: PRÉVIA
+previewYourCompany: Sua empresa
+previewClear: Apagar o nome
+previewTryIt: Experimente com o nome da sua empresa
+previewShownHere: Com o nome da sua empresa, só na sua tela.
 foundingOpen: Vagas Founding Ten livres
 rankHero: Um lugar onde o mundo vê você.
 foundingHall: Dez vagas para os primeiros. Cada uma mantém para sempre o selo Founding Ten: ele reconhece a ordem de entrada, nunca a posição no ranking.

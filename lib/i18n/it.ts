@@ -96,6 +96,10 @@ previewPrompt: Prova: scrivi il nome della tua azienda.
 previewPlaceholder: Nome dell’azienda
 previewNote: Solo un’anteprima sul tuo schermo. Non salviamo né pubblichiamo nulla.
 previewTag: ANTEPRIMA
+previewYourCompany: La tua azienda
+previewClear: Cancella il nome
+previewTryIt: Prova con il nome della tua azienda
+previewShownHere: Con il nome della tua azienda, solo sul tuo schermo.
 foundingOpen: Posti Founding Ten liberi
 rankHero: Un luogo dove il mondo ti vede.
 foundingHall: Dieci posti per i primi. Ognuno conserva per sempre il badge Founding Ten: premia l’ordine di ingresso, mai la posizione in classifica.
