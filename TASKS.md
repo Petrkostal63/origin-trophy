@@ -2189,6 +2189,16 @@ model already carries both participant types and separate ranking universes.
 > - the board is read once per request; `/rankings/promotion` marks the
 >   Companies link.
 
+> **Story page (2026-10-04), founder-requested, branch `claude/story`,
+> stacked on `claude/one-world`, awaiting review; no box above is checked by
+> it.** `/story` tells the story for anyone who wants it, never as a step
+> before the choice: one world stage with two boards, the pre-season and what
+> it honestly sells (visibility, not a verdict; only confirmed support, minus
+> refunds), the games whose results cannot be bought, the Founding Ten (order
+> of entry, never position), and the rules that do not bend. It ends at the
+> two doors. The homepage's motto and every footer lead to it. Copy final in
+> en/cs, drafts in 18 languages.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.
