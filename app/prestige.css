@@ -300,14 +300,14 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .arrival-sequence .planet-motion { inset-inline-end:12%; bottom:15%; pointer-events:auto; }
 .arrival-content { position:relative; z-index:1; text-align:center; width:min(980px,100%); text-shadow:0 2px 25px #000; }
 .brand-intro .arrival-brand { color:#b8b6b1; font:500 .7rem var(--font-sans); letter-spacing:.4em; margin:0 0 35px; padding:0; }
-.arrival-content h2 { margin:0 0 10px; font:400 clamp(1.7rem,4vw,3.2rem)/1.1 Georgia,serif; color:#f1eee7; }
+.arrival-content h2 { margin:0 0 10px; font:400 clamp(1.7rem,4vw,3.2rem)/1.1 var(--font-display); color:#f1eee7; }
 .brand-intro .arrival-label { min-height:1.5em; margin:20px 0 4px; padding:0; font:400 .75rem var(--font-sans); letter-spacing:.14em; color:#cbc9c5; }
 .brand-intro .arrival-number { padding:0; margin:0; font:300 clamp(2rem,7.5vw,6rem)/1.2 var(--font-sans); letter-spacing:-.035em; color:#f5ecd7; font-variant-numeric:tabular-nums; }
 .arrival-birth .arrival-number,.arrival-birth .arrival-label { visibility:hidden; }
 .arrival-landed .arrival-number { font-size:clamp(7rem,18vw,13rem); line-height:.95; color:#eed49c; }
 .arrival-reveal { min-height:170px; visibility:hidden; }
 .arrival-landed .arrival-reveal { visibility:visible; }
-.brand-intro .arrival-invitation { margin:22px 0 16px; padding:0; font:400 clamp(1.5rem,3.5vw,3rem)/1.15 Georgia,serif; letter-spacing:-.02em; }
+.brand-intro .arrival-invitation { margin:22px 0 16px; padding:0; font:400 clamp(1.5rem,3.5vw,3rem)/1.15 var(--font-display); letter-spacing:-.02em; }
 .brand-intro .arrival-disclosure { max-width:520px; margin:0 auto 26px; padding:0; font:400 .79rem/1.6 var(--font-sans); color:#c4c4ca; letter-spacing:0; }
 .arrival-controls { position:absolute; bottom:28px; right:clamp(20px,4vw,70px); display:flex; gap:12px; }
 .arrival-controls button { min-height:44px; border:1px solid #9b9eaa44; border-radius:24px; background:#090b11dc; color:#d9d9df; font:.75rem var(--font-sans); padding:10px 16px; cursor:pointer; }
@@ -418,10 +418,13 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .orbital-planet .planet-fallback,
 .prestige-home .preseason-hero>.orbital-planet .planet-fallback { inset:auto; top:50%; left:50%; right:auto;
   width:auto; height:min(60%,62vmin); aspect-ratio:1; transform:translate(-50%,-50%); }
-.prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:71%; }
+/* Beside the copy the scene aims at the Earth (lib/sky/scene.ts): 47% of the
+   hero's height across, or 24.2vw on narrower screens, at 71% - the globe's
+   box is that over the 92% its picture fills. */
+.prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:71%; height:min(51%,26.3vw); }
 @media (max-width:899px) {
   .prestige-home .preseason-hero>.orbital-planet { opacity:1; }
-  .prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:50%; top:50%; }
+  .prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:50%; top:50%; height:min(60%,62vmin); }
 }
 /* Credit for the sky's imagery - present because the licence asks for it, quiet
    because it is not the point of the page. */
@@ -674,11 +677,19 @@ html[dir="rtl"] :is(.board-empty h2,.board-empty-copy h2,.podium-card h2,.entry-
 html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) :is(.board-empty h2,.board-empty-copy h2,.podium-card h2) { letter-spacing:0; }
 /* The steps already close on a hairline; the disclosure under them needs no second one. */
 .rankings-page .rank-steps + .method-note { margin-top:0; padding-top:0; border-top:0; }
-/* In a row the signature keeps its width and the credit takes its own line. */
-footer { flex-wrap:wrap; }
-.footer-brand { flex:none; }
-.footer-wordmark,.footer-motto { white-space:nowrap; }
-@media (min-width:601px) { footer { align-items:center; } }
+/* In a row the signature keeps its width and the credit takes its own line.
+   In the phone's column nothing wraps (a wrapped column is as wide as its
+   widest line), and the signature never passes the screen's edge: its motto
+   breaks between its sentences, never inside one. */
+@media (min-width:601px) { footer { flex-wrap:wrap; align-items:center; } }
+.footer-brand { flex:none; max-width:100%; }
+.footer-wordmark,.footer-motto>span { white-space:nowrap; }
+/* A long single word - a German or Dutch compound - never pushes a narrow
+   column past a phone's edge: it is hyphenated where the browser knows the
+   language, and broken only where it must be. */
+@media (max-width:600px) { .founding-offer h2 { hyphens:auto; overflow-wrap:anywhere; } }
+.process-list li { grid-template-columns:45px minmax(0,1fr); }
+.process-list p { hyphens:auto; overflow-wrap:break-word; }
 
 /* "Your name, everywhere" (lib/preview-name.ts, components/name-preview.tsx,
    components/perk-art.tsx): wherever a company's name would one day stand,
@@ -794,6 +805,11 @@ footer { flex-wrap:wrap; }
 html[lang="ja"] { --font-display:Georgia,"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP",serif; }
 html[lang="zh"] { --font-display:Georgia,"Songti SC","STSong","SimSun","Noto Serif CJK SC","Noto Serif SC",serif; }
 html[lang="ko"] { --font-display:Georgia,"AppleMyungjo","Batang","Noto Serif CJK KR","Noto Serif KR",serif; }
+/* Georgia draws Vietnamese's stacked marks apart from their letter ("khâ ́u"
+   for "khấu"): Vietnamese headlines, and a Vietnamese name typed on any page
+   (lib/text-measure.ts), are set in a serif that sets them whole. */
+:root { --font-vietnamese:Cambria,"Times New Roman","Noto Serif",serif; }
+html[lang="vi"] { --font-display:var(--font-vietnamese); }
 /* Policy and account titles join the house voice. */
 .policy-page h1,.flow-page h1 { font-family:var(--font-display); font-weight:400; letter-spacing:-.02em; }
 html[dir="rtl"] :is(.policy-page h1,.flow-page h1,.entry-tier-price,.founding-hall-count strong,.rank-hero-honest) { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; font-style:normal; }
@@ -820,9 +836,45 @@ html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-
 /* Review of #96: a typed name outside the Bodoni faces' letters is set in one
    serif on every surface that shows it. */
 :is(.seat-initials,.phone-preview-name,.map-pin-name,.preview-bar-name bdi,.perk-art-name,.empty-podium-claimant-name)[data-face="serif"] { font-family:var(--font-display); }
+[data-face="vietnamese"],.founding-hall-preview bdi[data-face="vietnamese"],:is(.seat-initials,.phone-preview-name,.map-pin-name,.preview-bar-name bdi,.perk-art-name,.empty-podium-claimant-name)[data-face="vietnamese"] { font-family:var(--font-vietnamese); }
 /* On a narrow phone the way in takes its own row, so the name keeps the width. */
 @media (max-width:420px) {
   .preview-bar { flex-wrap:wrap; row-gap:8px; }
   .preview-bar-cta { order:3; flex:1 1 100%; text-align:center; }
   :root:has(.preview-bar[data-shown]) footer { padding-bottom:140px; }
 }
+
+/* One world, one podium (review of #97). */
+html[data-world="business"] .world-choice { display:none; }
+.site-header nav .nav-people { margin-inline-start:6px; padding-inline-start:16px; border-inline-start:1px solid #ffffff22; }
+body:has(.prestige-home,.rankings-page) .site-header .nav-business,
+body:has(.people-page) .site-header .nav-people { color:var(--gold); }
+body:has(.people-page) .site-header a.nav-cta[href="/join"] { display:none; }
+/* A hero headline's second part starts its own line as a block, not after a
+   <br>: a line that ends in a forced break is never balanced, which left a
+   lone "на" on a line of its own once the first part wrapped. */
+.hero-content h1 em { display:block; }
+/* The companies' headline and lede stay clear of the Earth from small
+   laptops to wide screens, in every language: the headline's first part ends
+   before the Earth's edge, its second part - lower, where the edge comes
+   closer - sooner, and the lede sooner still. A longer translation wraps
+   instead of crossing. */
+@media (min-width:851px) {
+  .prestige-home .hero-stage h1 { font-size:clamp(3.2rem,4.9vw,4.8rem); max-width:44vw; }
+  .prestige-home .hero-stage h1 em { max-width:40vw; }
+  .prestige-home .hero-content .lede { max-width:min(480px,38vw); }
+}
+
+/* Right to left, the Earth stands on the other side of the copy (the scene's
+   view offset is mirrored in app/page.tsx; this places its stand-in). */
+html[dir="rtl"] .prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:29%; }
+@media (max-width:899px) { html[dir="rtl"] .prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:50%; } }
+/* The page's board is marked on every companies' view too, and wherever the
+   browser has marked the current link. */
+body:has(.countries-page) .site-header nav a[href="/countries"],
+body:has(.sectors-page) .site-header nav a[href="/sectors"],
+body:has(.company-page) .site-header .nav-business,
+.site-header nav a[aria-current] { color:var(--gold); }
+/* The individuals' quiet way to the companies' home. */
+.people-switch { display:inline-block; margin-top:18px; color:#c9cbd6; font-size:.9rem; text-decoration:underline; text-decoration-color:#ffffff40; text-underline-offset:3px; }
+.people-switch:hover,.people-switch:focus-visible { color:var(--gold); text-decoration-color:currentColor; }

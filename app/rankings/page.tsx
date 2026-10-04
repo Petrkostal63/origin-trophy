@@ -7,7 +7,13 @@ import { getLanguage } from "@/lib/i18n/server";
 import { catalogs } from "@/lib/i18n/catalogs";
 import { visitorCountry } from "@/lib/i18n/visitor-country";
 import { headers } from "next/headers";
+import type { Metadata } from "next";
+import { companiesMetadata } from "@/lib/i18n/metadata";
 export const dynamic="force-dynamic";
+export async function generateMetadata():Promise<Metadata> {
+  const {t}=await getLanguage();
+  return companiesMetadata(t,t.boardDesc);
+}
 export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string;sector?:string}>}) {
   const [board,places,tiers,filters,{t,locale},requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),entryTiers(),searchParams,getLanguage(),headers()]);
   const rows=board.rows.filter(c=>(!filters.country||c.country===filters.country)&&(!filters.sector||c.sector===filters.sector));

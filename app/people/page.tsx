@@ -2,7 +2,15 @@ import { SiteLink } from "@/components/site-link";
 import { EmptyPodium } from "@/components/empty-podium";
 import { getLanguage } from "@/lib/i18n/server";
 import { readViewer } from "@/lib/auth/viewer";
+import type { Metadata } from "next";
+import { individualsMetadata } from "@/lib/i18n/metadata";
+import { WorldDoor } from "@/components/world-door";
 export const dynamic="force-dynamic";
+/** The individuals' page describes itself to individuals, in link previews too. */
+export async function generateMetadata():Promise<Metadata> {
+  const {t}=await getLanguage();
+  return individualsMetadata(t);
+}
 
 /**
  * The individuals' world, exactly as far as it exists today.
@@ -21,11 +29,15 @@ export default async function PeoplePage() {
     <section className="preseason-hero people-hero">
       <div className="hero-content">
         <p className="eyebrow entry-eyebrow">{t.peopleNav}</p>
-        <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
+        {/* The individuals' own title: the companies' home speaks to companies. */}
+        <h1>{t.peopleTitleA} <em>{t.peopleTitleB}</em></h1>
         <p className="lede">{t.peopleHero}</p>
         {/* Signed-in visitors already have the only thing there is to create. */}
         {!viewer&&<SiteLink href="/sign-up" className="nav-cta hero-entry">{t.peopleCta}<span aria-hidden="true">↗</span></SiteLink>}
         <p className="hero-note">{t.peopleOpening}</p>
+        {/* For anyone here for a company - chosen by mistake, or a year ago:
+            the way to the companies' home, remembered like the question. */}
+        <WorldDoor world="business" href="/" className="people-switch">{t.iAmCompany} <span aria-hidden="true">↗</span></WorldDoor>
       </div>
     </section>
     <section className="ranking-section" id="people-board">

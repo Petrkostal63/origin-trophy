@@ -8,14 +8,15 @@ export function repository():PreseasonRepository {
   if(!db)throw new Error("Preseason persistence is unavailable");
   return new PreseasonRepository(db as unknown as Database);
 }
-export async function publicBoard() {
+/** The live board, read once per request however many parts of a page ask for it. */
+export const publicBoard=cache(async()=>{
   try {
     return {state:"ready" as const,rows:await repository().board({campaignId:"preseason",mode:"live",currency:"EUR"})};
   } catch {
     console.error("preseason_board_unavailable");
     return {state:"unavailable" as const,rows:[]};
   }
-}
+});
 /**
  * The active pre-season pricing, or the launch pricing before any is stored -
  * read once per request however many parts of the page need it.

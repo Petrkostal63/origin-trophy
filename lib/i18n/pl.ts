@@ -6,14 +6,14 @@ countries: Kraje
 sectors: Branże
 entry: Firmy założycielskie
 chapter: ROZDZIAŁ ZAŁOŻYCIELSKI
-titleA: Twoje miejsce na
+titleA: Twoja firma na
 titleB: światowej scenie.
-hero: Świat cię zauważy. Pytanie tylko, czy przed twoją konkurencją. Najpierw ranking według płatnego wsparcia, później rywalizacja, w której decydują umiejętności.
+hero: Świat zauważy twoją firmę. Pytanie tylko, czy przed twoją konkurencją. Najpierw ranking według płatnego wsparcia, później rywalizacja, w której decydują umiejętności.
 discover: Chcę się pokazać
 preparing: Startujemy wkrótce. Wielkie rzeczy nie dzieją się od razu.
-ambition: WYBRANI NIELICZNI. JEDNO PODIUM.
+ambition: JEDEN ŚWIAT. JEDNO PODIUM.
 explore: Zobacz podium
-board: Sponsorowany ranking założycieli
+board: Sponsorowany ranking firm założycielskich
 boardDesc: Globalna widoczność według potwierdzonego kwalifikowanego wsparcia promocyjnego.
 all: Wszystkie firmy
 empty: Podium jest puste. Na razie.
@@ -76,6 +76,12 @@ choosePerson: Osoba
 choosePersonDesc: Ktoś, kto chce być widoczny
 chooseLater: Tylko zerkam
 peopleNav: Osoby
+peopleTitleA: Twoje miejsce na
+peopleTitleB: światowej scenie.
+businessNav: Firmy
+siteDescription: Sponsorowany światowy ranking firm i osób. Jeden świat. Jedno podium.
+arrivalDesc: Kolejność wyznacza potwierdzone płatne wsparcie. Firmy i osoby mają osobne rankingi.
+iAmCompany: Jestem tu w imieniu firmy
 peopleHero: Większość tylko patrzy. Ty nie. Ranking osób według płatnego wsparcia, oddzielony od firm.
 peopleBoard: Sponsorowany ranking osób
 peopleEmpty: Miejsce numer jeden jest wolne. O dziwo.

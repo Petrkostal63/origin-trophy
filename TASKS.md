@@ -2086,6 +2086,108 @@ model already carries both participant types and separate ranking universes.
 > - the Founding Ten tag now stands under the seats with the whole name
 >   (about 10 px in every language); the seat keeps the initials;
 > - the bar's tag ellipsizes rather than running under the button.
+>
+> **One world, one podium (2026-10-04), founder-requested, branch
+> `claude/one-world`, stacked on the name preview, awaiting review; no box
+> above is checked by it.** The founder found companies and individuals mixed:
+> the companies' home and the individuals' page shared one headline, so
+> switching between them looked like the same page speaking to someone else.
+> Now:
+> - the home is the companies' home: its eyebrow says so first, and its
+>   headline and lede speak to a company;
+> - the individuals' page keeps its own title (`peopleTitleA/B`);
+> - the navigation names the boards Companies / Individuals;
+> - a visitor who chose to be here as a company is not asked "where do you
+>   belong?" again on their own home.
+>
+> The motto is now "One world. One podium." Copy is final in en/cs, drafts in
+> the other 18 catalogs.
+>
+> **Independent review of `6a36eec`: CHANGES REQUIRED. Addressed on the same
+> branch:**
+> - each page tells link previews who it is for (the companies' home, the
+>   individuals' page), and the default describes both;
+> - the fork leaves at once when a first-time visitor answers "Firma", with no
+>   reload;
+> - the arrival, before the question, speaks to both worlds;
+> - the navigation keeps the companies' views together and the individuals'
+>   board apart, and marks the page's board;
+> - an individual's logo leads to `/people`;
+> - the gold join button (the companies' entry) is off the individuals' page;
+> - the shared action labels follow each catalogue's formal or informal
+>   address;
+> - the English headline and lede are reworded, the Vietnamese motto completed.
+>
+> Left for the localisation and auth owners, as the review lists them:
+> `/join`'s individuals card and `/sign-up`'s intro (English, `flows-en.ts`),
+> `/account`'s company-only rows, the footer's company-only legal pages, and
+> the Games copy.
+>
+> **Re-review of `4922d2c`: CHANGES REQUIRED. Addressed on the same branch:**
+> - shared pages (the layout's default) carry the brand alone as their title;
+>   the companies' home, board, countries and sectors name the companies'
+>   board, the individuals' page names its own (`lib/i18n/metadata.ts`);
+> - a returning visitor who chose "individual" is sent from `/` to
+>   `/people`, and their header offers no companies' gold way in
+>   (`lib/world.ts`);
+> - the homepage's two doors, and the individuals' page's new "I am here for
+>   a company" link, remember the choice exactly as the intro's question does;
+> - the current board is announced to screen readers (`aria-current`), and
+>   marked on the countries, sectors and company pages too;
+> - the companies' headline is smaller on laptops and wide screens, its two
+>   parts stop short of the Earth's edge, and the German one is split
+>   differently; the lede is narrower on small laptops; right to left, the
+>   Earth stands on the other side of the copy. Measured in a browser: no
+>   headline or lede line crosses the Earth at 900-1920 px in any of the 20
+>   languages;
+> - a headline's second part is a block of its own, so a first part that
+>   wraps is balanced instead of leaving a lone word ("на") on a line;
+> - the tests ask the helpers what they return, in all 20 languages.
+>
+> Found while verifying, fixed on the same branch:
+> - on a 320 px phone the footer's Vietnamese motto and two Dutch compounds
+>   pushed pages 4-13 px sideways. The motto now breaks only between its
+>   sentences, the two Dutch drafts say the same in words that can break, and
+>   the two narrow columns that met them hyphenate or break a long word.
+>   Checked on 11 pages in 20 languages at 320 px;
+> - Georgia draws Vietnamese's stacked marks apart from their letter ("khâ ́u"
+>   for "khấu"): Vietnamese headings, and a Vietnamese company name typed on
+>   any page, are set in a serif that keeps them whole.
+>
+> **Re-review of `ea9536f`: CHANGES REQUIRED. Addressed on the same branch:**
+> - the Earth followed the Moon across the screen, so a headline clear today
+>   could cross it on another day. Beside copy, the scene now aims at the
+>   Earth itself: its place and size no longer depend on the date (the Moon
+>   moves round it). Measured from the scene's own projection: the same
+>   outline on 11 dates across the year, and every headline and lede line
+>   clear of it in all 20 languages at 1024-1920 px;
+> - a door to a world is a plain link to `/world/<world>`, which sets the
+>   choice on the server and sends the visitor on (303), so it works without
+>   JavaScript, in a new tab and before the page has loaded;
+> - every page names its world first in tabs and link previews ("Companies ·
+>   ...", "Individuals · ..."), a company's own page names the company with
+>   its sponsored position, and `/rankings/promotion` previews as the board;
+>   the board's name in 14 draft catalogues says companies, not founders;
+> - the navigation marks the page itself as `aria-current="page"` and the
+>   board a page belongs to as `"true"`;
+> - a typed name is judged composed (NFC), and the arrival's titles use the
+>   display face, so Vietnamese is set whole there too;
+> - the individual's redirect comes before any database read; the cookie and
+>   the world type live in `lib/world.ts` and are tested there.
+>
+> **Re-review of `0b18ca0`: APPROVED WITH FOLLOW-UP. Follow-ups done on the
+> same branch:**
+> - the stand-in globe (before the scene draws, and without WebGL) is sized
+>   and placed like the re-framed Earth: within 3% from 1024 to 2560 px;
+> - the Moon, which now circles the fixed Earth, stays clear of every
+>   headline and lede line through a lunation (6 languages, 1024 and 1280 px,
+>   every second day; closest 12 px). The French headline is shorter ("Votre
+>   société sur la");
+> - the framing's independence from the date is a pure test
+>   (`tests/sky-composition.test.ts`), the Earth and Moon outlines are
+>   measurable with `?skydebug`;
+> - the board is read once per request; `/rankings/promotion` marks the
+>   Companies link.
 
 ## P0.10 — PWA and mobile
 

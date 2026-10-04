@@ -6,14 +6,14 @@ countries: Paesi
 sectors: Settori
 entry: Aziende fondatrici
 chapter: IL CAPITOLO FONDATORE
-titleA: Il tuo posto sulla
+titleA: La tua azienda sulla
 titleB: scena mondiale.
-hero: Il mondo ti noterà. La domanda è se prima dei tuoi concorrenti. Prima una classifica per supporto pagato, poi competizioni in cui decide l’abilità.
+hero: Il mondo noterà la tua azienda. La domanda è se prima dei tuoi concorrenti. Prima una classifica per supporto pagato, poi competizioni in cui decide l’abilità.
 discover: Voglio farmi vedere
 preparing: Presto al via. Le grandi cose richiedono un attimo.
-ambition: POCHI NOMI. UN PODIO.
+ambition: UN MONDO. UN PODIO.
 explore: Guarda il podio
-board: Classifica sponsorizzata dei fondatori
+board: Classifica sponsorizzata delle aziende fondatrici
 boardDesc: Visibilità globale ordinata per sostegno promozionale ammissibile confermato.
 all: Tutte le aziende
 empty: Il podio è vuoto. Per ora.
@@ -76,6 +76,12 @@ choosePerson: Una persona
 choosePersonDesc: Qualcuno che vuole essere visto
 chooseLater: Do solo un’occhiata
 peopleNav: Persone
+peopleTitleA: Il tuo posto sulla
+peopleTitleB: scena mondiale.
+businessNav: Aziende
+siteDescription: La classifica mondiale sponsorizzata di aziende e persone. Un mondo. Un podio.
+arrivalDesc: L’ordine segue il sostegno pagato confermato. Aziende e persone hanno ciascuna la propria classifica.
+iAmCompany: Sono qui per un’azienda
 peopleHero: Quasi tutti si limitano a guardare. Tu no. Una classifica di persone in base al supporto pagato, separata dalle aziende.
 peopleBoard: Classifica sponsorizzata delle persone
 peopleEmpty: Il primo posto è libero. Sorprendentemente.

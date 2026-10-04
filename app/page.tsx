@@ -10,9 +10,23 @@ import { getLanguage } from "@/lib/i18n/server";
 import { regionName, visitorCountry, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
 import { MapPin, PhonePreview } from "@/components/name-preview";
 import { cookies, headers } from "next/headers";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { companiesMetadata } from "@/lib/i18n/metadata";
+import { WorldDoor } from "@/components/world-door";
+import { readWorld } from "@/lib/world";
 export const dynamic="force-dynamic";
+/** The companies' home describes itself to companies, in link previews too. */
+export async function generateMetadata():Promise<Metadata> {
+  const {t}=await getLanguage();
+  return companiesMetadata(t);
+}
 export default async function Home() {
-  const [board,places,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
+  // A visitor who said they are here as an individual has their own home, and
+  // is sent there before anything else is read.
+  const world=readWorld((await cookies()).get("ot-world")?.value);
+  if(world==="person")redirect("/people");
+  const [board,places,{t,locale,dir},requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),headers()]);
   const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   // Only a visitor who has not yet said whether they are a company or an
@@ -20,7 +34,7 @@ export default async function Home() {
   // BrandIntro. The country is read from this request for this response only,
   // and only ever shown as its name: the board is one world ranking, so the
   // vision's claim - world number one free or taken - does not depend on it.
-  const asking=!jar.get("ot-world");
+  const asking=!world;
   const countryCode=asking?visitorCountryCode(requestHeaders.get("cf-ipcountry")):null;
   // The same request's country, for one more picture: the pin a name the
   // visitor previews on the podium gets on the map. Shown only under that name.
@@ -37,16 +51,19 @@ export default async function Home() {
   const countries=[...new Set(board.rows.map(row=>row.country))].sort();
   return <main className="prestige-home">
     <BrandIntro arrival={{locale,imagine:t.visionImagine,people:t.visionPeople,one:t.visionOne,invitation:experience.invitation,
-      proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.boardDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
+      proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.arrivalDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
       businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
-      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42}/>
+      {/* The Earth stands on the side the copy does not: mirrored for right-to-left. */}
+      <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={dir==="rtl"?-0.42:0.42}/>
       <div className="hero-stage">
       <div className="hero-content">
         <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>
         <p className="hero-wordmark" translate="no">ORIGIN TROPHY</p>
-        <p className="eyebrow">{t.chapter}</p>
-        <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
+        {/* This is the companies' home: it says so before anything else, as the
+            individuals' page does for its own visitors. */}
+        <p className="eyebrow">{t.businessNav.toLocaleUpperCase(locale)} · {t.chapter}</p>
+        <h1>{t.titleA} <em>{t.titleB}</em></h1>
         <p className="lede">{t.hero}</p>
         <SiteLink href="/join" className="nav-cta hero-entry">{experience.join}<span aria-hidden="true">↗</span></SiteLink>
         <SiteLink href="/rankings" className="hero-secondary">{experience.viewBoard} <span aria-hidden="true">↓</span></SiteLink>
@@ -56,19 +73,20 @@ export default async function Home() {
       <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{experience.viewBoard} ↓</a></div>
     </section>
     {/* The fork the arrival's question offers, kept on the page for everyone
-        who answered it long ago, said "just looking", or never saw it: the
-        companies' way in and the individuals' own board. The question's own
-        words, so it reads the same in every language. */}
-    <section className="world-choice" aria-labelledby="world-choice-title">
+        who said "just looking" or never saw it: the companies' way in and the individuals' own board, in the
+        question's own words. A visitor who chose to be here as a company is
+        not asked again - this page is theirs. */}
+    {world!=="business"&&<section className="world-choice" aria-labelledby="world-choice-title">
       <h2 id="world-choice-title">{t.chooseTitle}</h2>
       <div className="world-doors">
-        <SiteLink href="/join" className="world-door world-door-business" data-glow><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></SiteLink>
-        <SiteLink href="/people" className="world-door world-door-person" data-glow><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></SiteLink>
+        {/* The doors remember the choice exactly as the question does. */}
+        <WorldDoor world="business" href="/join" className="world-door world-door-business" glow><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
+        <WorldDoor world="person" href="/people" className="world-door world-door-person" glow><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
       </div>
-    </section>
+    </section>}
     <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>
       <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
-      <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.entry}</h2>
+      <div className="founding-offer-copy"><h2 id="founding-offer-title">{t.entry}</h2>
         {/* The Founding Ten places still open, counted from confirmed entries
             only (lib/preseason/runtime.ts): one light per place, dark once
             taken. Left out entirely when the count cannot be read. */}

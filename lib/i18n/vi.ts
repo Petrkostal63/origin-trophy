@@ -6,14 +6,14 @@ countries: Quốc gia
 sectors: Ngành
 entry: Doanh nghiệp sáng lập
 chapter: CHƯƠNG KHỞI ĐẦU
-titleA: Vị trí của bạn trên
+titleA: Doanh nghiệp của bạn trên
 titleB: sân khấu thế giới.
-hero: Thế giới sẽ chú ý đến bạn. Câu hỏi là: trước hay sau đối thủ của bạn? Trước hết là bảng xếp hạng theo hỗ trợ trả phí, sau đó là những cuộc thi nơi kỹ năng quyết định.
+hero: Thế giới sẽ chú ý đến doanh nghiệp của bạn. Câu hỏi là: trước hay sau đối thủ của bạn? Trước hết là bảng xếp hạng theo hỗ trợ trả phí, sau đó là những cuộc thi nơi kỹ năng quyết định.
 discover: Tôi muốn được nhìn thấy
 preparing: Sắp ra mắt. Những điều lớn lao cần chút thời gian.
-ambition: VÀI CÁI TÊN. MỘT BỤC VINH QUANG.
+ambition: MỘT THẾ GIỚI. MỘT BỤC VINH QUANG.
 explore: Xem bục vinh quang
-board: Bảng xếp hạng sáng lập được tài trợ
+board: Bảng xếp hạng tài trợ của doanh nghiệp sáng lập
 boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
 all: Tất cả doanh nghiệp
 empty: Bục vinh quang còn trống. Tạm thời thôi.
@@ -76,6 +76,12 @@ choosePerson: Cá nhân
 choosePersonDesc: Người muốn được nhìn thấy
 chooseLater: Chỉ ghé xem
 peopleNav: Cá nhân
+peopleTitleA: Vị trí của bạn trên
+peopleTitleB: sân khấu thế giới.
+businessNav: Doanh nghiệp
+siteDescription: Bảng xếp hạng thế giới được tài trợ dành cho doanh nghiệp và cá nhân. Một thế giới. Một bục vinh quang.
+arrivalDesc: Thứ tự theo mức hỗ trợ trả phí đã xác nhận. Doanh nghiệp và cá nhân có bảng xếp hạng riêng.
+iAmCompany: Tôi đến với tư cách doanh nghiệp
 peopleHero: Hầu hết mọi người chỉ đứng xem. Bạn thì không. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
 peopleBoard: Bảng xếp hạng tài trợ cá nhân
 peopleEmpty: Vị trí số một vẫn còn trống. Thật bất ngờ.
