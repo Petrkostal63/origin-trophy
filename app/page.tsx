@@ -10,7 +10,13 @@ import { getLanguage } from "@/lib/i18n/server";
 import { regionName, visitorCountry, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
 import { MapPin, PhonePreview } from "@/components/name-preview";
 import { cookies, headers } from "next/headers";
+import type { Metadata } from "next";
 export const dynamic="force-dynamic";
+/** The companies' home describes itself to companies, in link previews too. */
+export async function generateMetadata():Promise<Metadata> {
+  const {t}=await getLanguage();
+  return {title:"Origin Trophy — "+t.board,description:t.hero};
+}
 export default async function Home() {
   const [board,places,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
   const experience=experienceLabels(locale);
@@ -38,7 +44,7 @@ export default async function Home() {
   const countries=[...new Set(board.rows.map(row=>row.country))].sort();
   return <main className="prestige-home">
     <BrandIntro arrival={{locale,imagine:t.visionImagine,people:t.visionPeople,one:t.visionOne,invitation:experience.invitation,
-      proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.boardDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
+      proceed:t.visionContinue,skip:t.skip,pause:experience.pause,resume:experience.resume,disclosure:t.arrivalDesc,sound:experience.sound,unavailable:experience.unavailable}} skip={t.skip} replay={t.replay} vision={vision} choice={asking?{title:t.chooseTitle,business:t.chooseBusiness,
       businessDesc:t.chooseBusinessDesc,person:t.choosePerson,personDesc:t.choosePersonDesc,later:t.chooseLater}:undefined}/>
     <section className="preseason-hero">
       <OrbitalPlanet pause={experience.pause} resume={experience.resume} shift={0.42}/>
@@ -72,7 +78,7 @@ export default async function Home() {
     </section>}
     <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>
       <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
-      <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.entry}</h2>
+      <div className="founding-offer-copy"><h2 id="founding-offer-title">{t.entry}</h2>
         {/* The Founding Ten places still open, counted from confirmed entries
             only (lib/preseason/runtime.ts): one light per place, dark once
             taken. Left out entirely when the count cannot be read. */}

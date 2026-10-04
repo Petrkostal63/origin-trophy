@@ -79,6 +79,8 @@ peopleNav: 개인
 peopleTitleA: 세계 무대 위,
 peopleTitleB: 당신의 자리.
 businessNav: 기업
+siteDescription: 기업과 개인을 위한 후원 세계 순위. 하나의 세계. 하나의 시상대.
+arrivalDesc: 순위는 확인된 유료 후원으로 정해집니다. 기업과 개인은 각자의 순위가 있습니다.
 peopleHero: 대부분은 그저 구경만 합니다. 당신은 아니죠. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
 peopleBoard: 개인 후원 순위
 peopleEmpty: 1위 자리가 비어 있습니다. 놀랍게도.

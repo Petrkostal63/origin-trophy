@@ -10,7 +10,9 @@ export const dynamic="force-dynamic";
 export async function generateMetadata():Promise<Metadata> {
   const {t}=await getLanguage();
   return {
-    title:"Origin Trophy — "+t.board, description:t.hero,
+    // The default speaks to both worlds; the companies' and the individuals'
+    // pages each set their own (app/page.tsx, app/people/page.tsx).
+    title:"Origin Trophy — "+t.board, description:t.siteDescription,
     other:{google:"notranslate"},
     manifest:"/manifest.webmanifest",
     appleWebApp:{capable:true,title:"Origin Trophy",statusBarStyle:"black-translucent"},

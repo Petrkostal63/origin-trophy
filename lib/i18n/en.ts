@@ -1,7 +1,7 @@
 export const en = {
   language: "Language", rankings: "Rankings", countries: "Countries", sectors: "Sectors", entry: "Founding entry",
-  chapter: "THE FOUNDING CHAPTER", titleA: "Your company on the", titleB: "world stage.",
-  hero: "The world will notice your company. The question is whether it notices it before your competitors. First a ranking by paid support, later competitions where skill decides.",
+  chapter: "THE FOUNDING CHAPTER", titleA: "Your company", titleB: "on the world stage.",
+  hero: "The world will notice your company. The only question is whether it notices yours before your competitors’. First a ranking by paid support, later competitions where skill decides.",
   discover: "I want to be seen", preparing: "Launching soon. Great things take a moment.",
   ambition: "ONE WORLD. ONE PODIUM.", explore: "See the podium",
   board: "Sponsored Founding Board", boardDesc: "Global visibility ordered by confirmed eligible promotional support.",
@@ -45,6 +45,8 @@ export const en = {
   peopleTitleA: "Your place on the",
   peopleTitleB: "world stage.",
   businessNav: "Companies",
+  siteDescription: "The sponsored world ranking of companies and individuals. One world. One podium.",
+  arrivalDesc: "The order follows confirmed paid support. Companies and individuals each have their own board.",
   peopleHero: "Most people just watch. You don’t. A board of individuals ranked by paid support, kept apart from companies.",
   peopleBoard: "Sponsored board of individuals",
   peopleEmpty: "Place number one is free. Surprisingly.",

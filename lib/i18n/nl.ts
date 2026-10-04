@@ -79,6 +79,8 @@ peopleNav: Personen
 peopleTitleA: Uw plek op het
 peopleTitleB: wereldtoneel.
 businessNav: Bedrijven
+siteDescription: De gesponsorde wereldranglijst van bedrijven en personen. Eén wereld. Eén podium.
+arrivalDesc: De volgorde volgt bevestigde betaalde steun. Bedrijven en personen hebben elk hun eigen ranglijst.
 peopleHero: De meeste mensen kijken alleen. U niet. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
 peopleBoard: Gesponsorde ranglijst van personen
 peopleEmpty: Plaats één is vrij. Verrassend genoeg.

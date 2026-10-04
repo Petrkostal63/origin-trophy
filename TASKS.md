@@ -2087,6 +2087,26 @@ model already carries both participant types and separate ranking universes.
 >
 > The motto is now "One world. One podium." Copy is final in en/cs, drafts in
 > the other 18 catalogs.
+>
+> **Independent review of `6a36eec`: CHANGES REQUIRED. Addressed on the same
+> branch:**
+> - each page tells link previews who it is for (the companies' home, the
+>   individuals' page), and the default describes both;
+> - the fork leaves at once when a first-time visitor answers "Firma", with no
+>   reload;
+> - the arrival, before the question, speaks to both worlds;
+> - the navigation keeps the companies' views together and the individuals'
+>   board apart, and marks the visitor's world;
+> - an individual's logo leads to `/people`;
+> - the gold join button (the companies' entry) is off the individuals' page;
+> - the shared action labels follow each catalogue's formal or informal
+>   address;
+> - the English headline and lede are reworded, the Vietnamese motto completed.
+>
+> Left for the localisation and auth owners, as the review lists them:
+> `/join`'s individuals card and `/sign-up`'s intro (English, `flows-en.ts`),
+> `/account`'s company-only rows, the footer's company-only legal pages, and
+> the Games copy.
 
 ## P0.10 — PWA and mobile
 

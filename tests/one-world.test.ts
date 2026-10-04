@@ -36,11 +36,48 @@ test("each page uses its own title, and the home names itself the companies' bef
   assert.ok(home.includes(`<p className="eyebrow">{t.businessNav.toLocaleUpperCase(locale)} · {t.chapter}</p>`));
 });
 
-test("the navigation names both boards by whom they rank",()=>{
+test("the navigation names both boards by whom they rank, keeps the companies' views together, and leads each visitor home",()=>{
   const header=read("components/site-header.tsx");
-  assert.ok(header.includes(`<SiteLink href="/rankings">{t.businessNav}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink>`));
+  assert.ok(header.includes(`<SiteLink href="/rankings" className="nav-business">{t.businessNav}</SiteLink><SiteLink href="/countries" className="nav-business-view">{t.countries}</SiteLink><SiteLink href="/sectors" className="nav-business-view">{t.sectors}</SiteLink><SiteLink href="/people" className="nav-people">{t.peopleNav}</SiteLink>`));
   assert.equal(catalogs.cs.businessNav,"Firmy");
   assert.equal(catalogs.cs.peopleNav,"Jednotlivci");
+  // An individual's logo leads to the individuals' page.
+  assert.match(header,/const home=jar\.get\("ot-world"\)\?\.value==="person"\?"\/people":"\/";/);
+  assert.ok(header.includes(`<SiteLink href={home} className="brand"`));
+  // The gold join button, which leads to the companies' entry, stays off the
+  // individuals' page; the visitor's world is marked.
+  const css=read("app/prestige.css");
+  assert.ok(css.includes(`body:has(.people-page) .site-header a.nav-cta[href="/join"] { display:none; }`));
+  assert.ok(css.includes(`body:has(.people-page) .site-header .nav-people { color:var(--gold); }`)||css.includes(`body:has(.people-page) .site-header .nav-people`));
+});
+
+test("a company that answers the question is not asked again on the same screen",()=>{
+  const intro=read("components/brand-intro.tsx");
+  assert.match(intro,/document\.cookie=worldCookie\(chosen,[^)]*\);\s*\/\/[^\n]*\n[^\n]*\n\s*document\.documentElement\.dataset\.world=chosen;/);
+  assert.ok(read("app/prestige.css").includes(`html[data-world="business"] .world-choice { display:none; }`));
+});
+
+test("each page tells link previews who it is for, and the default speaks to both",()=>{
+  assert.match(read("app/layout.tsx"),/description:t\.siteDescription/);
+  assert.match(read("app/page.tsx"),/return \{title:"Origin Trophy — "\+t\.board,description:t\.hero\};/);
+  assert.match(read("app/people/page.tsx"),/return \{title:"Origin Trophy — "\+t\.peopleBoard,description:t\.peopleHero\};/);
+  assert.match(read("app/page.tsx"),/disclosure:t\.arrivalDesc/,"the arrival, before the question, speaks to both");
+  for(const [locale,t] of Object.entries(catalogs))
+    for(const key of ["siteDescription","arrivalDesc"] as const){
+      assert.ok(t[key]?.trim(),`${locale}.${key}`);
+      assert.doesNotMatch(t[key],/[!¡！]/,`${locale}.${key}`);
+    }
+  assert.match(catalogs.cs.siteDescription,/firem a jednotlivců/);
+  assert.match(catalogs.cs.arrivalDesc,/Firmy a jednotlivci/);
+});
+
+test("the shared action labels address the visitor as each catalogue does",async()=>{
+  const {experienceLabels}=await import("../lib/i18n/experience.ts");
+  assert.equal(experienceLabels("de").join,"So machen Sie mit");
+  assert.equal(experienceLabels("nl").join,"Hoe doet u mee");
+  const informal:Record<string,RegExp>={de:/\b(dir|du|dein)\b/i,nl:/\b(jou|je|jouw)\b/i,pt:/\bteu\b/i,uk:/твої/i,ru:/тво[её]/i,id:/mu\b/i,tr:/\bsenin\b/i};
+  for(const [locale,pattern] of Object.entries(informal))
+    assert.doesNotMatch(experienceLabels(locale as never).invitation,pattern,locale);
 });
 
 test("the motto is one world, one podium",()=>{

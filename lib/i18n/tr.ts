@@ -79,6 +79,8 @@ peopleNav: Bireyler
 peopleTitleA: Dünya sahnesinde
 peopleTitleB: sizin yeriniz.
 businessNav: Şirketler
+siteDescription: Şirketler ve bireyler için sponsorlu dünya sıralaması. Tek dünya. Tek kürsü.
+arrivalDesc: Sıra, onaylanmış ücretli desteğe göre belirlenir. Şirketlerin ve bireylerin ayrı sıralamaları vardır.
 peopleHero: Çoğu insan sadece izler. Siz değil. Şirketlerden ayrı, ücretli desteğe göre sıralanan bir bireyler sıralaması.
 peopleBoard: Sponsorlu bireyler sıralaması
 peopleEmpty: Bir numaralı yer boş. Şaşırtıcı biçimde.

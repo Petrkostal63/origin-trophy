@@ -79,6 +79,8 @@ peopleNav: Einzelpersonen
 peopleTitleA: Ihr Platz auf der
 peopleTitleB: Weltbühne.
 businessNav: Unternehmen
+siteDescription: Die gesponserte Weltrangliste für Unternehmen und Einzelpersonen. Eine Welt. Ein Podest.
+arrivalDesc: Die Reihenfolge richtet sich nach bestätigter bezahlter Unterstützung. Unternehmen und Einzelpersonen haben jeweils ihre eigene Rangliste.
 peopleHero: Die meisten schauen nur zu. Sie nicht. Eine Rangliste von Einzelpersonen nach bezahlter Unterstützung, getrennt von Unternehmen.
 peopleBoard: Gesponserte Rangliste der Einzelpersonen
 peopleEmpty: Platz eins ist frei. Überraschenderweise.

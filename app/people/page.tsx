@@ -2,7 +2,13 @@ import { SiteLink } from "@/components/site-link";
 import { EmptyPodium } from "@/components/empty-podium";
 import { getLanguage } from "@/lib/i18n/server";
 import { readViewer } from "@/lib/auth/viewer";
+import type { Metadata } from "next";
 export const dynamic="force-dynamic";
+/** The individuals' page describes itself to individuals, in link previews too. */
+export async function generateMetadata():Promise<Metadata> {
+  const {t}=await getLanguage();
+  return {title:"Origin Trophy — "+t.peopleBoard,description:t.peopleHero};
+}
 
 /**
  * The individuals' world, exactly as far as it exists today.

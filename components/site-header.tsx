@@ -6,11 +6,14 @@ import { LanguagePicker } from "./language-picker";
 import { SignOutButton } from "./sign-out-button";
 import { InterfaceSound } from "./interface-sound";
 import { experienceLabels } from "@/lib/i18n/experience";
+import { cookies } from "next/headers";
 export async function SiteHeader() {
-  const [{locale,t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const [{locale,t},viewer,jar]=await Promise.all([getLanguage(),readViewer(),cookies()]);
+  // Home is the visitor's own world: the individuals' page for an individual.
+  const home=jar.get("ot-world")?.value==="person"?"/people":"/";
   const sound=experienceLabels(locale);
   return <header className="site-header">
-    <SiteLink href="/" className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></SiteLink>
+    <SiteLink href={home} className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></SiteLink>
     {/* Deliberately unlabelled. This is the page's only navigation landmark, so
         it is announced as "navigation" on its own; the label it used to carry
         was `t.rankings`, which named one of its destinations and told a
@@ -19,8 +22,10 @@ export async function SiteHeader() {
         than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
     <div className="header-controls"><nav>
       {/* The two boards by whom they rank - companies, individuals - so
-          neither reads as the other's. */}
-      <SiteLink href="/rankings">{t.businessNav}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>
+          neither reads as the other's: the companies' board with its country
+          and sector views together, then the individuals' own. The visitor's
+          world is marked by the stylesheet. */}
+      <SiteLink href="/rankings" className="nav-business">{t.businessNav}</SiteLink><SiteLink href="/countries" className="nav-business-view">{t.countries}</SiteLink><SiteLink href="/sectors" className="nav-business-view">{t.sectors}</SiteLink><SiteLink href="/people" className="nav-people">{t.peopleNav}</SiteLink><SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>
     </nav>
     {/* Rendered from the resolved session, so it can never show a sign-in the
         server would not honour, and never shows an action the API would refuse. */}

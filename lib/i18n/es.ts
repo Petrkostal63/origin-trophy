@@ -79,6 +79,8 @@ peopleNav: Personas
 peopleTitleA: Tu lugar en el
 peopleTitleB: escenario mundial.
 businessNav: Empresas
+siteDescription: El ranking mundial patrocinado de empresas y personas. Un mundo. Un podio.
+arrivalDesc: El orden sigue el apoyo pagado confirmado. Empresas y personas tienen cada una su propio ranking.
 peopleHero: La mayoría solo mira. Tú no. Un ranking de personas según el apoyo pagado, separado de las empresas.
 peopleBoard: Ranking patrocinado de personas
 peopleEmpty: El primer puesto está libre. Sorprendentemente.

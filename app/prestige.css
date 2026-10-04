@@ -813,3 +813,12 @@ html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-
 /* Review of #96: a typed name outside the Bodoni faces' letters is set in one
    serif on every surface that shows it. */
 :is(.seat-initials,.phone-preview-name,.map-pin-name,.preview-bar-name bdi,.perk-art-name,.empty-podium-claimant-name)[data-face="serif"] { font-family:var(--font-display); }
+
+/* One world, one podium (review of #97). */
+html[data-world="business"] .world-choice { display:none; }
+.site-header nav .nav-people { margin-inline-start:6px; padding-inline-start:16px; border-inline-start:1px solid #ffffff22; }
+body:has(.prestige-home,.rankings-page) .site-header .nav-business,
+body:has(.people-page) .site-header .nav-people { color:var(--gold); }
+body:has(.people-page) .site-header a.nav-cta[href="/join"] { display:none; }
+/* The companies' headline stays clear of the Earth on laptop widths. */
+@media (min-width:851px) { .prestige-home .hero-stage h1 { font-size:clamp(3.2rem,5.1vw,6.1rem); } }

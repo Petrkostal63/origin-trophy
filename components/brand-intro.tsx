@@ -59,6 +59,9 @@ export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;repl
 
   const choose=(chosen:World)=>{
     document.cookie=worldCookie(chosen,location.protocol==="https:");
+    // The page underneath follows the answer at once: a company is not asked
+    // again below (app/prestige.css hides the fork for data-world="business").
+    document.documentElement.dataset.world=chosen;
     if(chosen==="browse"){setStage("done");dismiss();return;}
     if(vision&&!arrival){setWorld(chosen);setStage("vision");return;}
     proceed(chosen);

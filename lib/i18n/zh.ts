@@ -79,6 +79,8 @@ peopleNav: 个人
 peopleTitleA: 在世界舞台上
 peopleTitleB: 占据一席之地。
 businessNav: 企业
+siteDescription: 企业与个人的赞助世界排行榜。一个世界，一座领奖台。
+arrivalDesc: 排序取决于已确认的付费支持。企业和个人各有自己的榜单。
 peopleHero: 大多数人只是看着。你不是。按付费支持排序的个人榜单，与企业分开。
 peopleBoard: 个人赞助榜
 peopleEmpty: 第一名的位置空着。出乎意料。
