@@ -96,6 +96,9 @@ previewPrompt: Thử xem: nhập tên công ty của bạn.
 previewPlaceholder: Tên công ty
 previewNote: Chỉ là bản xem trước trên màn hình của bạn. Không có gì được lưu hay công bố.
 previewTag: XEM TRƯỚC
+previewYourCompany: Công ty của bạn
+previewClear: Xóa tên
+previewTryIt: Thử với tên công ty của bạn
 foundingOpen: Suất Founding Ten còn trống
 rankHero: Nơi thế giới nhìn thấy bạn.
 foundingHall: Mười suất cho những người đến đầu tiên. Mỗi suất giữ huy hiệu Founding Ten mãi mãi: huy hiệu ghi nhận thứ tự gia nhập, không phải vị trí trên bảng xếp hạng.

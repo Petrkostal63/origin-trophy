@@ -22,7 +22,8 @@ export async function SponsoredBoard({rows,state,podium=false}:{rows:BoardRow[];
   // preview on your own screen only. Only on the surface that shows a podium
   // once companies exist.
   if(!rows.length)return podium
-    ?<PodiumPreview locale={locale} copy={{prompt:t.previewPrompt,placeholder:t.previewPlaceholder,note:t.previewNote,tag:t.previewTag}}
+    ?<PodiumPreview locale={locale} copy={{prompt:t.previewPrompt,placeholder:t.previewPlaceholder,note:t.previewNote,tag:t.previewTag,
+        clear:t.previewClear,join:experienceLabels(locale).join}}
         action={join}>{emptyText}</PodiumPreview>
     :<div className="board-empty">{emptyText}{join}</div>;
   return <>

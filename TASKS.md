@@ -2002,6 +2002,34 @@ model already carries both participant types and separate ranking universes.
 > - every footer shows the painted mark, the name and the motto;
 > - the name a visitor types onto the empty podium is set larger in the
 >   wordmark's Bodoni, still tagged as a preview and never stored.
+>
+> **"Your name, everywhere" (2026-10-04), founder-requested, branch
+> `claude/name-everywhere`, stacked on PR #95, awaiting review; no box above is
+> checked by it.** A company name a visitor types on the empty podium now appears
+> in every picture where a company's name would one day stand, on that screen
+> only:
+> - **on `/rankings`:**
+>   - the next free Founding Ten seat, as initials, only while a seat is free;
+>   - six new pictures for the six promises, replacing the line icons: the
+>     podium, the company page with the address the board would really give, a
+>     world map with a pin over the visitor's country, the share card, the
+>     Founding Ten badge (only while a place is open) and the board's name
+>     turning through all twenty languages;
+> - **on `/`:** the map's pin and the phone's first place;
+> - **on both:** a bar that keeps the name in view, with the way in and a way to
+>   clear it.
+>
+> Every picture carries the preview tag inside itself whenever it shows a name.
+> Without a name, the pictures show a neutral "your company" and no country.
+> The name lives in one variable of the tab's memory (`lib/preview-name.ts`):
+> it is never stored or sent, and a reload or a page change forgets it.
+>
+> The country comes from Cloudflare's `cf-ipcountry` for that response only,
+> as the first-visit vision already reads it. It is drawn only under a name the
+> visitor typed. The map points (`lib/country-centers.ts`) are held on the
+> map's own land by a test.
+>
+> Three new keys are final in en/cs and drafts in the other 18 catalogs.
 
 ## P0.10 — PWA and mobile
 

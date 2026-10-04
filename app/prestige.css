@@ -680,3 +680,105 @@ footer { flex-wrap:wrap; }
 .footer-brand { flex:none; }
 .footer-wordmark,.footer-motto { white-space:nowrap; }
 @media (min-width:601px) { footer { align-items:center; } }
+
+/* "Your name, everywhere" (lib/preview-name.ts, components/name-preview.tsx,
+   components/perk-art.tsx): wherever a company's name would one day stand,
+   the name a visitor types on the podium stands too, gold, in the wordmark's
+   Bodoni, under the preview tag. Every movement here is for visitors who
+   have not asked for reduced motion. */
+
+/* The field, with a way to clear it. */
+.podium-preview-field { position:relative; width:min(360px,100%); }
+.podium-preview-field .podium-preview-input { width:100%; padding-inline-end:46px; }
+.podium-preview-clear { position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:transparent; color:#8d8f9c; font-size:1.25rem; line-height:1; cursor:pointer; }
+.podium-preview-clear:hover,.podium-preview-clear:focus-visible { color:#f6e7bf; background:#ffffff10; outline:none; box-shadow:0 0 0 2px #e2c88766; }
+
+/* The plate: a soft gold halo while a name stands there, and a light that
+   passes over the letters each time they change. */
+.empty-podium-claim-glow { opacity:.16; }
+.empty-podium-sweep { opacity:0; }
+
+/* The next free Founding Ten seat, held for the name as initials. */
+.founding-hall-seats li { container-type:inline-size; }
+.founding-hall-seats li.yours { border-color:#f1dfae; background:linear-gradient(180deg,#e2c8872e,#e2c88708 78%); box-shadow:0 0 0 1px #f1dfae40,0 0 26px #e2c88740; color:#f3e4bd; }
+.founding-hall-seats .seat-tag { position:absolute; inset-inline:0; top:4px; overflow:hidden; white-space:nowrap; text-align:center; font:600 clamp(5px,11cqi,7px)/1.5 var(--font-sans); letter-spacing:.08em; color:#e2c887; }
+.founding-hall-seats .seat-initials { position:absolute; inset:0; display:grid; place-items:center; font:400 clamp(15px,36cqi,24px)/1 var(--font-mark); letter-spacing:.04em; color:#f6e7bf; text-shadow:0 0 18px #e2c88766; }
+
+/* The phone's first place. */
+.phone-preview { padding:20px 0 4px; }
+.phone-preview-tag { display:block; margin-bottom:4px; font-size:7px; letter-spacing:.32em; color:#d9c08a; }
+.phone-preview .phone-ranks { margin:0; padding:0; }
+.phone-preview .phone-ranks li { align-items:baseline; border-bottom-color:#ddc78840; }
+.phone-preview-name { font:400 17px/1.25 var(--font-mark); color:#f6e7bf; overflow-wrap:anywhere; }
+
+/* The pin over the visitor's country, with the name in a small plate. */
+.map-pin { position:absolute; left:var(--x); top:var(--y); width:0; height:0; z-index:2; pointer-events:none; }
+.map-pin-dot { position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff6da,#e2c887 55%,#a97e33); box-shadow:0 0 0 3px #e2c88738,0 0 18px 5px #e2c88770; }
+.map-pin-beam { position:absolute; left:-1px; bottom:0; width:2px; height:26px; background:linear-gradient(to top,#f4d58de6,#f4d58d00); }
+.map-pin-label { position:absolute; bottom:26px; left:0; transform:translateX(-50%); display:grid; gap:2px; width:max-content; max-width:min(72vw,380px); padding:7px 11px 8px; border:1px solid #e2c88780; border-radius:8px; background:#0c0c0fe6; white-space:nowrap; text-align:center; box-shadow:0 12px 30px #000a; }
+.map-pin[data-side="start"] .map-pin-label { transform:translateX(-12px); text-align:start; }
+.map-pin[data-side="end"] .map-pin-label { transform:translateX(calc(-100% + 12px)); text-align:end; }
+.map-pin[data-below] .map-pin-beam { bottom:auto; top:0; background:linear-gradient(to bottom,#f4d58de6,#f4d58d00); }
+.map-pin[data-below] .map-pin-label { bottom:auto; top:26px; }
+.map-pin-name { min-width:0; overflow:hidden; text-overflow:ellipsis; font:400 clamp(.88rem,1.5vw,1.15rem)/1.15 var(--font-mark); letter-spacing:.02em; color:#f6e7bf; }
+.map-pin-label>span { font-size:.68rem; letter-spacing:.04em; color:#c9cbd6; }
+.map-pin-label small { font-size:.52rem; letter-spacing:.3em; color:#d9c08a; }
+@media (min-width:900px) { .map-pin-beam { height:44px; } .map-pin-label { bottom:44px; } .map-pin[data-below] .map-pin-label { top:44px; } }
+
+/* The bar that keeps the name in view once its podium has scrolled away. */
+.preview-bar { position:fixed; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); z-index:40; display:flex; align-items:center; gap:12px; width:min(560px,calc(100% - 24px)); padding:9px 9px 9px 13px; border:1px solid #e2c88766; border-radius:16px; background:#0e0e11ee; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 18px 50px #000b,inset 0 1px 0 #ffffff12; transform:translate(-50%,calc(100% + 34px)); opacity:0; visibility:hidden; }
+.preview-bar[data-shown] { transform:translate(-50%,0); opacity:1; visibility:visible; }
+.preview-bar-mark { flex:none; width:30px; height:30px; background:url("/brand/ot-mark-small.webp") center / contain no-repeat; }
+.preview-bar-name { flex:1; min-width:0; display:grid; gap:1px; line-height:1.15; }
+.preview-bar-name small { font-size:.54rem; letter-spacing:.3em; color:#d9c08a; }
+.preview-bar-name bdi { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:400 1.06rem/1.2 var(--font-mark); color:#f6e7bf; }
+.preview-bar-cta { flex:none; padding:10px 14px; border-radius:10px; background:linear-gradient(135deg,#f1dea8,#c9a65f); color:#17140d; font-size:.82rem; font-weight:600; text-decoration:none; white-space:nowrap; }
+.preview-bar-cta:hover,.preview-bar-cta:focus-visible { background:linear-gradient(135deg,#f7e7bd,#d4b16a); color:#17140d; }
+.preview-bar-clear { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0; border:1px solid #ffffff26; border-radius:50%; background:transparent; color:#c9cbd6; font-size:1.1rem; line-height:1; cursor:pointer; }
+.preview-bar-clear:hover,.preview-bar-clear:focus-visible { border-color:#e2c887; color:#f6e7bf; outline:none; }
+:root:has(.preview-bar[data-shown]) footer { padding-bottom:96px; }
+
+/* The promises' pictures, and the way back up to the field. */
+.rank-perks li { display:flex; flex-direction:column; }
+.perk-art { display:block; width:calc(100% + 16px); height:auto; margin:-8px -8px 4px; overflow:visible; }
+.perk-art-name { font-family:var(--font-mark); letter-spacing:.02em; }
+.perk-art-numeral { font-family:Georgia,"Times New Roman",serif; }
+.perk-art-caps,.perk-art-tag { letter-spacing:.24em; }
+.perk-art-caps-tight { letter-spacing:.16em; }
+.perk-art-tag { font-weight:600; }
+.perk-art-wordmark { font-family:var(--font-mark); letter-spacing:.32em; }
+.perk-art-url { font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+.perk-art-map { filter:brightness(2.1); opacity:.92; }
+.perk-art-halo { opacity:.25; }
+.perk-art-lang { opacity:0; }
+.perk-art-lang:first-child { opacity:1; }
+.perks-try { display:inline-flex; align-items:center; gap:8px; margin:-14px 0 28px; padding:10px 17px; border:1px solid #e2c88766; border-radius:999px; background:#e2c88710; color:#f3e4bd; font:500 .9rem var(--font-sans); cursor:pointer; }
+.perks-try:hover,.perks-try:focus-visible { border-color:#e2c887; background:#e2c88724; outline:none; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .empty-podium-sweep { opacity:1; }
+  .empty-podium-sweep rect { transform-box:view-box; animation:plate-sweep 1.15s cubic-bezier(.3,.1,.3,1) both; }
+  .empty-podium-claim-glow { animation:claim-glow 3.4s ease-in-out infinite; }
+  .founding-hall-seats li.yours { animation:seat-claim .7s cubic-bezier(.2,.8,.2,1) both; }
+  .phone-preview { animation:name-arrive .6s ease-out both; }
+  .map-pin-dot::after { content:""; position:absolute; inset:-6px; border-radius:50%; border:1px solid #e2c887; animation:pin-ring 2.4s ease-out infinite; }
+  .map-pin-label,.map-pin-beam { animation:name-arrive .55s ease-out both; }
+  .preview-bar { transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease,visibility 0s linear .45s; }
+  .preview-bar[data-shown] { transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease,visibility 0s; }
+  .perk-art-name.is-real { animation:name-arrive .6s ease-out both; }
+  .perk-art-halo { transform-box:fill-box; transform-origin:center; animation:pin-halo 2.4s ease-out infinite; }
+  .perk-art-lang,.perk-art-lang:first-child { opacity:0; animation:lang-turn 40s linear infinite; animation-delay:calc(var(--i) * 2s); }
+}
+@keyframes plate-sweep { from { transform:translateX(-50%); } to { transform:translateX(110%); } }
+@keyframes claim-glow { 0%,100% { opacity:.12; } 50% { opacity:.24; } }
+@keyframes seat-claim { from { transform:translateY(6px) scale(.96); opacity:.4; } to { transform:none; opacity:1; } }
+@keyframes name-arrive { from { opacity:0; } to { opacity:1; } }
+@keyframes pin-ring { from { transform:scale(.5); opacity:.8; } to { transform:scale(2.6); opacity:0; } }
+@keyframes pin-halo { from { transform:scale(.4); opacity:.5; } to { transform:scale(1.7); opacity:0; } }
+@keyframes lang-turn { 0% { opacity:0; } 1.2% { opacity:1; } 4.3% { opacity:1; } 5% { opacity:0; } 100% { opacity:0; } }
+@media (max-width:600px) {
+  .preview-bar { gap:9px; padding:8px 8px 8px 11px; }
+  .preview-bar-mark { width:26px; height:26px; }
+  .preview-bar-cta { padding:9px 11px; font-size:.78rem; }
+  .perks-try { margin:-10px 0 22px; }
+}

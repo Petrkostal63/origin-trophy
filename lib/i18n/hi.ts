@@ -96,6 +96,9 @@ previewPrompt: आज़माकर देखें: अपनी कंपन�
 previewPlaceholder: कंपनी का नाम
 previewNote: सिर्फ़ आपकी स्क्रीन पर एक झलक। कुछ भी सहेजा या प्रकाशित नहीं होता।
 previewTag: झलक
+previewYourCompany: आपकी कंपनी
+previewClear: नाम मिटाएँ
+previewTryIt: अपनी कंपनी के नाम के साथ आज़माएँ
 foundingOpen: Founding Ten की खाली जगहें
 rankHero: एक जगह, जहाँ दुनिया आपको देखती है।
 foundingHall: पहले आने वालों के लिए दस जगहें। हर एक को Founding Ten बैज हमेशा के लिए मिलता है: यह जुड़ने के क्रम को मान देता है, रैंकिंग की जगह को नहीं।

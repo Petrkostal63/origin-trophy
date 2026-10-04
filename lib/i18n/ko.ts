@@ -96,6 +96,9 @@ previewPrompt: 직접 해 보세요: 회사 이름을 입력하세요.
 previewPlaceholder: 회사 이름
 previewNote: 화면에서만 보이는 미리보기입니다. 아무것도 저장하거나 공개하지 않습니다.
 previewTag: 미리보기
+previewYourCompany: 내 회사
+previewClear: 이름 지우기
+previewTryIt: 회사 이름으로 해 보기
 foundingOpen: 남은 Founding Ten 자리
 rankHero: 세상이 당신을 보는 곳.
 foundingHall: 가장 먼저 온 기업을 위한 열 자리. 각 기업은 Founding Ten 배지를 영구히 간직합니다. 이 배지는 순위가 아니라 참여 순서를 기립니다.

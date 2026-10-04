@@ -4,12 +4,23 @@ import { EntryTiers, FoundingHall, RankPerks } from "@/components/rankings-showc
 import { entryTiers, foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { getLanguage } from "@/lib/i18n/server";
+import { catalogs } from "@/lib/i18n/catalogs";
+import { visitorCountry } from "@/lib/i18n/visitor-country";
+import { headers } from "next/headers";
 export const dynamic="force-dynamic";
 export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string;sector?:string}>}) {
-  const [board,places,tiers,filters,{t,locale}]=await Promise.all([publicBoard(),foundingPlaces(),entryTiers(),searchParams,getLanguage()]);
+  const [board,places,tiers,filters,{t,locale},requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),entryTiers(),searchParams,getLanguage(),headers()]);
   const rows=board.rows.filter(c=>(!filters.country||c.country===filters.country)&&(!filters.sector||c.sector===filters.sector));
   const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
+  // What the promises' pictures need to draw a name the visitor previews: the
+  // board's name in every language (theirs first), their country for the map,
+  // read from this request only, and whether a Founding Ten place is open.
+  const art={locale,tag:t.previewTag,yourCompany:t.previewYourCompany,board:t.board,
+    boards:[t.board,...Object.entries(catalogs).filter(([code])=>code!==locale).map(([,catalog])=>catalog.board)],
+    country:visitorCountry(requestHeaders.get("cf-ipcountry"),locale),foundingOpen:places?places.open>0:null};
+  // The podium's name field is there exactly when the board shows no company.
+  const field=board.state==="ready"&&rows.length===0;
   // The page names what it is first - the sponsored board - and then says why
   // a company would want a place on it. Founding places and tiers are left
   // out when they cannot be read, never guessed.
@@ -20,14 +31,14 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
         <h1>{t.rankHero}</h1>
         <p className="rank-hero-lede">{t.boardDesc}</p>
       </div>
-      {places&&<FoundingHall places={places} openLabel={t.foundingOpen} note={t.foundingHall} locale={locale}/>}
+      {places&&<FoundingHall places={places} openLabel={t.foundingOpen} note={t.foundingHall} tag={t.previewTag} locale={locale}/>}
     </section>
     {(filters.country||filters.sector)&&<p>{t.filtered}: <bdi>{filters.country} {filters.sector}</bdi>. <SiteLink href="/rankings">{t.clear}</SiteLink></p>}
     <SponsoredBoard rows={rows} state={board.state} podium/>
     <RankPerks title={t.perksTitle} perks={[
       {title:t.perk1,text:t.perk1Desc},{title:t.perk2,text:t.perk2Desc},{title:t.perk3,text:t.perk3Desc},
       {title:t.perk4,text:t.perk4Desc},{title:t.perk5,text:t.perk5Desc},{title:t.perk6,text:t.perk6Desc},
-    ]}/>
+    ]} art={art} tryIt={field?t.previewTryIt:undefined}/>
     {tiers&&<EntryTiers tiers={tiers} locale={locale} copy={{title:t.tiersTitle,range:t.tierRange,open:t.tierOpen,
       from:t.tierFrom,badge:t.tierBadge,note:t.tierNote}}/>}
     <section className="entry-section rank-steps" aria-labelledby="rank-steps-title">

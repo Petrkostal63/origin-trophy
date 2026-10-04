@@ -1,0 +1,158 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+import esbuild from "esbuild";
+import { currentPreviewName, normalizePreviewName, previewInitials, previewSlug, setPreviewName } from "../lib/preview-name.ts";
+import { companySlugFrom } from "../lib/preseason/authorization.ts";
+import { visitorCountry } from "../lib/i18n/visitor-country.ts";
+import { catalogs } from "../lib/i18n/catalogs.ts";
+
+/**
+ * "Your name, everywhere": a name the visitor types on the empty podium shows
+ * in every picture where a company's name would one day stand. What those
+ * pictures may do is pinned here: with a name they carry the preview tag in
+ * themselves, without one they show a neutral "your company" and no tag; the
+ * Founding Ten seat and badge take it only while a place is open; the address
+ * is the one the board would really give; the pin needs a known country.
+ *
+ * Bundled with esbuild like the other component tests: Node strips types but
+ * cannot run JSX.
+ */
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+
+async function load(entry:string) {
+  const built=await esbuild.build({
+    entryPoints:[path.join(root,entry)],
+    bundle:true, write:false, format:"esm", platform:"node", target:"es2022",
+    jsx:"automatic", tsconfig:path.join(root,"tsconfig.json"), logLevel:"silent",
+    external:["react","react-dom","react-dom/server"],
+  });
+  const tmp=path.join(root,`.name-preview-test-${process.pid}-${Date.now()}-${Math.round(performance.now())}.mjs`);
+  fs.writeFileSync(tmp,built.outputFiles[0].text);
+  try {
+    const components=await import(pathToFileURL(tmp).href);
+    const {renderToStaticMarkup}=await import("react-dom/server");
+    const React=await import("react");
+    return {...components,html:(component:unknown,props:Record<string,unknown>,...children:unknown[])=>
+      renderToStaticMarkup(React.createElement(component as never,props,...children as never[]))};
+  } finally { fs.unlinkSync(tmp); }
+}
+
+const cs=catalogs.cs;
+const art=(over:Record<string,unknown>={})=>({locale:"cs",tag:cs.previewTag,yourCompany:cs.previewYourCompany,board:cs.board,
+  boards:Object.values(catalogs).map(catalog=>catalog.board),country:{code:"CZ",name:"Česko"},foundingOpen:true,...over});
+
+test("a typed name is shown trimmed, its spaces collapsed, at most forty characters, and lives in one shared place",()=>{
+  assert.equal(normalizePreviewName("  Kovárna   Novák  "),"Kovárna Novák");
+  assert.equal([...normalizePreviewName("x".repeat(60))].length,40);
+  assert.equal(normalizePreviewName("   "),"");
+  setPreviewName("  Pekárna  U Nováků ");
+  assert.equal(currentPreviewName(),"Pekárna U Nováků");
+  setPreviewName("");
+  assert.equal(currentPreviewName(),"");
+});
+
+test("the previewed address is the one the board would give, by the same rule, and none where that rule finds none",()=>{
+  for(const name of ["Kovárna Novák","Pekárna U Nováků","ACME s.r.o.","Café Zürich & Söhne","  --Dash--  ","Ørsted A/S","Ünal Ltd","123 Studio","a".repeat(120)]){
+    assert.equal(previewSlug(name),companySlugFrom(name),name);
+  }
+  for(const name of ["شركة النور","株式会社テスト","—","!!!"]){
+    assert.throws(()=>companySlugFrom(name));
+    assert.equal(previewSlug(name),null,name);
+  }
+});
+
+test("a seat too small for the name takes its initials, whole letters in every script",()=>{
+  assert.equal(previewInitials("Kovárna Novák","cs"),"KN");
+  assert.equal(previewInitials("international consolidated holdings"),"IC");
+  assert.equal(previewInitials("Éclair"),"É");
+  assert.equal(previewInitials("株式会社テスト","ja"),"株");
+  assert.equal(previewInitials("شركة النور","ar"),"ش","joined letters would run into a word");
+  assert.equal(previewInitials("नमस्ते टेक","hi"),"न");
+  assert.equal(previewInitials("123 Studio"),"1S");
+  assert.equal(previewInitials("  & Partners"),"P");
+  assert.equal(previewInitials("   "),"");
+});
+
+test("the next free Founding Ten seat holds the name under the preview tag, and only while a seat is free",async()=>{
+  const {FoundingSeatsView,html}=await load("components/name-preview.tsx");
+  const named:string=html(FoundingSeatsView,{limit:10,taken:3,tag:"NÁHLED",locale:"cs",name:"Kovárna Novák"});
+  assert.equal(named.match(/<li /g)?.length,10);
+  assert.equal(named.match(/class="taken"/g)?.length,3,"confirmed seats stay as they are");
+  assert.equal(named.match(/class="yours"/g)?.length,1);
+  assert.match(named,/<li class="yours" style="--i:3"><span class="seat-tag">NÁHLED<\/span><b class="seat-initials" translate="no">KN<\/b><span>4<\/span><\/li>/);
+  assert.doesNotMatch(html(FoundingSeatsView,{limit:10,taken:3,tag:"NÁHLED",locale:"cs",name:""}),/yours|NÁHLED/,"nothing without a name");
+  assert.doesNotMatch(html(FoundingSeatsView,{limit:10,taken:10,tag:"NÁHLED",locale:"cs",name:"Kovárna Novák"}),/yours|NÁHLED/,"no seat when all are taken");
+});
+
+test("every picture carries the preview tag with a name, and a neutral 'your company' without one",async()=>{
+  const {PerkArtView,html}=await load("components/perk-art.tsx");
+  for(const kind of ["podium","page","home","share","badge","languages"]){
+    const named:string=html(PerkArtView,{kind,copy:art(),name:"Kovárna Novák"});
+    assert.match(named,/^<svg[^>]* aria-hidden="true"[^>]* focusable="false"/,kind);
+    assert.ok(named.includes(cs.previewTag),`${kind} is tagged as a preview`);
+    assert.ok(named.includes("Kovárna Novák"),`${kind} shows the name`);
+    assert.doesNotMatch(named,/<a[\s>]|<animate|<set[\s>]/,kind);
+    const plain:string=html(PerkArtView,{kind,copy:art(),name:""});
+    assert.ok(plain.includes(cs.previewYourCompany),`${kind} shows a neutral name`);
+    assert.ok(!plain.includes(cs.previewTag),`${kind} carries no tag without a name`);
+  }
+});
+
+test("the pictures draw only what is true: the board's address, the country, the twenty languages, the badge while it can be had",async()=>{
+  const {PerkArtView,html}=await load("components/perk-art.tsx");
+  assert.ok(html(PerkArtView,{kind:"page",copy:art(),name:"Kovárna Novák"}).includes("kovarna-novak"));
+  assert.ok(html(PerkArtView,{kind:"page",copy:art(),name:"شركة النور"}).includes("companies/<tspan fill=\"#e2c887\">…</tspan>"),"no address the board would not give");
+  assert.ok(html(PerkArtView,{kind:"home",copy:art(),name:"Kovárna Novák"}).includes("Kovárna Novák · Česko"));
+  assert.doesNotMatch(html(PerkArtView,{kind:"home",copy:art({country:null}),name:"Kovárna Novák"}),/perk-art-pin/,"no pin without a country");
+  const unnamed:string=html(PerkArtView,{kind:"home",copy:art(),name:""});
+  assert.doesNotMatch(unnamed,/perk-art-pin|Česko/,"the country only under a name the visitor typed");
+  const languages:string=html(PerkArtView,{kind:"languages",copy:art(),name:"Kovárna Novák"});
+  assert.equal(languages.match(/class="perk-art-lang"/g)?.length,20);
+  assert.doesNotMatch(html(PerkArtView,{kind:"badge",copy:art({foundingOpen:false}),name:"Kovárna Novák"}),/Kovárna Novák/,"the badge's plate only while a place is open");
+  assert.doesNotMatch(html(PerkArtView,{kind:"badge",copy:art({foundingOpen:null}),name:"Kovárna Novák"}),/Kovárna Novák/,"nor when that cannot be read");
+  // Nothing anywhere names a rank, an amount or a count beyond the board's own place numbers.
+  for(const kind of ["page","home","share","badge","languages"]){
+    const text=html(PerkArtView,{kind,copy:art(),name:"Kovárna Novák"}).replace(/<[^>]*>/g," ");
+    assert.doesNotMatch(text,/€|\$|#\s?\d|\b0?[1-3]\.\s/,kind);
+  }
+});
+
+test("the map pin needs a name and a known country, and keeps its plate on the map",async()=>{
+  const {MapPinView,html}=await load("components/name-preview.tsx");
+  const cz={code:"CZ",name:"Česko"};
+  assert.equal(html(MapPinView,{country:cz,tag:"NÁHLED",name:""}),"");
+  assert.equal(html(MapPinView,{country:null,tag:"NÁHLED",name:"Kovárna Novák"}),"");
+  assert.equal(html(MapPinView,{country:{code:"ZZ",name:"Nowhere"},tag:"NÁHLED",name:"Kovárna Novák"}),"");
+  const pin:string=html(MapPinView,{country:cz,tag:"NÁHLED",name:"Kovárna Novák"});
+  assert.match(pin,/data-side="center"/);
+  assert.match(pin,/data-below=""/,"the north half's plate hangs under the pin");
+  assert.ok(pin.includes("Kovárna Novák")&&pin.includes("Česko")&&pin.includes("NÁHLED"));
+  const south:string=html(MapPinView,{country:{code:"AU",name:"Austrálie"},tag:"NÁHLED",name:"Kovárna Novák"});
+  assert.doesNotMatch(south,/data-below/);
+  assert.match(html(MapPinView,{country:{code:"NZ",name:"Nový Zéland"},tag:"NÁHLED",name:"x"}),/data-side="end"/);
+});
+
+test("the phone shows the name at the top only for a preview, and its own content otherwise",async()=>{
+  const {PhonePreviewView,html}=await load("components/name-preview.tsx");
+  assert.equal(html(PhonePreviewView,{tag:"NÁHLED",name:""},"empty board"),"empty board");
+  const named:string=html(PhonePreviewView,{tag:"NÁHLED",name:"Kovárna Novák"},"empty board");
+  assert.match(named,/^<div class="phone-preview" aria-hidden="true"><span class="phone-preview-tag">NÁHLED<\/span>/);
+  assert.ok(named.includes("Kovárna Novák")&&!named.includes("empty board"));
+});
+
+test("the visitor's country comes from the request alone, by name, or not at all",()=>{
+  assert.deepEqual(visitorCountry("CZ","cs"),{code:"CZ",name:"Česko"});
+  assert.deepEqual(visitorCountry("de","en"),{code:"DE",name:"Germany"});
+  for(const header of [null,"","XX","T1","ZZ","QM"])assert.equal(visitorCountry(header,"cs"),null,String(header));
+});
+
+test("the new copy exists in every language and never shouts",()=>{
+  for(const [locale,catalog] of Object.entries(catalogs))
+    for(const key of ["previewYourCompany","previewClear","previewTryIt"] as const){
+      assert.ok(catalog[key]?.trim(),`${locale}.${key}`);
+      assert.doesNotMatch(catalog[key],/!/,`${locale}.${key}`);
+    }
+});

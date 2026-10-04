@@ -96,6 +96,9 @@ previewPrompt: Probeer het: typ de naam van uw bedrijf.
 previewPlaceholder: Bedrijfsnaam
 previewNote: Alleen een voorbeeld op uw scherm. Er wordt niets opgeslagen of gepubliceerd.
 previewTag: VOORBEELD
+previewYourCompany: Uw bedrijf
+previewClear: Naam wissen
+previewTryIt: Probeer het met de naam van uw bedrijf
 foundingOpen: Vrije Founding Ten-plaatsen
 rankHero: Een plek waar de wereld u ziet.
 foundingHall: Tien plaatsen voor de eersten. Elk houdt de Founding Ten-badge voorgoed: die erkent de volgorde van instappen, nooit de positie in de ranglijst.

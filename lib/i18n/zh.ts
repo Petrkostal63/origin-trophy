@@ -96,6 +96,9 @@ previewPrompt: 试试看：输入你的公司名称。
 previewPlaceholder: 公司名称
 previewNote: 仅在你的屏幕上预览。不会保存或发布任何内容。
 previewTag: 预览
+previewYourCompany: 你的公司
+previewClear: 清除名称
+previewTryIt: 用你的公司名称试试
 foundingOpen: Founding Ten 剩余名额
 rankHero: 一个让世界看见你的地方。
 foundingHall: 十个名额，留给最早到来的企业。每一家都将永久保留 Founding Ten 徽章：它认可的是加入顺序，而非榜单名次。

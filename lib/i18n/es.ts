@@ -96,6 +96,9 @@ previewPrompt: Pruébalo: escribe el nombre de tu empresa.
 previewPlaceholder: Nombre de la empresa
 previewNote: Solo una vista previa en tu pantalla. No se guarda ni se publica nada.
 previewTag: VISTA PREVIA
+previewYourCompany: Tu empresa
+previewClear: Borrar el nombre
+previewTryIt: Pruébalo con el nombre de tu empresa
 foundingOpen: Plazas Founding Ten libres
 rankHero: Un lugar donde el mundo te ve.
 foundingHall: Diez plazas para los primeros. Cada una conserva para siempre la insignia Founding Ten: reconoce el orden de llegada, nunca la posición en el ranking.

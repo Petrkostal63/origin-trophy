@@ -96,6 +96,9 @@ previewPrompt: Deneyin: şirketinizin adını yazın.
 previewPlaceholder: Şirket adı
 previewNote: Yalnızca ekranınızda bir önizleme. Hiçbir şey kaydedilmez veya yayınlanmaz.
 previewTag: ÖNİZLEME
+previewYourCompany: Şirketiniz
+previewClear: Adı temizle
+previewTryIt: Şirketinizin adıyla deneyin
 foundingOpen: Boş Founding Ten yerleri
 rankHero: Dünyanın sizi gördüğü yer.
 foundingHall: İlk gelenler için on yer. Her biri Founding Ten rozetini sonsuza dek korur: rozet sıralamadaki yeri değil, katılım sırasını onurlandırır.

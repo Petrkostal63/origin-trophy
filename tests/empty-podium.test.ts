@@ -89,7 +89,15 @@ test("the preview draws the visitor's own name on the first place, marked as a p
 });
 
 test("the preview keeps the name on the visitor's screen: nothing stores or sends it",()=>{
-  const source=fs.readFileSync(path.join(root,"components/podium-preview.tsx"),"utf8");
-  assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon|XMLHttpRequest|WebSocket|"use server"/);
-  assert.match(source,/useState\(""\)/,"the name lives in component state");
+  // Every module the typed name passes through.
+  for(const file of ["components/podium-preview.tsx","components/name-preview.tsx","components/perk-art.tsx","lib/preview-name.ts"]){
+    const source=fs.readFileSync(path.join(root,file),"utf8");
+    assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon|XMLHttpRequest|WebSocket|"use server"|history\.|location\.(href|search|hash)\s*=/,file);
+  }
+  // It lives in one variable of the tab's memory, and the field shows it.
+  const store=fs.readFileSync(path.join(root,"lib/preview-name.ts"),"utf8");
+  assert.match(store,/^let current="";$/m);
+  assert.equal(store.match(/current=/g)?.length,2,"set once at load, and only by setPreviewName");
+  const field=fs.readFileSync(path.join(root,"components/podium-preview.tsx"),"utf8");
+  assert.match(field,/setPreviewName\(next\)/);
 });

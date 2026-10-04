@@ -1,8 +1,11 @@
 /**
- * The visitor's country, as far as the request itself tells us, for one use
- * only: atmosphere on a first visit. The vision shows the country's name as a
- * quiet heading; it never makes a claim about that country, because there is no
- * country ranking - the board is one world ranking.
+ * The visitor's country, as far as the request itself tells us, for two
+ * pictures only. On a first visit, the vision shows the country's name as a
+ * quiet heading. And when the visitor types their own company's name to
+ * preview it, the map puts a pin over their country under that name
+ * (components/name-preview.tsx, components/perk-art.tsx). Neither makes a
+ * claim about that country, because there is no country ranking - the board is
+ * one world ranking.
  *
  * Cloudflare derives a two-letter country code from the connecting IP and sends
  * it as `cf-ipcountry`. Nothing here stores it, sets a cookie with it or builds a
@@ -18,6 +21,17 @@ export function visitorCountryCode(header:string|null|undefined):string|null {
   if(!code||!/^[A-Z]{2}$/.test(code)||code==="T1")return null;
   const userAssigned=code==="AA"||code==="ZZ"||/^Q[M-Z]$/.test(code)||(/^X[A-Z]$/.test(code)&&code!=="XK");
   return userAssigned?null:code;
+}
+
+/**
+ * The visitor's country for a name preview's pin: the code, for its place on
+ * the map, and its name in the visitor's language - or null when either is
+ * unknown, so the pin is left out rather than guessed.
+ */
+export function visitorCountry(header:string|null|undefined,locale:string):{code:string;name:string}|null {
+  const code=visitorCountryCode(header);
+  const name=code?regionName(code,locale):null;
+  return code&&name?{code,name}:null;
 }
 
 /**

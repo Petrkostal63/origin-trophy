@@ -96,6 +96,9 @@ previewPrompt: চেষ্টা করে দেখুন: আপনার ক
 previewPlaceholder: কোম্পানির নাম
 previewNote: শুধু আপনার স্ক্রিনে একটি প্রিভিউ। কিছুই সংরক্ষণ বা প্রকাশ করা হয় না।
 previewTag: প্রিভিউ
+previewYourCompany: আপনার কোম্পানি
+previewClear: নাম মুছুন
+previewTryIt: আপনার কোম্পানির নাম দিয়ে চেষ্টা করুন
 foundingOpen: Founding Ten-এর খালি জায়গা
 rankHero: এমন এক জায়গা, যেখানে বিশ্ব আপনাকে দেখে।
 foundingHall: প্রথমদের জন্য দশটি জায়গা। প্রত্যেকে চিরকাল Founding Ten ব্যাজ রাখবে: এটি যোগ দেওয়ার ক্রমকে সম্মান জানায়, র‍্যাঙ্কিংয়ের অবস্থানকে নয়।
