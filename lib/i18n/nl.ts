@@ -99,6 +99,7 @@ previewTag: VOORBEELD
 previewYourCompany: Uw bedrijf
 previewClear: Naam wissen
 previewTryIt: Probeer het met de naam van uw bedrijf
+previewShownHere: Getoond met de naam van uw bedrijf, alleen op uw scherm.
 foundingOpen: Vrije Founding Ten-plaatsen
 rankHero: Een plek waar de wereld u ziet.
 foundingHall: Tien plaatsen voor de eersten. Elke houdt de Founding Ten-badge voorgoed: die erkent de volgorde van instappen, nooit de positie in de ranglijst.

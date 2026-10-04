@@ -99,6 +99,7 @@ previewTag: झलक
 previewYourCompany: आपकी कंपनी
 previewClear: नाम मिटाएँ
 previewTryIt: अपनी कंपनी के नाम के साथ आज़माएँ
+previewShownHere: आपकी कंपनी के नाम के साथ, केवल आपकी स्क्रीन पर।
 foundingOpen: Founding Ten की खाली जगहें
 rankHero: एक जगह, जहाँ दुनिया आपको देखती है।
 foundingHall: पहले आने वालों के लिए दस जगहें। हर एक को Founding Ten बैज हमेशा के लिए मिलता है: यह जुड़ने के क्रम को मान देता है, रैंकिंग की जगह को नहीं।

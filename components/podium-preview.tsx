@@ -40,7 +40,9 @@ export function PodiumPreview({locale,copy,children,action}:{locale:string;copy:
         <input ref={field} id={id} className="podium-preview-input" type="text" value={shown} maxLength={PREVIEW_NAME_LIMIT}
           onChange={event=>type(event.target.value)}
           onKeyDown={event=>{
-            if(event.key!=="Enter")return;
+            // The Enter that confirms an IME conversion (Japanese, Chinese,
+            // Korean) belongs to the conversion, not to the field.
+            if(event.key!=="Enter"||event.nativeEvent.isComposing||event.keyCode===229)return;
             event.preventDefault();
             event.currentTarget.blur();
             stage.current?.querySelector(".empty-podium")?.scrollIntoView({behavior:reducedMotion()?"auto":"smooth",block:"nearest"});
@@ -52,6 +54,7 @@ export function PodiumPreview({locale,copy,children,action}:{locale:string;copy:
       <p className="podium-preview-note">{copy.note}</p>
       {action}
     </div>
-    <PreviewBar stage={stage} tag={copy.tag} clear={copy.clear} join={copy.join}/>
+    <PreviewBar stage={stage} tag={copy.tag} clear={copy.clear} join={copy.join}
+      onClear={()=>{ type(""); field.current?.focus(); }}/>
   </div>;
 }

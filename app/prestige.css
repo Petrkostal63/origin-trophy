@@ -624,7 +624,6 @@ html[lang="zh"] .rank-hero h1,html[lang="ja"] .rank-hero h1,html[lang="ko"] .ran
 html[dir="rtl"] .rank-perks h2,html[dir="rtl"] .entry-tiers h2,html[dir="rtl"] .rank-perks h3 { font-family:Tahoma,Arial,sans-serif; letter-spacing:0; }
 .rank-perks ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
 .rank-perks li { padding:28px 26px; border:1px solid var(--border); border-radius:16px; background:linear-gradient(170deg,#ffffff07,#ffffff02); }
-.rank-perk-icon { width:30px; height:30px; fill:none; stroke:var(--gold); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
 .rank-perks h3 { margin:20px 0 8px; font:400 1.32rem/1.25 var(--font-display); color:#f4f2ed; }
 .rank-perks p { margin:0; color:var(--muted-foreground); font-size:.95rem; line-height:1.7; }
 .entry-tiers ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
@@ -701,28 +700,27 @@ footer { flex-wrap:wrap; }
 /* The next free Founding Ten seat, held for the name as initials. */
 .founding-hall-seats li { container-type:inline-size; }
 .founding-hall-seats li.yours { border-color:#f1dfae; background:linear-gradient(180deg,#e2c8872e,#e2c88708 78%); box-shadow:0 0 0 1px #f1dfae40,0 0 26px #e2c88740; color:#f3e4bd; }
-.founding-hall-seats .seat-tag { position:absolute; inset-inline:0; top:4px; overflow:hidden; white-space:nowrap; text-align:center; font:600 clamp(5px,11cqi,7px)/1.5 var(--font-sans); letter-spacing:.08em; color:#e2c887; }
+.founding-hall-seats .seat-tag { position:absolute; inset-inline:0; top:4px; overflow:hidden; white-space:nowrap; text-align:center; font-family:var(--font-sans); font-weight:600; font-size:clamp(6.5px,calc(94cqi / (var(--chars,6) * .66)),8.5px); line-height:1.5; letter-spacing:.04em; color:#e2c887; }
 .founding-hall-seats .seat-initials { position:absolute; inset:0; display:grid; place-items:center; font:400 clamp(15px,36cqi,24px)/1 var(--font-mark); letter-spacing:.04em; color:#f6e7bf; text-shadow:0 0 18px #e2c88766; }
 
 /* The phone's first place. */
-.phone-preview { padding:20px 0 4px; }
-.phone-preview-tag { display:block; margin-bottom:4px; font-size:7px; letter-spacing:.32em; color:#d9c08a; }
-.phone-preview .phone-ranks { margin:0; padding:0; }
-.phone-preview .phone-ranks li { align-items:baseline; border-bottom-color:#ddc78840; }
+.phone-preview { padding:22px 0 4px; }
+.phone-preview-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0; padding:16px 0; border-bottom:1px solid #ddc78840; }
+.phone-preview-tag { font-size:9px; letter-spacing:.24em; color:#d9c08a; }
 .phone-preview-name { font:400 17px/1.25 var(--font-mark); color:#f6e7bf; overflow-wrap:anywhere; }
 
 /* The pin over the visitor's country, with the name in a small plate. */
 .map-pin { position:absolute; left:var(--x); top:var(--y); width:0; height:0; z-index:2; pointer-events:none; }
 .map-pin-dot { position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff6da,#e2c887 55%,#a97e33); box-shadow:0 0 0 3px #e2c88738,0 0 18px 5px #e2c88770; }
 .map-pin-beam { position:absolute; left:-1px; bottom:0; width:2px; height:26px; background:linear-gradient(to top,#f4d58de6,#f4d58d00); }
-.map-pin-label { position:absolute; bottom:26px; left:0; transform:translateX(-50%); display:grid; gap:2px; width:max-content; max-width:min(72vw,380px); padding:7px 11px 8px; border:1px solid #e2c88780; border-radius:8px; background:#0c0c0fe6; white-space:nowrap; text-align:center; box-shadow:0 12px 30px #000a; }
-.map-pin[data-side="start"] .map-pin-label { transform:translateX(-12px); text-align:start; }
-.map-pin[data-side="end"] .map-pin-label { transform:translateX(calc(-100% + 12px)); text-align:end; }
+.map-pin-label { position:absolute; bottom:26px; left:0; transform:translateX(calc(-50% + var(--shift,0px))); display:grid; gap:2px; width:max-content; max-width:min(72vw,380px); padding:7px 11px 8px; border:1px solid #e2c88780; border-radius:8px; background:#0c0c0fe6; white-space:nowrap; text-align:center; box-shadow:0 12px 30px #000a; }
+.map-pin[data-side="start"] .map-pin-label { transform:translateX(calc(-12px + var(--shift,0px))); text-align:start; }
+.map-pin[data-side="end"] .map-pin-label { transform:translateX(calc(-100% + 12px + var(--shift,0px))); text-align:end; }
 .map-pin[data-below] .map-pin-beam { bottom:auto; top:0; background:linear-gradient(to bottom,#f4d58de6,#f4d58d00); }
 .map-pin[data-below] .map-pin-label { bottom:auto; top:26px; }
 .map-pin-name { min-width:0; overflow:hidden; text-overflow:ellipsis; font:400 clamp(.88rem,1.5vw,1.15rem)/1.15 var(--font-mark); letter-spacing:.02em; color:#f6e7bf; }
 .map-pin-label>span { font-size:.68rem; letter-spacing:.04em; color:#c9cbd6; }
-.map-pin-label small { font-size:.52rem; letter-spacing:.3em; color:#d9c08a; }
+.map-pin-label small { font-size:.54rem; letter-spacing:.28em; color:#d9c08a; }
 @media (min-width:900px) { .map-pin-beam { height:44px; } .map-pin-label { bottom:44px; } .map-pin[data-below] .map-pin-label { top:44px; } }
 
 /* The bar that keeps the name in view once its podium has scrolled away. */
@@ -753,6 +751,7 @@ footer { flex-wrap:wrap; }
 .perk-art-lang { opacity:0; }
 .perk-art-lang:first-child { opacity:1; }
 .perks-try { display:inline-flex; align-items:center; gap:8px; margin:-14px 0 28px; padding:10px 17px; border:1px solid #e2c88766; border-radius:999px; background:#e2c88710; color:#f3e4bd; font:500 .9rem var(--font-sans); cursor:pointer; }
+.perks-shown { margin:-14px 0 28px; color:#d9c08a; font-size:.92rem; line-height:1.6; }
 .perks-try:hover,.perks-try:focus-visible { border-color:#e2c887; background:#e2c88724; outline:none; }
 
 @media (prefers-reduced-motion:no-preference) {
@@ -761,12 +760,12 @@ footer { flex-wrap:wrap; }
   .empty-podium-claim-glow { animation:claim-glow 3.4s ease-in-out infinite; }
   .founding-hall-seats li.yours { animation:seat-claim .7s cubic-bezier(.2,.8,.2,1) both; }
   .phone-preview { animation:name-arrive .6s ease-out both; }
-  .map-pin-dot::after { content:""; position:absolute; inset:-6px; border-radius:50%; border:1px solid #e2c887; animation:pin-ring 2.4s ease-out infinite; }
+  .map-pin-dot::after { content:""; position:absolute; inset:-6px; border-radius:50%; border:1px solid #e2c887; animation:pin-ring 2.4s ease-out 1 both; }
   .map-pin-label,.map-pin-beam { animation:name-arrive .55s ease-out both; }
   .preview-bar { transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease,visibility 0s linear .45s; }
   .preview-bar[data-shown] { transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease,visibility 0s; }
   .perk-art-name.is-real { animation:name-arrive .6s ease-out both; }
-  .perk-art-halo { transform-box:fill-box; transform-origin:center; animation:pin-halo 2.4s ease-out infinite; }
+  .perk-art-halo { transform-box:fill-box; transform-origin:center; animation:pin-halo 2.4s ease-out 1 both; }
   .perk-art-lang,.perk-art-lang:first-child { opacity:0; animation:lang-turn 40s linear infinite; animation-delay:calc(var(--i) * 2s); }
 }
 @keyframes plate-sweep { from { transform:translateX(-50%); } to { transform:translateX(110%); } }
@@ -780,7 +779,7 @@ footer { flex-wrap:wrap; }
   .preview-bar { gap:9px; padding:8px 8px 8px 11px; }
   .preview-bar-mark { width:26px; height:26px; }
   .preview-bar-cta { padding:9px 11px; font-size:.78rem; }
-  .perks-try { margin:-10px 0 22px; }
+  .perks-try,.perks-shown { margin:-10px 0 22px; }
 }
 
 /* Review of PR #95. One display serif with each script's own serif face
@@ -810,3 +809,7 @@ html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-
 .rank-filter { margin:0; color:var(--muted-foreground); font-size:.9rem; }
 /* A typed name outside the Bodoni faces' letters is set in one serif throughout. */
 [data-face="serif"] { font-family:var(--font-display); }
+
+/* Review of #96: a typed name outside the Bodoni faces' letters is set in one
+   serif on every surface that shows it. */
+:is(.seat-initials,.phone-preview-name,.map-pin-name,.preview-bar-name bdi,.perk-art-name,.empty-podium-claimant-name)[data-face="serif"] { font-family:var(--font-display); }

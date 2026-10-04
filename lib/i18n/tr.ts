@@ -99,6 +99,7 @@ previewTag: ÖNİZLEME
 previewYourCompany: Şirketiniz
 previewClear: Adı temizle
 previewTryIt: Şirketinizin adıyla deneyin
+previewShownHere: Şirketinizin adıyla gösteriliyor, yalnızca sizin ekranınızda.
 foundingOpen: Boş Founding Ten yerleri
 rankHero: Dünyanın sizi gördüğü yer.
 foundingHall: İlk gelenler için on yer. Her biri Founding Ten rozetini sonsuza dek korur: rozet sıralamadaki yeri değil, katılım sırasını onurlandırır.

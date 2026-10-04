@@ -44,7 +44,7 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
     <RankPerks title={t.perksTitle} perks={[
       {title:t.perk1,text:t.perk1Desc},{title:t.perk2,text:t.perk2Desc},{title:t.perk3,text:t.perk3Desc},
       {title:t.perk4,text:t.perk4Desc},{title:t.perk5,text:t.perk5Desc},{title:t.perk6,text:t.perk6Desc},
-    ]} art={art} tryIt={field?t.previewTryIt:undefined}/>
+    ]} art={art} tryIt={field?{label:t.previewTryIt,shown:t.previewShownHere}:undefined}/>
     {tiers&&<EntryTiers tiers={tiers} locale={locale} copy={{title:t.tiersTitle,range:t.tierRange,open:t.tierOpen,
       from:t.tierFrom,badge:t.tierBadge,note:t.tierNote}}/>}
     <section className="entry-section rank-steps" aria-labelledby="rank-steps-title">

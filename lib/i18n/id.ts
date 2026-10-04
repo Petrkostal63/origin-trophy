@@ -99,6 +99,7 @@ previewTag: PRATINJAU
 previewYourCompany: Perusahaan Anda
 previewClear: Hapus nama
 previewTryIt: Coba dengan nama perusahaan Anda
+previewShownHere: Ditampilkan dengan nama perusahaan Anda, hanya di layar Anda.
 foundingOpen: Tempat Founding Ten yang tersisa
 rankHero: Tempat dunia melihat Anda.
 foundingHall: Sepuluh tempat untuk yang pertama. Masing-masing menyimpan lencana Founding Ten selamanya: lencana ini menghargai urutan bergabung, bukan posisi di peringkat.

@@ -8,6 +8,7 @@ import { currentPreviewName, normalizePreviewName, previewInitials, previewSlug,
 import { companySlugFrom } from "../lib/preseason/authorization.ts";
 import { visitorCountry } from "../lib/i18n/visitor-country.ts";
 import { catalogs } from "../lib/i18n/catalogs.ts";
+import { nameFace, textWidth } from "../lib/text-measure.ts";
 
 /**
  * "Your name, everywhere": a name the visitor types on the empty podium shows
@@ -74,6 +75,22 @@ test("a seat too small for the name takes its initials, whole letters in every s
   assert.equal(previewInitials("123 Studio"),"1S");
   assert.equal(previewInitials("  & Partners"),"P");
   assert.equal(previewInitials("   "),"");
+  // One letter per initial even where capitalising makes two.
+  assert.equal(previewInitials("ßtudio x","de"),"SX");
+  assert.equal(previewInitials("ﬁrma ﬂow"),"FF");
+  // A name without a letter or a digit keeps its own first character.
+  assert.equal(previewInitials("🏆🏆"),"🏆");
+  assert.equal(previewInitials("—"),"—");
+});
+
+test("names are measured by one estimate in every script, and set in one face",()=>{
+  assert.ok(textWidth("株",10)>=10,"a wide character is a whole em");
+  assert.ok(textWidth("MMMM",10)>textWidth("mmmm",10),"capitals are wider");
+  // Devanagari and Bengali vowel signs (combining marks) take no width.
+  assert.equal(textWidth("कि",10),textWidth("क",10));
+  assert.ok(Math.abs(textWidth("ab",10,.1)-(textWidth("ab",10)+2))<1e-9,"tracking on every character");
+  assert.equal(nameFace("Kovárna Novák"),"mark");
+  for(const name of ["Česká spořitelna","Łódź","İş Bankası","株式会社"])assert.equal(nameFace(name),"serif",name);
 });
 
 test("the next free Founding Ten seat holds the name under the preview tag, and only while a seat is free",async()=>{
@@ -82,7 +99,8 @@ test("the next free Founding Ten seat holds the name under the preview tag, and 
   assert.equal(named.match(/<li /g)?.length,10);
   assert.equal(named.match(/class="taken"/g)?.length,3,"confirmed seats stay as they are");
   assert.equal(named.match(/class="yours"/g)?.length,1);
-  assert.match(named,/<li class="yours" style="--i:3"><span class="seat-tag">NÁHLED<\/span><b class="seat-initials" translate="no">KN<\/b><span>4<\/span><\/li>/);
+  assert.match(named,/<li class="yours" style="--i:3"><span class="seat-tag" style="--chars:6">NÁHLED<\/span><b class="seat-initials" translate="no" data-face="mark">KN<\/b><span>4<\/span><\/li>/);
+  assert.match(html(FoundingSeatsView,{limit:10,taken:0,tag:"NÁHLED",locale:"cs",name:"Česká spořitelna"}),/data-face="serif">ČS</);
   assert.doesNotMatch(html(FoundingSeatsView,{limit:10,taken:3,tag:"NÁHLED",locale:"cs",name:""}),/yours|NÁHLED/,"nothing without a name");
   assert.doesNotMatch(html(FoundingSeatsView,{limit:10,taken:10,tag:"NÁHLED",locale:"cs",name:"Kovárna Novák"}),/yours|NÁHLED/,"no seat when all are taken");
 });
@@ -91,7 +109,7 @@ test("every picture carries the preview tag with a name, and a neutral 'your com
   const {PerkArtView,html}=await load("components/perk-art.tsx");
   for(const kind of ["podium","page","home","share","badge","languages"]){
     const named:string=html(PerkArtView,{kind,copy:art(),name:"Kovárna Novák"});
-    assert.match(named,/^<svg[^>]* aria-hidden="true"[^>]* focusable="false"/,kind);
+    assert.match(named,/^<svg[^>]* aria-hidden="true"[^>]* focusable="false"[^>]* translate="no"/,kind);
     assert.ok(named.includes(cs.previewTag),`${kind} is tagged as a preview`);
     assert.ok(named.includes("Kovárna Novák"),`${kind} shows the name`);
     assert.doesNotMatch(named,/<a[\s>]|<animate|<set[\s>]/,kind);
@@ -105,7 +123,8 @@ test("the pictures draw only what is true: the board's address, the country, the
   const {PerkArtView,html}=await load("components/perk-art.tsx");
   assert.ok(html(PerkArtView,{kind:"page",copy:art(),name:"Kovárna Novák"}).includes("kovarna-novak"));
   assert.ok(html(PerkArtView,{kind:"page",copy:art(),name:"شركة النور"}).includes("companies/<tspan fill=\"#e2c887\">…</tspan>"),"no address the board would not give");
-  assert.ok(html(PerkArtView,{kind:"home",copy:art(),name:"Kovárna Novák"}).includes("Kovárna Novák · Česko"));
+  const home:string=html(PerkArtView,{kind:"home",copy:art(),name:"Kovárna Novák"});
+  assert.ok(home.includes(">Kovárna Novák<")&&home.includes(`Česko · ${cs.previewTag}`),"the name, and its country with the tag in the same plate");
   assert.doesNotMatch(html(PerkArtView,{kind:"home",copy:art({country:null}),name:"Kovárna Novák"}),/perk-art-pin/,"no pin without a country");
   const unnamed:string=html(PerkArtView,{kind:"home",copy:art(),name:""});
   assert.doesNotMatch(unnamed,/perk-art-pin|Česko/,"the country only under a name the visitor typed");
@@ -117,6 +136,21 @@ test("the pictures draw only what is true: the board's address, the country, the
   for(const kind of ["page","home","share","badge","languages"]){
     const text=html(PerkArtView,{kind,copy:art(),name:"Kovárna Novák"}).replace(/<[^>]*>/g," ");
     assert.doesNotMatch(text,/€|\$|#\s?\d|\b0?[1-3]\.\s/,kind);
+  }
+});
+
+test("in every picture the preview tag sits right beside the name, at a readable size",async()=>{
+  const {PerkArtView,html}=await load("components/perk-art.tsx");
+  const attribute=(element:string,name:string)=>Number(element.match(new RegExp(` ${name}="([^"]+)"`))?.[1]);
+  for(const kind of ["podium","page","home","share","badge","languages"]){
+    const markup:string=html(PerkArtView,{kind,copy:art(),name:"Kovárna Novák"});
+    const name=markup.match(/<text [^>]*class="perk-art-name is-real"[^>]*>/)?.[0]??"";
+    const tags=[...markup.matchAll(/<text [^>]*class="perk-art-tag"[^>]*>/g)].map(match=>match[0]);
+    assert.ok(name&&tags.length,kind);
+    for(const tag of tags){
+      assert.ok(attribute(tag,"font-size")>=7.5,`${kind}: tag size ${attribute(tag,"font-size")}`);
+      assert.ok(Math.abs(attribute(tag,"y")-attribute(name,"y"))<=24,`${kind}: tag ${attribute(tag,"y")} beside name ${attribute(name,"y")}`);
+    }
   }
 });
 
@@ -135,12 +169,26 @@ test("the map pin needs a name and a known country, and keeps its plate on the m
   assert.match(html(MapPinView,{country:{code:"NZ",name:"Nový Zéland"},tag:"NÁHLED",name:"x"}),/data-side="end"/);
 });
 
-test("the phone shows the name at the top only for a preview, and its own content otherwise",async()=>{
+test("the phone shows the name with the tag on its row and no rank, only for a preview",async()=>{
   const {PhonePreviewView,html}=await load("components/name-preview.tsx");
   assert.equal(html(PhonePreviewView,{tag:"NÁHLED",name:""},"empty board"),"empty board");
   const named:string=html(PhonePreviewView,{tag:"NÁHLED",name:"Kovárna Novák"},"empty board");
-  assert.match(named,/^<div class="phone-preview" aria-hidden="true"><span class="phone-preview-tag">NÁHLED<\/span>/);
-  assert.ok(named.includes("Kovárna Novák")&&!named.includes("empty board"));
+  assert.match(named,/<p class="phone-preview-row"><bdi class="phone-preview-name" translate="no" data-face="mark">Kovárna Novák<\/bdi><span class="phone-preview-tag">NÁHLED<\/span><\/p>/);
+  assert.doesNotMatch(named.replace(/<[^>]*>/g," "),/#\s?\d|\b0?1\b/,"no rank beside a preview");
+  assert.ok(!named.includes("empty board"));
+});
+
+test("the field leaves an IME's Enter alone, and every name is fitted by the browser's own measure",()=>{
+  const field=fs.readFileSync(path.join(root,"components/podium-preview.tsx"),"utf8");
+  assert.match(field,/event\.key!=="Enter"\|\|event\.nativeEvent\.isComposing\|\|event\.keyCode===229/);
+  assert.match(field,/onClear=\{\(\)=>\{ type\(""\); field\.current\?\.focus\(\); \}\}/,"clearing from the bar hands the keyboard back to the field");
+  const fitted=fs.readFileSync(path.join(root,"components/fitted-text.tsx"),"utf8");
+  assert.match(fitted,/useLayoutEffect/);
+  assert.match(fitted,/getComputedTextLength\(\)>max/,"narrower only when the line would not fit, never stretched");
+  const pin=fs.readFileSync(path.join(root,"components/name-preview.tsx"),"utf8");
+  assert.match(pin,/closest<HTMLElement>\("\.world-canvas"\)/,"the map's plate is measured against the map");
+  const css=fs.readFileSync(path.join(root,"app/prestige.css"),"utf8");
+  assert.doesNotMatch(css,/pin-(ring|halo)[^;]*infinite/,"no pin pulses forever like a live marker");
 });
 
 test("the visitor's country comes from the request alone, by name, or not at all",()=>{
@@ -151,7 +199,7 @@ test("the visitor's country comes from the request alone, by name, or not at all
 
 test("the new copy exists in every language and never shouts",()=>{
   for(const [locale,catalog] of Object.entries(catalogs))
-    for(const key of ["previewYourCompany","previewClear","previewTryIt"] as const){
+    for(const key of ["previewYourCompany","previewClear","previewTryIt","previewShownHere"] as const){
       assert.ok(catalog[key]?.trim(),`${locale}.${key}`);
       assert.doesNotMatch(catalog[key],/!/,`${locale}.${key}`);
     }

@@ -92,6 +92,9 @@ export default async function Home() {
               crossing the whole world. Ambience only - it never marks a country,
               a company or an event, because nothing here has happened yet. */}
           <div className="world-borders-glow"><div className="world-borders"><span className="world-borders-light"/></div></div>
+          {/* The one exception, and only on the visitor's own screen: a name they
+              typed on the podium gets a pin over their own country, tagged as
+              a preview, its ring playing once - never an event or a company. */}
           <MapPin country={visitor} tag={t.previewTag}/>
         </div>
         <span className="world-caption">{t.countries} <span aria-hidden="true">↗</span></span>

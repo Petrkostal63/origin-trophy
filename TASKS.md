@@ -2042,12 +2042,35 @@ model already carries both participant types and separate ranking universes.
 > The name lives in one variable of the tab's memory (`lib/preview-name.ts`):
 > it is never stored or sent, and a reload or a page change forgets it.
 >
-> The country comes from Cloudflare's `cf-ipcountry` for that response only,
-> as the first-visit vision already reads it. It is drawn only under a name the
-> visitor typed. The map points (`lib/country-centers.ts`) are held on the
-> map's own land by a test.
+> The country comes from Cloudflare's `cf-ipcountry`:
+> - unlike the first-visit vision, it is read for every view of `/` and
+>   `/rankings`;
+> - it is sent in that page's own data (no-store), never stored;
+> - it is drawn only under a name the visitor typed.
 >
-> Three new keys are final in en/cs and drafts in the other 18 catalogs.
+> The map points (`lib/country-centers.ts`) are held by a test on the map's own
+> land; only BH, MO and MT, which the map leaves out, may stand just off it.
+>
+> Four new keys are final in en/cs and drafts in the other 18 catalogs.
+>
+> **Independent review of `c1e1e38`: CHANGES REQUIRED. Addressed on the same
+> branch:**
+> - the map's plate is measured and kept inside the map at every width, with no
+>   sideways scroll (16 countries × 5 widths checked in a browser);
+> - an IME's Enter no longer closes the field;
+> - the preview tag sits beside every name at a readable size;
+> - the phone shows no rank;
+> - the pin's ring plays once instead of pulsing like a live marker;
+> - clearing from the bar returns the keyboard to the field;
+> - one shared text estimate (`lib/text-measure.ts`) sizes every frame, with
+>   combining marks counted as zero width;
+> - the plate's lines are measured by the browser (`FittedText`), so a name in
+>   any script fits its plate and is never stretched - this also closes #95's
+>   remaining follow-up;
+> - names outside Latin-1 are set in one face everywhere;
+> - the pictures are marked untranslatable;
+> - single-letter initials when capitalised;
+> - a quiet reassurance under the promises once a name is typed.
 
 ## P0.10 — PWA and mobile
 

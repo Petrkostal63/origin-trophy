@@ -99,6 +99,7 @@ previewTag: معاينة
 previewYourCompany: شركتك
 previewClear: امسح الاسم
 previewTryIt: جرّب باسم شركتك
+previewShownHere: باسم شركتك، على شاشتك فقط.
 foundingOpen: أماكن Founding Ten المتاحة
 rankHero: مكان يراك فيه العالم.
 foundingHall: عشرة أماكن للأوائل. يحتفظ كل منها بشارة Founding Ten إلى الأبد: فهي تُقدّر ترتيب الانضمام، لا المركز في التصنيف.

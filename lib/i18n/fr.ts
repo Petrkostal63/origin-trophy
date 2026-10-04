@@ -99,6 +99,7 @@ previewTag: APERÇU
 previewYourCompany: Votre entreprise
 previewClear: Effacer le nom
 previewTryIt: Essayez avec le nom de votre entreprise
+previewShownHere: Affiché avec le nom de votre entreprise, sur votre écran uniquement.
 foundingOpen: Places Founding Ten libres
 rankHero: Un lieu où le monde vous voit.
 foundingHall: Dix places pour les premiers. Chacune garde le badge Founding Ten pour toujours : il distingue l’ordre d’arrivée, jamais la position dans le classement.

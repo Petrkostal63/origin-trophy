@@ -56,10 +56,10 @@ export const PERK_ART:readonly PerkArtKind[]=["podium","page","home","share","ba
  * The promises, each with its picture; `tryIt` - only where the page has the
  * podium's name field - offers the way back up to it.
  */
-export function RankPerks({title,perks,art,tryIt}:{title:string;perks:readonly {title:string;text:string}[];art:PerkArtCopy;tryIt?:string}) {
+export function RankPerks({title,perks,art,tryIt}:{title:string;perks:readonly {title:string;text:string}[];art:PerkArtCopy;tryIt?:{label:string;shown:string}}) {
   return <section className="rank-perks" aria-labelledby="rank-perks-title">
     <h2 id="rank-perks-title">{title}</h2>
-    {tryIt&&<TryItButton label={tryIt}/>}
+    {tryIt&&<TryItButton label={tryIt.label} shown={tryIt.shown}/>}
     <ul>
       {perks.map((perk,index)=><li key={perk.title} data-glow>
         <PerkArt kind={PERK_ART[index]} copy={art}/>

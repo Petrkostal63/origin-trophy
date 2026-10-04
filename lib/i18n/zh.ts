@@ -99,6 +99,7 @@ previewTag: 预览
 previewYourCompany: 你的公司
 previewClear: 清除名称
 previewTryIt: 用你的公司名称试试
+previewShownHere: 以你的公司名称展示，仅在你的屏幕上。
 foundingOpen: Founding Ten 剩余名额
 rankHero: 一个让世界看见你的地方。
 foundingHall: 十个名额，留给最早到来的企业。每一家都将永久保留 Founding Ten 徽章：它认可的是加入顺序，而非榜单名次。

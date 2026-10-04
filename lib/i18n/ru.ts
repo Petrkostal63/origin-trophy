@@ -99,6 +99,7 @@ previewTag: ПРЕДПРОСМОТР
 previewYourCompany: Ваша компания
 previewClear: Стереть название
 previewTryIt: Попробуйте с названием своей компании
+previewShownHere: С названием вашей компании, только на вашем экране.
 foundingOpen: Свободные места Founding Ten
 rankHero: Место, где вас видит мир.
 foundingHall: Десять мест для первых. Каждое навсегда сохраняет значок Founding Ten: он отмечает порядок вступления, а не позицию в рейтинге.

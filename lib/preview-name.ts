@@ -48,7 +48,7 @@ export function usePreviewName():string {
  * with no Latin letters - rather than an address the board would never give.
  */
 export function previewSlug(name:string):string|null {
-  const slug=name.normalize("NFKD").replace(/[̀-ͯ]/g,"")
+  const slug=name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
     .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80).replace(/-+$/,"");
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)?slug:null;
 }
@@ -57,15 +57,17 @@ export function previewSlug(name:string):string|null {
  * Up to two initials for a seat too small for the whole name: the first letter
  * of the first two words, whole graphemes, so accents stay intact; one
  * character for scripts written without spaces, and for joined scripts, whose
- * letters would otherwise run together into a word.
+ * letters would otherwise run together into a word. Each initial stays one
+ * letter when capitalised ("ß" gives "S", not "SS"), and a name without a
+ * letter or digit keeps its own first character.
  */
 export function previewInitials(name:string,locale="en"):string {
-  const words=normalizePreviewName(name).split(" ").filter(word=>/\p{L}|\p{N}/u.test(word));
-  if(!words.length)return "";
-  const first=(word:string)=>{
-    const segments=new Intl.Segmenter(locale,{granularity:"grapheme"}).segment(word.replace(/^[^\p{L}\p{N}]+/u,""));
-    return [...segments][0]?.segment??"";
-  };
-  if(/\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}|\p{Script=Arabic}|\p{Script=Hebrew}|\p{Script=Devanagari}|\p{Script=Bengali}/u.test(words[0]))return first(words[0]);
-  return words.slice(0,2).map(first).join("").toLocaleUpperCase(locale);
+  const segmenter=new Intl.Segmenter(locale,{granularity:"grapheme"});
+  const first=(text:string)=>[...segmenter.segment(text)][0]?.segment??"";
+  const normalized=normalizePreviewName(name);
+  const words=normalized.split(" ").filter(word=>/\p{L}|\p{N}/u.test(word));
+  if(!words.length)return first(normalized);
+  const initial=(word:string)=>first(first(word.replace(/^[^\p{L}\p{N}]+/u,"")).toLocaleUpperCase(locale));
+  if(/\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}|\p{Script=Arabic}|\p{Script=Hebrew}|\p{Script=Devanagari}|\p{Script=Bengali}/u.test(words[0]))return initial(words[0]);
+  return words.slice(0,2).map(initial).join("");
 }

@@ -99,6 +99,7 @@ previewTag: VORSCHAU
 previewYourCompany: Ihr Unternehmen
 previewClear: Namen löschen
 previewTryIt: Probieren Sie es mit dem Namen Ihres Unternehmens
+previewShownHere: Mit dem Namen Ihres Unternehmens gezeigt, nur auf Ihrem Bildschirm.
 foundingOpen: Freie Founding-Ten-Plätze
 rankHero: Ein Ort, an dem die Welt Sie sieht.
 foundingHall: Zehn Plätze für die Ersten. Jeder behält das Founding-Ten-Abzeichen für immer: Es würdigt die Reihenfolge des Einstiegs, nie die Position in der Rangliste.

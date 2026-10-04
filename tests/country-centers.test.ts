@@ -44,16 +44,20 @@ test("the map file is the equirectangular world the pins are placed on",()=>{
   assert.ok(features.length>150,"the country shapes are read");
 });
 
+/** The only states the 1:110m map leaves out, whose pins may stand just off its land. */
+const OFF_THE_MAP=["BH","MO","MT"];
+
 test("every country's pin stands on land, or within 2.5 degrees of it for a state the map's scale leaves out",()=>{
-  const far:string[]=[];
+  const far:string[]=[], offLand:string[]=[];
   for(const code of Object.keys(COUNTRY_CENTERS)){
     const point=mapPoint(code)!;
     const x=point.x/100*MAP_WIDTH, y=point.y/100*MAP_HEIGHT;
     assert.ok(x>=0&&x<=MAP_WIDTH&&y>=0&&y<=MAP_HEIGHT,`${code} is on the map`);
     // 3 map units to a degree.
-    if(!onLand(x,y)&&toLand(x,y)>7.5)far.push(code);
+    if(!onLand(x,y)){ offLand.push(code); if(toLand(x,y)>7.5)far.push(code); }
   }
   assert.deepEqual(far,[]);
+  assert.deepEqual(offLand.sort(),OFF_THE_MAP,"every other country's pin is on its land");
 });
 
 test("a country the table does not know, or no country at all, gets no pin",()=>{

@@ -99,6 +99,7 @@ previewTag: PODGLĄD
 previewYourCompany: Twoja firma
 previewClear: Wyczyść nazwę
 previewTryIt: Spróbuj z nazwą swojej firmy
+previewShownHere: Z nazwą twojej firmy, tylko na twoim ekranie.
 foundingOpen: Wolne miejsca Founding Ten
 rankHero: Miejsce, w którym widzi cię świat.
 foundingHall: Dziesięć miejsc dla pierwszych. Każde zachowuje na zawsze odznakę Founding Ten: wyróżnia kolejność wejścia, nigdy pozycję w rankingu.
