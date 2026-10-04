@@ -3084,3 +3084,31 @@ pending independent critical review, actual CI and parent-managed push. Pre-reba
 gates passed: 763/763 tests, check, lint (0 errors/3 existing warnings), and build.
 No P0.4 checklist is marked done. Design and coverage:
 docs/MAIL_RECIPIENT_LOCALE.md. Frozen diff and gate results will be reported to parent.
+
+
+### Third-party support information/discovery — 2026-10-04 (pending independent review)
+
+Founder-authorized read-only slice on codex/third-party-support-info, based on accepted
+main 8586c1191a9e25f16c65ab9b3f3c6f1f742e8fbb. /support and
+/companies/[slug]/support share standalone copy in all 20 site languages. A visible
+company-profile information CTA binds the exact persisted live public Business board
+row; unavailable remains distinct from not found with native retry and ranking
+links. Only that row's ID reaches the existing approved-logo reader; company names are escaped and isolated with bdi.
+SponsoredDisclosure links to the general explanation. No existing locale catalogs,
+global styles, schemas, authentication, financial behavior or product rules change.
+
+The approved ranking rule is stated plainly: higher confirmed eligible commercial
+support means a higher sponsored position; refunds/chargebacks reduce eligible
+support. Third-party checkout remains explicitly planned/unavailable, with no payment
+control, guaranteed position/quality/Games result or payout promise. The information
+page does not claim the canonical support ledger already feeds the legacy public
+board. People support is not enabled. P0.5 and P2.1 remain unchecked.
+
+Actual esbuild-rendered route tests cover recipient/query binding, encoded slugs,
+unavailable/404, approved-logo wiring, escaped names/bdi, discovery CTAs and all 20
+locales. A migrated-SQLite regression drives the existing live board and proves no
+writes on GET; the unchanged foundation suite covers recipient/order/source/refund
+safeguards. Local gates passed: targeted 48/48, full 777/777, check, lint
+(0 errors/3 existing warnings), build and diff-check. Exact-source independent
+review remains pending; parent owns push, actual CI and deployment. No production
+activation or deployed screenshot acceptance is claimed.
