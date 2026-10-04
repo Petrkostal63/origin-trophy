@@ -234,7 +234,7 @@ test("broker does not revive readiness from a late texture promise after context
   const fake:SkyScene={canvas:new Canvas() as unknown as HTMLCanvasElement,ready,isReady:()=>drawn,
     setSize(){},setApproach(){},setShift(){},setCentre(){},setOrigin(){},setActive(){},setReducedMotion(){},
     grab(){},turn(){},release(){},resetTurn(){},dispose(){},stats:()=>({frames:0,renderMs:0,pixelRatio:1}),
-    benchmark:()=>({medianMs:0,p95Ms:0,maxMs:0,pixels:"1x1"}),positions:()=>({moon:{x:0,y:0,visible:false},mars:{x:0,y:0,visible:false},sun:{x:0,y:0,visible:false}}),earth:()=>({left:0,right:0,top:0,bottom:0})};
+    benchmark:()=>({medianMs:0,p95Ms:0,maxMs:0,pixels:"1x1"}),positions:()=>({moon:{x:0,y:0,visible:false},mars:{x:0,y:0,visible:false},sun:{x:0,y:0,visible:false}}),earth:()=>({left:0,right:0,top:0,bottom:0}),moon:()=>({left:0,right:0,top:0,bottom:0})};
   fixtures.__brokerFactory=options=>{notify=options.onReady;return fake;};
   const result=await build({entryPoints:["lib/sky/broker.ts"],bundle:true,write:false,format:"esm",platform:"node",target:"es2022",
     plugins:[{name:"scene-boundary",setup(build){

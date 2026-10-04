@@ -60,6 +60,7 @@ export type NavHref="/rankings"|"/countries"|"/sectors"|"/people";
 export function currentNavHref(pathname:string):NavHref|null {
   if(pathname==="/people"||pathname.startsWith("/people/"))return "/people";
   if(pathname==="/countries"||pathname==="/sectors"||pathname==="/rankings")return pathname;
+  if(pathname.startsWith("/rankings/"))return "/rankings";
   if(pathname==="/"||pathname.startsWith("/companies/"))return "/rankings";
   return null;
 }

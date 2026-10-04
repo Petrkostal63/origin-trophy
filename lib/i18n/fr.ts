@@ -6,7 +6,7 @@ countries: Pays
 sectors: Secteurs
 entry: Entreprises fondatrices
 chapter: LE CHAPITRE FONDATEUR
-titleA: Votre entreprise sur la
+titleA: Votre société sur la
 titleB: scène mondiale.
 hero: Le monde remarquera votre entreprise. Reste à savoir si ce sera avant vos concurrents. D’abord un classement selon le soutien payé, puis des compétitions où le talent décide.
 discover: Je veux me montrer
