@@ -72,6 +72,10 @@ sectorPosition: Trong ngành
 placeAbove: Hơn một bậc
 placeBelow: Kém một bậc
 supportGap: Chênh lệch hỗ trợ
+share: Chia sẻ
+copyLink: Sao chép liên kết
+linkCopied: Đã sao chép liên kết
+followUs: Theo dõi Origin Trophy
 install: Thêm vào màn hình chính
 installDesc: Mang Origin Trophy vào điện thoại.
 ios: Trong Safari, mở Chia sẻ rồi chọn Thêm vào Màn hình chính.

@@ -72,6 +72,10 @@ sectorPosition: 業種内
 placeAbove: ひとつ上
 placeBelow: ひとつ下
 supportGap: サポートの差
+share: 共有
+copyLink: リンクをコピー
+linkCopied: リンクをコピーしました
+followUs: Origin Trophy をフォロー
 install: ホーム画面に追加
 installDesc: Origin Trophyをスマートフォンに。
 ios: Safariで「共有」を開き、「ホーム画面に追加」を選択してください。

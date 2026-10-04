@@ -72,6 +72,10 @@ sectorPosition: 업종 내
 placeAbove: 한 계단 위
 placeBelow: 한 계단 아래
 supportGap: 후원 차이
+share: 공유
+copyLink: 링크 복사
+linkCopied: 링크가 복사되었습니다
+followUs: Origin Trophy 팔로우
 install: 홈 화면에 추가
 installDesc: 휴대전화에서 Origin Trophy를 만나세요.
 ios: Safari에서 공유를 열고 홈 화면에 추가를 선택하세요.

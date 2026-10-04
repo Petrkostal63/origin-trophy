@@ -72,6 +72,10 @@ sectorPosition: У своїй галузі
 placeAbove: На місце вище
 placeBelow: На місце нижче
 supportGap: Різниця в підтримці
+share: Поділитися
+copyLink: Копіювати посилання
+linkCopied: Посилання скопійовано
+followUs: Стежте за Origin Trophy
 install: Додати на головний екран
 installDesc: Origin Trophy у вашому телефоні.
 ios: У Safari відкрийте «Поширити», потім «На початковий екран».

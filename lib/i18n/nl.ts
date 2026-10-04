@@ -72,6 +72,10 @@ sectorPosition: In de eigen sector
 placeAbove: Eén plaats hoger
 placeBelow: Eén plaats lager
 supportGap: Verschil in steun
+share: Delen
+copyLink: Link kopiëren
+linkCopied: Link gekopieerd
+followUs: Volg Origin Trophy
 install: Toevoegen aan beginscherm
 installDesc: Houd Origin Trophy op uw telefoon.
 ios: Open in Safari Delen en kies Zet op beginscherm.

@@ -72,6 +72,10 @@ sectorPosition: अपने क्षेत्र में
 placeAbove: एक स्थान ऊपर
 placeBelow: एक स्थान नीचे
 supportGap: समर्थन का अंतर
+share: शेयर करें
+copyLink: लिंक कॉपी करें
+linkCopied: लिंक कॉपी हो गया
+followUs: Origin Trophy को फ़ॉलो करें
 install: होम स्क्रीन पर जोड़ें
 installDesc: Origin Trophy को अपने फ़ोन पर रखें।
 ios: Safari में शेयर खोलें, फिर होम स्क्रीन पर जोड़ें चुनें।

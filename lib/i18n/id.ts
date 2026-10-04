@@ -72,6 +72,10 @@ sectorPosition: Di sektornya
 placeAbove: Satu peringkat di atas
 placeBelow: Satu peringkat di bawah
 supportGap: Selisih dukungan
+share: Bagikan
+copyLink: Salin tautan
+linkCopied: Tautan disalin
+followUs: Ikuti Origin Trophy
 install: Tambahkan ke layar utama
 installDesc: Simpan Origin Trophy di ponsel Anda.
 ios: Di Safari, buka Bagikan, lalu pilih Tambahkan ke Layar Utama.

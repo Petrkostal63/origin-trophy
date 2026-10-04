@@ -10,6 +10,7 @@ import { SponsoredDisclosure, euro } from "@/components/sponsored-board";
 import { getLanguage } from "@/lib/i18n/server";
 import { regionName } from "@/lib/i18n/visitor-country";
 import { surroundings } from "@/lib/preseason/standings";
+import { ShareBar } from "@/components/share-bar";
 export const dynamic="force-dynamic";
 export default async function CompanyPage({params}:{params:Promise<{slug:string}>}) {
   const [board,{slug},{t,locale}]=await Promise.all([publicBoard(),params,getLanguage()]);
@@ -35,5 +36,8 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
       {around.above&&<li><SiteLink href={`/companies/${encodeURIComponent(around.above.slug)}`}><span>{t.placeAbove}</span><strong>#{number.format(around.above.rank)} <bdi translate="no">{around.above.name}</bdi></strong>{around.gapMinor!==null&&<small>{t.supportGap}: <bdi>{euro(around.gapMinor,locale)}</bdi></small>}</SiteLink></li>}
       {around.below&&<li><SiteLink href={`/companies/${encodeURIComponent(around.below.slug)}`}><span>{t.placeBelow}</span><strong>#{number.format(around.below.rank)} <bdi translate="no">{around.below.name}</bdi></strong></SiteLink></li>}
     </ul>
-    <p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p><ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
+    <p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p>{/* Shared by the visitor, with the card image where the device allows it;
+        the text says what the place is: a sponsored position. */}
+    <ShareBar path={`/companies/${encodeURIComponent(company.slug)}`} card={`/api/share/${encodeURIComponent(company.slug)}`} text={`${company.name} · ${t.position} #${company.rank} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied}}/>
+    <ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
 }

@@ -72,6 +72,10 @@ sectorPosition: 在其行业
 placeAbove: 上一名
 placeBelow: 下一名
 supportGap: 支持差额
+share: 分享
+copyLink: 复制链接
+linkCopied: 链接已复制
+followUs: 关注 Origin Trophy
 install: 添加到主屏幕
 installDesc: 将 Origin Trophy 放在您的手机上。
 ios: 在 Safari 中打开“分享”，然后选择“添加到主屏幕”。

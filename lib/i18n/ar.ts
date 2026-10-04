@@ -72,6 +72,10 @@ sectorPosition: في قطاعها
 placeAbove: مرتبة أعلى
 placeBelow: مرتبة أدنى
 supportGap: فرق الدعم
+share: مشاركة
+copyLink: نسخ الرابط
+linkCopied: تم نسخ الرابط
+followUs: تابع Origin Trophy
 install: إضافة إلى الشاشة الرئيسية
 installDesc: احتفظ بـ Origin Trophy على هاتفك.
 ios: في Safari افتح المشاركة ثم اختر إضافة إلى الشاشة الرئيسية.

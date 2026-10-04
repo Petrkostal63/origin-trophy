@@ -72,6 +72,10 @@ sectorPosition: In der eigenen Branche
 placeAbove: Einen Platz höher
 placeBelow: Einen Platz tiefer
 supportGap: Unterschied in der Unterstützung
+share: Teilen
+copyLink: Link kopieren
+linkCopied: Link kopiert
+followUs: Origin Trophy folgen
 install: Zum Startbildschirm hinzufügen
 installDesc: Origin Trophy auf Ihrem Smartphone.
 ios: In Safari „Teilen“ öffnen und „Zum Home-Bildschirm“ wählen.

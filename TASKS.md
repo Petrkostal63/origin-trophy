@@ -2049,6 +2049,17 @@ model already carries both participant types and separate ranking universes.
 - [ ] Keep analytics configurable/privacy-compatible.
 - [ ] Run check/lint/build and commit.
 
+> **Sharing (2026-10-04), founder-requested, branch `claude/social-share`,
+> stacked on `claude/profiles-places`, awaiting review; no box above is
+> checked by it.** A company profile, the countries and the sectors offer one
+> Share button: on a phone it opens the system share sheet (Instagram, TikTok,
+> WhatsApp, whatever is installed) with the profile's card image where the
+> device can share files; elsewhere, the networks' own share links (X,
+> Facebook, LinkedIn, WhatsApp) and Copy link. Nothing is posted by Origin
+> Trophy, and a typed name preview is never shareable. The official profiles
+> (`lib/share.ts`, `SOCIAL_PROFILES`) stay empty until the founder gives real
+> addresses; only https addresses on each network's own host will be linked.
+
 ## P0.13 — Security, reliability and launch QA
 
 - [ ] Full server-side authorization review.

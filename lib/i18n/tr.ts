@@ -72,6 +72,10 @@ sectorPosition: Kendi sektöründe
 placeAbove: Bir sıra yukarıda
 placeBelow: Bir sıra aşağıda
 supportGap: Destek farkı
+share: Paylaş
+copyLink: Bağlantıyı kopyala
+linkCopied: Bağlantı kopyalandı
+followUs: Origin Trophy'yi takip edin
 install: Ana ekrana ekle
 installDesc: Origin Trophy telefonunuzda olsun.
 ios: Safari’de Paylaş’ı açın, ardından Ana Ekrana Ekle’yi seçin.

@@ -72,6 +72,10 @@ sectorPosition: Dans son secteur
 placeAbove: Une place au-dessus
 placeBelow: Une place en dessous
 supportGap: Écart de soutien
+share: Partager
+copyLink: Copier le lien
+linkCopied: Lien copié
+followUs: Suivre Origin Trophy
 install: Ajouter à l’écran d’accueil
 installDesc: Gardez Origin Trophy sur votre téléphone.
 ios: Dans Safari, ouvrez Partager, puis Sur l’écran d’accueil.

@@ -72,6 +72,10 @@ sectorPosition: নিজের খাতে
 placeAbove: এক ধাপ উপরে
 placeBelow: এক ধাপ নিচে
 supportGap: সমর্থনের পার্থক্য
+share: শেয়ার করুন
+copyLink: লিংক কপি করুন
+linkCopied: লিংক কপি হয়েছে
+followUs: Origin Trophy-কে ফলো করুন
 install: হোম স্ক্রিনে যোগ করুন
 installDesc: ফোনে Origin Trophy রাখুন।
 ios: Safari-তে শেয়ার খুলে হোম স্ক্রিনে যোগ করুন বেছে নিন।
