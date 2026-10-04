@@ -418,10 +418,13 @@ footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#
 .orbital-planet .planet-fallback,
 .prestige-home .preseason-hero>.orbital-planet .planet-fallback { inset:auto; top:50%; left:50%; right:auto;
   width:auto; height:min(60%,62vmin); aspect-ratio:1; transform:translate(-50%,-50%); }
-.prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:71%; }
+/* Beside the copy the scene aims at the Earth (lib/sky/scene.ts): 47% of the
+   hero's height across, or 24.2vw on narrower screens, at 71% - the globe's
+   box is that over the 92% its picture fills. */
+.prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:71%; height:min(51%,26.3vw); }
 @media (max-width:899px) {
   .prestige-home .preseason-hero>.orbital-planet { opacity:1; }
-  .prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:50%; top:50%; }
+  .prestige-home .preseason-hero>.orbital-planet .planet-fallback { left:50%; top:50%; height:min(60%,62vmin); }
 }
 /* Credit for the sky's imagery - present because the licence asks for it, quiet
    because it is not the point of the page. */

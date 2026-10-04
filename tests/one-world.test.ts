@@ -109,6 +109,7 @@ test("the navigation names both boards by whom they rank and marks the page's bo
   assert.deepEqual(currentNav("/people"),{href:"/people",value:"page"});
   assert.deepEqual(currentNav("/"),{href:"/rankings",value:"true"});
   assert.deepEqual(currentNav("/companies/kovarna-novak"),{href:"/rankings",value:"true"});
+  assert.deepEqual(currentNav("/rankings/promotion"),{href:"/rankings",value:"true"});
   assert.equal(currentNav("/join"),null);
   const css=read("app/prestige.css");
   for(const rule of [`.site-header nav a[aria-current]`,`body:has(.countries-page) .site-header nav a[href="/countries"]`,`body:has(.people-page) .site-header .nav-people`])

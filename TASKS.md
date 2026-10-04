@@ -2174,6 +2174,20 @@ model already carries both participant types and separate ranking universes.
 >   display face, so Vietnamese is set whole there too;
 > - the individual's redirect comes before any database read; the cookie and
 >   the world type live in `lib/world.ts` and are tested there.
+>
+> **Re-review of `0b18ca0`: APPROVED WITH FOLLOW-UP. Follow-ups done on the
+> same branch:**
+> - the stand-in globe (before the scene draws, and without WebGL) is sized
+>   and placed like the re-framed Earth: within 3% from 1024 to 2560 px;
+> - the Moon, which now circles the fixed Earth, stays clear of every
+>   headline and lede line through a lunation (6 languages, 1024 and 1280 px,
+>   every second day; closest 12 px). The French headline is shorter ("Votre
+>   société sur la");
+> - the framing's independence from the date is a pure test
+>   (`tests/sky-composition.test.ts`), the Earth and Moon outlines are
+>   measurable with `?skydebug`;
+> - the board is read once per request; `/rankings/promotion` marks the
+>   Companies link.
 
 ## P0.10 — PWA and mobile
 
