@@ -1986,8 +1986,9 @@ model already carries both participant types and separate ranking universes.
 > **Rankings desire and house-voice pass (2026-10-03), founder-requested, PR #95
 > on `claude/ranking-desire`, awaiting review; no box above is checked by it.**
 > `/rankings` now says why a company would want a place there:
-> - the Founding Ten places are shown as ten seats, lit only for confirmed
->   founding entries (`foundingPlaces()`);
+> - the Founding Ten places are shown as ten seats, lit while open and dark
+>   once a confirmed founding entry takes one (`foundingPlaces()`), and only
+>   while the campaign is open;
 > - six benefits: five describe what ships today. The sixth, the Founding Ten
 >   badge, is the approved MASTER_PLAN 2.4 commitment; showing it on a company
 >   is still open P0.5/P0.6 work. The board's promise names no logo until P0.6

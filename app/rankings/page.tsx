@@ -19,7 +19,7 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
         {/* The board is named inside the heading, so a heading list read
             aloud says "sponsored" before the promise too; and the page owns
             the commercial nature up front, in the disclosure's own words. */}
-        <h1><span className="page-kicker">{t.board}</span><span className="rank-hero-title">{t.rankHero}</span></h1>
+        <h1><span className="page-kicker">{t.board}</span>{" "}<span className="rank-hero-title">{t.rankHero}</span></h1>
         <p className="rank-hero-lede">{t.boardDesc}</p>
         <p className="rank-hero-honest">{t.disclosureLead}</p>
       </div>

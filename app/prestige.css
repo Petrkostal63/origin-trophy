@@ -615,7 +615,6 @@ html[lang="zh"] .rank-hero h1,html[lang="ja"] .rank-hero h1,html[lang="ko"] .ran
 .founding-hall-seats { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
 .founding-hall-seats li { position:relative; aspect-ratio:3 / 4; display:grid; place-items:end center; padding-bottom:9px; border:1px solid #e2c88759; border-radius:9px 9px 3px 3px; background:linear-gradient(180deg,#e2c88712,#e2c88702 70%); color:#cdb57c; font:500 .78rem var(--font-sans); }
 .founding-hall-seats li::before { content:""; position:absolute; inset:-1px; border-radius:inherit; box-shadow:0 0 22px #e2c88733,inset 0 0 14px #e2c8871a; opacity:0; }
-.founding-hall-seats li.taken { border-color:#f1dfae; background:linear-gradient(160deg,#f3e2b2,#c9a65f); color:#19160e; }
 .founding-hall-count { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin:24px 0 8px; }
 .founding-hall-count strong { font:400 2.7rem/1 var(--font-display); color:#f4f2ed; }
 .founding-hall-count strong span { color:#8d8e98; font-size:1.35rem; }
@@ -703,6 +702,7 @@ html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-
 html[dir="rtl"] .rank-hero h1 .page-kicker { letter-spacing:0; }
 /* The page owns what it sells, up front, in the disclosure's own words. */
 .rank-hero-honest { margin:1.1rem 0 0; font:italic 400 1.08rem/1.5 var(--font-display); color:#d9c08a; }
+html:is([lang="zh"],[lang="ja"],[lang="ko"],[lang="hi"],[lang="bn"]) .rank-hero-honest { font-style:normal; }
 /* A filter's notice captions the board it filters. */
 .rank-board { display:grid; gap:18px; }
 .rank-filter { margin:0; color:var(--muted-foreground); font-size:.9rem; }

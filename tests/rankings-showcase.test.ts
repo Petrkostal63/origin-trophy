@@ -4,15 +4,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
 import esbuild from "esbuild";
-import { launchPricing, quoteEntry, tiersOf, type Pricing } from "../lib/preseason/rules.ts";
+import { campaignOpen, launchPricing, quoteEntry, tiersOf, type Pricing } from "../lib/preseason/rules.ts";
 import { en, type Messages } from "../lib/i18n/en.ts";
 import { cs } from "../lib/i18n/cs.ts";
 import { catalogs } from "../lib/i18n/catalogs.ts";
 
 /**
  * The rankings page now says why a company would want a place on the board.
- * What it may say is pinned here: the Founding Ten seats light up only for
- * confirmed entries, the tiers are the pricing's own numbers, the badge is never
+ * What it may say is pinned here: a Founding Ten seat goes dark only for a
+ * confirmed entry, the tiers are the pricing's own numbers, the badge is never
  * tied to a position, and the sponsored board is named before the promise.
  *
  * Bundled with esbuild, like the other component tests: Node strips types but
@@ -49,6 +49,19 @@ test("the tiers shown are the pricing's own ordinals and amounts, the badge only
     assert.equal(quoteEntry(launchPricing,tier.from-1,1).minimumMinor,tier.minimumMinor);
 });
 
+test("the price list and the Founding Ten panel show only while the campaign takes entries, by checkout's own window",()=>{
+  const windowed:Pricing={...launchPricing,startsAt:1000,endsAt:2000};
+  for(const now of [0,999,1000,1500,1999,2000,5000]){
+    let quotes=true;
+    try { quoteEntry(windowed,0,now); } catch { quotes=false; }
+    assert.equal(campaignOpen(windowed,now),quotes,String(now));
+  }
+  assert.equal(campaignOpen(launchPricing,Date.now()),true,"the launch pricing is open");
+  // Both readers on the page use it: no tiers and no open places for a closed campaign.
+  const runtime=fs.readFileSync(path.join(root,"lib/preseason/runtime.ts"),"utf8");
+  assert.equal(runtime.match(/campaignOpen\(pricing,Date\.now\(\)\)/g)?.length,2);
+});
+
 test("every price shown is checkout's own, ordinal by ordinal, and the badge never reaches an entry past the limit",()=>{
   const configs:Pricing[]=[
     launchPricing,
@@ -73,7 +86,7 @@ test("every price shown is checkout's own, ordinal by ordinal, and the badge nev
   assert.deepEqual(tiersOf(configs[5]).map(row=>row.badge),[true,true,false],"tiers wholly within the limit both carry it");
 });
 
-test("the Founding Ten seats light up only for confirmed entries, and the count is the open places",async()=>{
+test("a Founding Ten seat goes dark only for a confirmed entry, and the count is the open places",async()=>{
   const {FoundingHall,html}=await showcase();
   const markup:string=html(FoundingHall,{places:{limit:10,taken:3,open:7},openLabel:cs.foundingOpen,note:cs.foundingHall,locale:"cs"});
   assert.equal(markup.match(/<li /g)?.length,10);

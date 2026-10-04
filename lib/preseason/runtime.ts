@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { env } from "cloudflare:workers";
 import { PreseasonRepository, type Database } from "./repository.ts";
-import { launchPricing, quoteEntry, tiersOf, type EntryTier } from "./rules.ts";
+import { campaignOpen, launchPricing, tiersOf, type EntryTier } from "./rules.ts";
 
 export function repository():PreseasonRepository {
   const db=(env as {DB?:D1Database}).DB;
@@ -25,13 +25,14 @@ const activePricing=cache(async()=>(await repository().pricing("preseason"))??la
  * The Founding Ten places still open in the live campaign, from confirmed
  * founding entries only (MASTER_PLAN 2.4: the launch UI may show them, and
  * only truthfully). The limit is the active pricing's, or the launch pricing
- * before any is stored. Null when it cannot be read: then no count is shown
- * rather than a guessed one.
+ * before any is stored. Null when it cannot be read, and while the campaign
+ * is closed: then no count is shown rather than places nobody can take.
  */
 export async function foundingPlaces():Promise<{limit:number;taken:number;open:number}|null> {
   try {
     const repo=repository();
     const [pricing,taken]=await Promise.all([activePricing(),repo.foundingTenTaken({campaignId:"preseason",mode:"live"})]);
+    if(!campaignOpen(pricing,Date.now()))return null;
     const limit=pricing.foundingBadgeLimit;
     return {limit,taken:Math.min(limit,taken),open:Math.max(0,limit-taken)};
   } catch {
@@ -44,13 +45,12 @@ export async function foundingPlaces():Promise<{limit:number;taken:number;open:n
  * amounts, for showing what the first places cost. Read from the active
  * pricing (or the launch pricing before any is stored), so the page shows the
  * same numbers checkout will quote. Null when the pricing cannot be read, and
- * while the campaign is closed - when `quoteEntry` would quote nothing.
+ * while the campaign is closed (`campaignOpen`, the window `quoteEntry` enforces).
  */
 export async function entryTiers():Promise<EntryTier[]|null> {
   try {
     const pricing=await activePricing();
-    try { quoteEntry(pricing,0,Date.now()); } catch { return null; }
-    return tiersOf(pricing);
+    return campaignOpen(pricing,Date.now())?tiersOf(pricing):null;
   } catch {
     console.error("entry_tiers_unavailable");
     return null;

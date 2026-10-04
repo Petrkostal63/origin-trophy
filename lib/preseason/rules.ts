@@ -43,6 +43,10 @@ export function tiersOf(pricing:Pick<Pricing,"foundingBadgeLimit"|"tiers">):Entr
     return row;
   });
 }
+/** Whether a pricing's campaign takes entries at `now` - the window `quoteEntry` enforces. */
+export function campaignOpen(pricing:Pick<Pricing,"startsAt"|"endsAt">,now:number):boolean {
+  return now>=pricing.startsAt&&(pricing.endsAt===null||now<pricing.endsAt);
+}
 export function quoteEntry(config:unknown, paidCompanyCount:number, now:number) {
   const c=pricingSchema.parse(config);
   if(!Number.isSafeInteger(paidCompanyCount)||paidCompanyCount<0) throw new Error("Invalid company count");

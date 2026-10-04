@@ -4,10 +4,13 @@ import { foundingMeter } from "@/lib/founding-meter";
 
 /**
  * What the rankings page shows around the board, so a company can see why it
- * would want a place there - all of it true today:
- * - the Founding Ten places as seats, lit only for confirmed founding entries;
- * - what a place gives (the podium, a company page, the country and sector
- *   views, the share card, the Founding Ten badge, the 20 languages);
+ * would want a place there:
+ * - the Founding Ten places as seats, lit while open and dark once a
+ *   confirmed founding entry takes one;
+ * - what a place gives: the public world board (its top three on the podium),
+ *   a company page, the country and sector views, the share card and the 20
+ *   languages, all shipped today - and the Founding Ten badge, the
+ *   commitment MASTER_PLAN 2.4 makes to the first ten;
  * - the entry tiers of the live pricing, the same numbers checkout quotes.
  * No company, count or activity here is invented, and nothing reads a
  * sponsored position as a verdict on quality: the badge marks the order of
