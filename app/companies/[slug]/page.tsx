@@ -1,3 +1,5 @@
+import { companySupportPath } from "@/lib/business/support-info";
+import { supportInfoCopy } from "@/lib/i18n/support-info";
 import { ShareCardActions } from "@/components/share-card-actions";
 import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
@@ -18,5 +20,5 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
   // service has just verified, or nothing - so no pending, rejected,
   // superseded, legacy or unreadable asset can reach this markup.
   const logo=await readPublicLogoFor(company.id);
-  return <main className="company-page"><SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink><div className="profile-grid"><section className="profile-main"><CompanyLogo logo={logo}/><p className="page-kicker"><bdi>{company.country} · {company.sector}</bdi></p><h1><bdi translate="no">{company.name}</bdi></h1><p className="profile-summary" dir="auto">{company.summary}</p><div className="profile-status"><span>{t.verification}</span><strong>{t.verified}</strong></div></section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{company.rank}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div></aside></div><ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
+  return <main className="company-page"><SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink><div className="profile-grid"><section className="profile-main"><CompanyLogo logo={logo}/><p className="page-kicker"><bdi>{company.country} · {company.sector}</bdi></p><h1><bdi translate="no">{company.name}</bdi></h1><p className="profile-summary" dir="auto">{company.summary}</p><div className="profile-status"><span>{t.verification}</span><strong>{t.verified}</strong></div></section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{company.rank}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div></aside></div><p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p><ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
 }
