@@ -1851,6 +1851,22 @@ model already carries both participant types and separate ranking universes.
 > reconciliation of verified provider state into payment events, the support
 > ledger, the Founding Ten ordinal and the board; top-ups; live mode (needs
 > the founder's Stripe account, final terms and explicit activation).
+>
+> **Reconciliation, test mode (2026-10-05), branch `claude/p05-reconcile`,
+> stacked on `claude/p05-checkout`, awaiting independent review; no box below
+> is checked by it.** A verified, recorded Stripe test event brings the order
+> it names up to what Stripe holds now (read back from Stripe, never from the
+> event): one cumulative payment state per change, and in the same batch the
+> support record (source self), ledger entries that converge gross support,
+> eligible rank credit, refunds and chargebacks on that state, the company's
+> founding ordinal (Founding Ten up to the badge limit, kept after a refund),
+> and support_confirmed / support_reversed / founder_joined events. Refunds and
+> open or lost disputes take rank credit back; a won dispute returns it. The
+> same event twice, events out of order and two at once all converge on the
+> latest state; a disagreeing provider state credits nothing and is audited
+> for an operator. Test payments never reach the live board. Not yet: a
+> scheduled sweep, the operator view (P0.7), rank-change events (P0.6),
+> top-ups, live mode.
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.

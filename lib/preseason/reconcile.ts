@@ -1,0 +1,214 @@
+import { eligibleSupport, pricingSchema, type Order, type PaymentEvent } from "./rules.ts";
+import type { Database, Statement } from "./repository.ts";
+
+/**
+ * P0.5 reconciliation: what the payment provider holds for one order becomes
+ * the order's next payment state - and with it, in the same batch, the support
+ * record, the ledger, the Founding entry and the participant's events.
+ *
+ * Only a verified provider event starts it, and it does not trust what that
+ * event says: it reads the order's payment from the provider afterwards. So
+ * events that arrive late, twice or out of order all converge on the
+ * provider's current state, and the browser's return from checkout confirms
+ * nothing.
+ */
+
+/** One order's payment as the provider holds it now. */
+export type ProviderPayment={
+  /** The order the provider's own objects name; it must be this order. */
+  orderId:string|null; checkoutId:string; currency:string;
+  /** Money received: 0 until the payment succeeds, then the order's amount. */
+  receivedMinor:number; refundedMinor:number;
+  /** An inquiry moves no money; an open or lost dispute takes it back; a won one returns it. */
+  disputes:{status:"inquiry"|"open"|"won"|"lost";amountMinor:number}[];
+  /** When the payment succeeded (ms); null while unpaid. */
+  paidAt:number|null;
+};
+export type PaymentState={kind:PaymentEvent["kind"];confirmedMinor:number;reversedMinor:number};
+export type ReconcileOrder=Order&{participantId:string;providerCheckoutId:string|null;pricingConfig:string;payerAccountId:string|null};
+export type ReconcileOutcome="applied"|"unchanged"|"unpaid"|"duplicate";
+
+/** The provider and our records disagree: an operator decides, and retrying will not help. */
+export type ReconcileReason="unknown_order"|"mode_mismatch"|"no_checkout"|"provider_mismatch"|"money_mismatch";
+export class ReconcileError extends Error {
+  readonly reason:ReconcileReason;
+  constructor(reason:ReconcileReason) {
+    super(`Payment reconciliation needs an operator: ${reason}`);
+    this.reason=reason;
+  }
+}
+
+/** How much of what was received has been taken back, by refund and by dispute. */
+export function takenBack(payment:ProviderPayment) {
+  const refund=Math.min(payment.refundedMinor,payment.receivedMinor);
+  const disputed=payment.disputes.filter(d=>d.status==="open"||d.status==="lost").reduce((sum,d)=>sum+d.amountMinor,0);
+  return {refund,chargeback:Math.min(disputed,payment.receivedMinor-refund)};
+}
+
+/**
+ * The order's cumulative state: what was received, and how much of it the
+ * provider has taken back. Null while nothing has been received.
+ */
+export function paymentState(payment:ProviderPayment,previous:PaymentState|null):PaymentState|null {
+  if(payment.receivedMinor===0)return null;
+  const {refund,chargeback}=takenBack(payment);
+  const reversedMinor=refund+chargeback;
+  const kind:PaymentEvent["kind"]=payment.disputes.some(d=>d.status==="open"||d.status==="lost")?"disputed"
+    :previous&&reversedMinor<previous.reversedMinor?"reinstated":refund>0?"refunded":"confirmed";
+  return {kind,confirmedMinor:payment.receivedMinor,reversedMinor};
+}
+
+const whole=(value:number)=>Number.isSafeInteger(value)&&value>=0;
+/** The provider's reading must be about this order and this checkout, in its currency, for exactly its amount. */
+function check(order:ReconcileOrder,payment:ProviderPayment,previous:PaymentState|null) {
+  if(payment.orderId!==order.id||payment.checkoutId!==order.providerCheckoutId)throw new ReconcileError("provider_mismatch");
+  const amounts=[payment.receivedMinor,payment.refundedMinor,...payment.disputes.map(d=>d.amountMinor)];
+  if(payment.currency!==order.currency||!amounts.every(whole)||(payment.receivedMinor!==0&&payment.receivedMinor!==order.amountMinor)||
+    (previous!==null&&payment.receivedMinor<previous.confirmedMinor)||(payment.paidAt!==null&&!whole(payment.paidAt)))
+    throw new ReconcileError("money_mismatch");
+}
+
+const ORDER=`SELECT o.id, o.company_id AS companyId, o.participant_id AS participantId, o.campaign_id AS campaignId, o.mode, o.kind,
+  o.amount_minor AS amountMinor, o.support_minor AS supportMinor, o.currency, o.provider_checkout_id AS providerCheckoutId,
+  p.config_json AS pricingConfig, t.account_id AS payerAccountId
+  FROM payment_orders o JOIN pricing_versions p ON p.id=o.pricing_version_id
+  LEFT JOIN payment_terms_acceptances t ON t.order_id=o.id WHERE o.id=?`;
+const LATEST=`SELECT sequence, kind, confirmed_minor AS confirmedMinor, reversed_minor AS reversedMinor, occurred_at AS occurredAt
+  FROM payment_events WHERE order_id=? ORDER BY sequence DESC LIMIT 1`;
+/** Ledger categories, each with the direction it normally moves in. */
+const NATURAL={gross_support:"credit",eligible_rank_credit:"credit",refund:"debit",chargeback:"debit"} as const;
+type Category=keyof typeof NATURAL;
+/** Two writers raced: the loser's batch wrote nothing, and it starts again from a fresh reading. */
+const conflict=(error:unknown)=>/UNIQUE constraint failed: (payment_events|founding_entries)\./.test(String((error as Error|null)?.message??error));
+
+async function sha256(text:string) {
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+export class PaymentReconciler {
+  private readonly db:Database;
+  private readonly newId:()=>string;
+  constructor(db:Database,newId:()=>string) { this.db=db; this.newId=newId; }
+
+  /**
+   * Brings one order up to what the provider holds now, because of the
+   * verified event `providerEventId`. "duplicate": that event was applied
+   * already. "unchanged": nothing moved since the last state. "unpaid":
+   * nothing received. A ReconcileError leaves the order to an operator; any
+   * other error is transient and the event should be delivered again.
+   */
+  async reconcile(input:{providerEventId:string;orderId:string;mode:"test"|"live";observedAt:number;now:number},
+    fetch:(order:ReconcileOrder&{providerCheckoutId:string})=>Promise<ProviderPayment>):Promise<ReconcileOutcome> {
+    for(let attempt=1;;attempt++){
+      const order=await this.db.prepare(ORDER).bind(input.orderId).first<ReconcileOrder>();
+      if(!order)throw new ReconcileError("unknown_order");
+      if(order.mode!==input.mode)throw new ReconcileError("mode_mismatch");
+      const checkoutId=order.providerCheckoutId;
+      if(!checkoutId)throw new ReconcileError("no_checkout");
+      if(await this.db.prepare("SELECT 1 AS seen FROM payment_events WHERE provider_event_id=?").bind(input.providerEventId).first())return "duplicate";
+      // What is recorded is read BEFORE the provider is asked. A write landing
+      // in between takes the next sequence, so this one's insert conflicts and
+      // it starts again with a newer reading: the highest sequence always holds
+      // the latest reading, and a stale one never lands.
+      const previous=await this.db.prepare(LATEST).bind(order.id).first<PaymentState&{sequence:number;occurredAt:number}>();
+      const booked=await this.booked(order.id);
+      const payment=await fetch({...order,providerCheckoutId:checkoutId});
+      check(order,payment,previous);
+      const state=paymentState(payment,previous);
+      if(!state)return "unpaid";
+      if(previous&&previous.confirmedMinor===state.confirmedMinor&&previous.reversedMinor===state.reversedMinor)return "unchanged";
+      try {
+        await this.db.batch(await this.writes(order,previous,booked,state,payment,input));
+        return "applied";
+      } catch(error) {
+        if(attempt<3&&conflict(error))continue;
+        throw error;
+      }
+    }
+  }
+
+  /** What the ledger already says about the order, per category, in each category's own direction. */
+  private async booked(orderId:string):Promise<Record<Category,number>> {
+    const rows=(await this.db.prepare(`SELECT category, SUM(CASE direction WHEN 'credit' THEN amount_minor ELSE -amount_minor END) AS net
+      FROM commercial_ledger_entries WHERE order_id=? GROUP BY category`).bind(orderId).all<{category:string;net:number}>()).results;
+    const booked={gross_support:0,eligible_rank_credit:0,refund:0,chargeback:0};
+    for(const row of rows)if(row.category in NATURAL){
+      const category=row.category as Category;
+      booked[category]=NATURAL[category]==="credit"?Number(row.net):-Number(row.net);
+    }
+    return booked;
+  }
+
+  private async writes(order:ReconcileOrder,previous:(PaymentState&{sequence:number;occurredAt:number})|null,booked:Record<Category,number>,
+    state:PaymentState,payment:ProviderPayment,input:{providerEventId:string;observedAt:number;now:number}):Promise<Statement[]> {
+    const db=this.db;
+    const {refund,chargeback}=takenBack(payment);
+    // The first state happened when the payment succeeded; later ones when the
+    // provider said so - never earlier than the state before them.
+    const occurredAt=previous?Math.max(previous.occurredAt,input.observedAt):(payment.paidAt??input.observedAt);
+    const event:PaymentEvent={id:this.newId(),providerEventId:input.providerEventId,orderId:order.id,sequence:(previous?.sequence??0)+1,
+      kind:state.kind,confirmedMinor:state.confirmedMinor,reversedMinor:state.reversedMinor,occurredAt,recordedAt:input.now,
+      payloadHash:await sha256(JSON.stringify([order.id,payment.checkoutId,state.kind,state.confirmedMinor,state.reversedMinor,refund,chargeback]))};
+    const eligible=eligibleSupport(order,event);
+    const supportId=`support:${order.id}`;
+    const supportState=state.kind==="disputed"&&payment.disputes.some(d=>d.status==="open")?"disputed"
+      :state.reversedMinor===0?"confirmed":state.reversedMinor>=state.confirmedMinor?"reversed":"partially_reversed";
+    const universe=`(SELECT u.id FROM ranking_universes u JOIN participants p ON p.type=u.participant_type
+      WHERE p.id=? AND u.campaign_id=? AND u.mode=?)`;
+    const statements:Statement[]=[
+      // Plain INSERT: the order's next sequence and the event's own id are the race's arbiters.
+      db.prepare(`INSERT INTO payment_events (id, provider_event_id, order_id, sequence, kind, confirmed_minor, reversed_minor, occurred_at, recorded_at, payload_hash)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(event.id,event.providerEventId,event.orderId,event.sequence,event.kind,
+        event.confirmedMinor,event.reversedMinor,event.occurredAt,event.recordedAt,event.payloadHash),
+      db.prepare("INSERT INTO audit_events (id, actor_id, action, target_id, details_json, created_at) VALUES (?, NULL, 'payment.state', ?, ?, ?)")
+        .bind(`payment:${event.id}`,order.id,JSON.stringify({providerEventId:event.providerEventId,sequence:event.sequence,kind:event.kind,
+          confirmedMinor:event.confirmedMinor,reversedMinor:event.reversedMinor,refundMinor:refund,chargebackMinor:chargeback}),input.now),
+      // The company supports its own place: source "self", paid by the member who accepted the terms.
+      db.prepare(`INSERT OR IGNORE INTO support_records (id, universe_id, recipient_participant_id, supporter_account_id, supporter_participant_id,
+        source, order_id, gross_minor, currency, state, created_at, updated_at)
+        SELECT ?, ${universe}, ?, ?, NULL, 'self', ?, ?, ?, ?, ?, ?`)
+        .bind(supportId,order.participantId,order.campaignId,order.mode,order.participantId,order.payerAccountId,order.id,
+          state.confirmedMinor,order.currency,supportState,input.now,input.now),
+      db.prepare("UPDATE support_records SET state=?, gross_minor=?, updated_at=? WHERE id=?")
+        .bind(supportState,state.confirmedMinor,input.now,supportId),
+    ];
+    // The ledger moves by the difference between what it says and what is now
+    // true, so it always adds up to the provider's state.
+    const targets:Record<Category,number>={gross_support:state.confirmedMinor,eligible_rank_credit:eligible,refund,chargeback};
+    for(const category of Object.keys(NATURAL) as Category[]){
+      const delta=targets[category]-booked[category];
+      if(delta===0)continue;
+      const direction=delta>0?NATURAL[category]:NATURAL[category]==="credit"?"debit":"credit";
+      statements.push(db.prepare(`INSERT INTO commercial_ledger_entries (id, idempotency_key, support_id, order_id, payment_event_id, participant_id,
+        category, direction, amount_minor, currency, effective_at, created_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}')`)
+        .bind(this.newId(),`${category}:${event.id}`,supportId,order.id,event.id,order.participantId,category,direction,Math.abs(delta),
+          order.currency,event.occurredAt,input.now));
+    }
+    const participantEvent=(kind:string,key:string,payload:object)=>db.prepare(`INSERT OR IGNORE INTO participant_events
+      (id, participant_id, universe_id, kind, deduplication_key, payload_json, occurred_at, created_at) VALUES (?, ?, ${universe}, ?, ?, ?, ?, ?)`)
+      .bind(this.newId(),order.participantId,order.participantId,order.campaignId,order.mode,kind,key,JSON.stringify(payload),event.occurredAt,input.now);
+    if(!previous||previous.confirmedMinor===0)
+      statements.push(participantEvent("support_confirmed",`support_confirmed:${order.id}`,{orderId:order.id,amountMinor:state.confirmedMinor}));
+    if(state.reversedMinor>(previous?.reversedMinor??0))
+      statements.push(participantEvent("support_reversed",`support_reversed:${event.id}`,{orderId:order.id,kind:state.kind,reversedMinor:state.reversedMinor}));
+    // The company's founding place: the next ordinal of its campaign and mode,
+    // given the first time an entry stands with eligible support, and kept.
+    // The Founding Ten are the first ordinals up to the pricing's badge limit.
+    if(order.kind==="entry"&&order.companyId&&eligible>0){
+      const limit=pricingSchema.parse(JSON.parse(order.pricingConfig)).foundingBadgeLimit;
+      statements.push(db.prepare(`INSERT INTO founding_entries (company_id, campaign_id, mode, ordinal, confirmed_at, order_id, founding_ten)
+        SELECT ?, ?, ?, next, ?, ?, next <= ? FROM (SELECT COALESCE(MAX(ordinal), 0) + 1 AS next FROM founding_entries WHERE campaign_id=? AND mode=?)
+        WHERE NOT EXISTS (SELECT 1 FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?)`)
+        .bind(order.companyId,order.campaignId,order.mode,event.occurredAt,order.id,limit,order.campaignId,order.mode,
+          order.companyId,order.campaignId,order.mode),
+      db.prepare(`INSERT OR IGNORE INTO participant_events (id, participant_id, universe_id, kind, deduplication_key, payload_json, occurred_at, created_at)
+        SELECT ?, ?, ${universe}, 'founder_joined', ?, json_object('orderId', f.order_id, 'ordinal', f.ordinal, 'foundingTen', f.founding_ten), ?, ?
+        FROM founding_entries f WHERE f.company_id=? AND f.campaign_id=? AND f.mode=? AND f.order_id=?`)
+        .bind(this.newId(),order.participantId,order.participantId,order.campaignId,order.mode,
+          `founder_joined:${order.companyId}:${order.campaignId}:${order.mode}`,event.occurredAt,input.now,
+          order.companyId,order.campaignId,order.mode,order.id));
+    }
+    return statements;
+  }
+}
