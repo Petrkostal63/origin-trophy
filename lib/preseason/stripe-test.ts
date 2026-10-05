@@ -94,8 +94,12 @@ export async function testEventOrder(stripe:StripeReader,event:Stripe.Event):Pro
   return intent.metadata?.order_id??null;
 }
 
-/** An inquiry moves no money; anything else not yet won or lost is open, and takes the money back while it lasts. */
-const disputeStatus=(status:string):ProviderPayment["disputes"][number]["status"]=>
+/**
+ * An inquiry moves no money; anything else not yet won or lost is open, and takes the money back while it lasts.
+ * Unknown statuses fail closed: treated as open, so the money is taken back from rank credit
+ * while the founding place is kept, until Stripe says won or lost.
+ */
+export const disputeStatus=(status:string):ProviderPayment["disputes"][number]["status"]=>
   status==="won"?"won":status==="lost"?"lost":status.startsWith("warning_")?"inquiry":"open";
 
 /** One order's payment as Stripe holds it now, read by its Checkout Session. */

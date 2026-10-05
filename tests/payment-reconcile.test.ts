@@ -468,3 +468,42 @@ test("Stripe's word that an unpaid checkout closed releases its company at once"
     assert.equal(count(sql,"payment_events"),0);
   } finally {sql.close();}
 });
+
+test("a paid order is never released by a close; a reinstated order whose company holds another's place is audited and skipped",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme");
+    const first=await order("acme",2500);
+    const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+    const reconciler=new PaymentReconciler(db,newId);
+    // Paid, then (wrongly or late) marked closed: the payment state keeps it from being released.
+    stripe.set(first,paid(first,2500));
+    await reconciler.reconcile(input("evt_paid_1",first),fetch);
+    sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+4000,first);
+    const checkout=new BusinessCheckoutService(db,newId);
+    const quote=await checkout.quote("owner-acme","acme",NOW+60_000);
+    assert.equal(quote.status==="ok"&&quote.value.status,"entered");
+    // Refunded in full: the place is freed; a second order is paid and takes it.
+    stripe.set(first,paid(first,2500,{refundedMinor:2500}));
+    await reconciler.reconcile(input("evt_refund_1",first),fetch);
+    assert.equal(count(sql,"founding_entries"),0);
+    sql.prepare("UPDATE payment_orders SET expires_at=1 WHERE id=?").run(first);
+    const secondId=await order("acme",3000);
+    stripe.set(secondId,paid(secondId,3000));
+    await reconciler.reconcile(input("evt_paid_2",secondId),fetch);
+    assert.deepEqual(rows(sql,"SELECT order_id FROM founding_entries"),[{order_id:secondId}]);
+    // The first order is reinstated (refund reversed) while the second holds the place.
+    stripe.set(first,paid(first,2500));
+    await reconciler.reconcile(input("evt_reinstate_1",first),fetch);
+    assert.deepEqual(rows(sql,"SELECT order_id FROM founding_entries"),[{order_id:secondId}],"one founding place per company");
+    const skipped=rows(sql,"SELECT id,target_id,details_json FROM audit_events WHERE action='founding.reinstate_skipped'");
+    assert.equal(skipped.length,1);
+    assert.equal(skipped[0].target_id,"acme");
+    const details=JSON.parse(skipped[0].details_json as string);
+    assert.equal(details.orderId,first);
+    assert.equal(details.heldByOrderId,secondId);
+    // Delivering the same event again writes nothing more.
+    assert.equal(await reconciler.reconcile(input("evt_reinstate_1",first),fetch),"duplicate");
+    assert.equal(count(sql,"audit_events WHERE action='founding.reinstate_skipped'"),1);
+  } finally {sql.close();}
+});

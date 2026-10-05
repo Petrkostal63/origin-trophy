@@ -409,3 +409,46 @@ test("a company's place stays locked while an ended checkout may still be confir
     assert.equal((await start()).status,"created");
   } finally {sql.close();}
 });
+
+test("a checkout the provider closed unpaid, inside its hold, releases the company: a new checkout starts a new order, not the dead session",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider,calls}=fakeProvider();
+    const first=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,provider);
+    if(first.status!=="created")throw new Error("unreachable");
+    const inside=NOW+60_000;
+    // Before the close, the hold blocks and the same session is resumed.
+    const quote=await checkout.quote("owner-acme","acme",inside);
+    assert.equal(quote.status==="ok"&&quote.value.status==="quotable"&&quote.value.pending?.orderId,first.orderId);
+    sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(inside,first.orderId);
+    const released=await checkout.quote("owner-acme","acme",inside);
+    assert.equal(released.status==="ok"&&released.value.status==="quotable"&&released.value.pending,null);
+    const second=await checkout.start("owner-acme",{companyId:"acme",amountMinor:3000,...terms},inside,provider);
+    assert.equal(second.status,"created");
+    if(second.status!=="created")throw new Error("unreachable");
+    assert.notEqual(second.orderId,first.orderId);
+    assert.equal(second.url.includes(first.orderId),false,"the expired session's URL is not returned");
+    assert.equal(count(sql,"payment_orders"),2);
+    assert.deepEqual(calls.map(call=>call.id),[first.orderId,second.orderId]);
+  } finally {sql.close();}
+});
+
+test("a closed order still counts toward the three checkouts a day",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider}=fakeProvider();
+    let at=NOW;
+    const start=()=>checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},at,provider);
+    for(let i=0;i<3;i++){
+      const result=await start();
+      assert.equal(result.status,"created");
+      if(result.status!=="created")throw new Error("unreachable");
+      sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(at,result.orderId);
+      at+=1000;
+    }
+    assert.deepEqual(await start(),{status:"rejected",reason:"too_many_attempts"});
+    assert.equal(count(sql,"payment_orders"),3);
+  } finally {sql.close();}
+});

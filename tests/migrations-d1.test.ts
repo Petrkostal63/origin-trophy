@@ -81,3 +81,18 @@ test("the whole chain applies to a fresh database exactly the way D1 applies it"
       AND (substr(name,1,2)='__' OR name GLOB '*_legacy')`).all(),[]);
   } finally {sql.close();}
 });
+
+test("0030 applies cleanly on top of 0029, keeping the table intact and the new column empty",()=>{
+  const sql=new DatabaseSync(":memory:");
+  try {
+    const files=migrations();
+    const at=files.findIndex(file=>file.startsWith("0030_"));
+    assert.ok(at>0&&files[at-1].startsWith("0029_"),"0030 follows 0029");
+    for(const file of files.slice(0,at))applyAsD1(sql,readFileSync(`drizzle/${file}`,"utf8"));
+    const columns=()=>(sql.prepare("PRAGMA table_info(payment_orders)").all() as {name:string}[]).map(column=>column.name);
+    assert.ok(!columns().includes("provider_closed_at"));
+    applyAsD1(sql,readFileSync(`drizzle/${files[at]}`,"utf8"));
+    assert.ok(columns().includes("provider_closed_at"));
+    assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+  } finally {sql.close();}
+});

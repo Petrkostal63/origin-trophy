@@ -273,12 +273,20 @@ export class PaymentReconciler {
         .bind(order.companyId,order.campaignId,order.mode,order.id),
       reflag());
     if(order.kind==="entry"&&order.companyId&&standing){
+      // One founding place per company; the first live paid order holds it. A
+      // second order of the same company that is paid, or reinstated after a
+      // full refund, while another order holds the place does not take another:
+      // the guard below skips silently, so the skip is audited (once per event).
       statements.push(db.prepare(`INSERT INTO founding_entries (company_id, campaign_id, mode, ordinal, confirmed_at, order_id, founding_ten)
         SELECT ?, ?, ?, next, ?, ?, (SELECT COUNT(*) FROM founding_entries WHERE campaign_id=? AND mode=?) < ?
         FROM (SELECT COALESCE(MAX(ordinal), 0) + 1 AS next FROM founding_entries WHERE campaign_id=? AND mode=?)
         WHERE NOT EXISTS (SELECT 1 FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?)`)
         .bind(order.companyId,order.campaignId,order.mode,event.occurredAt,order.id,order.campaignId,order.mode,limit,order.campaignId,order.mode,
           order.companyId,order.campaignId,order.mode),
+      db.prepare(`INSERT OR IGNORE INTO audit_events (id, actor_id, action, target_id, details_json, created_at)
+        SELECT ?, NULL, 'founding.reinstate_skipped', f.company_id, json_object('orderId', ?, 'heldByOrderId', f.order_id, 'paymentEventId', ?), ?
+        FROM founding_entries f WHERE f.company_id=? AND f.campaign_id=? AND f.mode=? AND f.order_id<>?`)
+        .bind(`founding-reinstate-skipped:${event.id}`,order.id,event.id,input.now,order.companyId,order.campaignId,order.mode,order.id),
       db.prepare(`INSERT OR IGNORE INTO participant_events (id, participant_id, universe_id, kind, deduplication_key, payload_json, occurred_at, created_at)
         SELECT ?, ?, ${universe}, 'founder_joined', ?, json_object('orderId', f.order_id, 'ordinal', f.ordinal, 'foundingTen', f.founding_ten), ?, ?
         FROM founding_entries f WHERE f.company_id=? AND f.campaign_id=? AND f.mode=? AND f.order_id=?`)

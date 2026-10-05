@@ -80,8 +80,18 @@ export type CheckoutResult=
   |{status:"rejected";reason:CheckoutRefusal;quote?:EntryQuote};
 
 const CONFIRMED_ENTRIES="(SELECT COUNT(*) FROM founding_entries WHERE campaign_id=? AND mode=?)";
+/**
+ * An unpaid checkout the provider has closed (an expired session): nothing was
+ * received and nothing can be, so it neither holds a place nor blocks its
+ * company. Any payment state recorded for the order - paid, settling, refunded,
+ * disputed - makes this false, so a paid order is never treated as released.
+ * It still counts toward the daily checkout limit.
+ */
+const releasedOrder=(alias:string)=>`(${alias}.provider_closed_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM payment_events closed_pe WHERE closed_pe.order_id=${alias}.id))`;
+
 const HELD_ENTRIES=`(SELECT COUNT(*) FROM payment_orders po WHERE po.campaign_id=? AND po.mode=?
-  AND po.kind='entry' AND po.expires_at>?
+  AND po.kind='entry' AND po.expires_at>? AND NOT ${releasedOrder("po")}
   AND NOT EXISTS (SELECT 1 FROM founding_entries fe WHERE fe.order_id=po.id))`;
 
 /**
@@ -102,7 +112,7 @@ const INSERT_ORDER=`INSERT INTO payment_orders(id,participant_id,company_id,camp
     AND EXISTS (SELECT 1 FROM pricing_versions WHERE id=? AND campaign_id=? AND active=1)
     AND NOT EXISTS (SELECT 1 FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?)
     AND NOT EXISTS (SELECT 1 FROM payment_orders held WHERE held.company_id=? AND held.campaign_id=?
-      AND held.mode=? AND held.kind='entry' AND held.expires_at>?
+      AND held.mode=? AND held.kind='entry' AND held.expires_at>? AND NOT ${releasedOrder("held")}
       AND NOT EXISTS (SELECT 1 FROM founding_entries fe WHERE fe.order_id=held.id))
     AND NOT EXISTS (SELECT 1 FROM payment_orders settling WHERE settling.company_id=? AND settling.campaign_id=?
       AND settling.mode=? AND settling.kind='entry' AND settling.provider_checkout_id IS NOT NULL AND settling.provider_closed_at IS NULL
@@ -158,7 +168,7 @@ export class BusinessCheckoutService {
     if(settling?.expiresAt)return {status:"settling",until:settling.expiresAt+CHECKOUT_SETTLE_MS};
     const pending=await this.#db.prepare(`SELECT id AS orderId,amount_minor AS amountMinor,expires_at AS expiresAt,
       pricing_tier_id AS tierId FROM payment_orders po WHERE po.company_id=? AND po.campaign_id=? AND po.mode=?
-      AND po.kind='entry' AND po.expires_at>?
+      AND po.kind='entry' AND po.expires_at>? AND NOT ${releasedOrder("po")}
       AND NOT EXISTS (SELECT 1 FROM founding_entries fe WHERE fe.order_id=po.id)
       ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now)
       .first<{orderId:string;amountMinor:number;expiresAt:number;tierId:string}>();

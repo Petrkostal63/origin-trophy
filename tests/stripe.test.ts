@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
-import { createTestCheckout, verifyTestWebhook,testStripe } from "../lib/preseason/stripe-test.ts";
+import { createTestCheckout, disputeStatus, verifyTestWebhook,testStripe } from "../lib/preseason/stripe-test.ts";
 const secret="whsec_unit_test_only";
 const stripe=new Stripe("sk_test_unit_test");
 function fixture(livemode=false) {
@@ -54,4 +54,9 @@ test("the checkout asks Stripe for exactly the order, in test mode, and refuses 
     reply={id:"cs_live_3",object:"checkout.session",livemode:false,url:"https://checkout.stripe.com/c/pay/cs_live_3"};
     await assert.rejects(createTestCheckout("sk_test_unit",order,"https://origintrophy.com"));
   } finally { globalThis.fetch=realFetch; }
+});
+test("dispute statuses map as pinned: unknown ones fail closed as open",()=>{
+ for(const [status,expected] of [["won","won"],["lost","lost"],["warning_needs_response","inquiry"],["warning_under_review","inquiry"],
+  ["warning_closed","inquiry"],["needs_response","open"],["under_review","open"],["something_new","open"],["","open"]] as const)
+  assert.equal(disputeStatus(status),expected,status);
 });
