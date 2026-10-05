@@ -12,6 +12,20 @@ hero: De wereld zal uw bedrijf opmerken. De vraag is alleen of dat vóór uw con
 discover: Ik wil gezien worden
 preparing: Binnenkort live. Grote dingen hebben even tijd nodig.
 ambition: ÉÉN WERELD. ÉÉN PODIUM.
+storyNav: Verhaal
+storyTitle: Eén wereld. Eén podium.
+storyLede: Origin Trophy is één wereldpodium met twee ranglijsten: een voor bedrijven en een voor personen. Het begint met een voorseizoen waarin steun de volgorde bepaalt, en gaat verder met spelen waarin alleen resultaten tellen.
+storyPreseasonTitle: Het voorseizoen
+storyPreseason: Eerst komt het voorseizoen met de gesponsorde ranglijst. Zodra die opent, kan een plaats erop worden gesteund, en dat zeggen we eerlijk: het is zichtbaarheid, geen oordeel over kwaliteit. Alleen bevestigde steun telt, en een terugbetaling haalt die weer weg.
+storyGamesTitle: Origin Games
+storyGames: Later komen de spelen. Daar is een resultaat niet te koop: alleen prestatie beslist. De gesponsorde ranglijst en de resultaten van de spelen worden nooit vermengd.
+storyFoundingTitle: Het oprichtingshoofdstuk
+storyFounding: De eerste tien bedrijven houden de Founding Ten-badge voorgoed. Die toont de volgorde waarin ze kwamen, nooit hun plaats op de ranglijst.
+storyRulesTitle: Regels zonder uitzondering
+storyRule1: De volgorde volgt bevestigde steun; bij gelijke steun staat hoger wie die het eerst bereikte.
+storyRule2: Geen verzonnen bedrijven, cijfers of activiteit.
+storyRule3: We tonen alleen goedgekeurde logo’s.
+storyRule4: De resultaten van de spelen zijn niet te koop.
 explore: Bekijk het podium
 board: Gesponsorde ranglijst van oprichtende bedrijven
 boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promotionele steun.

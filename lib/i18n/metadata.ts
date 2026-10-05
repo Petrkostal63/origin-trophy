@@ -20,6 +20,11 @@ export function companiesMetadata(t:Messages,description:string=t.hero,name:stri
   return {title:`${SITE} — ${t.businessNav} · ${name}`,description};
 }
 
+/** The story: shared by both worlds, so it names neither. */
+export function storyMetadata(t:Messages):PageMetadata {
+  return {title:`${SITE} — ${t.storyNav}`,description:t.storyLede};
+}
+
 /** The individuals' page: named "Individuals" first, then their board; their own line. */
 export function individualsMetadata(t:Messages):PageMetadata {
   return {title:`${SITE} — ${t.peopleNav} · ${t.peopleBoard}`,description:t.peopleHero};

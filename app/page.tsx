@@ -70,7 +70,7 @@ export default async function Home() {
         <p className="hero-note">{t.preparing}</p>
       </div>
       </div>
-      <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{experience.viewBoard} ↓</a></div>
+      <div className="hero-bottom"><SiteLink href="/story" className="hero-motto">{t.ambition}</SiteLink><a href="#founding-board">{experience.viewBoard} ↓</a></div>
     </section>
     {/* The fork the arrival's question offers, kept on the page for everyone
         who said "just looking" or never saw it: the companies' way in and the individuals' own board, in the
