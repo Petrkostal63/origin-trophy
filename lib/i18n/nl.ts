@@ -64,9 +64,9 @@ countriesDesc: Ontdek bevestigde gesponsorde zichtbaarheid per land.
 sectorsDesc: Ontdek bevestigde gesponsorde zichtbaarheid per sector.
 leads: Aan kop
 yourCountry: Uw land
-countryEmpty: {country} heeft nog geen bedrijf op de ranglijst. Het eerste dat meedoet, leidt zijn land.
+countryEmpty: {country} heeft nog geen bedrijf op de ranglijst. Het eerste bedrijf van daar op de ranglijst leidt zijn land.
 noCountries: Er staat nog geen land op de ranglijst.
-noSectors: Er staat nog geen sector op de ranglijst. Het eerste bedrijf dat meedoet, leidt zijn sector.
+noSectors: Er staat nog geen sector op de ranglijst. Het eerste bedrijf op de ranglijst leidt zijn sector.
 countryPosition: In het eigen land
 sectorPosition: In de eigen sector
 placeAbove: Eén plaats hoger
@@ -76,6 +76,7 @@ share: Delen
 copyLink: Link kopiëren
 linkCopied: Link gekopieerd
 followUs: Volg Origin Trophy
+supportTie: Gelijke steun: het bedrijf dat die als eerste bereikte, staat hoger.
 install: Toevoegen aan beginscherm
 installDesc: Houd Origin Trophy op uw telefoon.
 ios: Open in Safari Delen en kies Zet op beginscherm.

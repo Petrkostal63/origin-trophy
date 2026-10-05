@@ -1,8 +1,9 @@
 /**
- * The visitor's country, as far as the request itself tells us, for one use
- * only: atmosphere on a first visit. The vision shows the country's name as a
- * quiet heading; it never makes a claim about that country, because there is no
- * country ranking - the board is one world ranking.
+ * The visitor's country, as far as the request itself tells us, for two uses:
+ * atmosphere on a first visit - the vision shows the country's name as a quiet
+ * heading and makes no claim about it - and, on the countries page (a view of
+ * the one world board by country), the plain statement that the country has no
+ * company on the board yet, made only when that is true of the board.
  *
  * Cloudflare derives a two-letter country code from the connecting IP and sends
  * it as `cf-ipcountry`. Nothing here stores it, sets a cookie with it or builds a

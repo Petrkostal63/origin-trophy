@@ -64,9 +64,9 @@ countriesDesc: Khám phá hiển thị tài trợ đã xác nhận theo quốc g
 sectorsDesc: Khám phá hiển thị tài trợ đã xác nhận theo ngành.
 leads: Dẫn đầu
 yourCountry: Quốc gia của bạn
-countryEmpty: {country} chưa có doanh nghiệp nào trên bảng xếp hạng. Doanh nghiệp đầu tiên tham gia sẽ dẫn đầu quốc gia của mình.
+countryEmpty: {country} chưa có doanh nghiệp nào trên bảng xếp hạng. Doanh nghiệp đầu tiên từ đó có mặt trên bảng sẽ dẫn đầu quốc gia của mình.
 noCountries: Chưa có quốc gia nào trên bảng xếp hạng.
-noSectors: Chưa có ngành nào trên bảng xếp hạng. Doanh nghiệp đầu tiên tham gia sẽ dẫn đầu ngành của mình.
+noSectors: Chưa có ngành nào trên bảng xếp hạng. Doanh nghiệp đầu tiên có mặt trên bảng sẽ dẫn đầu ngành của mình.
 countryPosition: Trong quốc gia
 sectorPosition: Trong ngành
 placeAbove: Hơn một bậc
@@ -76,6 +76,7 @@ share: Chia sẻ
 copyLink: Sao chép liên kết
 linkCopied: Đã sao chép liên kết
 followUs: Theo dõi Origin Trophy
+supportTie: Cùng mức hỗ trợ: doanh nghiệp đạt mức đó trước sẽ đứng trên.
 install: Thêm vào màn hình chính
 installDesc: Mang Origin Trophy vào điện thoại.
 ios: Trong Safari, mở Chia sẻ rồi chọn Thêm vào Màn hình chính.

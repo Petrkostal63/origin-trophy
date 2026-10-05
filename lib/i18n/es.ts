@@ -64,9 +64,9 @@ countriesDesc: Explora la visibilidad patrocinada confirmada por país.
 sectorsDesc: Explora la visibilidad patrocinada confirmada por sector.
 leads: En cabeza
 yourCountry: Tu país
-countryEmpty: {country} aún no tiene ninguna empresa en el ranking. La primera en unirse liderará su país.
+countryEmpty: {country} aún no tiene ninguna empresa en el ranking. La primera empresa de allí que aparezca en él liderará su país.
 noCountries: Aún no hay ningún país en el ranking.
-noSectors: Aún no hay ningún sector en el ranking. La primera empresa en unirse liderará su sector.
+noSectors: Aún no hay ningún sector en el ranking. La primera empresa que aparezca en él liderará su sector.
 countryPosition: En su país
 sectorPosition: En su sector
 placeAbove: Un puesto más arriba
@@ -76,6 +76,7 @@ share: Compartir
 copyLink: Copiar enlace
 linkCopied: Enlace copiado
 followUs: Sigue a Origin Trophy
+supportTie: Mismo apoyo: queda por delante la empresa que lo alcanzó primero.
 install: Añadir a la pantalla de inicio
 installDesc: Lleva Origin Trophy en tu teléfono.
 ios: En Safari, abre Compartir y elige Añadir a la pantalla de inicio.
