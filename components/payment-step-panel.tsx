@@ -115,6 +115,7 @@ export function PaymentStepPanel({companyId,payment,quote=null,returned=null}:
     {unlocked&&quote?.status==="settling"&&<p className="flow-note" role="status">{t.checkoutSettling} {checkoutTime(quote.until)}.</p>}
     {unlocked&&roleMayPay&&checkoutAvailable&&!quote&&<p className="flow-note" role="status">{t.checkoutQuoteUnavailable}</p>}
     {unlocked&&quote?.status==="entered"&&<p className="flow-message flow-success" role="status">{t.checkoutEntered}</p>}
+    {unlocked&&quote?.status==="reentry_needs_approval"&&<p className="flow-message flow-error" role="status">{t.checkoutReentry}</p>}
     {unlocked&&quote?.status==="campaign_closed"&&<p className="flow-note">{t.checkoutClosed}</p>}
     {unlocked&&quote?.status==="pricing_missing"&&<p className="flow-note">{t.checkoutPricingMissing}</p>}
     {payable&&companyId&&quote?.status==="quotable"&&<CheckoutForm companyId={companyId} quote={quote}

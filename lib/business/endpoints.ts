@@ -186,7 +186,7 @@ export async function handleReadPaymentStep(request:Request,context:AuthContext,
 const checkoutStatus:Record<CheckoutRefusal,number>={
   forbidden:403,invalid_request:400,terms_required:400,terms_version_stale:409,
   amount_below_minimum:400,amount_too_large:400,entered:409,pricing_missing:409,campaign_closed:409,
-  quote_changed:409,provider_unavailable:503,too_many_attempts:429,payment_settling:409,
+  quote_changed:409,provider_unavailable:503,too_many_attempts:429,payment_settling:409,reentry_needs_approval:409,
 };
 
 /**

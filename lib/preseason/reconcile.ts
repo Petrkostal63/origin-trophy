@@ -43,6 +43,11 @@ export class ReconcileError extends Error {
   }
 }
 
+/** How much of what was received the bank has taken back in disputes already LOST. */
+export function lostMinor(payment:ProviderPayment) {
+  return Math.min(payment.disputes.filter(d=>d.status==="lost").reduce((sum,d)=>sum+d.amountMinor,0),payment.receivedMinor);
+}
+
 /** How much of what was received has been taken back, by refund and by dispute. */
 export function takenBack(payment:ProviderPayment) {
   const refund=Math.min(payment.refundedMinor,payment.receivedMinor);
@@ -79,7 +84,7 @@ const ORDER=`SELECT o.id, o.company_id AS companyId, o.participant_id AS partici
   p.config_json AS pricingConfig, t.account_id AS payerAccountId
   FROM payment_orders o JOIN pricing_versions p ON p.id=o.pricing_version_id
   LEFT JOIN payment_terms_acceptances t ON t.order_id=o.id WHERE o.id=?`;
-const LATEST=`SELECT sequence, kind, confirmed_minor AS confirmedMinor, reversed_minor AS reversedMinor, occurred_at AS occurredAt
+const LATEST=`SELECT sequence, kind, confirmed_minor AS confirmedMinor, reversed_minor AS reversedMinor, lost_minor AS lostMinor, occurred_at AS occurredAt
   FROM payment_events WHERE order_id=? ORDER BY sequence DESC LIMIT 1`;
 /** Ledger categories, each with the direction it normally moves in. */
 const NATURAL={gross_support:"credit",eligible_rank_credit:"credit",refund:"debit",chargeback:"debit"} as const;
@@ -147,7 +152,7 @@ export class PaymentReconciler {
       if(!checkoutId)throw new ReconcileError("no_checkout");
       if(written===0&&await this.db.prepare("SELECT 1 AS seen FROM payment_events WHERE provider_event_id=?").bind(input.providerEventId).first())
         return "duplicate";
-      const previous=await this.db.prepare(LATEST).bind(order.id).first<PaymentState&{sequence:number;occurredAt:number}>();
+      const previous=await this.db.prepare(LATEST).bind(order.id).first<PaymentState&{sequence:number;occurredAt:number;lostMinor:number}>();
       const booked=await this.booked(order.id);
       const support=await this.db.prepare("SELECT state FROM support_records WHERE order_id=?").bind(order.id).first<{state:string}>();
       const payment=await fetch({...order,providerCheckoutId:checkoutId});
@@ -161,6 +166,7 @@ export class PaymentReconciler {
       const state=paymentState(payment,previous);
       const next=state?consequences(order,state,payment):null;
       const same=state!==null&&next!==null&&previous!==null&&previous.confirmedMinor===state.confirmedMinor&&previous.reversedMinor===state.reversedMinor
+        &&previous.lostMinor===lostMinor(payment)
         &&support?.state===next.supportState&&(Object.keys(NATURAL) as Category[]).every(category=>booked[category]===next.targets[category]);
       // An unpaid checkout the provider has closed releases its company at
       // once, instead of after the settling hour (lib/business/checkout.ts).
@@ -214,9 +220,9 @@ export class PaymentReconciler {
       WHERE p.id=? AND u.campaign_id=? AND u.mode=? AND u.currency=?)`;
     const statements:Statement[]=[
       // Plain INSERT: the order's next sequence and the event's own id are the race's arbiters.
-      db.prepare(`INSERT INTO payment_events (id, provider_event_id, order_id, sequence, kind, confirmed_minor, reversed_minor, occurred_at, recorded_at, payload_hash)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(event.id,event.providerEventId,event.orderId,event.sequence,event.kind,
-        event.confirmedMinor,event.reversedMinor,event.occurredAt,event.recordedAt,event.payloadHash),
+      db.prepare(`INSERT INTO payment_events (id, provider_event_id, order_id, sequence, kind, confirmed_minor, reversed_minor, occurred_at, recorded_at, payload_hash, lost_minor)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(event.id,event.providerEventId,event.orderId,event.sequence,event.kind,
+        event.confirmedMinor,event.reversedMinor,event.occurredAt,event.recordedAt,event.payloadHash,lostMinor(payment)),
       db.prepare("INSERT INTO audit_events (id, actor_id, action, target_id, details_json, created_at) VALUES (?, NULL, 'payment.state', ?, ?, ?)")
         .bind(`payment:${event.id}`,order.id,JSON.stringify({providerEventId:event.providerEventId,sequence:event.sequence,kind:event.kind,
           confirmedMinor:event.confirmedMinor,reversedMinor:event.reversedMinor,refundMinor:refund,chargebackMinor:chargeback}),input.now),

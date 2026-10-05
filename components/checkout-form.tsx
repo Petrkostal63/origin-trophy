@@ -14,6 +14,7 @@ const errors:Record<string,string>={
   checkout_unavailable:t.checkoutErrorUnavailable,forbidden:t.checkoutErrorForbidden,
   entered:t.checkoutErrorEntered,campaign_closed:t.checkoutClosed,pricing_missing:t.checkoutPricingMissing,
   rate_limited:t.checkoutErrorRateLimited,too_many_attempts:t.checkoutErrorTooMany,payment_settling:t.checkoutErrorSettling,
+  reentry_needs_approval:t.checkoutErrorReentry,
 };
 /** One time for server and browser alike, so the page hydrates as it rendered. */
 export const checkoutTime=(at:number)=>new Intl.DateTimeFormat("en",{hour:"2-digit",minute:"2-digit",timeZone:"UTC",timeZoneName:"short"}).format(at);

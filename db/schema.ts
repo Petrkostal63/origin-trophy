@@ -675,9 +675,12 @@ export const paymentEvents=sqliteTable("payment_events",{
   confirmedMinor:integer("confirmed_minor").notNull(), reversedMinor:integer("reversed_minor").notNull(),
   occurredAt:integer("occurred_at").notNull(), recordedAt:integer("recorded_at").notNull(),
   payloadHash:text("payload_hash").notNull(),
+  // Taken back by disputes LOST, as of this state (0031); see lib/business/checkout.ts.
+  lostMinor:integer("lost_minor").notNull().default(0),
 },t=>[uniqueIndex("events_provider_id").on(t.providerEventId),uniqueIndex("events_order_sequence").on(t.orderId,t.sequence),
   check("events_kind",sql`${t.kind} IN ('confirmed','refunded','disputed','reinstated')`),
-  check("events_money",sql`${t.confirmedMinor} >= 0 AND ${t.reversedMinor} >= 0 AND ${t.reversedMinor} <= ${t.confirmedMinor}`)]);
+  check("events_money",sql`${t.confirmedMinor} >= 0 AND ${t.reversedMinor} >= 0 AND ${t.reversedMinor} <= ${t.confirmedMinor}`),
+  check("events_lost",sql`${t.lostMinor} >= 0`)]);
 
 // The payment terms a member accepted for one order (P0.5 checkout, 0029).
 export const paymentTermsAcceptances=sqliteTable("payment_terms_acceptances",{
@@ -955,6 +958,16 @@ export const platformRoles=sqliteTable("platform_roles",{
   accountId:text("account_id").notNull().references(()=>accounts.id),
   role:text("role").notNull(),createdAt:integer("created_at").notNull(),
 },t=>[primaryKey({columns:[t.accountId,t.role]}),check("platform_role",sql`${t.role} IN ('reviewer','operator')`)]);
+
+// An operator's approval for a company to check out again after a LOST bank
+// dispute (0031). One per lost-dispute order; it clears that dispute only.
+export const companyReentryApprovals=sqliteTable("company_reentry_approvals",{
+  disputeOrderId:text("dispute_order_id").notNull().references(()=>paymentOrders.id),
+  lostMinor:integer("lost_minor").notNull(),
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  approvedBy:text("approved_by").notNull().references(()=>accounts.id),
+  approvedAt:integer("approved_at").notNull(), note:text("note").notNull(),
+},t=>[primaryKey({columns:[t.disputeOrderId,t.lostMinor]}),index("reentry_company").on(t.companyId),check("reentry_lost",sql`${t.lostMinor} > 0`),check("reentry_note",sql`length(${t.note}) BETWEEN 1 AND 2000`)]);
 
 /** Complete wire bytes, encrypted; immutable after the first writer wins. */
 export const mailProviderRequests=sqliteTable("mail_provider_requests",{

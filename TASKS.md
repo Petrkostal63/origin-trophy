@@ -1922,6 +1922,46 @@ model already carries both participant types and separate ranking universes.
 > a top-up may start while a dispute on the company's entry or another order
 > is open (currently not blocked).
 
+> **Re-entry after a lost bank dispute (2026-10-05), branch
+> `claude/p05-dispute-reentry`, stacked on `claude/p05-reconcile`, awaiting
+> independent review (money/authorization/migration 0031); no box below is
+> checked by it.** Founder decision (issue #6): refunds only on request,
+> disputes accepted not contested; a company that LOST a bank dispute starts no
+> new checkout until an operator approves its re-entry, audited; a company
+> refunded on request may return at any time. The lost dispute is derived from
+> `payment_events.lost_minor` (disputes LOST as of the latest payment state,
+> written by the reconciler in the same batch as the state; migration 0031),
+> independent of any other dispute still open and of refunds, and back to 0 only
+> if a dispute is won. Review fixes: lost + open now blocks; the approval stores
+> the lost amount it covered, so a further loss on the same order blocks again;
+> the approval lookup is scoped to the company; the operator list route now
+> answers 403 (not 503) to an account without a proved work mailbox; the queue
+> shows a notice when it holds its 200-row limit; HTTP route tests added. Quote and
+> start refuse with `reentry_needs_approval`, and the same rule sits inside the
+> order-creating INSERT so a dispute lost between the quote and the write writes
+> nothing. Migration 0031 adds `payment_events.lost_minor` and
+> `company_reentry_approvals` (one row per order and lost amount covered); an
+> approval clears the amount lost so far only, a later loss blocks again. Operators (platform role `operator`, verified, enabled,
+> not a member of the company - checked inside the writing statement) approve
+> with a required note at `/operator/reentry` (list, approve, loading/error/
+> empty states; English and Czech) via `POST /api/operator/reentry/approve`;
+> the approval and its `company.reentry_approved` audit row are one idempotent
+> batch that keeps the first approver. Checkout refusal text is English only,
+> as the rest of the checkout is. Not yet: a link to the page from /admin or
+> the review workspace, an operator view of payment history (P0.7), a note to
+> the company when it is approved.
+>
+> Approval semantics: an approval covers the lost amount at approval time. A
+> dispute won and then lost again at the same amount stays approved; a larger
+> cumulative loss blocks again. The operator queue shows the cumulative lost
+> amount.
+>
+> **Pre-live blocker (before any live mode):** migration 0031 gave existing
+> `payment_events` rows `lost_minor=0`, so a company whose dispute was lost
+> before 0031 is not blocked until its order is next reconciled. Before live
+> mode, force a reconcile (or run a one-off backfill) of every order with a lost
+> dispute so `lost_minor` is populated.
+
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.
 - [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.

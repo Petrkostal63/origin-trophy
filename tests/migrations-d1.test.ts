@@ -96,3 +96,21 @@ test("0030 applies cleanly on top of 0029, keeping the table intact and the new 
     assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
   } finally {sql.close();}
 });
+
+test("0031 applies cleanly on top of 0030 and adds an empty re-entry approvals table",()=>{
+  const sql=new DatabaseSync(":memory:");
+  try {
+    const files=migrations();
+    const at=files.findIndex(file=>file.startsWith("0031_"));
+    assert.ok(at>0&&files[at-1].startsWith("0030_"),"0031 follows 0030");
+    for(const file of files.slice(0,at))applyAsD1(sql,readFileSync(`drizzle/${file}`,"utf8"));
+    const tables=()=>(sql.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {name:string}[]).map(row=>row.name);
+    assert.ok(!tables().includes("company_reentry_approvals"));
+    applyAsD1(sql,readFileSync(`drizzle/${files[at]}`,"utf8"));
+    assert.ok(tables().includes("company_reentry_approvals"));
+    assert.deepEqual((sql.prepare("PRAGMA table_info(company_reentry_approvals)").all() as {name:string}[]).map(column=>column.name),
+      ["dispute_order_id","lost_minor","company_id","approved_by","approved_at","note"]);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM company_reentry_approvals").get() as {n:number}).n,0);
+    assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+  } finally {sql.close();}
+});

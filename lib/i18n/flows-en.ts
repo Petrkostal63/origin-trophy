@@ -296,6 +296,8 @@ export const flows={
   checkoutErrorGeneric:"Something went wrong. Nothing was charged.",
   checkoutErrorRateLimited:"Too many attempts in a short time. Nothing was charged; wait a few minutes and try again.",
   checkoutErrorTooMany:"This company started three checkouts today. Nothing was charged; a new one can start tomorrow.",
+  checkoutReentry:"A payment for this company was taken back by a bank dispute that was decided against it, so a new checkout needs our approval first. An operator approves this by hand; nothing was charged and nothing is held for this company.",
+  checkoutErrorReentry:"A new checkout cannot start until we approve this company's return after the bank dispute. Nothing was charged.",
   checkoutErrorSettling:"A checkout for this company may still be confirming. Nothing new was started; reload the page in a while.",
   topupTitle:"Add support",
   topupIntro:"Your company already holds its entry. A top-up adds more promotional support: a higher confirmed total gives a higher sponsored position. That is commercial visibility - not a quality rating, an award or an official Games or Trophy result, and none of those can be bought.",

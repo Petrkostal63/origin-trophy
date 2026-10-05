@@ -418,6 +418,39 @@ test("a refund replacing part of a dispute, and a dispute lost, are new states t
   } finally {sql.close();}
 });
 
+test("an open dispute moving to lost at the same reversed amount adds exactly one event and moves no money; replaying it writes nothing",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme");
+    const o=await order("acme",2500);
+    const stripe=provider(); const fetch=(x:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(x);
+    const reconciler=new PaymentReconciler(db,newId);
+    stripe.set(o,paid(o,2500,{disputes:[{status:"open",amountMinor:2500}]}));
+    assert.equal(await reconciler.reconcile(input("evt_open",o),fetch),"applied");
+    const sums=()=>({
+      ledger:rows(sql,"SELECT category,direction,SUM(amount_minor) AS total FROM commercial_ledger_entries GROUP BY category,direction ORDER BY category,direction"),
+      support:rows(sql,"SELECT order_id,state FROM support_records ORDER BY order_id"),
+      founding:rows(sql,"SELECT * FROM founding_entries ORDER BY order_id"),
+    });
+    const events=()=>count(sql,"payment_events");
+    const before=sums(); const eventsBefore=events(); const reversed=latest(sql,o).reversed_minor;
+    stripe.set(o,paid(o,2500,{disputes:[{status:"lost",amountMinor:2500}]}));
+    assert.equal(await reconciler.reconcile(input("evt_lost",o),fetch),"applied");
+    assert.equal(events(),eventsBefore+1,"exactly one new payment event");
+    assert.equal(latest(sql,o).reversed_minor,reversed,"the reversed amount did not move");
+    assert.equal(rows(sql,"SELECT lost_minor FROM payment_events WHERE order_id=? ORDER BY sequence DESC LIMIT 1",o)[0].lost_minor,2500);
+    assert.deepEqual(sums().ledger,before.ledger);
+    // Not money: losing the dispute is what releases the place and reverses the record.
+    assert.deepEqual(before.support.map(r=>r.state),["disputed"]);
+    assert.deepEqual(sums().support.map(r=>r.state),["reversed"]);
+    assert.equal(before.founding.length,1);
+    assert.equal(sums().founding.length,0,"the lost dispute takes the Founding place back");
+    const after=snapshot(sql);
+    assert.equal(await reconciler.reconcile(input("evt_lost",o),fetch),"duplicate");
+    assert.deepEqual(snapshot(sql),after,"the replay writes nothing");
+  } finally {sql.close();}
+});
+
 test("only rank-support orders are reconciled; a payment link's typed reference names no order; a permanent refusal goes to an operator",async()=>{
   const {sql,db,company,order}=setup();
   try {
@@ -586,11 +619,15 @@ test("an order whose money was all taken back is released inside its hold; a par
     const next=await startAt(db,"full",at,2500);
     assert.equal(next.status,"created");
     assert.notEqual(next.status==="created"&&next.orderId,full);
-    // Lost dispute: all of it taken back for good, released as well.
+    // Lost dispute: all of it taken back for good, so the order is released and
+    // holds nothing - but the company starts no new checkout until an operator
+    // approves its re-entry (founder decision, 2026-10-05; tests/business-reentry.test.ts).
     await reverse("lost",{disputes:[{status:"lost",amountMinor:2500}]},"evt_lost");
-    const lostQuote=await quoteOf(db,"lost",at);
-    assert.equal(lostQuote?.status==="quotable"&&lostQuote.pending,null);
-    assert.equal((await startAt(db,"lost",at,2500)).status,"created");
+    assert.equal(count(sql,"founding_entries WHERE company_id='lost'"),0);
+    assert.equal((await quoteOf(db,"lost",at))?.status,"reentry_needs_approval");
+    const lostStart=await startAt(db,"lost",at,2500);
+    assert.deepEqual(lostStart.status==="rejected"&&lostStart.reason,"reentry_needs_approval");
+    assert.equal(count(sql,"payment_orders WHERE company_id='lost'"),1,"no second order");
     // Partly refunded with no place of its own: still counted, still held.
     sql.prepare("DELETE FROM founding_entries WHERE order_id=?").run(partial);
     const held=await quoteOf(db,"part",at);

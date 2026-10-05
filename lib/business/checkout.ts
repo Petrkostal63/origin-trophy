@@ -70,6 +70,8 @@ export type EntryQuote=
     /** This company's unpaid checkout still holding its place, to resume rather than duplicate. */
     pending:{orderId:string;amountMinor:number;expiresAt:number}|null}
   |{status:"entered"|"pricing_missing"|"campaign_closed"}
+  /** This company lost a bank dispute; an operator must approve its re-entry (audited) before it may check out again. */
+  |{status:"reentry_needs_approval"}
   /** A checkout of this company's ended unconfirmed; a payment made just before may still be confirmed until `until`. */
   |{status:"settling";until:number};
 
@@ -79,7 +81,8 @@ export type QuoteResult=
 
 export type CheckoutRefusal="forbidden"|"invalid_request"|"terms_required"|"terms_version_stale"
   |"amount_below_minimum"|"amount_too_large"|"entered"|"pricing_missing"|"campaign_closed"
-  |"quote_changed"|"provider_unavailable"|"too_many_attempts"|"payment_settling";
+  |"quote_changed"|"provider_unavailable"|"too_many_attempts"|"payment_settling"
+  |"reentry_needs_approval";
 
 export type CheckoutResult=
   |{status:"created"|"resumed";orderId:string;url:string}
@@ -99,8 +102,8 @@ const CONFIRMED_ENTRIES="(SELECT COUNT(*) FROM founding_entries WHERE campaign_i
  *   place until decided) or any money still counted never releases it.
  *
  * It still counts toward the daily checkout limit. This is the one place that
- * decides release: a later rule (a lost dispute needing operator approval
- * before re-entry) belongs here.
+ * decides release. A lost dispute releases its order too; what it adds is not a
+ * hold but a block on its company: `UNAPPROVED_LOST_DISPUTE`, below.
  */
 export const releasedOrder=(alias:string)=>`((${alias}.provider_closed_at IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM payment_events closed_pe WHERE closed_pe.order_id=${alias}.id))
@@ -108,6 +111,35 @@ export const releasedOrder=(alias:string)=>`((${alias}.provider_closed_at IS NOT
       AND back_pe.sequence=(SELECT MAX(last_pe.sequence) FROM payment_events last_pe WHERE last_pe.order_id=${alias}.id)
       AND back_pe.confirmed_minor>0 AND back_pe.reversed_minor>=back_pe.confirmed_minor)
     AND EXISTS (SELECT 1 FROM support_records back_sr WHERE back_sr.order_id=${alias}.id AND back_sr.state='reversed')))`;
+
+/**
+ * What the bank has taken back from this order in disputes LOST, as of its
+ * latest payment state (payment_events.lost_minor, written by the reconciler in
+ * the same batch as the state). Stored per state rather than inferred from the
+ * support record, so it stays known while a second dispute is still open, after
+ * a later refund, and falls to 0 only if the dispute is reversed (won).
+ */
+export const lostMinorOf=(alias:string)=>`COALESCE((SELECT lost_pe.lost_minor FROM payment_events lost_pe WHERE lost_pe.order_id=${alias}.id
+    ORDER BY lost_pe.sequence DESC LIMIT 1),0)`;
+
+/**
+ * An entry order that has lost money to a bank dispute (founder decision,
+ * 2026-10-05: disputes are accepted, not contested). Independent of whether
+ * another dispute on the order is open, and of refunds. A dispute that was won
+ * (reinstated) takes it back to 0 and clears it.
+ */
+export const lostDisputeOrder=(alias:string)=>`(${lostMinorOf(alias)}>0)`;
+
+/**
+ * True when the company has lost dispute money that no operator has approved
+ * re-entry for. An approval covers the lost amount recorded when it was given,
+ * so a further loss on the same order, or on a later order, blocks again.
+ * Bindings, in order: company, campaign, mode.
+ */
+export const UNAPPROVED_LOST_DISPUTE=`EXISTS (SELECT 1 FROM payment_orders lost WHERE lost.company_id=? AND lost.campaign_id=?
+    AND lost.mode=? AND lost.kind='entry' AND ${lostDisputeOrder("lost")}
+    AND NOT EXISTS (SELECT 1 FROM company_reentry_approvals ap WHERE ap.dispute_order_id=lost.id
+      AND ap.company_id=lost.company_id AND ap.lost_minor>=${lostMinorOf("lost")}))`;
 
 const HELD_ENTRIES=`(SELECT COUNT(*) FROM payment_orders po WHERE po.campaign_id=? AND po.mode=?
   AND po.kind='entry' AND po.expires_at>? AND NOT ${releasedOrder("po")}
@@ -119,6 +151,7 @@ const HELD_ENTRIES=`(SELECT COUNT(*) FROM payment_orders po WHERE po.campaign_id
  * active one, the company has no confirmed entry, no unpaid entry still
  * holding a place and no ended checkout whose payment may still be confirmed,
  * it started fewer than CHECKOUT_DAILY_LIMIT checkouts (entry or top-up) in the last day,
+ * it has no lost bank dispute still awaiting an operator's approval to re-enter,
  * and - for a bounded tier - the places confirmed or held are still fewer than
  * the tier's last one.
  */
@@ -139,6 +172,7 @@ const INSERT_ORDER=`INSERT INTO payment_orders(id,participant_id,company_id,camp
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=settling.id))
     AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
       AND recent.mode=? AND recent.kind IN ('entry','topup') AND recent.created_at>?)<?
+    AND NOT ${UNAPPROVED_LOST_DISPUTE}
     AND (? IS NULL OR ${CONFIRMED_ENTRIES}+${HELD_ENTRIES}<?)`;
 
 const identifierLike=(value:unknown):value is string=>
@@ -176,6 +210,11 @@ export class BusinessCheckoutService {
     const entered=await this.#db.prepare(`SELECT 1 AS found FROM founding_entries
       WHERE company_id=? AND campaign_id=? AND mode=?`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first();
     if(entered)return {status:"entered"};
+    // A lost bank dispute blocks every new checkout until an operator approves
+    // this company's re-entry. A refund on request, a won or an open dispute does not.
+    const blocked=await this.#db.prepare(`SELECT ${UNAPPROVED_LOST_DISPUTE} AS blocked`)
+      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{blocked:number}>();
+    if(blocked?.blocked)return {status:"reentry_needs_approval"};
     // A checkout that ended with a session open and no payment recorded: its
     // payment may still be confirmed, so nothing new starts until it settles.
     const settling=await this.#db.prepare(`SELECT MAX(expires_at) AS expiresAt FROM payment_orders po
@@ -264,6 +303,7 @@ export class BusinessCheckoutService {
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
         quote.tierCapacity,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,quote.tierCapacity),
       this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
         SELECT ?,?,?,?,? WHERE ${orderExists}`)
