@@ -11,12 +11,28 @@ function event(o:Order,sequence=1,reversedMinor=0,time=100):PaymentEvent {
   return {id:o.id+sequence,providerEventId:"provider-"+o.id+sequence,orderId:o.id,sequence,kind:reversedMinor?"refunded":"confirmed",confirmedMinor:o.amountMinor,reversedMinor,occurredAt:time,recordedAt:time,payloadHash:"hash-"+sequence};
 }
 test("founding prices use paid company order; boundary counts and campaign checks",()=>{
-  for(const[count,minimum]of [[0,2500],[9,2500],[10,5000],[49,5000],[50,10000]])
+  for(const[count,minimum]of [[0,2500],[9,2500],[10,5000],[49,5000],[50,5000],[99,5000],[100,10000]])
     assert.equal(quoteEntry(launchPricing,count,1).minimumMinor,minimum);
   assert.equal(quoteEntry(launchPricing,11,1).foundingSpotsRemaining,0);
   assert.throws(()=>quoteEntry(launchPricing,-1,1));
   assert.throws(()=>quoteEntry({...launchPricing,endsAt:100},0,100));
   assert.throws(()=>quoteEntry({...launchPricing,tiers:[{id:"bad",throughOrdinal:1,minimumMinor:0}]},0,1));
+});
+test("launch tiers by company ordinal: 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100 (founder decision 2026-10-05)",()=>{
+  // The ordinal is the number of paid companies plus one, so company N is quoted at N-1 paid.
+  const forCompany=(ordinal:number)=>quoteEntry(launchPricing,ordinal-1,1);
+  for(const [ordinal,minimum,tier] of [[1,2500,"founding-ten"],[10,2500,"founding-ten"],[11,5000,"early-founders"],
+    [50,5000,"early-founders"],[51,5000,"early-founders"],[100,5000,"early-founders"],[101,10000,"standard"],[1000,10000,"standard"]] as const) {
+    const quote=forCompany(ordinal);
+    assert.equal(quote.minimumMinor,minimum,`company ${ordinal}`);
+    assert.equal(quote.pricingTierId,tier,`company ${ordinal}`);
+    assert.equal(quote.estimatedOrdinal,ordinal);
+  }
+  // The Founding Ten badge limit is unchanged by the tier change.
+  assert.equal(launchPricing.foundingBadgeLimit,10);
+  assert.equal(forCompany(10).foundingSpotsRemaining,1);
+  assert.equal(forCompany(11).foundingSpotsRemaining,0);
+  assert.deepEqual(launchPricing.tiers.map(tier=>tier.throughOrdinal),[10,100,null]);
 });
 test("higher paid support outranks early founder; ads and test money never pollute live scope",()=>{
   const a=order("a","a",2500),b=order("b","b",5000),ad=order("ad","a",100000,"advertising");

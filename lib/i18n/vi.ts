@@ -36,7 +36,7 @@ step3: Vào bảng xếp hạng tài trợ
 step3Desc: Doanh nghiệp được duyệt xuất hiện khi thanh toán hợp lệ được xác nhận.
 closed: Chưa mở đăng ký
 closedDesc: Đang chuẩn bị đăng ký an toàn và xử lý thanh toán. Trang web này chưa thu tiền.
-prices: Mức tối thiểu dự kiến: 25 EUR cho 10 doanh nghiệp thanh toán đầu tiên, 50 EUR cho doanh nghiệp 11–50, sau đó 100 EUR. Founding Ten ghi nhận thứ tự tham gia, không phải thứ hạng, không cộng điểm xếp hạng hay lợi thế Games. Hỗ trợ hợp lệ bổ sung có thể cải thiện vị trí. Điều khoản cuối cùng và phiên bản giá sẽ hiển thị trước khi thanh toán.
+prices: Mức tối thiểu dự kiến: 25 EUR cho 10 doanh nghiệp thanh toán đầu tiên, 50 EUR cho doanh nghiệp 11–100, sau đó 100 EUR. Founding Ten ghi nhận thứ tự tham gia, không phải thứ hạng, không cộng điểm xếp hạng hay lợi thế Games. Hỗ trợ hợp lệ bổ sung có thể cải thiện vị trí. Điều khoản cuối cùng và phiên bản giá sẽ hiển thị trước khi thanh toán.
 terms: Điều khoản tham gia
 privacy: Quyền riêng tư
 commercial: Công bố thương mại
@@ -97,4 +97,30 @@ previewPlaceholder: Tên công ty
 previewNote: Chỉ là bản xem trước trên màn hình của bạn. Không có gì được lưu hay công bố.
 previewTag: XEM TRƯỚC
 foundingOpen: Suất Founding Ten còn trống
+waitlistTitle: Một email khi Founding Ten mở.
+waitlistDesc: Thanh toán mở như một sự kiện ra mắt, sau thông báo. Hãy để lại email và chúng tôi sẽ viết khi điều đó xảy ra. Tham gia danh sách không mất phí và không giữ chỗ gì.
+waitlistEmail: Email
+waitlistKind: Tôi là
+waitlistKindCompany: Một doanh nghiệp
+waitlistKindPerson: Một cá nhân
+waitlistCompany: Tên doanh nghiệp (không bắt buộc)
+waitlistConsent: Hãy gửi email cho tôi khi Founding Ten mở.
+waitlistSubmit: Tham gia danh sách chờ
+waitlistSending: Đang gửi…
+waitlistThanks: Cảm ơn bạn. Chúng tôi sẽ gửi liên kết xác nhận đến địa chỉ này. Bạn có tên trong danh sách sau khi xác nhận.
+waitlistInvalidEmail: Hãy nhập địa chỉ email hợp lệ.
+waitlistConsentNeeded: Hãy chọn ô nếu bạn muốn chúng tôi gửi email.
+waitlistFailed: Đã xảy ra lỗi và chưa lưu gì. Vui lòng thử lại.
+waitlistBusy: Quá nhiều lần thử. Hãy đợi một lát rồi thử lại.
+waitlistNote: Chúng tôi chỉ dùng địa chỉ của bạn để viết về việc Founding Ten mở, và mỗi thư đều có liên kết hủy đăng ký.
+waitlistConfirmTitle: Xác nhận email của bạn
+waitlistConfirmCta: Xác nhận email của tôi
+waitlistConfirmed: Đã xác nhận. Chúng tôi sẽ viết khi Founding Ten mở.
+waitlistConfirmFailed: Liên kết này không hợp lệ, đã hết hạn hoặc đã được dùng.
+waitlistUnsubscribeTitle: Hủy đăng ký
+waitlistUnsubscribeCta: Hủy đăng ký
+waitlistUnsubscribed: Bạn đã hủy đăng ký. Chúng tôi sẽ không viết về Founding Ten nữa.
+waitlistUnsubscribeFailed: Liên kết hủy đăng ký này không hợp lệ.
+waitlistUnsubscribeLink: Đổi ý? Hủy đăng ký
+waitlistPolicy: Danh sách chờ: nếu bạn yêu cầu nhận email khi Founding Ten mở, chúng tôi lưu địa chỉ email, việc bạn là doanh nghiệp hay cá nhân, tên doanh nghiệp (nếu có), ngôn ngữ, cùng thời điểm và nội dung bạn đã đồng ý. Chúng tôi gửi một email xác nhận và sau khi bạn xác nhận sẽ viết về việc mở. Mỗi thư đều có liên kết hủy đăng ký. Hủy đăng ký sẽ dừng các thư tiếp theo và chúng tôi giữ ghi nhận rằng bạn đã hủy. Chính sách cuối cùng sẽ nêu thời hạn lưu trữ.
 `);

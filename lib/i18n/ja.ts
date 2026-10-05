@@ -36,7 +36,7 @@ step3: スポンサーランキングに参加
 step3Desc: 承認企業は対象支払いの確認後に掲載されます。
 closed: 登録はまだ開始していません
 closedDesc: 安全な登録と決済を準備中です。このサイトでは現在支払いを受け付けていません。
-prices: 予定最低額：最初の支払企業10社は25 EUR、11～50社目は50 EUR、その後は100 EUR。Founding Tenは参加順を表すもので順位ではなく、ランキング支援額やGamesの優位性を付与しません。追加の対象支援で順位が上がる場合があります。最終条件と適用価格版は支払い前に表示されます。
+prices: 予定最低額：最初の支払企業10社は25 EUR、11～100社目は50 EUR、その後は100 EUR。Founding Tenは参加順を表すもので順位ではなく、ランキング支援額やGamesの優位性を付与しません。追加の対象支援で順位が上がる場合があります。最終条件と適用価格版は支払い前に表示されます。
 terms: 参加条件
 privacy: プライバシー
 commercial: 商業情報の開示
@@ -97,4 +97,30 @@ previewPlaceholder: 会社名
 previewNote: この画面だけのプレビューです。保存も公開もされません。
 previewTag: プレビュー
 foundingOpen: Founding Ten の空き枠
+waitlistTitle: Founding Ten の開始時に、メールを1通お送りします。
+waitlistDesc: お支払いは、発表後に開始イベントとして開きます。メールアドレスを残していただければ、その時にご連絡します。リストへの登録は無料で、何も確保されません。
+waitlistEmail: メールアドレス
+waitlistKind: 区分
+waitlistKindCompany: 企業
+waitlistKindPerson: 個人
+waitlistCompany: 企業名（任意）
+waitlistConsent: Founding Ten が始まったらメールを送ってください。
+waitlistSubmit: 待機リストに登録
+waitlistSending: 送信中…
+waitlistThanks: ありがとうございます。このアドレスに確認リンクをお送りします。確認が完了するとリストに載ります。
+waitlistInvalidEmail: 有効なメールアドレスを入力してください。
+waitlistConsentNeeded: メールを希望する場合はチェックを入れてください。
+waitlistFailed: 問題が発生し、何も保存されていません。もう一度お試しください。
+waitlistBusy: 試行回数が多すぎます。しばらく待ってからもう一度お試しください。
+waitlistNote: アドレスは Founding Ten の開始のご連絡にのみ使用し、すべてのメールに配信停止リンクを付けます。
+waitlistConfirmTitle: メールアドレスの確認
+waitlistConfirmCta: メールアドレスを確認する
+waitlistConfirmed: 確認しました。Founding Ten が始まったらご連絡します。
+waitlistConfirmFailed: このリンクは無効か、期限切れ、または使用済みです。
+waitlistUnsubscribeTitle: 配信停止
+waitlistUnsubscribeCta: 配信を停止する
+waitlistUnsubscribed: 配信を停止しました。今後 Founding Ten についてのメールは送りません。
+waitlistUnsubscribeFailed: この配信停止リンクは無効です。
+waitlistUnsubscribeLink: 気が変わりましたか？配信停止
+waitlistPolicy: 待機リスト：Founding Ten の開始時にメールを希望された場合、メールアドレス、企業か個人か、任意の企業名、言語、同意した日時と文言を保存します。確認メールを1通お送りし、確認後に開始のご連絡をします。すべてのメールに配信停止リンクがあります。配信停止すると以後のメールは止まり、停止した記録は保管します。最終的なポリシーで保存期間を明記します。
 `);

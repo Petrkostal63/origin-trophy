@@ -36,7 +36,7 @@ step3: In die Rangliste eintreten
 step3Desc: Freigegebene Unternehmen erscheinen nach Bestätigung einer anrechenbaren Zahlung.
 closed: Anmeldung noch nicht geöffnet
 closedDesc: Sichere Anmeldung und Zahlungsabwicklung sind in Vorbereitung. Diese Website nimmt keine Zahlungen an.
-prices: Geplante Mindestbeträge: 25 EUR für die ersten 10 zahlenden Unternehmen, 50 EUR für Unternehmen 11–50, danach 100 EUR. Founding Ten würdigt die Eintrittsreihenfolge, nicht den Rang, und gewährt weder Ranglistenguthaben noch Games-Vorteile. Zusätzliche anrechenbare Unterstützung kann die Position verbessern. Endgültige Bedingungen und Preisversion werden vor Zahlung angezeigt.
+prices: Geplante Mindestbeträge: 25 EUR für die ersten 10 zahlenden Unternehmen, 50 EUR für Unternehmen 11–100, danach 100 EUR. Founding Ten würdigt die Eintrittsreihenfolge, nicht den Rang, und gewährt weder Ranglistenguthaben noch Games-Vorteile. Zusätzliche anrechenbare Unterstützung kann die Position verbessern. Endgültige Bedingungen und Preisversion werden vor Zahlung angezeigt.
 terms: Teilnahmebedingungen
 privacy: Datenschutz
 commercial: Kommerzielle Offenlegung
@@ -97,4 +97,30 @@ previewPlaceholder: Name des Unternehmens
 previewNote: Nur eine Vorschau auf Ihrem Bildschirm. Nichts wird gespeichert oder veröffentlicht.
 previewTag: VORSCHAU
 foundingOpen: Freie Founding-Ten-Plätze
+waitlistTitle: Eine E-Mail, wenn Founding Ten startet.
+waitlistDesc: Zahlungen öffnen als Startereignis nach der Ankündigung. Hinterlassen Sie Ihre E-Mail-Adresse, und wir schreiben Ihnen, sobald es soweit ist. Der Eintrag in die Liste kostet nichts und reserviert nichts.
+waitlistEmail: E-Mail
+waitlistKind: Ich bin
+waitlistKindCompany: Ein Unternehmen
+waitlistKindPerson: Eine Einzelperson
+waitlistCompany: Unternehmensname (optional)
+waitlistConsent: Schreiben Sie mir eine E-Mail, wenn Founding Ten startet.
+waitlistSubmit: Auf die Warteliste
+waitlistSending: Wird gesendet…
+waitlistThanks: Danke. Wir senden einen Bestätigungslink an diese Adresse. Auf der Liste stehen Sie, sobald Sie bestätigt haben.
+waitlistInvalidEmail: Geben Sie eine gültige E-Mail-Adresse ein.
+waitlistConsentNeeded: Setzen Sie das Häkchen, wenn wir Ihnen schreiben sollen.
+waitlistFailed: Etwas ist schiefgelaufen, nichts wurde gespeichert. Bitte versuchen Sie es erneut.
+waitlistBusy: Zu viele Versuche. Bitte warten Sie kurz und versuchen Sie es erneut.
+waitlistNote: Wir verwenden Ihre Adresse nur, um über den Start von Founding Ten zu schreiben, und jede Nachricht enthält einen Abmeldelink.
+waitlistConfirmTitle: E-Mail bestätigen
+waitlistConfirmCta: Meine E-Mail bestätigen
+waitlistConfirmed: Bestätigt. Wir schreiben Ihnen, wenn Founding Ten startet.
+waitlistConfirmFailed: Dieser Link ist ungültig, abgelaufen oder bereits verwendet.
+waitlistUnsubscribeTitle: Abmelden
+waitlistUnsubscribeCta: Abmelden
+waitlistUnsubscribed: Sie sind abgemeldet. Wir schreiben Ihnen nicht mehr zu Founding Ten.
+waitlistUnsubscribeFailed: Dieser Abmeldelink ist nicht gültig.
+waitlistUnsubscribeLink: Anders überlegt? Abmelden
+waitlistPolicy: Warteliste: Wenn Sie darum bitten, bei Start von Founding Ten per E-Mail informiert zu werden, speichern wir Ihre E-Mail-Adresse, ob Sie Unternehmen oder Einzelperson sind, einen optionalen Unternehmensnamen, Ihre Sprache sowie Zeitpunkt und Wortlaut Ihrer Einwilligung. Wir senden eine Bestätigungs-E-Mail und schreiben Ihnen nach der Bestätigung zum Start. Jede Nachricht enthält einen Abmeldelink. Die Abmeldung beendet weitere E-Mails, und wir behalten einen Vermerk darüber. Die endgültige Richtlinie nennt die Aufbewahrungsfristen.
 `);

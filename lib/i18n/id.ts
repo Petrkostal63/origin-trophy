@@ -36,7 +36,7 @@ step3: Masuk ke peringkat bersponsor
 step3Desc: Perusahaan yang disetujui tampil setelah pembayaran yang memenuhi syarat dikonfirmasi.
 closed: Pendaftaran belum dibuka
 closedDesc: Pendaftaran aman dan pemrosesan pembayaran sedang disiapkan. Situs ini tidak menerima pembayaran.
-prices: Minimum rencana: 25 EUR untuk 10 perusahaan pembayar pertama, 50 EUR untuk perusahaan 11–50, lalu 100 EUR. Founding Ten mengakui urutan masuk, bukan peringkat, tanpa kredit peringkat atau keuntungan Games. Dukungan tambahan yang memenuhi syarat dapat meningkatkan posisi. Ketentuan akhir dan versi harga akan ditampilkan sebelum pembayaran.
+prices: Minimum rencana: 25 EUR untuk 10 perusahaan pembayar pertama, 50 EUR untuk perusahaan 11–100, lalu 100 EUR. Founding Ten mengakui urutan masuk, bukan peringkat, tanpa kredit peringkat atau keuntungan Games. Dukungan tambahan yang memenuhi syarat dapat meningkatkan posisi. Ketentuan akhir dan versi harga akan ditampilkan sebelum pembayaran.
 terms: Ketentuan partisipasi
 privacy: Privasi
 commercial: Pengungkapan komersial
@@ -97,4 +97,30 @@ previewPlaceholder: Nama perusahaan
 previewNote: Hanya pratinjau di layar Anda. Tidak ada yang disimpan atau dipublikasikan.
 previewTag: PRATINJAU
 foundingOpen: Tempat Founding Ten yang tersisa
+waitlistTitle: Satu email saat Founding Ten dibuka.
+waitlistDesc: Pembayaran dibuka sebagai acara peluncuran, setelah pengumuman. Tinggalkan email Anda dan kami akan menulis saat itu tiba. Bergabung dengan daftar tidak dikenai biaya dan tidak memesan apa pun.
+waitlistEmail: Email
+waitlistKind: Saya
+waitlistKindCompany: Perusahaan
+waitlistKindPerson: Individu
+waitlistCompany: Nama perusahaan (opsional)
+waitlistConsent: Kirimi saya email saat Founding Ten dibuka.
+waitlistSubmit: Gabung daftar tunggu
+waitlistSending: Mengirim…
+waitlistThanks: Terima kasih. Kami akan mengirim tautan konfirmasi ke alamat ini. Anda masuk daftar setelah mengonfirmasi.
+waitlistInvalidEmail: Masukkan alamat email yang valid.
+waitlistConsentNeeded: Centang kotak jika Anda ingin kami mengirim email.
+waitlistFailed: Terjadi kesalahan dan tidak ada yang tersimpan. Silakan coba lagi.
+waitlistBusy: Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.
+waitlistNote: Kami hanya memakai alamat Anda untuk menulis tentang dibukanya Founding Ten, dan setiap pesan memuat tautan berhenti berlangganan.
+waitlistConfirmTitle: Konfirmasikan email Anda
+waitlistConfirmCta: Konfirmasi email saya
+waitlistConfirmed: Terkonfirmasi. Kami akan menulis saat Founding Ten dibuka.
+waitlistConfirmFailed: Tautan ini tidak valid, kedaluwarsa, atau sudah dipakai.
+waitlistUnsubscribeTitle: Berhenti berlangganan
+waitlistUnsubscribeCta: Berhenti berlangganan
+waitlistUnsubscribed: Anda telah berhenti berlangganan. Kami tidak akan menulis lagi tentang Founding Ten.
+waitlistUnsubscribeFailed: Tautan berhenti berlangganan ini tidak valid.
+waitlistUnsubscribeLink: Berubah pikiran? Berhenti berlangganan
+waitlistPolicy: Daftar tunggu: jika Anda meminta email saat Founding Ten dibuka, kami menyimpan alamat email Anda, apakah Anda perusahaan atau individu, nama perusahaan opsional, bahasa Anda, serta kapan dan dengan redaksi apa Anda menyetujui. Kami mengirim satu email konfirmasi dan, setelah Anda mengonfirmasi, kami akan menulis tentang pembukaan. Setiap pesan memuat tautan berhenti berlangganan. Berhenti berlangganan menghentikan email berikutnya, dan kami menyimpan catatan bahwa hal itu dilakukan. Kebijakan final akan menyebutkan masa penyimpanan.
 `);

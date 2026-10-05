@@ -23,7 +23,7 @@ export type Pricing = z.infer<typeof pricingSchema>;
 export const launchPricing: Pricing = {
   id:"preseason-eur-v1",campaignId:"preseason",currency:"EUR",startsAt:0,endsAt:null,
   topupsEnabled:true,minimumTopupMinor:100,foundingBadgeLimit:10,
-  tiers:[{id:"founding-ten",throughOrdinal:10,minimumMinor:2500},{id:"early-founders",throughOrdinal:50,minimumMinor:5000},{id:"standard",throughOrdinal:null,minimumMinor:10000}],
+  tiers:[{id:"founding-ten",throughOrdinal:10,minimumMinor:2500},{id:"early-founders",throughOrdinal:100,minimumMinor:5000},{id:"standard",throughOrdinal:null,minimumMinor:10000}],
 };
 export function quoteEntry(config:unknown, paidCompanyCount:number, now:number) {
   const c=pricingSchema.parse(config);

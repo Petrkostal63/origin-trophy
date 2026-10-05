@@ -117,8 +117,8 @@ The ranking rule must be reproducible, configurable and publicly explainable.
 Initial Business EUR minimum-entry tiers:
 
 - **Founding Ten:** first 10 accepted/confirmed paid businesses — minimum **EUR 25**;
-- **Early Founders:** businesses 11–50 — minimum **EUR 50**;
-- **Standard:** business 51 onward — minimum **EUR 100**.
+- **Early Founders:** businesses 11–100 — minimum **EUR 50** (founder decision 2026-10-05: Early Founders end at 100, not 50);
+- **Standard:** business 101 onward — minimum **EUR 100**.
 
 These are minimum entry prices, **not guaranteed rank positions**.
 

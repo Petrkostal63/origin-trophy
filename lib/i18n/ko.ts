@@ -36,7 +36,7 @@ step3: 후원 순위 참여
 step3Desc: 승인 기업은 적격 결제가 확인된 후 표시됩니다.
 closed: 아직 등록이 시작되지 않았습니다
 closedDesc: 안전한 등록 및 결제 처리를 준비 중입니다. 이 사이트는 현재 결제를 받지 않습니다.
-prices: 예정 최소 금액: 첫 결제 기업 10곳은 25 EUR, 11–50번째 기업은 50 EUR, 이후는 100 EUR입니다. Founding Ten은 순위가 아닌 참여 순서를 인정하며 순위 지원금이나 Games 혜택을 부여하지 않습니다. 추가 적격 지원금은 순위를 높일 수 있습니다. 최종 약관과 적용 가격 버전은 결제 전에 표시됩니다.
+prices: 예정 최소 금액: 첫 결제 기업 10곳은 25 EUR, 11–100번째 기업은 50 EUR, 이후는 100 EUR입니다. Founding Ten은 순위가 아닌 참여 순서를 인정하며 순위 지원금이나 Games 혜택을 부여하지 않습니다. 추가 적격 지원금은 순위를 높일 수 있습니다. 최종 약관과 적용 가격 버전은 결제 전에 표시됩니다.
 terms: 참여 약관
 privacy: 개인정보
 commercial: 상업적 고지
@@ -97,4 +97,30 @@ previewPlaceholder: 회사 이름
 previewNote: 화면에서만 보이는 미리보기입니다. 아무것도 저장하거나 공개하지 않습니다.
 previewTag: 미리보기
 foundingOpen: 남은 Founding Ten 자리
+waitlistTitle: Founding Ten이 열리면 이메일 한 통을 보내 드립니다.
+waitlistDesc: 결제는 발표 이후 출시 이벤트로 열립니다. 이메일을 남겨 주시면 그때 안내드립니다. 목록에 등록해도 비용은 없고 아무것도 예약되지 않습니다.
+waitlistEmail: 이메일
+waitlistKind: 구분
+waitlistKindCompany: 기업
+waitlistKindPerson: 개인
+waitlistCompany: 기업명(선택)
+waitlistConsent: Founding Ten이 열리면 이메일을 보내 주세요.
+waitlistSubmit: 대기 목록 등록
+waitlistSending: 보내는 중…
+waitlistThanks: 감사합니다. 이 주소로 확인 링크를 보내 드립니다. 확인하셔야 목록에 등록됩니다.
+waitlistInvalidEmail: 올바른 이메일 주소를 입력해 주세요.
+waitlistConsentNeeded: 이메일을 받으려면 체크박스를 선택해 주세요.
+waitlistFailed: 문제가 발생하여 아무것도 저장되지 않았습니다. 다시 시도해 주세요.
+waitlistBusy: 시도 횟수가 너무 많습니다. 잠시 후 다시 시도해 주세요.
+waitlistNote: 주소는 Founding Ten 오픈 안내에만 사용하며, 모든 메일에 수신 거부 링크가 포함됩니다.
+waitlistConfirmTitle: 이메일 확인
+waitlistConfirmCta: 내 이메일 확인
+waitlistConfirmed: 확인되었습니다. Founding Ten이 열리면 안내드리겠습니다.
+waitlistConfirmFailed: 이 링크는 유효하지 않거나 만료되었거나 이미 사용되었습니다.
+waitlistUnsubscribeTitle: 수신 거부
+waitlistUnsubscribeCta: 수신 거부
+waitlistUnsubscribed: 수신 거부되었습니다. Founding Ten에 관한 메일을 더 보내지 않습니다.
+waitlistUnsubscribeFailed: 이 수신 거부 링크는 유효하지 않습니다.
+waitlistUnsubscribeLink: 마음이 바뀌셨나요? 수신 거부
+waitlistPolicy: 대기 목록: Founding Ten이 열릴 때 이메일을 요청하시면 이메일 주소, 기업 또는 개인 여부, 선택 입력한 기업명, 언어, 동의한 시점과 문구를 저장합니다. 확인 메일을 한 통 보내며, 확인 후 오픈 소식을 안내드립니다. 모든 메일에 수신 거부 링크가 있습니다. 수신 거부 시 이후 메일은 중단되며, 거부했다는 기록은 보관합니다. 최종 정책에 보관 기간을 명시합니다.
 `);

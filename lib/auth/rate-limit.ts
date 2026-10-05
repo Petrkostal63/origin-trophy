@@ -139,4 +139,14 @@ export const AUTH_RATE_RULES={
   // many of these in a sitting, so the budget is wide; it exists to bound a
   // stuck client, not to pace an operator.
   businessReview:{limit:120,windowMs:60*60*1000},
+  // Launch waitlist. Sign-up is unauthenticated and writes a row and may cause a
+  // mail, so it is limited per client address and, separately, per address typed
+  // into the form (counted whether or not the address is already on the list, so
+  // the refusal is no oracle and one mailbox cannot be mail-bombed). Confirming
+  // and unsubscribing consume a token a person was sent, keyed on the client.
+  waitlistSignup:{limit:10,windowMs:60*60*1000},
+  waitlistSignupPerEmail:{limit:3,windowMs:24*60*60*1000},
+  waitlistToken:{limit:30,windowMs:60*60*1000},
+  // Operator page: the milestone sync, keyed on the administrator.
+  launchMilestones:{limit:60,windowMs:60*60*1000},
 } as const satisfies Record<string,RateLimitRule>;

@@ -9,6 +9,8 @@ import { foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
 import { regionName, visitorCountryCode, worldFirstTaken } from "@/lib/i18n/visitor-country";
 import { cookies, headers } from "next/headers";
+import { WaitlistForm } from "@/components/waitlist-form";
+import { waitlistCopy } from "@/lib/waitlist/copy";
 export const dynamic="force-dynamic";
 export default async function Home() {
   const [board,places,{t,locale},jar,requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),getLanguage(),cookies(),headers()]);
@@ -73,6 +75,12 @@ export default async function Home() {
           <strong dir="ltr">{new Intl.NumberFormat(locale).format(places.open)} / {new Intl.NumberFormat(locale).format(places.limit)}</strong></p>}
         <p>{t.prices}</p></div>
       <SiteLink href="/join" className="nav-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
+    </section>
+    {/* The launch waitlist: a consented, double opt-in email for when Founding
+        Ten opens. TODO(founder decision, issue #6, 2026-10-05): show no public
+        waitlist count here until the number is real and the founder approves. */}
+    <section className="waitlist-section" aria-labelledby="home-waitlist-title">
+      <WaitlistForm copy={waitlistCopy(t)} locale={locale} idPrefix="home-waitlist"/>
     </section>
     <section className="ranking-section" id="founding-board">
       <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>

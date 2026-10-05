@@ -7,6 +7,9 @@ import type { Database } from "../preseason/repository.ts";
 import {
   deliverPendingApplicationMail, projectApplicationMail, type ApplicationMailSender,
 } from "./application-mail.ts";
+import {
+  deliverPendingWaitlistMail, projectWaitlistConfirmations, type WaitlistMailSender,
+} from "../waitlist/mail.ts";
 
 /**
  * The mail queue consumer (P0.4 slice 3), without anything Cloudflare-specific,
@@ -71,6 +74,11 @@ export type MailServices={
   protector:SecretProtector;
   sender:AuthMailSender;
   applicationSender:ApplicationMailSender;
+  /**
+   * Launch-waitlist confirmation mail (double opt-in). Optional so a deployment
+   * or test that does not wire it simply has no third drain.
+   */
+  waitlistSender?:WaitlistMailSender;
 };
 
 /** One intent, prepared by the reviewed method for its kind. Throws only for a transient failure. */
@@ -129,6 +137,24 @@ export async function drainApplicationMail(now:number,services:MailServices):Pro
     cancelled:sent.cancelled+projected.cancelled,parked:sent.parked};
 }
 
+export type WaitlistDrainSummary={
+  projected:number;delivered:number;failed:number;expired:number;cancelled:number;parked:number;
+};
+
+/**
+ * Projects committed waitlist confirmation requests into the sealed outbox, then
+ * sends what is due, under the same attempt cap and backoff as the other mail.
+ * Only the double opt-in confirmation is sent from here; a launch announcement
+ * to confirmed sign-ups needs the marketing transport and is not part of it.
+ */
+export async function drainWaitlistMail(now:number,services:MailServices):Promise<WaitlistDrainSummary|null> {
+  if(!services.waitlistSender)return null;
+  const projected=await projectWaitlistConfirmations(services.db,services.protector,now);
+  const sent=await deliverPendingWaitlistMail(services.db,services.protector,now,services.waitlistSender,
+    {retryDelaysMs:DELIVERY_RETRY_DELAYS_MS,maxAttempts:MAX_DELIVERY_ATTEMPTS});
+  return {projected:projected.projected,...sent};
+}
+
 /** The subset of a Cloudflare queue message this consumer uses. */
 export interface QueueMessageLike {
   readonly body:unknown;
@@ -141,6 +167,7 @@ export type BatchResult={
   prepared:number;already_processed:number;discarded:number;unknown_kind:number;retried:number;
   drain:DrainResult|null;
   applicationDrain:ApplicationDrainSummary|null;
+  waitlistDrain?:WaitlistDrainSummary|null;
 };
 
 export async function handleMailBatch(messages:readonly QueueMessageLike[],now:number,
@@ -162,5 +189,10 @@ export async function handleMailBatch(messages:readonly QueueMessageLike[],now:n
   // independent: one failing must not keep the other from running.
   try { result.drain=await drainAuthMail(now,services); } catch { result.drain=null; }
   try { result.applicationDrain=await drainApplicationMail(now,services); } catch { result.applicationDrain=null; }
+  // Only present when the waitlist sender is wired, so the batch result of a
+  // deployment without it keeps its shape.
+  if(services.waitlistSender) {
+    try { result.waitlistDrain=await drainWaitlistMail(now,services); } catch { result.waitlistDrain=null; }
+  }
   return result;
 }

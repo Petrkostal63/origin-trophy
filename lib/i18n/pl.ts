@@ -36,7 +36,7 @@ step3: Dołącz do sponsorowanego rankingu
 step3Desc: Zatwierdzone firmy pojawią się po potwierdzeniu kwalifikowanej płatności.
 closed: Rejestracja nie jest jeszcze otwarta
 closedDesc: Przygotowujemy bezpieczną rejestrację i płatności. Ta strona nie przyjmuje płatności.
-prices: Planowane minima: 25 EUR dla pierwszych 10 płacących firm, 50 EUR dla firm 11–50, następnie 100 EUR. Founding Ten wyróżnia kolejność wejścia, nie pozycję, i nie daje dodatkowego wsparcia rankingowego ani przewagi w Games. Dodatkowe kwalifikowane wsparcie może poprawić pozycję. Ostateczne warunki i wersja cennika pojawią się przed płatnością.
+prices: Planowane minima: 25 EUR dla pierwszych 10 płacących firm, 50 EUR dla firm 11–100, następnie 100 EUR. Founding Ten wyróżnia kolejność wejścia, nie pozycję, i nie daje dodatkowego wsparcia rankingowego ani przewagi w Games. Dodatkowe kwalifikowane wsparcie może poprawić pozycję. Ostateczne warunki i wersja cennika pojawią się przed płatnością.
 terms: Warunki uczestnictwa
 privacy: Prywatność
 commercial: Informacja handlowa
@@ -97,4 +97,30 @@ previewPlaceholder: Nazwa firmy
 previewNote: Tylko podgląd na twoim ekranie. Niczego nie zapisujemy ani nie publikujemy.
 previewTag: PODGLĄD
 foundingOpen: Wolne miejsca Founding Ten
+waitlistTitle: Jeden e-mail, gdy otworzy się Founding Ten.
+waitlistDesc: Płatności otworzą się jako wydarzenie startowe, po ogłoszeniu. Zostaw e-mail, a napiszemy, gdy to nastąpi. Zapis na listę nic nie kosztuje i niczego nie rezerwuje.
+waitlistEmail: E-mail
+waitlistKind: Jestem
+waitlistKindCompany: Firmą
+waitlistKindPerson: Osobą prywatną
+waitlistCompany: Nazwa firmy (opcjonalnie)
+waitlistConsent: Wyślijcie mi e-mail, gdy otworzy się Founding Ten.
+waitlistSubmit: Zapisz się na listę
+waitlistSending: Wysyłanie…
+waitlistThanks: Dziękujemy. Wyślemy link potwierdzający na ten adres. Znajdziesz się na liście po potwierdzeniu.
+waitlistInvalidEmail: Podaj prawidłowy adres e-mail.
+waitlistConsentNeeded: Zaznacz pole, jeśli chcesz, byśmy do Ciebie pisali.
+waitlistFailed: Coś poszło nie tak i nic nie zostało zapisane. Spróbuj ponownie.
+waitlistBusy: Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.
+waitlistNote: Używamy Twojego adresu tylko po to, by napisać o otwarciu Founding Ten, a każda wiadomość zawiera link do rezygnacji.
+waitlistConfirmTitle: Potwierdź swój e-mail
+waitlistConfirmCta: Potwierdź mój e-mail
+waitlistConfirmed: Potwierdzono. Napiszemy, gdy otworzy się Founding Ten.
+waitlistConfirmFailed: Ten link jest nieprawidłowy, wygasł lub został już użyty.
+waitlistUnsubscribeTitle: Zrezygnuj z subskrypcji
+waitlistUnsubscribeCta: Zrezygnuj
+waitlistUnsubscribed: Zrezygnowano. Nie będziemy już pisać o Founding Ten.
+waitlistUnsubscribeFailed: Ten link do rezygnacji jest nieprawidłowy.
+waitlistUnsubscribeLink: Zmiana zdania? Zrezygnuj
+waitlistPolicy: Lista oczekujących: jeśli poprosisz o e-mail po otwarciu Founding Ten, zapiszemy Twój adres e-mail, informację, czy jesteś firmą, czy osobą prywatną, opcjonalną nazwę firmy, język oraz moment i brzmienie udzielonej zgody. Wyślemy jeden e-mail potwierdzający, a po potwierdzeniu napiszemy o otwarciu. Każda wiadomość zawiera link do rezygnacji. Rezygnacja wstrzymuje dalsze e-maile, a my zachowujemy zapis, że do niej doszło. Ostateczna polityka poda okresy przechowywania.
 `);
