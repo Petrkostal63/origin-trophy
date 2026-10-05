@@ -75,8 +75,8 @@ supportGap: Diferença de apoio
 share: Compartilhar
 copyLink: Copiar link
 linkCopied: Link copiado
-badgeTitle: Um selo para o site da empresa
-badgeHelp: A empresa pode mostrar sua posição patrocinada no próprio site. O selo leva de volta para cá e se atualiza sozinho.
+badgeTitle: Um distintivo para o site da empresa
+badgeHelp: A empresa pode mostrar sua posição patrocinada no próprio site. O distintivo leva de volta para cá e se atualiza sozinho.
 badgeCopy: Copiar código
 badgeCopied: Código copiado
 newTab: abre em uma nova aba
