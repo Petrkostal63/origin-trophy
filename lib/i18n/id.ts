@@ -72,6 +72,10 @@ sectorPosition: Di sektornya
 placeAbove: Satu peringkat di atas
 placeBelow: Satu peringkat di bawah
 supportGap: Selisih dukungan
+share: Bagikan
+copyLink: Salin tautan
+linkCopied: Tautan disalin
+newTab: terbuka di tab baru
 supportTie: Dukungan sama: perusahaan yang lebih dulu mencapainya berada di atas.
 install: Tambahkan ke layar utama
 installDesc: Simpan Origin Trophy di ponsel Anda.

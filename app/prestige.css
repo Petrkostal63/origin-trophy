@@ -203,6 +203,16 @@ html[dir="rtl"] :is(.standing-mine,.profile-standing span) { letter-spacing:0; }
   .standings-list .standing-card { grid-template-columns:40px minmax(0,1fr); padding:18px; }
   .standing-figures { grid-column:2; text-align:start; }
 }
+/* Sharing (components/share-bar.tsx): one quiet button that opens the
+   device's own share sheet, then the networks' own links and the address. */
+.share-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin:26px 0; }
+.share-bar-main { display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border:1px solid #d2b97680; border-radius:999px; background:transparent; color:#f1e6c6; font:inherit; font-size:.82rem; font-weight:600; line-height:1; letter-spacing:.06em; cursor:pointer; }
+.share-bar-main:hover,.share-bar-main:focus-visible { background:#d2b9761a; border-color:var(--gold); }
+.share-bar-links { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; padding:0; list-style:none; font-size:.8rem; }
+.share-bar-links a,.share-bar-links button { padding:0; border:0; background:none; color:#a3a4af; font:inherit; cursor:pointer; text-decoration:underline; text-decoration-color:#ffffff30; text-underline-offset:3px; }
+.share-bar-links a:hover,.share-bar-links button:hover,.share-bar-links a:focus-visible,.share-bar-links button:focus-visible { color:var(--gold); text-decoration-color:currentColor; }
+.share-bar-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+html[dir="rtl"] .share-bar-main { letter-spacing:0; }
 @media (max-width:1200px) {
   .site-header { flex-wrap:wrap; }
   .header-controls { display:contents; }

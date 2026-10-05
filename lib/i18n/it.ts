@@ -72,6 +72,10 @@ sectorPosition: Nel suo settore
 placeAbove: Un posto più su
 placeBelow: Un posto più giù
 supportGap: Differenza di supporto
+share: Condividi
+copyLink: Copia link
+linkCopied: Link copiato
+newTab: si apre in una nuova scheda
 supportTie: Stesso supporto: sta più in alto l’azienda che lo ha raggiunto per prima.
 install: Aggiungi alla schermata Home
 installDesc: Porta Origin Trophy sul tuo telefono.

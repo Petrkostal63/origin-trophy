@@ -72,6 +72,10 @@ sectorPosition: Kendi sektöründe
 placeAbove: Bir sıra yukarıda
 placeBelow: Bir sıra aşağıda
 supportGap: Destek farkı
+share: Paylaş
+copyLink: Bağlantıyı kopyala
+linkCopied: Bağlantı kopyalandı
+newTab: yeni sekmede açılır
 supportTie: Aynı destek: ona önce ulaşan şirket üstte yer alır.
 install: Ana ekrana ekle
 installDesc: Origin Trophy telefonunuzda olsun.

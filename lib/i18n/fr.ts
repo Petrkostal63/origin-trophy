@@ -72,6 +72,10 @@ sectorPosition: Dans son secteur
 placeAbove: Une place au-dessus
 placeBelow: Une place en dessous
 supportGap: Écart de soutien
+share: Partager
+copyLink: Copier le lien
+linkCopied: Lien copié
+newTab: s’ouvre dans un nouvel onglet
 supportTie: Même soutien : l’entreprise qui l’a atteint en premier est placée plus haut.
 install: Ajouter à l’écran d’accueil
 installDesc: Gardez Origin Trophy sur votre téléphone.

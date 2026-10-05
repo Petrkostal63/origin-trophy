@@ -72,6 +72,10 @@ sectorPosition: In de eigen sector
 placeAbove: Eén plaats hoger
 placeBelow: Eén plaats lager
 supportGap: Verschil in steun
+share: Delen
+copyLink: Link kopiëren
+linkCopied: Link gekopieerd
+newTab: opent in een nieuw tabblad
 supportTie: Gelijke steun: het bedrijf dat die als eerste bereikte, staat hoger.
 install: Toevoegen aan beginscherm
 installDesc: Houd Origin Trophy op uw telefoon.

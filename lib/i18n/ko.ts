@@ -72,6 +72,10 @@ sectorPosition: 업종 내
 placeAbove: 한 계단 위
 placeBelow: 한 계단 아래
 supportGap: 후원 차이
+share: 공유
+copyLink: 링크 복사
+linkCopied: 링크가 복사되었습니다
+newTab: 새 탭에서 열립니다
 supportTie: 후원이 같으면 먼저 도달한 기업이 더 높은 순위입니다.
 install: 홈 화면에 추가
 installDesc: 휴대전화에서 Origin Trophy를 만나세요.

@@ -72,6 +72,10 @@ sectorPosition: 業種内
 placeAbove: ひとつ上
 placeBelow: ひとつ下
 supportGap: サポートの差
+share: 共有
+copyLink: リンクをコピー
+linkCopied: リンクをコピーしました
+newTab: 新しいタブで開きます
 supportTie: サポートが同額：先にその額に達した企業が上位です。
 install: ホーム画面に追加
 installDesc: Origin Trophyをスマートフォンに。
