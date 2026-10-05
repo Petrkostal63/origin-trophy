@@ -75,6 +75,10 @@ supportGap: Diferencia de apoyo
 share: Compartir
 copyLink: Copiar enlace
 linkCopied: Enlace copiado
+badgeTitle: Una insignia para la web de la empresa
+badgeHelp: La empresa puede mostrar su puesto patrocinado en su propia web. La insignia enlaza aquí y se actualiza sola.
+badgeCopy: Copiar código
+badgeCopied: Código copiado
 newTab: se abre en una pestaña nueva
 supportTie: Mismo apoyo: queda por delante la empresa que lo alcanzó primero.
 install: Añadir a la pantalla de inicio

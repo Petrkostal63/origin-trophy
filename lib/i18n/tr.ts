@@ -75,6 +75,10 @@ supportGap: Destek farkı
 share: Paylaş
 copyLink: Bağlantıyı kopyala
 linkCopied: Bağlantı kopyalandı
+badgeTitle: Şirket web sitesi için rozet
+badgeHelp: Şirket, sponsorlu konumunu kendi web sitesinde gösterebilir. Rozet buraya geri bağlanır ve kendiliğinden güncellenir.
+badgeCopy: Kodu kopyala
+badgeCopied: Kod kopyalandı
 newTab: yeni sekmede açılır
 supportTie: Aynı destek: ona önce ulaşan şirket üstte yer alır.
 install: Ana ekrana ekle

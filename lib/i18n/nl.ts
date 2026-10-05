@@ -75,6 +75,10 @@ supportGap: Verschil in steun
 share: Delen
 copyLink: Link kopiëren
 linkCopied: Link gekopieerd
+badgeTitle: Een badge voor de website van het bedrijf
+badgeHelp: Het bedrijf kan zijn gesponsorde positie op de eigen website tonen. De badge linkt hierheen terug en werkt zichzelf bij.
+badgeCopy: Code kopiëren
+badgeCopied: Code gekopieerd
 newTab: opent in een nieuw tabblad
 supportTie: Gelijke steun: het bedrijf dat die als eerste bereikte, staat hoger.
 install: Toevoegen aan beginscherm

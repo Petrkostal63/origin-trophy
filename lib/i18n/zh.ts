@@ -75,6 +75,10 @@ supportGap: 支持差额
 share: 分享
 copyLink: 复制链接
 linkCopied: 链接已复制
+badgeTitle: 企业网站徽章
+badgeHelp: 企业可以在自己的网站上展示其赞助位置。徽章链接回此页面，并会自动更新。
+badgeCopy: 复制代码
+badgeCopied: 代码已复制
 newTab: 在新标签页中打开
 supportTie: 支持相同：先达到该金额的企业排名更高。
 install: 添加到主屏幕

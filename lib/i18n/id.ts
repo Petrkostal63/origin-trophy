@@ -75,6 +75,10 @@ supportGap: Selisih dukungan
 share: Bagikan
 copyLink: Salin tautan
 linkCopied: Tautan disalin
+badgeTitle: Lencana untuk situs perusahaan
+badgeHelp: Perusahaan dapat menampilkan posisi bersponsornya di situsnya sendiri. Lencana menautkan kembali ke sini dan diperbarui sendiri.
+badgeCopy: Salin kode
+badgeCopied: Kode disalin
 newTab: terbuka di tab baru
 supportTie: Dukungan sama: perusahaan yang lebih dulu mencapainya berada di atas.
 install: Tambahkan ke layar utama

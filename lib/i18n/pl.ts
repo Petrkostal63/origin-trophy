@@ -75,6 +75,10 @@ supportGap: Różnica wsparcia
 share: Udostępnij
 copyLink: Kopiuj link
 linkCopied: Skopiowano link
+badgeTitle: Odznaka na stronę firmy
+badgeHelp: Firma może pokazać swoją sponsorowaną pozycję na własnej stronie. Odznaka prowadzi z powrotem tutaj i sama się aktualizuje.
+badgeCopy: Kopiuj kod
+badgeCopied: Skopiowano kod
 newTab: otwiera się w nowej karcie
 supportTie: Takie samo wsparcie: wyżej jest firma, która osiągnęła je pierwsza.
 install: Dodaj do ekranu głównego

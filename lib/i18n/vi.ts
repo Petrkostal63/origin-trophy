@@ -75,6 +75,10 @@ supportGap: Chênh lệch hỗ trợ
 share: Chia sẻ
 copyLink: Sao chép liên kết
 linkCopied: Đã sao chép liên kết
+badgeTitle: Huy hiệu cho trang web doanh nghiệp
+badgeHelp: Doanh nghiệp có thể hiển thị vị trí tài trợ trên trang web của mình. Huy hiệu liên kết về đây và tự cập nhật.
+badgeCopy: Sao chép mã
+badgeCopied: Đã sao chép mã
 newTab: mở trong thẻ mới
 supportTie: Cùng mức hỗ trợ: doanh nghiệp đạt mức đó trước sẽ đứng trên.
 install: Thêm vào màn hình chính

@@ -75,6 +75,10 @@ supportGap: Unterschied in der Unterstützung
 share: Teilen
 copyLink: Link kopieren
 linkCopied: Link kopiert
+badgeTitle: Ein Abzeichen für die Website des Unternehmens
+badgeHelp: Das Unternehmen kann seine gesponserte Position auf der eigenen Website zeigen. Das Abzeichen verlinkt hierher zurück und aktualisiert sich selbst.
+badgeCopy: Code kopieren
+badgeCopied: Code kopiert
 newTab: öffnet in einem neuen Tab
 supportTie: Gleiche Unterstützung: Höher steht, wer sie zuerst erreicht hat.
 install: Zum Startbildschirm hinzufügen

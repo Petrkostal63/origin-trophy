@@ -75,6 +75,10 @@ supportGap: Écart de soutien
 share: Partager
 copyLink: Copier le lien
 linkCopied: Lien copié
+badgeTitle: Un badge pour le site de l’entreprise
+badgeHelp: L’entreprise peut afficher sa position sponsorisée sur son propre site. Le badge renvoie ici et se met à jour tout seul.
+badgeCopy: Copier le code
+badgeCopied: Code copié
 newTab: s’ouvre dans un nouvel onglet
 supportTie: Même soutien : l’entreprise qui l’a atteint en premier est placée plus haut.
 install: Ajouter à l’écran d’accueil

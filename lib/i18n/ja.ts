@@ -75,6 +75,10 @@ supportGap: サポートの差
 share: 共有
 copyLink: リンクをコピー
 linkCopied: リンクをコピーしました
+badgeTitle: 企業サイト用バッジ
+badgeHelp: 企業は自社サイトにスポンサー順位を表示できます。バッジはこのページにリンクし、自動で更新されます。
+badgeCopy: コードをコピー
+badgeCopied: コードをコピーしました
 newTab: 新しいタブで開きます
 supportTie: サポートが同額：先にその額に達した企業が上位です。
 install: ホーム画面に追加
