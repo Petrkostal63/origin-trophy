@@ -64,9 +64,9 @@ countriesDesc: 국가별 확인된 후원 노출을 살펴보세요.
 sectorsDesc: 업종별 확인된 후원 노출을 살펴보세요.
 leads: 선두
 yourCountry: 내 국가
-countryEmpty: {country}에는 아직 순위에 오른 기업이 없습니다. 가장 먼저 참여하는 기업이 그 국가의 선두가 됩니다.
+countryEmpty: {country}에는 아직 순위에 오른 기업이 없습니다. 가장 먼저 순위에 오르는 기업이 그 국가의 선두가 됩니다.
 noCountries: 아직 순위에 오른 국가가 없습니다.
-noSectors: 아직 순위에 오른 업종이 없습니다. 가장 먼저 참여하는 기업이 그 업종의 선두가 됩니다.
+noSectors: 아직 순위에 오른 업종이 없습니다. 가장 먼저 순위에 오르는 기업이 그 업종의 선두가 됩니다.
 countryPosition: 국가 내
 sectorPosition: 업종 내
 placeAbove: 한 계단 위
@@ -79,7 +79,8 @@ badgeTitle: 기업 웹사이트용 배지
 badgeHelp: 기업은 자사 웹사이트에 후원 순위를 표시할 수 있습니다. 배지는 이 페이지로 연결되며 자동으로 업데이트됩니다.
 badgeCopy: 코드 복사
 badgeCopied: 코드가 복사되었습니다
-followUs: Origin Trophy 팔로우
+newTab: 새 탭에서 열립니다
+supportTie: 후원이 같으면 먼저 도달한 기업이 더 높은 순위입니다.
 install: 홈 화면에 추가
 installDesc: 휴대전화에서 Origin Trophy를 만나세요.
 ios: Safari에서 공유를 열고 홈 화면에 추가를 선택하세요.

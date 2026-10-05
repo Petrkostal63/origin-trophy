@@ -6,17 +6,45 @@ import type { BoardRow } from "./rules.ts";
  * support stands higher; at equal support, the group whose leader stands
  * higher on the board. Nothing is estimated: an empty board has no standings.
  */
-export type Standing={key:string;count:number;supportMinor:number;leader:BoardRow};
+export type Standing={key:string;label:string;count:number;supportMinor:number;leader:BoardRow};
 
-export function standings(rows:readonly BoardRow[],key:(row:BoardRow)=>string):Standing[] {
-  const groups=new Map<string,Standing>();
+/**
+ * Sectors are written by the companies themselves, so one sector arrives as
+ * "Steel", "steel" and " Steel ": they are one group under a folded key -
+ * composed, trimmed, single-spaced, lower-cased. The board's sector filter
+ * matches by the same key (app/rankings/page.tsx).
+ */
+export function sectorKey(text:string):string {
+  return text.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
+}
+
+/**
+ * One standing per key. Its label is the spelling most of its companies used
+ * (the best-placed company's on a tie), so the group is shown as written.
+ */
+export function standings(rows:readonly BoardRow[],key:(row:BoardRow)=>string,label:(row:BoardRow)=>string=key):Standing[] {
+  const groups=new Map<string,Standing&{spellings:Map<string,number>}>();
   for(const row of [...rows].sort((a,b)=>a.rank-b.rank)){
-    const name=key(row);
+    const name=key(row), shown=label(row);
     const group=groups.get(name);
-    if(group){ group.count+=1; group.supportMinor+=row.supportMinor; }
-    else groups.set(name,{key:name,count:1,supportMinor:row.supportMinor,leader:row});
+    if(group){ group.count+=1; group.supportMinor+=row.supportMinor; group.spellings.set(shown,(group.spellings.get(shown)??0)+1); }
+    else groups.set(name,{key:name,label:shown,count:1,supportMinor:row.supportMinor,leader:row,spellings:new Map([[shown,1]])});
   }
-  return [...groups.values()].sort((a,b)=>b.supportMinor-a.supportMinor||a.leader.rank-b.leader.rank);
+  return [...groups.values()].map(({spellings,...group})=>{
+    let best=group.label, most=spellings.get(best)??0;
+    for(const [spelling,uses] of spellings)if(uses>most){ best=spelling; most=uses; }
+    return {...group,label:best};
+  }).sort((a,b)=>b.supportMinor-a.supportMinor||a.leader.rank-b.leader.rank);
+}
+
+/**
+ * The visitor's own country, to name on the countries page only when it has no
+ * company on the board yet - a true statement from the board, for this
+ * response only. Null when there is nothing to say: no readable country, or one
+ * already on the board.
+ */
+export function missingCountry(items:readonly Standing[],visitorCode:string|null):string|null {
+  return visitorCode&&!items.some(item=>item.key===visitorCode)?visitorCode:null;
 }
 
 /**
@@ -35,7 +63,7 @@ export function surroundings(rows:readonly BoardRow[],company:BoardRow):Surround
   const board=[...rows].sort((a,b)=>a.rank-b.rank);
   const at=board.findIndex(row=>row.id===company.id);
   const country=board.filter(row=>row.country===company.country);
-  const sector=board.filter(row=>row.sector===company.sector);
+  const sector=board.filter(row=>sectorKey(row.sector)===sectorKey(company.sector));
   const above=at>0?board[at-1]:null;
   const below=at>=0&&at<board.length-1?board[at+1]:null;
   return {

@@ -64,9 +64,9 @@ countriesDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut negara.
 sectorsDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut sektor.
 leads: Memimpin
 yourCountry: Negara Anda
-countryEmpty: {country} belum memiliki perusahaan di peringkat. Yang pertama bergabung akan memimpin negaranya.
+countryEmpty: {country} belum memiliki perusahaan di peringkat. Perusahaan pertama dari sana yang masuk peringkat akan memimpin negaranya.
 noCountries: Belum ada negara di peringkat.
-noSectors: Belum ada sektor di peringkat. Perusahaan pertama yang bergabung akan memimpin sektornya.
+noSectors: Belum ada sektor di peringkat. Perusahaan pertama yang masuk peringkat akan memimpin sektornya.
 countryPosition: Di negaranya
 sectorPosition: Di sektornya
 placeAbove: Satu peringkat di atas
@@ -79,7 +79,8 @@ badgeTitle: Lencana untuk situs perusahaan
 badgeHelp: Perusahaan dapat menampilkan posisi bersponsornya di situsnya sendiri. Lencana menautkan kembali ke sini dan diperbarui sendiri.
 badgeCopy: Salin kode
 badgeCopied: Kode disalin
-followUs: Ikuti Origin Trophy
+newTab: terbuka di tab baru
+supportTie: Dukungan sama: perusahaan yang lebih dulu mencapainya berada di atas.
 install: Tambahkan ke layar utama
 installDesc: Simpan Origin Trophy di ponsel Anda.
 ios: Di Safari, buka Bagikan, lalu pilih Tambahkan ke Layar Utama.

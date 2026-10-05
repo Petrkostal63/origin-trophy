@@ -5,7 +5,7 @@ import { getLanguage } from "@/lib/i18n/server";
 import { headers } from "next/headers";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { regionName, visitorCountryCode } from "@/lib/i18n/visitor-country";
-import { standings } from "@/lib/preseason/standings";
+import { missingCountry, standings } from "@/lib/preseason/standings";
 import { StandingsView } from "@/components/standings-view";
 import { ShareBar } from "@/components/share-bar";
 export const dynamic="force-dynamic";
@@ -17,8 +17,8 @@ export default async function Page() {
   // company on the board yet, the page says so - true, and the open place a
   // company from there can take - instead of leaving it out silently.
   const visitor=visitorCountryCode(requestHeaders.get("cf-ipcountry"));
-  const visitorName=visitor?regionName(visitor,locale):null;
-  const missing=visitorName&&!items.some(item=>item.key===visitor)?visitorName:null;
+  const missingCode=missingCountry(items,visitor);
+  const missing=missingCode?regionName(missingCode,locale):null;
   const invite=board.state==="ready"&&(missing||!items.length)?<div className="standings-invite">
     {!items.length&&<p className="standings-empty">{t.noCountries}</p>}
     {missing&&<p><small className="standing-mine">{t.yourCountry}</small> <bdi>{t.countryEmpty.replace("{country}",missing)}</bdi></p>}
@@ -28,6 +28,6 @@ export default async function Page() {
     {board.state==="unavailable"?<SponsoredBoard {...board}/>:<StandingsView locale={locale} invite={invite}
       labels={{companies:t.companyCount,support:t.support,leads:t.leads,mine:t.yourCountry}}
       items={items.map(item=>({key:item.key,href:`/rankings?country=${encodeURIComponent(item.key)}`,name:name(item.key),count:item.count,supportMinor:item.supportMinor,leader:item.leader.name,mine:item.key===visitor}))}/>}
-    {board.state==="ready"&&<ShareBar path="/countries" text={`${t.board} · ${t.countries} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied}}/>}
+    {board.state==="ready"&&<ShareBar path="/countries" text={`${t.board} · ${t.countries} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied,newTab:t.newTab}}/>}
     <SponsoredDisclosure/></main>;
 }

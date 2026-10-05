@@ -64,9 +64,9 @@ countriesDesc: Esplora la visibilità sponsorizzata confermata per paese.
 sectorsDesc: Esplora la visibilità sponsorizzata confermata per settore.
 leads: In testa
 yourCountry: Il tuo paese
-countryEmpty: {country} non ha ancora nessuna azienda in classifica. La prima a partecipare guiderà il suo paese.
+countryEmpty: {country} non ha ancora nessuna azienda in classifica. La prima azienda di lì a comparirvi guiderà il suo paese.
 noCountries: Nessun paese è ancora in classifica.
-noSectors: Nessun settore è ancora in classifica. La prima azienda a partecipare guiderà il suo settore.
+noSectors: Nessun settore è ancora in classifica. La prima azienda a comparirvi guiderà il suo settore.
 countryPosition: Nel suo paese
 sectorPosition: Nel suo settore
 placeAbove: Un posto più su
@@ -79,7 +79,8 @@ badgeTitle: Un badge per il sito dell’azienda
 badgeHelp: L’azienda può mostrare la sua posizione sponsorizzata sul proprio sito. Il badge rimanda qui e si aggiorna da solo.
 badgeCopy: Copia codice
 badgeCopied: Codice copiato
-followUs: Segui Origin Trophy
+newTab: si apre in una nuova scheda
+supportTie: Stesso supporto: sta più in alto l’azienda che lo ha raggiunto per prima.
 install: Aggiungi alla schermata Home
 installDesc: Porta Origin Trophy sul tuo telefono.
 ios: In Safari apri Condividi, poi scegli Aggiungi alla schermata Home.
