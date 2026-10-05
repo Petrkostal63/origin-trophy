@@ -1,0 +1,237 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { BusinessCheckoutService, type CheckoutProvider } from "../lib/business/checkout.ts";
+import { CompanyReentryService } from "../lib/business/reentry.ts";
+import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
+import { PaymentReconciler, type ProviderPayment, type ReconcileOrder } from "../lib/preseason/reconcile.ts";
+import type { Database, Statement } from "../lib/preseason/repository.ts";
+
+/**
+ * Founder decision, 2026-10-05: a company that LOST a bank dispute cannot start
+ * a new checkout until an operator approves its re-entry, on the record; a
+ * company refunded on request may return at once. What is under test: the block
+ * is derived from real reconciled payment state, it is enforced inside the
+ * order-creating statement, an approval clears one dispute only, and approving
+ * is operator-only, idempotent and audited.
+ */
+function adapter(sql:DatabaseSync):Database {
+  function prepare(query:string,values:SQLInputValue[]=[]):Statement {
+    return {
+      bind(...args:unknown[]) { return prepare(query,args as SQLInputValue[]); },
+      async first<T>() { return (sql.prepare(query).get(...values)??null) as T|null; },
+      async all<T>() { return {results:sql.prepare(query).all(...values) as T[]}; },
+    };
+  }
+  return {prepare,async batch<T>(statements:Statement[]) {
+    sql.exec("BEGIN");
+    try {const results=[];for(const s of statements)results.push(await s.all<T>());sql.exec("COMMIT");return results;}
+    catch(error){sql.exec("ROLLBACK");throw error;}
+  }};
+}
+
+const NOW=1_800_000_000_000;
+let ids=0;
+const newId=()=>`id-${++ids}`;
+const terms={termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
+const rows=(sql:DatabaseSync,query:string,...values:SQLInputValue[])=>sql.prepare(query).all(...values).map(row=>({...row}));
+
+function setup() {
+  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
+    sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
+  const db=adapter(sql);
+  const account=(id:string,{verified=true,disabled=false}={})=>sql.prepare(`INSERT INTO accounts(id,provider,subject,email,email_verified_at,
+    work_email_verified_at,disabled_at,created_at) VALUES (?,'password',?,?,1,?,?,1)`)
+    .run(id,`${id}@p.test`,`${id}@p.test`,verified?1:null,disabled?1:null);
+  const company=(id:string)=>{
+    account(`owner-${id}`);
+    sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at,verification)
+      VALUES (?,?,?,?,?,?,'CZ','Manufacturing','',1,'verified')`).run(id,id,id,`${id} s.r.o.`,`CZ-${id}`,`${id}.test`);
+    sql.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,
+      verification_state,moderation_state,ranking_eligible,created_at,updated_at)
+      VALUES (?,'business',?,?,'CZ','Manufacturing','active','published','verified','clear',0,1,1)`).run(id,id,id);
+    sql.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES (?,?)").run(id,id);
+    sql.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,attested_at,terms_version,revision,updated_at)
+      VALUES (?,?,?,'accepted',1,'v1',1,1)`).run(`app-${id}`,id,`owner-${id}`);
+    sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES (?,?,'owner',1)").run(id,`owner-${id}`);
+    sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
+      VALUES (?,?,?,?,1,1)`).run(id,`owner-${id}`,`${id}.test`,`owner@${id}.test`);
+  };
+  const operator=(id:string,options?:{verified?:boolean;disabled?:boolean})=>{
+    account(id,options);
+    sql.prepare("INSERT INTO platform_roles(account_id,role,created_at) VALUES (?,'operator',1)").run(id);
+  };
+  const provider:CheckoutProvider={async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }};
+  const checkout=new BusinessCheckoutService(db,newId);
+  const start=(companyId:string,at=NOW)=>checkout.start(`owner-${companyId}`,{companyId,amountMinor:2500,...terms},at,provider);
+  /** A started entry order, then the provider's reading of its payment, applied through the real reconciler. */
+  const payments=new Map<string,ProviderPayment>();
+  let events=0;
+  const settle=async(orderId:string,change:Partial<ProviderPayment>)=>{
+    payments.set(orderId,{orderId,companyId:null,checkoutId:`cs_test_${orderId}`,currency:"EUR",receivedMinor:2500,refundedMinor:0,
+      disputes:[],paidAt:NOW+1000,closed:false,...change});
+    return new PaymentReconciler(db,newId).reconcile({providerEventId:`evt_${++events}`,orderId,mode:"test",observedAt:NOW+2000,now:NOW+3000},
+      async(order:ReconcileOrder&{providerCheckoutId:string})=>{
+        const reading=structuredClone(payments.get(order.id)!);
+        return {...reading,companyId:reading.companyId??order.companyId};
+      });
+  };
+  const order=async(companyId:string,at=NOW)=>{
+    const result=await start(companyId,at);
+    if(result.status!=="created")throw new Error(`checkout not created: ${JSON.stringify(result)}`);
+    return result.orderId;
+  };
+  const lostDispute=async(companyId:string,at=NOW)=>{
+    const id=await order(companyId,at);
+    await settle(id,{});
+    await settle(id,{disputes:[{status:"lost",amountMinor:2500}]});
+    return id;
+  };
+  const approve=(accountId:string,companyId:unknown,orderId:unknown,note:unknown="Reviewed the dispute and the company",at=NOW+10_000)=>
+    new CompanyReentryService(db).approve(accountId,companyId,orderId,note,at);
+  return {sql,db,company,operator,account,checkout,start,order,settle,lostDispute,approve,service:new CompanyReentryService(db)};
+}
+const refusal=(result:{status:string;reason?:string})=>result.status==="rejected"?result.reason:result.status;
+
+test("a lost dispute blocks a new checkout - quote and start - with its own reason, and nothing is written or sent",async()=>{
+  const {sql,company,lostDispute,checkout,start}=setup();
+  try {
+    company("acme");
+    const disputed=await lostDispute("acme");
+    const before=rows(sql,"SELECT COUNT(*) AS n FROM payment_orders");
+    const quote=await checkout.quote("owner-acme","acme",NOW+60_000);
+    assert.deepEqual(quote.status==="ok"&&quote.value,{status:"reentry_needs_approval"});
+    assert.equal(refusal(await start("acme",NOW+60_000)),"reentry_needs_approval");
+    assert.deepEqual(rows(sql,"SELECT COUNT(*) AS n FROM payment_orders"),before,"no order for the refused start");
+    assert.equal(rows(sql,"SELECT 1 FROM founding_entries").length,0,"the lost dispute took the place back");
+    assert.equal(rows(sql,"SELECT 1 FROM company_reentry_approvals WHERE dispute_order_id=?",disputed).length,0);
+  } finally {sql.close();}
+});
+
+test("the block is enforced inside the order statement: a dispute lost between the quote and the write writes nothing",async()=>{
+  const {sql,db,company,order,settle,provider}=(()=>{const s=setup();return {...s,provider:{async create(o:{id:string}) {return {id:`cs_test_${o.id}`,url:`https://x.test/${o.id}`};}} as CheckoutProvider};})();
+  try {
+    company("acme");
+    const first=await order("acme");
+    await settle(first,{});
+    await settle(first,{refundedMinor:2500});
+    // Refunded on request: the company is free, so the quote passes.
+    let release=()=>{}; let arrived=()=>{};
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    const reached=new Promise<void>(resolve=>{arrived=resolve;});
+    const held:Database={prepare:query=>db.prepare(query),async batch<T>(statements:Statement[]) {arrived();await gate;return db.batch<T>(statements);}};
+    const racing=new BusinessCheckoutService(held,newId).start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+60_000,provider);
+    await reached;
+    // The bank decides against the company after the quote was read, before the write.
+    await settle(first,{disputes:[{status:"lost",amountMinor:2500}]});
+    assert.equal(rows(sql,"SELECT kind FROM payment_events WHERE order_id=? ORDER BY sequence DESC LIMIT 1",first)[0].kind,"disputed");
+    release();
+    assert.equal(refusal(await racing),"reentry_needs_approval");
+    assert.deepEqual(rows(sql,"SELECT COUNT(*) AS n FROM payment_orders"),[{n:1}],"only the first order exists");
+  } finally {sql.close();}
+});
+
+test("a company refunded on request may return at once; an open or a won dispute does not trigger this rule",async()=>{
+  const {sql,company,order,settle,start,service,operator,checkout}=setup();
+  try {
+    company("refunded"); company("open"); company("won"); operator("op");
+    const refunded=await order("refunded");
+    await settle(refunded,{}); await settle(refunded,{refundedMinor:2500});
+    assert.equal((await start("refunded",NOW+60_000)).status,"created","refunded on request: no approval needed");
+
+    const open=await order("open");
+    await settle(open,{}); await settle(open,{disputes:[{status:"open",amountMinor:2500}]});
+    // The place is held until the dispute is decided, so the company is "entered" - not blocked for re-entry.
+    const quote=await checkout.quote("owner-open","open",NOW+60_000);
+    assert.deepEqual(quote.status==="ok"&&quote.value,{status:"entered"});
+
+    const won=await order("won");
+    await settle(won,{}); await settle(won,{disputes:[{status:"open",amountMinor:2500}]}); await settle(won,{disputes:[{status:"won",amountMinor:2500}]});
+    const wonQuote=await checkout.quote("owner-won","won",NOW+60_000);
+    assert.deepEqual(wonQuote.status==="ok"&&wonQuote.value,{status:"entered"});
+    assert.deepEqual(await service.blocked("op"),[],"nobody is waiting for approval");
+  } finally {sql.close();}
+});
+
+test("an operator's approval unblocks that dispute, is audited, and can be repeated without effect",async()=>{
+  const {sql,company,operator,lostDispute,approve,start,service}=setup();
+  try {
+    company("acme"); operator("op"); operator("op2");
+    const disputed=await lostDispute("acme");
+    const listed=await service.blocked("op");
+    assert.deepEqual(listed.map(row=>({company:row.companyId,order:row.disputeOrderId,amount:row.amountMinor})),
+      [{company:"acme",order:disputed,amount:2500}]);
+    assert.deepEqual(await approve("op","acme",disputed),{status:"approved",disputeOrderId:disputed});
+    assert.deepEqual(rows(sql,"SELECT company_id,approved_by,approved_at,note FROM company_reentry_approvals"),
+      [{company_id:"acme",approved_by:"op",approved_at:NOW+10_000,note:"Reviewed the dispute and the company"}]);
+    const audit=()=>rows(sql,"SELECT actor_id,action,target_id,details_json,created_at FROM audit_events WHERE action='company.reentry_approved'");
+    assert.equal(audit().length,1);
+    assert.deepEqual({...audit()[0],details_json:JSON.parse(String(audit()[0].details_json))},
+      {actor_id:"op",action:"company.reentry_approved",target_id:"acme",created_at:NOW+10_000,
+        details_json:{disputeOrderId:disputed,note:"Reviewed the dispute and the company"}});
+    assert.deepEqual(await service.blocked("op"),[]);
+    // Repeating - by anyone - changes nothing and keeps the first approver.
+    assert.deepEqual(await approve("op2","acme",disputed,"second note",NOW+20_000),{status:"already_approved",disputeOrderId:disputed});
+    assert.equal(rows(sql,"SELECT approved_by FROM company_reentry_approvals")[0].approved_by,"op");
+    assert.equal(audit().length,1);
+    assert.equal((await start("acme",NOW+60_000)).status,"created","approved: the company may check out again");
+  } finally {sql.close();}
+});
+
+test("an approval clears one dispute only: a second lost dispute blocks again",async()=>{
+  const {sql,company,operator,lostDispute,approve,start,service}=setup();
+  try {
+    company("acme"); operator("op");
+    const first=await lostDispute("acme");
+    await approve("op","acme",first);
+    const second=await lostDispute("acme",NOW+60_000);
+    assert.notEqual(second,first);
+    assert.equal(refusal(await start("acme",NOW+120_000)),"reentry_needs_approval");
+    assert.deepEqual((await service.blocked("op")).map(row=>row.disputeOrderId),[second]);
+    // The old approval cannot be reused for the new dispute.
+    assert.deepEqual(await approve("op","acme",first),{status:"already_approved",disputeOrderId:first});
+    assert.equal(refusal(await start("acme",NOW+120_000)),"reentry_needs_approval");
+    await approve("op","acme",second);
+    assert.equal((await start("acme",NOW+180_000)).status,"created");
+  } finally {sql.close();}
+});
+
+test("only a verified, enabled operator who is not a member may approve; every refusal writes nothing",async()=>{
+  const {sql,company,operator,account,lostDispute,approve,service}=setup();
+  try {
+    company("acme"); company("other");
+    operator("op"); operator("unverified",{verified:false}); operator("disabled",{disabled:true});
+    account("plain");
+    // An operator who belongs to the company may not approve for it.
+    operator("member-op");
+    sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES ('acme','member-op','admin',1)").run();
+    const disputed=await lostDispute("acme");
+    for(const who of ["plain","unverified","disabled","owner-acme","nobody"])
+      assert.deepEqual(await approve(who,"acme",disputed),{status:"rejected",reason:"forbidden"},who);
+    assert.deepEqual(await approve("member-op","acme",disputed),{status:"rejected",reason:"own_company"});
+    // Wrong company for the dispute, an unknown order, and malformed input.
+    assert.deepEqual(await approve("op","other",disputed),{status:"rejected",reason:"not_found"});
+    assert.deepEqual(await approve("op","acme","no-such-order"),{status:"rejected",reason:"not_found"});
+    for(const [company_,order,note] of [["acme",disputed,"   "],["acme",disputed,""],["acme",disputed,"x".repeat(2001)],["acme",disputed,7],
+      ["acme",42,"ok"],["a b",disputed,"ok"],[null,disputed,"ok"]])
+      assert.deepEqual(await approve("op",company_,order,note),{status:"rejected",reason:"invalid_request"},String(note).slice(0,10));
+    assert.equal(rows(sql,"SELECT 1 FROM company_reentry_approvals").length,0);
+    assert.equal(rows(sql,"SELECT 1 FROM audit_events WHERE action='company.reentry_approved'").length,0);
+    // Listing is operator-only too.
+    for(const who of ["plain","unverified","owner-acme"])await assert.rejects(()=>service.blocked(who),/Platform access denied|Verified work-email/,who);
+    // An order that was merely refunded, not lost, cannot be approved either.
+  } finally {sql.close();}
+});
+
+test("a refunded-not-lost order cannot be approved: nothing there to approve",async()=>{
+  const {sql,company,operator,order,settle,approve}=setup();
+  try {
+    company("acme"); operator("op");
+    const id=await order("acme");
+    await settle(id,{}); await settle(id,{refundedMinor:2500});
+    assert.deepEqual(await approve("op","acme",id),{status:"rejected",reason:"not_found"});
+    assert.equal(rows(sql,"SELECT 1 FROM company_reentry_approvals").length,0);
+  } finally {sql.close();}
+});

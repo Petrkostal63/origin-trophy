@@ -586,11 +586,15 @@ test("an order whose money was all taken back is released inside its hold; a par
     const next=await startAt(db,"full",at,2500);
     assert.equal(next.status,"created");
     assert.notEqual(next.status==="created"&&next.orderId,full);
-    // Lost dispute: all of it taken back for good, released as well.
+    // Lost dispute: all of it taken back for good, so the order is released and
+    // holds nothing - but the company starts no new checkout until an operator
+    // approves its re-entry (founder decision, 2026-10-05; tests/business-reentry.test.ts).
     await reverse("lost",{disputes:[{status:"lost",amountMinor:2500}]},"evt_lost");
-    const lostQuote=await quoteOf(db,"lost",at);
-    assert.equal(lostQuote?.status==="quotable"&&lostQuote.pending,null);
-    assert.equal((await startAt(db,"lost",at,2500)).status,"created");
+    assert.equal(count(sql,"founding_entries WHERE company_id='lost'"),0);
+    assert.equal((await quoteOf(db,"lost",at))?.status,"reentry_needs_approval");
+    const lostStart=await startAt(db,"lost",at,2500);
+    assert.deepEqual(lostStart.status==="rejected"&&lostStart.reason,"reentry_needs_approval");
+    assert.equal(count(sql,"payment_orders WHERE company_id='lost'"),1,"no second order");
     // Partly refunded with no place of its own: still counted, still held.
     sql.prepare("DELETE FROM founding_entries WHERE order_id=?").run(partial);
     const held=await quoteOf(db,"part",at);

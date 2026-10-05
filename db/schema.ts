@@ -956,6 +956,15 @@ export const platformRoles=sqliteTable("platform_roles",{
   role:text("role").notNull(),createdAt:integer("created_at").notNull(),
 },t=>[primaryKey({columns:[t.accountId,t.role]}),check("platform_role",sql`${t.role} IN ('reviewer','operator')`)]);
 
+// An operator's approval for a company to check out again after a LOST bank
+// dispute (0031). One per lost-dispute order; it clears that dispute only.
+export const companyReentryApprovals=sqliteTable("company_reentry_approvals",{
+  disputeOrderId:text("dispute_order_id").primaryKey().references(()=>paymentOrders.id),
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  approvedBy:text("approved_by").notNull().references(()=>accounts.id),
+  approvedAt:integer("approved_at").notNull(), note:text("note").notNull(),
+},t=>[index("reentry_company").on(t.companyId),check("reentry_note",sql`length(${t.note}) BETWEEN 1 AND 2000`)]);
+
 /** Complete wire bytes, encrypted; immutable after the first writer wins. */
 export const mailProviderRequests=sqliteTable("mail_provider_requests",{
   deliveryKey:text("delivery_key").primaryKey(),purpose:text("purpose").notNull(),

@@ -1872,6 +1872,29 @@ model already carries both participant types and separate ranking universes.
 > for an operator. Test payments never reach the live board. Not yet: a
 > scheduled sweep, the operator view (P0.7), rank-change events (P0.6),
 > top-ups, live mode.
+>
+> **Re-entry after a lost bank dispute (2026-10-05), branch
+> `claude/p05-dispute-reentry`, stacked on `claude/p05-reconcile`, awaiting
+> independent review (money/authorization/migration 0031); no box below is
+> checked by it.** Founder decision (issue #6): refunds only on request,
+> disputes accepted not contested; a company that LOST a bank dispute starts no
+> new checkout until an operator approves its re-entry, audited; a company
+> refunded on request may return at any time. The lost dispute is derived from
+> reconciled state (latest payment state "disputed" with no dispute still open,
+> i.e. support record reversed/partially_reversed), never stored. Quote and
+> start refuse with `reentry_needs_approval`, and the same rule sits inside the
+> order-creating INSERT so a dispute lost between the quote and the write writes
+> nothing. Migration 0031 adds `company_reentry_approvals` (one row per
+> lost-dispute order); an approval clears that dispute only, a later lost
+> dispute blocks again. Operators (platform role `operator`, verified, enabled,
+> not a member of the company - checked inside the writing statement) approve
+> with a required note at `/operator/reentry` (list, approve, loading/error/
+> empty states; English and Czech) via `POST /api/operator/reentry/approve`;
+> the approval and its `company.reentry_approved` audit row are one idempotent
+> batch that keeps the first approver. Checkout refusal text is English only,
+> as the rest of the checkout is. Not yet: a link to the page from /admin or
+> the review workspace, an operator view of payment history (P0.7), a note to
+> the company when it is approved.
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.
