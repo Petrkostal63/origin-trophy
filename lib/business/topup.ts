@@ -102,7 +102,7 @@ const OPEN_TOPUP=(alias:string)=>`${alias}.kind='topup' AND ${alias}.expires_at>
  * campaign, mode (founding entry) | company, campaign, mode, now (open top-up) |
  * company, campaign, mode, now-settle, now (settling top-up) | company,
  * campaign, mode, now-day, daily limit (unpaid attempts) | topupUnderCapBindings:
- * company, campaign, mode, now-day, now-settle, now, company, now, now (top-up
+ * company, campaign, mode, company (execution-time top-up
  * cap) | company, campaign, mode (open dispute).
  */
 const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,
@@ -262,7 +262,7 @@ export class BusinessTopupService {
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,now,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
-        ...topupUnderCapBindings(companyId,now),
+        ...topupUnderCapBindings(companyId),
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE),
       this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
         SELECT ?,?,?,?,? WHERE ${orderExists}`)
@@ -279,6 +279,13 @@ export class BusinessTopupService {
       if(again.status!=="ok")return {status:"rejected",reason:again.reason};
       if(!again.roleMayPay)return {status:"rejected",reason:"forbidden"};
       const fresh=again.value;
+      if(fresh.status==="quotable"&&!fresh.pending){
+        // Explain execution-time cap refusal even if the original request's
+        // snapshot still showed an exception that expired while the batch waited.
+        const standing=await topupCapStanding(this.#db,companyId);
+        if(standing.used>=standing.cap)return {status:"rejected",reason:"topup_daily_cap",
+          quote:{status:"topup_daily_cap",...standing}};
+      }
       if(fresh.status==="settling")return {status:"rejected",reason:"payment_settling",quote:fresh};
       if(fresh.status==="topup_daily_cap")return {status:"rejected",reason:"topup_daily_cap",quote:fresh};
       if(fresh.status!=="quotable")return {status:"rejected",reason:fresh.status};

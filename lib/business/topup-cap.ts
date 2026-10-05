@@ -40,27 +40,35 @@ export { TOPUP_DAILY_CAP, TOPUP_CAP_EXCEPTION_MAX_CAP, TOPUP_CAP_EXCEPTION_MAX_H
  * Top-up orders counted toward the cap, for the company named by `company`
  * (a "?" placeholder or a column reference). Bindings, in order: [company, only
  * when `company` is "?"], campaign, mode, now-DAY_MS, now-CHECKOUT_SETTLE_MS, now
- * - see `topupUsedBindings`.
+ * - see `topupUsedBindings`. With a trusted SQL clock expression instead,
+ * only company (if a placeholder), campaign and mode are bound.
  */
-export const topupUsedSql=(company:string)=>`(SELECT COUNT(*) FROM payment_orders tc WHERE tc.company_id=${company}
-  AND tc.campaign_id=? AND tc.mode=? AND tc.kind='topup' AND tc.created_at>?
+const DATABASE_NOW_MS="(CAST(strftime('%s','now') AS INTEGER)*1000 + CAST(substr(strftime('%f','now'),4,3) AS INTEGER))";
+
+export const topupUsedSql=(company:string,clock?:string)=>`(SELECT COUNT(*) FROM payment_orders tc WHERE tc.company_id=${company}
+  AND tc.campaign_id=? AND tc.mode=? AND tc.kind='topup' AND tc.created_at>${clock?`${clock}-${DAY_MS}`:'?'}
   AND (EXISTS (SELECT 1 FROM payment_events tce WHERE tce.order_id=tc.id AND tce.confirmed_minor>0)
-    OR (tc.provider_closed_at IS NULL AND tc.expires_at>? AND (tc.expires_at>? OR tc.provider_checkout_id IS NOT NULL))))`;
+    OR (tc.provider_closed_at IS NULL AND tc.expires_at>${clock?`${clock}-${CHECKOUT_SETTLE_MS}`:'?'} AND (tc.expires_at>${clock??'?'} OR tc.provider_checkout_id IS NOT NULL))))`;
 export const topupUsedBindings=(now:number)=>[CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,now-CHECKOUT_SETTLE_MS,now];
 
-/** max(default, any active exception's cap) for the company named by `company`. Bindings: [company ("?" only), now, now] - see `topupCapBindings`. */
-export const topupEffectiveCapSql=(company:string)=>`MAX(${TOPUP_DAILY_CAP},COALESCE((SELECT MAX(tx.cap)
-  FROM company_topup_cap_exceptions tx WHERE tx.company_id=${company} AND tx.starts_at<=? AND tx.ends_at>?),0))`;
+/** max(default, any active exception's cap) for this company. Default clock
+ * binds [company ("?" only), now, now]; an explicit SQL clock binds only company. */
+export const topupEffectiveCapSql=(company:string,clock="?")=>`MAX(${TOPUP_DAILY_CAP},COALESCE((SELECT MAX(tx.cap)
+  FROM company_topup_cap_exceptions tx WHERE tx.company_id=${company} AND tx.starts_at<=${clock} AND tx.ends_at>${clock}),0))`;
 
-/** The single-statement guard: fewer than the effective cap are used. Bindings: company, ...topupUsedBindings, company, now, now. */
-export const TOPUP_UNDER_CAP=`${topupUsedSql("?")}<${topupEffectiveCapSql("?")}`;
-export const topupUnderCapBindings=(companyId:string,now:number)=>[companyId,...topupUsedBindings(now),companyId,now,now];
+/** The winning INSERT evaluates both the rolling count and exception window
+ * using SQLite's execution-time millisecond clock. A stale request timestamp
+ * can never extend an exception. Bindings: company, campaign, mode, company. */
+export const TOPUP_UNDER_CAP=`${topupUsedSql("?",DATABASE_NOW_MS)}<${topupEffectiveCapSql("?",DATABASE_NOW_MS)}`;
+export const topupUnderCapBindings=(companyId:string)=>[companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,companyId];
 
 export type TopupCapStanding={used:number;cap:number};
-/** Where the company stands against its cap right now. */
-export async function topupCapStanding(db:Database,companyId:string,now:number):Promise<TopupCapStanding> {
-  const row=await db.prepare(`SELECT ${topupUsedSql("?")} AS used,${topupEffectiveCapSql("?")} AS cap`)
-    .bind(companyId,...topupUsedBindings(now),companyId,now,now).first<{used:number;cap:number}>();
+/** A read snapshot at now, or the database execution clock when now is omitted. */
+export async function topupCapStanding(db:Database,companyId:string,now?:number):Promise<TopupCapStanding> {
+  const clock=now===undefined?DATABASE_NOW_MS:undefined;
+  const bindings=now===undefined?topupUnderCapBindings(companyId):[companyId,...topupUsedBindings(now),companyId,now,now];
+  const row=await db.prepare(`SELECT ${topupUsedSql("?",clock)} AS used,${topupEffectiveCapSql("?",clock)} AS cap`)
+    .bind(...bindings).first<{used:number;cap:number}>();
   return {used:Number(row?.used??0),cap:Number(row?.cap??TOPUP_DAILY_CAP)};
 }
 
@@ -73,6 +81,11 @@ export type GrantResult=
 
 const identifierLike=(value:unknown):value is string=>
   typeof value==="string"&&value.length>0&&value.length<=100&&/^[A-Za-z0-9_-]+$/.test(value);
+
+const CAP_AUDIT_DETAILS="json_object('exceptionId',x.id,'cap',x.cap,'startsAt',x.starts_at,'endsAt',x.ends_at,'note',x.note)";
+const CAP_AUDIT_MATCH=`a.id='topup-cap-granted:'||x.id AND a.actor_id=x.granted_by
+  AND a.action='company.topup_cap_exception_granted' AND a.target_id=x.company_id
+  AND a.details_json=${CAP_AUDIT_DETAILS} AND a.created_at=x.created_at`;
 
 export class TopupCapService {
   readonly #db:Database;
@@ -119,25 +132,38 @@ export class TopupCapService {
     const text=note.trim();
     if(!text||text.length>MAX_TOPUP_CAP_NOTE)return {status:"rejected",reason:"invalid_request"};
     const id=`topup-cap:${requestId}`;
-    const existing=()=>this.#db.prepare("SELECT company_id AS companyId FROM company_topup_cap_exceptions WHERE id=?").bind(id).first<{companyId:string}>();
+    const existing=()=>this.#db.prepare(`SELECT x.company_id AS companyId,
+      EXISTS (SELECT 1 FROM audit_events a WHERE ${CAP_AUDIT_MATCH}) AS audited
+      FROM company_topup_cap_exceptions x WHERE x.id=?`).bind(id).first<{companyId:string;audited:number}>();
     const operator=await this.#db.prepare(`SELECT ${OPERATOR_MAY_ACT} AS allowed`).bind(accountId,accountId,companyId).first<{allowed:number}>();
     if(!operator?.allowed)return this.#refusal(accountId,companyId);
     const prior=await existing();
     // The key belongs to a grant for another company: never reported as this one's.
-    if(prior)return prior.companyId===companyId?{status:"already_granted",exceptionId:id}:{status:"rejected",reason:"invalid_request"};
-    await this.#db.batch([
-      this.#db.prepare(`INSERT OR IGNORE INTO company_topup_cap_exceptions(id,company_id,cap,starts_at,ends_at,granted_by,note,created_at)
-        SELECT ?,c.id,?,?,?,?,?,? FROM companies c WHERE c.id=? AND ${OPERATOR_MAY_ACT}`)
+    if(prior){
+      if(prior.companyId!==companyId)return {status:"rejected",reason:"invalid_request"};
+      if(!prior.audited)throw new Error("Top-up cap audit invariant failed");
+      return {status:"already_granted",exceptionId:id};
+    }
+    const results=await this.#db.batch<{id:string}>([
+      this.#db.prepare(`INSERT INTO company_topup_cap_exceptions(id,company_id,cap,starts_at,ends_at,granted_by,note,created_at)
+        SELECT ?,c.id,?,?,?,?,?,? FROM companies c WHERE c.id=? AND ${OPERATOR_MAY_ACT}
+        ON CONFLICT(id) DO NOTHING RETURNING id`)
         .bind(id,cap,now,now+hours*60*60*1000,accountId,text,now,companyId,accountId,accountId,companyId),
-      // Written from the exception row, with a deterministic id: one audit row per grant, however often it is repeated.
-      this.#db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+      // Skip only the identical canonical audit on replay. Any conflicting ID
+      // throws, rolling the entire batch back rather than leaving an unaudited grant.
+      this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,x.granted_by,'company.topup_cap_exception_granted',x.company_id,
-          json_object('exceptionId',x.id,'cap',x.cap,'startsAt',x.starts_at,'endsAt',x.ends_at,'note',x.note),x.created_at
-        FROM company_topup_cap_exceptions x WHERE x.id=?`)
+          ${CAP_AUDIT_DETAILS},x.created_at
+        FROM company_topup_cap_exceptions x WHERE x.id=?
+          AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE ${CAP_AUDIT_MATCH})`)
         .bind(`topup-cap-granted:${id}`,id),
     ]);
     const written=await existing();
-    if(written?.companyId===companyId)return {status:"granted",exceptionId:id};
+    if(written){
+      if(written.companyId!==companyId)return {status:"rejected",reason:"invalid_request"};
+      if(!written.audited)throw new Error("Top-up cap audit invariant failed");
+      return {status:results[0]?.results.length?"granted":"already_granted",exceptionId:id};
+    }
     return this.#refusal(accountId,companyId);
   }
 

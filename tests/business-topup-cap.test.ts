@@ -1,3 +1,4 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -53,8 +54,10 @@ const count=(sql:DatabaseSync,from:string)=>(sql.prepare(`SELECT COUNT(*) AS n F
 const rows=(sql:DatabaseSync,query:string,...values:SQLInputValue[])=>sql.prepare(query).all(...values).map(row=>({...row}));
 const refusal=(result:{status:string;reason?:string})=>result.status==="rejected"?result.reason:result.status;
 
-function setup() {
+function setup({nativeClock=false}={}) {
   const sql=migratedDatabase();
+  const clock={value:NOW};
+  if(!nativeClock)installDatabaseClock(sql,()=>clock.value);
   const db=adapter(sql);
   const payments=new Map<string,ProviderPayment>();
   const reconciler=new PaymentReconciler(db,newId);
@@ -99,6 +102,7 @@ function setup() {
   };
   /** A started top-up and its confirmed payment, through the real service and reconciler. */
   const confirmedTopup=async(id:string,at:number,amount=1000)=>{
+    clock.value=NOW+at;
     const result=await topup.start(`owner-${id}`,{companyId:id,amountMinor:amount,...terms},NOW+at,provider);
     if(result.status!=="created")throw new Error(`top-up not created: ${JSON.stringify(result)}`);
     payments.set(result.orderId,paid(result.orderId,amount,{paidAt:NOW+at+1000}));
@@ -116,13 +120,15 @@ function setup() {
   };
   const grant=(accountId:string,companyId:string,requestId:string,extra:Partial<{cap:unknown;hours:unknown;note:unknown}>={},at=NOW+60_000)=>
     caps.grant(accountId,{companyId,cap:5,hours:24,note:"Agreed with the company by phone",requestId,...extra},at);
-  const start=(at:number,companyId="acme",amountMinor=1000)=>
-    topup.start(`owner-${companyId}`,{companyId,amountMinor,...terms},NOW+at,provider);
+  const start=(at:number,companyId="acme",amountMinor=1000)=>{
+    clock.value=NOW+at;
+    return topup.start(`owner-${companyId}`,{companyId,amountMinor,...terms},NOW+at,provider);
+  };
   const left=async(at:number,companyId="acme")=>{
     const quote=await topup.quote(`owner-${companyId}`,companyId,NOW+at);
     return quote.status==="ok"&&quote.value.status==="quotable"?quote.value.dailyLeft:quote.status==="ok"?quote.value.status:quote.reason;
   };
-  return {sql,db,company,operator,entry,topup,caps,body,entered,confirmedTopup,seed,grant,start,left,payments};
+  return {sql,db,clock,company,operator,entry,topup,caps,body,entered,confirmedTopup,seed,grant,start,left,payments};
 }
 
 test("three confirmed top-ups, then the fourth is refused topup_daily_cap in quote, start and preview with nothing written; the rolling window frees it; the entry is unaffected",async()=>{
@@ -345,4 +351,116 @@ test("the operator list shows companies at or one below their cap, or holding an
     assert.deepEqual((await caps.nearCap("op",NOW+60_000+24*3_600_000)).map(row=>row.companyId),[]);
     assert.ok(sql);
   } finally {sql.close();}
+});
+
+
+test("delayed winning INSERT uses database time: exception works before expiry but rejects at and after expiry without dependent writes",async()=>{
+  for(const offset of [-1,0,1]){
+    const {sql,db,clock,entered,operator,grant,seed}=setup();
+    try {
+      await entered("acme");operator("op");
+      const submitted=NOW+60_000,end=submitted+100;
+      for(let i=0;i<3;i++)seed("paid-"+i,"acme",{createdAt:submitted-100-i,expiresAt:submitted-50,closedAt:submitted-50,confirmed:true});
+      await grant("op","acme","expiry",{cap:5,hours:1},end-3_600_000);
+      clock.value=submitted;
+      let providerCalls=0;
+      const recording:CheckoutProvider={async create(order){providerCalls++;return provider.create(order);}};
+      const delayed:Database={prepare:q=>db.prepare(q),async batch<T>(statements:Statement[]){clock.value=end+offset;return db.batch<T>(statements);}};
+      const result=await new BusinessTopupService(delayed,newId).start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},submitted,recording);
+      if(offset<0){
+        assert.equal(result.status,"created");assert.equal(providerCalls,1);
+        assert.equal(count(sql,"payment_orders WHERE kind='topup'"),4);
+      }else{
+        assert.equal(refusal(result),"topup_daily_cap");
+        assert.deepEqual(result.status==="rejected"&&result.quote,{status:"topup_daily_cap",used:3,cap:3});
+        assert.equal(count(sql,"payment_orders WHERE kind='topup'"),3);
+        assert.equal(count(sql,"payment_terms_acceptances"),1,"entry terms only");
+        assert.equal(count(sql,"audit_events WHERE action='payment.topup_started'"),0);
+        assert.equal(providerCalls,0);
+      }
+    }finally{sql.close();}
+  }
+});
+
+test("native SQLite clock rejects an exception that expires while the batch waits, without any provider call",async()=>{
+  const {sql,db,entered,operator,grant,seed}=setup({nativeClock:true});
+  try {
+    await entered("acme");operator("op");
+    const submitted=Date.now(),end=submitted+200;
+    for(let i=0;i<3;i++)seed("native-paid-"+i,"acme",{createdAt:submitted-100-i,expiresAt:submitted-50,closedAt:submitted-50,confirmed:true});
+    await grant("op","acme","native-expiry",{cap:5,hours:1},end-3_600_000);
+    let executed=0,providerCalls=0;
+    const recording:CheckoutProvider={async create(order){providerCalls++;return provider.create(order);}};
+    const delayed:Database={prepare:q=>db.prepare(q),async batch<T>(statements:Statement[]){
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,end-Date.now()+50)));
+      executed=Date.now();return db.batch<T>(statements);
+    }};
+    const result=await new BusinessTopupService(delayed,newId).start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},submitted,recording);
+    assert.ok(executed>=end);
+    assert.equal(refusal(result),"topup_daily_cap");
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),3);
+    assert.equal(count(sql,"payment_terms_acceptances"),1);
+    assert.equal(count(sql,"audit_events WHERE action='payment.topup_started'"),0);
+    assert.equal(providerCalls,0);
+  }finally{sql.close();}
+});
+
+test("a conflicting audit ID rolls the whole exception grant back instead of silently omitting its audit",async()=>{
+  const {sql,company,operator,grant}=setup();
+  try {
+    company("acme");operator("op");
+    sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,NULL,'unrelated.fixture','acme','{}',1)")
+      .run("topup-cap-granted:topup-cap:audit-collision");
+    await assert.rejects(grant("op","acme","audit-collision"),/UNIQUE/);
+    assert.equal(count(sql,"company_topup_cap_exceptions"),0);
+    assert.equal(count(sql,"audit_events WHERE action='company.topup_cap_exception_granted'"),0);
+    assert.equal(count(sql,"audit_events WHERE action='unrelated.fixture'"),1);
+  }finally{sql.close();}
+});
+
+test("any audit insertion failure rolls the exception back and is not swallowed",async()=>{
+  const {sql,company,operator,grant}=setup();
+  try {
+    company("acme");operator("op");
+    sql.exec("CREATE TRIGGER reject_cap_audit BEFORE INSERT ON audit_events WHEN NEW.action='company.topup_cap_exception_granted' BEGIN SELECT RAISE(ABORT,'fixture audit unavailable'); END");
+    await assert.rejects(grant("op","acme","audit-failure"),/fixture audit unavailable/);
+    assert.equal(count(sql,"company_topup_cap_exceptions"),0);
+    assert.equal(count(sql,"audit_events WHERE action='company.topup_cap_exception_granted'"),0);
+  }finally{sql.close();}
+});
+
+test("concurrent grant retries retain one canonical exception and matching audit, returning granted then already_granted",async()=>{
+  const {sql,db,company,operator}=setup();
+  try {
+    company("acme");operator("op");operator("op2");
+    let arrivals=0,release=()=>{};
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    let writer:Promise<unknown>=Promise.resolve();
+    const serial:Database={prepare:q=>db.prepare(q),async batch<T>(statements:Statement[]){
+      arrivals++;if(arrivals===2)release();await gate;
+      const result=writer.then(()=>db.batch<T>(statements));
+      writer=result.then(()=>undefined,()=>undefined);return result;
+    }};
+    const service=new TopupCapService(serial);
+    const body={companyId:"acme",cap:5,hours:1,note:"Original agreement",requestId:"concurrent"};
+    const results=await Promise.all([service.grant("op",body,NOW),service.grant("op2",{...body,cap:9,note:"Later retry"},NOW+1)]);
+    assert.deepEqual(results.map(result=>result.status),["granted","already_granted"]);
+    assert.equal(count(sql,"company_topup_cap_exceptions"),1);
+    assert.equal(count(sql,"audit_events WHERE action='company.topup_cap_exception_granted'"),1);
+    const grantRow=rows(sql,"SELECT cap,granted_by,note FROM company_topup_cap_exceptions")[0];
+    const audit=rows(sql,"SELECT actor_id,details_json FROM audit_events WHERE action='company.topup_cap_exception_granted'")[0];
+    assert.equal(grantRow.cap,5);assert.equal(grantRow.granted_by,"op");
+    assert.equal(audit.actor_id,"op");assert.equal(JSON.parse(audit.details_json as string).note,grantRow.note);
+  }finally{sql.close();}
+});
+
+test("an existing exception with a missing or altered canonical audit cannot be reported as an accepted replay",async()=>{
+  for(const alter of ["DELETE FROM audit_events WHERE action='company.topup_cap_exception_granted'","UPDATE audit_events SET details_json='{}' WHERE action='company.topup_cap_exception_granted'"]){
+    const {sql,company,operator,grant}=setup();
+    try {
+      company("acme");operator("op");await grant("op","acme","corrupt-audit");sql.exec(alter);
+      await assert.rejects(grant("op","acme","corrupt-audit"),/Top-up cap audit invariant failed/);
+      assert.equal(count(sql,"company_topup_cap_exceptions"),1,"no new grant or altered exception");
+    }finally{sql.close();}
+  }
 });
