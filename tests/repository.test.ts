@@ -35,6 +35,8 @@ function setup() {
   sql.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES ('a','a')").run();
   sql.prepare("INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
     .run("order","a","a","preseason","test","entry",2500,2500,"EUR",launchPricing.id,"founding-ten",1,1000);
+  // The board lists only companies holding a live founding entry.
+  sql.prepare("INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten) VALUES ('a','preseason','test',1,1,'order',1)").run();
   return {sql,db,repo:new PreseasonRepository(db)};
 }
 const payment:PaymentEvent={id:"event",providerEventId:"provider-event",orderId:"order",sequence:1,kind:"confirmed",confirmedMinor:2500,reversedMinor:0,occurredAt:10,recordedAt:10,payloadHash:"hash"};
@@ -141,6 +143,7 @@ test("signed-event inbox replay is idempotent and cannot grant ranking credit",a
 test("Founding Ten places count confirmed founding entries of the campaign and mode, nothing else",async()=>{
   const {sql,repo}=setup();
   try {
+    sql.prepare("DELETE FROM founding_entries").run();  // this test places its own entries
     const live={campaignId:"preseason",mode:"live" as const};
     assert.equal(await repo.foundingTenTaken(live),0,"no badge before any entry");
     sql.prepare("INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,verification,ranking_eligible,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")

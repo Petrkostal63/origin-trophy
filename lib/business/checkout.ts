@@ -45,14 +45,36 @@ export const CHECKOUT_MIN_SESSION_MS=31*60*1000;
  */
 export const CHECKOUT_SETTLE_MS=60*60*1000;
 /**
- * Checkouts one company may start in a day, entry and top-up together: the two
- * share one limit (the safer default - a top-up never widens what a company may
- * open). Each entry checkout also holds a place others cannot take while open.
+ * Checkout ATTEMPTS one company may start in a day that did not end in
+ * confirmed money, entry and top-up together: the two share one limit (the
+ * safer default - a top-up never widens what a company may open). The limit
+ * counts attempts, not money (founder decision 2026-10-05, issue #6): a
+ * successful payment never counts toward it. Each entry checkout also holds a
+ * place others cannot take while open.
  */
 export const CHECKOUT_DAILY_LIMIT=3;
 export const DAY_MS=24*60*60*1000;
 /** The order kinds that count toward CHECKOUT_DAILY_LIMIT. */
 export const DAILY_LIMITED_KINDS="('entry','topup')";
+/**
+ * "Successful", precisely: the order has a payment_events row with
+ * confirmed_minor>0, i.e. the provider confirmed money was received. The state
+ * is cumulative and never deleted, so a paid order that was later refunded or
+ * lost to a dispute is still successful. An order is an UNPAID ATTEMPT - the
+ * only kind that counts toward CHECKOUT_DAILY_LIMIT - while it has no such row:
+ * open, expired, closed or failed without confirmed money. Evaluated inside
+ * the order-creating statements, so a payment confirmed between the read and
+ * the write is honoured and two racing starts cannot both slip past the limit.
+ */
+export const UNPAID_ATTEMPT=(alias:string)=>`NOT EXISTS (SELECT 1 FROM payment_events paid_pe
+  WHERE paid_pe.order_id=${alias}.id AND paid_pe.confirmed_minor>0)`;
+/** Unpaid checkout attempts (entry or top-up) this company started in the last day: the number CHECKOUT_DAILY_LIMIT bounds. */
+export async function unpaidAttemptsToday(db:Database,companyId:string,now:number):Promise<number> {
+  const row=await db.prepare(`SELECT COUNT(*) AS n FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
+    AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>? AND ${UNPAID_ATTEMPT("recent")}`)
+    .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS).first<{n:number}>();
+  return Number(row?.n??0);
+}
 
 export type CheckoutOrder={id:string;companyId:string;amountMinor:number;currency:"EUR";
   pricingVersionId:string;pricingTierId:string;kind:"entry"|"topup";expiresAt:number};
@@ -150,7 +172,8 @@ const HELD_ENTRIES=`(SELECT COUNT(*) FROM payment_orders po WHERE po.campaign_id
  * the member may pay for this approved company, the pricing version is the
  * active one, the company has no confirmed entry, no unpaid entry still
  * holding a place and no ended checkout whose payment may still be confirmed,
- * it started fewer than CHECKOUT_DAILY_LIMIT checkouts (entry or top-up) in the last day,
+ * it started fewer than CHECKOUT_DAILY_LIMIT unpaid checkout attempts (entry or top-up; a
+ * checkout that ended in confirmed money never counts) in the last day,
  * it has no lost bank dispute still awaiting an operator's approval to re-enter,
  * and - for a bounded tier - the places confirmed or held are still fewer than
  * the tier's last one.
@@ -171,7 +194,7 @@ const INSERT_ORDER=`INSERT INTO payment_orders(id,participant_id,company_id,camp
       AND settling.expires_at>?
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=settling.id))
     AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
-      AND recent.mode=? AND recent.kind IN ('entry','topup') AND recent.created_at>?)<?
+      AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>? AND ${UNPAID_ATTEMPT("recent")})<?
     AND NOT ${UNAPPROVED_LOST_DISPUTE}
     AND (? IS NULL OR ${CONFIRMED_ENTRIES}+${HELD_ENTRIES}<?)`;
 
@@ -276,7 +299,7 @@ export class BusinessCheckoutService {
     if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
     if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
     if(amount>CHECKOUT_MAX_MINOR)return {status:"rejected",reason:"amount_too_large",quote};
-    if(await this.#startedToday(companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+    if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
 
     const order:CheckoutOrder={id:this.#newId(),companyId,amountMinor:amount,currency:"EUR",
       pricingVersionId:quote.pricingVersionId,pricingTierId:quote.pricingTierId,kind:"entry",expiresAt:now+CHECKOUT_HOLD_MS};
@@ -329,16 +352,10 @@ export class BusinessCheckoutService {
         const pending=await this.#order(fresh.pending.orderId);
         if(pending)return this.#session(pending,provider,"resumed",now);
       }
-      if(await this.#startedToday(companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+      if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
       return {status:"rejected",reason:"quote_changed",quote:fresh};
     }
     return this.#session(order,provider,"created",now);
-  }
-
-  async #startedToday(companyId:string,now:number):Promise<number> {
-    const row=await this.#db.prepare(`SELECT COUNT(*) AS n FROM payment_orders WHERE company_id=? AND campaign_id=? AND mode=?
-      AND kind IN ${DAILY_LIMITED_KINDS} AND created_at>?`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS).first<{n:number}>();
-    return Number(row?.n??0);
   }
 
   #order(orderId:string):Promise<CheckoutOrder|null> { return loadCheckoutOrder(this.#db,orderId,"entry"); }

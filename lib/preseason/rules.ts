@@ -22,9 +22,19 @@ export const pricingSchema = z.object({
 export type Pricing = z.infer<typeof pricingSchema>;
 export const launchPricing: Pricing = {
   id:"preseason-eur-v1",campaignId:"preseason",currency:"EUR",startsAt:0,endsAt:null,
-  topupsEnabled:true,minimumTopupMinor:100,foundingBadgeLimit:10,
+  topupsEnabled:true,minimumTopupMinor:100/* individuals only; business top-ups use BUSINESS_TOPUP_MINIMUM_MINOR */,foundingBadgeLimit:10,
   tiers:[{id:"founding-ten",throughOrdinal:10,minimumMinor:2500},{id:"early-founders",throughOrdinal:50,minimumMinor:5000},{id:"standard",throughOrdinal:null,minimumMinor:10000}],
 };
+/**
+ * The smallest top-up a BUSINESS may pay: EUR 10.00, founder-approved
+ * 2026-10-05, issue #6. EUR 1.00 (`launchPricing.minimumTopupMinor`) is for
+ * individuals only. A server-side value separate from the stored pricing
+ * version, so a pricing version stored before this decision cannot lower it:
+ * the business floor is never below this, whatever the version says.
+ */
+export const BUSINESS_TOPUP_MINIMUM_MINOR=1000;
+/** The business top-up floor under a pricing version: the version's own minimum, but never below the business minimum. */
+export const businessTopupMinimumMinor=(pricing:Pricing):number=>Math.max(pricing.minimumTopupMinor,BUSINESS_TOPUP_MINIMUM_MINOR);
 export function quoteEntry(config:unknown, paidCompanyCount:number, now:number) {
   const c=pricingSchema.parse(config);
   if(!Number.isSafeInteger(paidCompanyCount)||paidCompanyCount<0) throw new Error("Invalid company count");
@@ -54,7 +64,16 @@ export function eligibleSupport(order:Order,event:PaymentEvent) {
   validateEvent(order,event);
   return Math.max(0,Math.min(order.supportMinor,event.confirmedMinor)-event.reversedMinor);
 }
-export function calculateBoard(companies:Company[],orders:Order[],events:PaymentEvent[],scope:{campaignId:string;mode:"test"|"live";currency:string}):BoardRow[] {
+/**
+ * The Sponsored Founding Board. A company is listed only while it holds a LIVE
+ * founding entry (`liveEntryCompanyIds`, read from founding_entries by the
+ * repository): founder decision 2026-10-05, issue #6. A company whose entry was
+ * removed - refunded in full or lost to a dispute - is not listed even while
+ * top-up credit remains on the ledger. This filters the listing only; the
+ * ledger and every total are unchanged.
+ */
+export function calculateBoard(companies:Company[],orders:Order[],events:PaymentEvent[],scope:{campaignId:string;mode:"test"|"live";currency:string},
+  liveEntryCompanyIds:ReadonlySet<string>):BoardRow[] {
   const selected=new Map(orders.filter(o=>o.campaignId===scope.campaignId&&o.mode===scope.mode&&o.currency===scope.currency).map(o=>[o.id,o]));
   const seen=new Map<string,string>(); const versions=new Map<string,number>();
   const balances=new Map<string,number>();const totals=new Map<string,{value:number;time:number}>();
@@ -74,7 +93,7 @@ export function calculateBoard(companies:Company[],orders:Order[],events:Payment
     if(!Number.isSafeInteger(total.value)||total.value<0)throw new Error("Invalid aggregate support");
     totals.set(o.companyId,total);
   }
-  return companies.filter(c=>c.verification==="verified"&&c.rankingEligible&&(totals.get(c.id)?.value??0)>0)
+  return companies.filter(c=>liveEntryCompanyIds.has(c.id)&&c.verification==="verified"&&c.rankingEligible&&(totals.get(c.id)?.value??0)>0)
     .map(c=>({...c,supportMinor:totals.get(c.id)!.value,attainedAt:totals.get(c.id)!.time}))
     .sort((a,b)=>b.supportMinor-a.supportMinor||a.attainedAt-b.attainedAt||a.id.localeCompare(b.id))
     .map((c,i)=>({...c,rank:i+1}));
@@ -86,6 +105,10 @@ export function calculateBoard(companies:Company[],orders:Order[],events:Payment
  * only by confirmed support at the moment of confirmation - others may add or
  * lose support before then. Commercial visibility, not a quality or
  * competitive result.
+ *
+ * `listable` is decided by the caller from the same rules as the board: verified,
+ * ranking-eligible and holding a live founding entry. A company that is not
+ * listable has no position before or after, whatever support it holds.
  *
  * Tie rule as in calculateBoard: at an equal total, the company whose total
  * was confirmed earlier stays ahead, so a top-up that only equals another

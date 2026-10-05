@@ -4,6 +4,7 @@ import { apiPost } from "@/lib/client/api";
 import { flows as t } from "@/lib/i18n/flows-en";
 import type { TopupQuote } from "@/lib/business/topup";
 import type { ProvisionalRankEffect } from "@/lib/preseason/rules";
+import { BUSINESS_TOPUP_PRESETS_MINOR, BUSINESS_TOPUP_SUGGESTED_MINOR } from "@/lib/business/topup-presets";
 import { euroToMinor, formatEuro } from "@/lib/money";
 import { checkoutTime } from "./checkout-form";
 
@@ -17,7 +18,21 @@ const errors:Record<string,string>={
   no_entry:t.topupErrorNoEntry,topups_disabled:t.topupErrorDisabled,campaign_closed:t.topupClosed,
   pricing_missing:t.topupPricingMissing,rate_limited:t.checkoutErrorRateLimited,
   too_many_attempts:t.topupErrorTooMany,payment_settling:t.checkoutErrorSettling,
+  dispute_open:t.topupErrorDisputeOpen,
 };
+
+/**
+ * The one-click amounts: 25 / 50 / 100 / 250 EUR, never below the SERVER's
+ * minimum (a raised minimum drops the presets under it), and the suggested one
+ * (EUR 50) is preselected - or, when the minimum is above it, the smallest
+ * preset that is allowed, or else the minimum itself. Presentation only: the
+ * server validates the amount whatever is chosen here.
+ */
+export function topupPresets(minimumMinor:number):{presets:number[];suggested:number|null;initialMinor:number} {
+  const presets=BUSINESS_TOPUP_PRESETS_MINOR.filter(preset=>preset>=minimumMinor);
+  const suggested=presets.includes(BUSINESS_TOPUP_SUGGESTED_MINOR)?BUSINESS_TOPUP_SUGGESTED_MINOR:null;
+  return {presets,suggested,initialMinor:suggested??presets[0]??minimumMinor};
+}
 
 /**
  * What the form shows after the server refused a top-up. A refusal that carries
@@ -31,7 +46,7 @@ export function refusalView(error:string,quoted:TopupQuote|undefined,typed:strin
   const quote=quoted?.status==="quotable"?quoted:null;
   const pendingDiffers=error==="quote_changed"&&quote?.pending!=null;
   return {quote,
-    amount:quote&&!quote.pending?String(quote.minimumMinor/100):typed,
+    amount:quote&&!quote.pending?String(topupPresets(quote.minimumMinor).initialMinor/100):typed,
     message:pendingDiffers?t.topupErrorPendingDiffers:(errors[error]??t.checkoutErrorGeneric)};
 }
 
@@ -47,7 +62,7 @@ const place=(rank:number|null)=>rank===null?t.topupNoPosition:`#${rank}`;
 export function TopupForm({companyId,quote,terms}:{companyId:string;quote:Quotable;
   terms:{version:string;statement:string;summary:readonly string[]}}) {
   const [current,setCurrent]=useState(quote);
-  const [amount,setAmount]=useState(String(quote.minimumMinor/100));
+  const [amount,setAmount]=useState(String(topupPresets(quote.minimumMinor).initialMinor/100));
   const [accepted,setAccepted]=useState(false);
   const [working,setWorking]=useState(false);
   const [error,setError]=useState<string|null>(null);
@@ -55,6 +70,7 @@ export function TopupForm({companyId,quote,terms}:{companyId:string;quote:Quotab
   const [preview,setPreview]=useState<{minor:number;effect:ProvisionalRankEffect|null}|null>(null);
   const resume=current.pending!==null;
   const minor=euroToMinor(amount);
+  const {presets,suggested}=topupPresets(current.minimumMinor);
   const askable=!resume&&minor!==null&&minor>=current.minimumMinor;
   const answered=askable&&preview?.minor===minor?preview:null;
   const previewing=askable&&answered===null;
@@ -102,12 +118,23 @@ export function TopupForm({companyId,quote,terms}:{companyId:string;quote:Quotab
     </dl>
     {resume
       ?<p className="flow-note" role="status">{t.topupResume} {checkoutTime(current.pending!.expiresAt)}: <strong>{formatEuro(current.pending!.amountMinor)}</strong></p>
-      :<label className="flow-field">
+      :<>
+      {presets.length>0&&<fieldset className="topup-presets">
+        <legend>{t.topupPresetsLabel}</legend>
+        {presets.map(preset=><button type="button" key={preset}
+          className={`topup-preset${preset===suggested?" topup-preset-suggested":""}${preset===minor?" topup-preset-selected":""}`}
+          data-suggested={preset===suggested?"true":undefined} aria-pressed={preset===minor}
+          onClick={()=>setAmount(String(preset/100))}>
+          <strong>{formatEuro(preset)}</strong>
+          {preset===suggested&&<small>{t.topupSuggested}</small>}
+        </button>)}
+      </fieldset>}
+      <label className="flow-field">
         <span>{t.topupAmountLabel}</span>
         <input inputMode="decimal" autoComplete="off" value={amount} onChange={event=>setAmount(event.target.value)}
           aria-describedby="topup-amount-hint" required/>
         <small id="topup-amount-hint">{t.topupAmountHint}</small>
-      </label>}
+      </label></>}
     {!resume&&<div className="checkout-quote" aria-live="polite">
       <h4 className="flow-subhead">{t.topupPreviewTitle}</h4>
       {previewing&&<p className="flow-note">{t.topupPreviewWorking}</p>}

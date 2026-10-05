@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calculateBoard, quoteEntry, launchPricing, podiumChanged, type Company, type Order, type PaymentEvent } from "../lib/preseason/rules.ts";
 import { authorizeCompany, canWriteAsRole, transitionApplication, normalizeCompanyDomain, WRITE_ROLES, type Role } from "../lib/preseason/authorization.ts";
+const ALL:ReadonlySet<string>=new Set(["a","b","c","d"]);
 const scope={campaignId:"preseason",mode:"test" as const,currency:"EUR"};
 const companies:Company[]=["a","b","c","d"].map(id=>({id,slug:id,name:id,country:"CZ",sector:"Technology",summary:"",website:null,verification:"verified",rankingEligible:true}));
 function order(id:string,companyId:string,amountMinor:number,kind:Order["kind"]="entry"):Order {
@@ -20,35 +21,45 @@ test("founding prices use paid company order; boundary counts and campaign check
 });
 test("higher paid support outranks early founder; ads and test money never pollute live scope",()=>{
   const a=order("a","a",2500),b=order("b","b",5000),ad=order("ad","a",100000,"advertising");
-  const board=calculateBoard(companies,[a,b,ad],[event(a),event(b),event(ad)],scope);
+  const board=calculateBoard(companies,[a,b,ad],[event(a),event(b),event(ad)],scope,ALL);
   assert.deepEqual(board.map(x=>[x.id,x.supportMinor]),[["b",5000],["a",2500]]);
-  assert.equal(calculateBoard(companies,[a,b],[event(a),event(b)],{...scope,mode:"live"}).length,0);
+  assert.equal(calculateBoard(companies,[a,b],[event(a),event(b)],{...scope,mode:"live"},ALL).length,0);
 });
 test("topups, partial refunds, full disputes, stale delivery and ties are deterministic",()=>{
   const a=order("a","a",2500),top=order("top","a",2500,"topup"),b=order("b","b",5000);
   const initial=[event(a,1,0,10),event(b,1,0,20),event(top,1,0,30)];
-  assert.deepEqual(calculateBoard(companies,[a,top,b],initial,scope).map(x=>x.id),["b","a"]);
+  assert.deepEqual(calculateBoard(companies,[a,top,b],initial,scope,ALL).map(x=>x.id),["b","a"]);
   const refund=event(b,2,1000,40);
-  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund],scope)[0].id,"a");
+  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund],scope,ALL)[0].id,"a");
   const stale={...event(b,1,0,20),recordedAt:90};
-  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund,stale],scope)[1].supportMinor,4000);
-  assert.equal(calculateBoard(companies,[b],[event(b),event(b,2,5000,110)],scope).length,0);
+  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund,stale],scope,ALL)[1].supportMinor,4000);
+  assert.equal(calculateBoard(companies,[b],[event(b),event(b,2,5000,110)],scope,ALL).length,0);
 });
 test("replays cannot double credit; conflict, overflow and excessive reversal fail",()=>{
   const a=order("a","a",2500),e=event(a);
-  assert.equal(calculateBoard(companies,[a],[e,e],scope)[0].supportMinor,2500);
-  assert.throws(()=>calculateBoard(companies,[a],[e,{...e,reversedMinor:1}],scope));
-  assert.throws(()=>calculateBoard(companies,[a],[event(a,2,2501)],scope));
-  assert.throws(()=>calculateBoard(companies,[{...a,amountMinor:Number.MAX_SAFE_INTEGER+1}],[e],scope));
+  assert.equal(calculateBoard(companies,[a],[e,e],scope,ALL)[0].supportMinor,2500);
+  assert.throws(()=>calculateBoard(companies,[a],[e,{...e,reversedMinor:1}],scope,ALL));
+  assert.throws(()=>calculateBoard(companies,[a],[event(a,2,2501)],scope,ALL));
+  assert.throws(()=>calculateBoard(companies,[{...a,amountMinor:Number.MAX_SAFE_INTEGER+1}],[e],scope,ALL));
 });
 test("unapproved and suspended companies cannot enter board",()=>{
   const a=order("a","a",2500);
-  assert.equal(calculateBoard([{...companies[0],verification:"pending"}],[a],[event(a)],scope).length,0);
-  assert.equal(calculateBoard([{...companies[0],rankingEligible:false}],[a],[event(a)],scope).length,0);
+  assert.equal(calculateBoard([{...companies[0],verification:"pending"}],[a],[event(a)],scope,ALL).length,0);
+  assert.equal(calculateBoard([{...companies[0],rankingEligible:false}],[a],[event(a)],scope,ALL).length,0);
+});
+test("a company without a live founding entry is not listed, even with top-up credit; the ledger totals are untouched (founder 2026-10-05)",()=>{
+  const a=order("a","a",2500),top=order("top","a",5000,"topup"),b=order("b","b",2500);
+  const events=[event(a,1,0,10),event(top,1,0,20),event(b,1,0,30)];
+  const listed=calculateBoard(companies,[a,top,b],events,scope,new Set(["a","b"]));
+  assert.deepEqual(listed.map(x=>[x.id,x.supportMinor]),[["a",7500],["b",2500]]);
+  // Entry removed (refunded in full or lost): the top-up credit stays on the ledger, but a is not listed and b moves up.
+  const without=calculateBoard(companies,[a,top,b],[event(a,1,0,10),event(a,2,2500,15),event(top,1,0,20),event(b,1,0,30)],scope,new Set(["b"]));
+  assert.deepEqual(without.map(x=>[x.id,x.rank]),[["b",1]]);
+  assert.equal(calculateBoard(companies,[a,top],events.slice(0,2),scope,new Set()).length,0);
 });
 test("podium detection ignores support-only and below-podium changes",()=>{
   const orders=companies.map((c,i)=>order(c.id,c.id,10000-i*1000));
-  const board=calculateBoard(companies,orders,orders.map(o=>event(o)),scope);
+  const board=calculateBoard(companies,orders,orders.map(o=>event(o)),scope,ALL);
   assert.equal(podiumChanged(board,board.map(c=>({...c,supportMinor:c.supportMinor+1}))),false);
   assert.equal(podiumChanged(board,[board[1],board[0],board[2],board[3]]),true);
 });

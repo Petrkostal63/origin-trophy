@@ -170,15 +170,16 @@ test("merge guard: the same order statement still enforces the daily limit (entr
     const held:Database={prepare:query=>db.prepare(query),async batch<T>(statements:Statement[]) {arrived();await gate;return db.batch<T>(statements);}};
     const racing=new BusinessCheckoutService(held,newId).start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+60_000,provider);
     await reached;
-    // Two more checkouts (a top-up and an entry) land after the quote was read: with the first, three today.
-    for(const [id,kind] of [["fill-1","topup"],["fill-2","entry"]])
+    // Three unpaid checkouts (top-ups and an entry) land after the quote was read: three attempts today.
+    // (The first order was paid, then refunded: a successful payment, so it is not an attempt.)
+    for(const [id,kind] of [["fill-1","topup"],["fill-2","entry"],["fill-3","topup"]])
       sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
         pricing_version_id,pricing_tier_id,provider_checkout_id,provider_closed_at,created_at,expires_at)
         SELECT ?,participant_id,company_id,campaign_id,mode,?,amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,
         'cs_'||?,?,?,? FROM payment_orders WHERE id=?`).run(id,kind,id,NOW+30_000,NOW+30_000,NOW+10_000,first);
     release();
     assert.equal(refusal(await racing),"too_many_attempts");
-    assert.deepEqual(rows(sql,"SELECT COUNT(*) AS n FROM payment_orders"),[{n:3}],"the refused statement wrote no order");
+    assert.deepEqual(rows(sql,"SELECT COUNT(*) AS n FROM payment_orders"),[{n:4}],"the refused statement wrote no order");
   } finally {sql.close();}
 });
 

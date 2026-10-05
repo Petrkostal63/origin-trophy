@@ -232,7 +232,7 @@ export const handleStartCheckout=(provider:CheckoutProvider|null)=>
 const topupStatus:Record<TopupRefusal,number>={
   forbidden:403,invalid_request:400,terms_required:400,terms_version_stale:409,
   amount_below_minimum:400,amount_too_large:400,no_entry:409,pricing_missing:409,campaign_closed:409,topups_disabled:409,
-  quote_changed:409,provider_unavailable:503,too_many_attempts:429,payment_settling:409,
+  quote_changed:409,provider_unavailable:503,too_many_attempts:429,payment_settling:409,dispute_open:409,
 };
 
 /**

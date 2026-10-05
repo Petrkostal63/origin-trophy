@@ -1,11 +1,11 @@
 import type { Database } from "../preseason/repository.ts";
 import { PreseasonRepository } from "../preseason/repository.ts";
-import { pricingSchema, provisionalRankEffect, type ProvisionalRankEffect } from "../preseason/rules.ts";
+import { businessTopupMinimumMinor, pricingSchema, provisionalRankEffect, type ProvisionalRankEffect } from "../preseason/rules.ts";
 import { BusinessPaymentStepService, COMPANY_MAY_START_PAYMENT, companyMayStartPaymentBindings } from "./payment-step.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
 import {
   CHECKOUT_CAMPAIGN, CHECKOUT_DAILY_LIMIT, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_MODE, CHECKOUT_SETTLE_MS,
-  DAILY_LIMITED_KINDS, DAY_MS, loadCheckoutOrder, openCheckoutSession,
+  DAILY_LIMITED_KINDS, DAY_MS, UNPAID_ATTEMPT, loadCheckoutOrder, openCheckoutSession, unpaidAttemptsToday,
   type CheckoutOrder, type CheckoutProvider, type CheckoutResult,
 } from "./checkout.ts";
 
@@ -28,9 +28,12 @@ import {
  * logic as an entry. A refund or lost dispute on a top-up therefore takes back
  * only that top-up's credit.
  *
- * The amount floor is the active pricing version's `minimumTopupMinor`
- * (admin-configurable, MASTER_PLAN 2.4); its launch value is a founder
- * decision still to be confirmed. `topupsEnabled=false` turns top-ups off.
+ * The amount floor is the business top-up minimum, EUR 10.00 (founder-approved
+ * 2026-10-05, issue #6; `BUSINESS_TOPUP_MINIMUM_MINOR`), or the active pricing
+ * version's `minimumTopupMinor` if that is higher - EUR 1.00 is for individuals
+ * only. `topupsEnabled=false` turns top-ups off. The Sponsored Founding Board
+ * lists only companies with a live founding entry, so the provisional position
+ * is shown only for a company that is listable by that rule.
  */
 export const TOPUP_TIER_ID="topup";
 
@@ -41,6 +44,8 @@ export type TopupQuote=
     /** This company's unpaid top-up still holding its hold, to resume rather than duplicate. */
     pending:{orderId:string;amountMinor:number;expiresAt:number}|null}
   |{status:"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"}
+  /** A dispute is open on one of this company's payments; no top-up starts until it is decided. */
+  |{status:"dispute_open"}
   /** A top-up checkout ended unconfirmed; a payment made just before may still be confirmed until `until`. */
   |{status:"settling";until:number};
 
@@ -50,7 +55,7 @@ export type TopupQuoteResult=
 
 export type TopupRefusal="forbidden"|"invalid_request"|"terms_required"|"terms_version_stale"|"amount_below_minimum"
   |"amount_too_large"|"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"|"quote_changed"
-  |"provider_unavailable"|"too_many_attempts"|"payment_settling";
+  |"provider_unavailable"|"too_many_attempts"|"payment_settling"|"dispute_open";
 
 export type TopupPreviewResult=
   |{status:"ok";effect:ProvisionalRankEffect;quote:Extract<TopupQuote,{status:"quotable"}>}
@@ -61,6 +66,16 @@ export type TopupResult=
   |(Extract<CheckoutResult,{status:"created"|"resumed"}>&{amountMinor:number})
   |{status:"rejected";reason:TopupRefusal;quote?:TopupQuote};
 
+/**
+ * True while any dispute is open on any of the company's payments (entry or
+ * top-up) - founder decision 2026-10-05, issue #6: no top-up while one is.
+ * Read from the support record, which the reconciler sets to 'disputed' exactly
+ * while a dispute is open and moves off it when the dispute is decided, in the
+ * same batch as the payment state. Bindings, in order: company, campaign, mode.
+ */
+export const OPEN_DISPUTE=`EXISTS (SELECT 1 FROM payment_orders dpo JOIN support_records dsr ON dsr.order_id=dpo.id
+    WHERE dpo.company_id=? AND dpo.campaign_id=? AND dpo.mode=? AND dsr.state='disputed')`;
+
 /** An unpaid top-up whose session is still open and unpaid: it holds its company's one open top-up. */
 const OPEN_TOPUP=(alias:string)=>`${alias}.kind='topup' AND ${alias}.expires_at>? AND ${alias}.provider_closed_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM payment_events ope WHERE ope.order_id=${alias}.id)`;
@@ -70,7 +85,9 @@ const OPEN_TOPUP=(alias:string)=>`${alias}.kind='topup' AND ${alias}.expires_at>
  * the member may pay for this approved company, the pricing version is the
  * active one, the company holds a founding entry, it has no other open unpaid
  * top-up and no ended top-up checkout whose payment may still be confirmed, and
- * it started fewer than CHECKOUT_DAILY_LIMIT checkouts (entry or top-up) today.
+ * it started fewer than CHECKOUT_DAILY_LIMIT unpaid checkout attempts (entry or
+ * top-up; one that ended in confirmed money never counts) today, and no dispute
+ * is open on any of its payments.
  */
 const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,
   amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
@@ -87,7 +104,8 @@ const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,camp
       AND settling.expires_at>? AND settling.expires_at<=?
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=settling.id))
     AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
-      AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>?)<?`;
+      AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>? AND ${UNPAID_ATTEMPT("recent")})<?
+    AND NOT ${OPEN_DISPUTE}`;
 
 const identifierLike=(value:unknown):value is string=>
   typeof value==="string"&&value.length>0&&value.length<=100&&/^[A-Za-z0-9_-]+$/.test(value);
@@ -114,10 +132,12 @@ export class BusinessTopupService {
     return new PreseasonRepository(this.#db).board({campaignId:CHECKOUT_CAMPAIGN,mode:CHECKOUT_MODE,currency:"EUR"});
   }
 
+  /** The board's own rule: verified, ranking-eligible and holding a live founding entry. */
   async #listable(companyId:string):Promise<boolean> {
-    const row=await this.#db.prepare("SELECT verification,ranking_eligible AS eligible FROM companies WHERE id=?")
-      .bind(companyId).first<{verification:string;eligible:number}>();
-    return row?.verification==="verified"&&Number(row.eligible)===1;
+    const row=await this.#db.prepare(`SELECT verification,ranking_eligible AS eligible,
+      EXISTS (SELECT 1 FROM founding_entries fe WHERE fe.company_id=companies.id AND fe.campaign_id=? AND fe.mode=?) AS entered
+      FROM companies WHERE id=?`).bind(CHECKOUT_CAMPAIGN,CHECKOUT_MODE,companyId).first<{verification:string;eligible:number;entered:number}>();
+    return row?.verification==="verified"&&Number(row.eligible)===1&&Number(row.entered)===1;
   }
 
   async #quote(companyId:string,now:number):Promise<TopupQuote> {
@@ -132,6 +152,9 @@ export class BusinessTopupService {
     if(!entered)return {status:"no_entry"};
     if(!pricing.topupsEnabled)return {status:"topups_disabled"};
     if(now<pricing.startsAt||(pricing.endsAt!==null&&now>=pricing.endsAt))return {status:"campaign_closed"};
+    const disputed=await this.#db.prepare(`SELECT ${OPEN_DISPUTE} AS open`)
+      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{open:number}>();
+    if(disputed?.open)return {status:"dispute_open"};
     const settling=await this.#db.prepare(`SELECT MAX(expires_at) AS expiresAt FROM payment_orders po
       WHERE po.company_id=? AND po.campaign_id=? AND po.mode=? AND po.kind='topup' AND po.provider_checkout_id IS NOT NULL
       AND po.provider_closed_at IS NULL AND po.expires_at<=? AND po.expires_at>?
@@ -143,8 +166,8 @@ export class BusinessTopupService {
       ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now)
       .first<{orderId:string;amountMinor:number;expiresAt:number}>();
     const listable=await this.#listable(companyId);
-    const effect=provisionalRankEffect(await this.#board(),companyId,pricing.minimumTopupMinor,now,listable);
-    return {status:"quotable",pricingVersionId:row.id,minimumMinor:pricing.minimumTopupMinor,maximumMinor:CHECKOUT_MAX_MINOR,currency:"EUR",
+    const effect=provisionalRankEffect(await this.#board(),companyId,businessTopupMinimumMinor(pricing),now,listable);
+    return {status:"quotable",pricingVersionId:row.id,minimumMinor:businessTopupMinimumMinor(pricing),maximumMinor:CHECKOUT_MAX_MINOR,currency:"EUR",
       standing:{currentSupportMinor:effect.currentSupportMinor,currentRank:effect.currentRank,boardSize:effect.boardSize,listable},
       pending:pending??null};
   }
@@ -201,7 +224,7 @@ export class BusinessTopupService {
     }
     if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
     if(amount>quote.maximumMinor)return {status:"rejected",reason:"amount_too_large",quote};
-    if(await this.#startedToday(companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+    if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
 
     const order:CheckoutOrder={id:this.#newId(),companyId,amountMinor:amount,currency:"EUR",
       pricingVersionId:quote.pricingVersionId,pricingTierId:TOPUP_TIER_ID,kind:"topup",expiresAt:now+CHECKOUT_HOLD_MS};
@@ -215,7 +238,8 @@ export class BusinessTopupService {
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,now,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT),
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE),
       this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
         SELECT ?,?,?,?,? WHERE ${orderExists}`)
         .bind(order.id,accountId,companyId,BUSINESS_PAYMENT_TERMS_VERSION,now,order.id),
@@ -240,16 +264,10 @@ export class BusinessTopupService {
         const pending=await loadCheckoutOrder(this.#db,fresh.pending.orderId,"topup");
         if(pending)return this.#session(pending,provider,"resumed",now);
       }
-      if(await this.#startedToday(companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+      if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
       return {status:"rejected",reason:"quote_changed",quote:fresh};
     }
     return this.#session(order,provider,"created",now);
-  }
-
-  async #startedToday(companyId:string,now:number):Promise<number> {
-    const row=await this.#db.prepare(`SELECT COUNT(*) AS n FROM payment_orders WHERE company_id=? AND campaign_id=? AND mode=?
-      AND kind IN ${DAILY_LIMITED_KINDS} AND created_at>?`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS).first<{n:number}>();
-    return Number(row?.n??0);
   }
 
   async #session(order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<TopupResult> {

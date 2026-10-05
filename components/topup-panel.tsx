@@ -27,9 +27,10 @@ export function TopupPanel({companyId,payment,quote,returned=null}:
     {quote?.status==="no_entry"&&<p className="flow-note">{t.topupNoEntry}</p>}
     {quote?.status==="topups_disabled"&&<p className="flow-note">{t.topupDisabled}</p>}
     {quote?.status==="campaign_closed"&&<p className="flow-note">{t.topupClosed}</p>}
+    {quote?.status==="dispute_open"&&<p className="flow-message flow-warn" role="status">{t.topupDisputeOpen}</p>}
     {quote?.status==="pricing_missing"&&<p className="flow-note">{t.topupPricingMissing}</p>}
     {quote?.status==="settling"&&<p className="flow-note" role="status">{t.topupSettling} {checkoutTime(quote.until)}.</p>}
-    {quote&&quote.status!=="no_entry"&&quote.status!=="topups_disabled"&&quote.status!=="campaign_closed"&&quote.status!=="pricing_missing"
+    {quote&&quote.status!=="no_entry"&&quote.status!=="topups_disabled"&&quote.status!=="campaign_closed"&&quote.status!=="pricing_missing"&&quote.status!=="dispute_open"
       &&<p className="flow-note">{t.topupIntro}</p>}
     {returned==="processing"&&hasTopup&&<p className="flow-message flow-success" role="status">{t.topupProcessing}</p>}
     {returned==="cancelled"&&quote?.status==="quotable"&&quote.pending&&<p className="flow-message" role="status">{t.topupCancelled}</p>}

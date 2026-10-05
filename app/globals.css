@@ -395,6 +395,16 @@ html[lang="zh"] em,html[lang="ja"] em,html[lang="ko"] em,html[lang="hi"] em,html
 .flow-field small { color: var(--muted-foreground); font-size: .8rem; }
 .flow-field-invalid input, .flow-field-invalid textarea { border-color: var(--destructive); }
 
+.topup-presets { display: flex; flex-wrap: wrap; gap: .6rem; border: 0; padding: 0; margin: 0 0 .5rem; }
+.topup-presets legend { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); padding: 0; margin-bottom: .45rem; }
+.topup-preset { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-width: 5.5rem; min-height: 48px;
+  padding: .55rem .9rem; font: inherit; background: transparent; color: var(--foreground); border: 1px solid var(--border); border-radius: 2px; cursor: pointer; }
+.topup-preset small { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.topup-preset-suggested { border-color: var(--accent); border-width: 2px; }
+.topup-preset-selected { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.topup-preset-selected small { color: inherit; }
+.topup-preset:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
 .flow-check { display: flex; gap: .65rem; align-items: flex-start; font-size: .95rem; line-height: 1.4; }
 .flow-check input { margin-top: .2rem; width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
 

@@ -9,7 +9,7 @@ import { BusinessTopupService } from "../lib/business/topup.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import { PaymentReconciler, type ProviderPayment, type ReconcileOrder } from "../lib/preseason/reconcile.ts";
 import { PreseasonRepository, type Database, type Statement } from "../lib/preseason/repository.ts";
-import { launchPricing, provisionalRankEffect, type BoardRow } from "../lib/preseason/rules.ts";
+import { BUSINESS_TOPUP_MINIMUM_MINOR, launchPricing, provisionalRankEffect, type BoardRow } from "../lib/preseason/rules.ts";
 
 /**
  * P0.5 top-up, test mode. What is under test:
@@ -173,7 +173,7 @@ test("the quote carries the configured minimum and the company's standing; only 
     await entered("beta",5000,10);
     const owner=await topup.quote("owner-acme","acme",NOW+60_000);
     assert.deepEqual(owner,{status:"ok",roleMayPay:true,value:{status:"quotable",pricingVersionId:"preseason-eur-v1",
-      minimumMinor:launchPricing.minimumTopupMinor,maximumMinor:CHECKOUT_MAX_MINOR,currency:"EUR",
+      minimumMinor:BUSINESS_TOPUP_MINIMUM_MINOR,maximumMinor:CHECKOUT_MAX_MINOR,currency:"EUR",
       standing:{currentSupportMinor:2500,currentRank:2,boardSize:2,listable:true},pending:null}});
     const viewer=await topup.quote("viewer-acme","acme",NOW+60_000);
     assert.equal(viewer.status==="ok"&&viewer.roleMayPay,false,"a Viewer may read the terms, not pay");
@@ -183,11 +183,18 @@ test("the quote carries the configured minimum and the company's standing; only 
     for(const [account,companyId] of [["stranger","acme"],["owner-fresh","acme"],["owner-acme","nope"]])
       assert.deepEqual(await topup.quote(account,companyId,NOW),{status:"rejected",reason:"forbidden"},`${account}/${companyId}`);
     assert.deepEqual(await topup.quote("owner-acme","../acme",NOW),{status:"rejected",reason:"invalid_request"});
-    // The minimum is the active pricing's, so an admin change moves it - and top-ups can be switched off.
+    // Business floor: EUR 10.00 (founder-approved 2026-10-05, issue #6), though the launch pricing's own (individual) minimum is EUR 1.00.
+    assert.equal(BUSINESS_TOPUP_MINIMUM_MINOR,1000);
+    assert.equal(launchPricing.minimumTopupMinor,100);
+    // A stored version cannot lower it; a higher one raises it - and top-ups can be switched off.
     sql.prepare("UPDATE pricing_versions SET config_json=? WHERE id='preseason-eur-v1'")
       .run(JSON.stringify({...launchPricing,minimumTopupMinor:500}));
+    const lowered=await topup.quote("owner-acme","acme",NOW+60_000);
+    assert.equal(lowered.status==="ok"&&lowered.value.status==="quotable"&&lowered.value.minimumMinor,1000);
+    sql.prepare("UPDATE pricing_versions SET config_json=? WHERE id='preseason-eur-v1'")
+      .run(JSON.stringify({...launchPricing,minimumTopupMinor:2500}));
     const raised=await topup.quote("owner-acme","acme",NOW+60_000);
-    assert.equal(raised.status==="ok"&&raised.value.status==="quotable"&&raised.value.minimumMinor,500);
+    assert.equal(raised.status==="ok"&&raised.value.status==="quotable"&&raised.value.minimumMinor,2500);
     sql.prepare("UPDATE pricing_versions SET config_json=? WHERE id='preseason-eur-v1'")
       .run(JSON.stringify({...launchPricing,topupsEnabled:false}));
     assert.deepEqual(await topup.quote("owner-acme","acme",NOW+60_000),{status:"ok",value:{status:"topups_disabled"},roleMayPay:true});
@@ -267,7 +274,10 @@ test("refusals: terms, amount, entry, switched off - each honest and none writes
     assert.equal(await refusal("owner-acme",{...ok,termsAccepted:"true"}),"terms_required");
     assert.equal(await refusal("owner-acme",{...ok,termsVersion:"old"}),"terms_version_stale");
     assert.equal(await refusal("owner-acme",{...ok,companyId:"../x"}),"invalid_request");
-    assert.equal(await refusal("owner-acme",{...ok,amountMinor:launchPricing.minimumTopupMinor-1}),"amount_below_minimum");
+    assert.equal(await refusal("owner-acme",{...ok,amountMinor:BUSINESS_TOPUP_MINIMUM_MINOR-1}),"amount_below_minimum");
+    // EUR 1.00 is the individuals' minimum; a business may not top up below EUR 10.00 (founder-approved 2026-10-05, issue #6).
+    assert.equal(await refusal("owner-acme",{...ok,amountMinor:100}),"amount_below_minimum");
+    assert.equal(await refusal("owner-acme",{...ok,amountMinor:999}),"amount_below_minimum");
     assert.equal(await refusal("owner-acme",{...ok,amountMinor:CHECKOUT_MAX_MINOR+1}),"amount_too_large");
     for(const bad of [0,-1,0.5,"1000",undefined])assert.equal(await refusal("owner-acme",{...ok,amountMinor:bad}),"invalid_request",String(bad));
     assert.equal(await refusal("owner-fresh",{...ok,companyId:"fresh"}),"no_entry");
@@ -345,7 +355,7 @@ test("a confirmed top-up adds exactly its own credit through the same reconciler
     assert.deepEqual(snapshot(sql),snap);assert.equal(count(sql,"audit_events"),audits);
     assert.deepEqual(await board(),[{id:"acme",rank:1,support:5500},{id:"beta",rank:2,support:5000}],"no double count");
     // A paid top-up does not block the next one (the open-top-up guard is about unpaid orders).
-    const next=await topup.start("owner-acme",{companyId:"acme",amountMinor:500,...terms},NOW+200_000,fakeProvider().provider);
+    const next=await topup.start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+200_000,fakeProvider().provider);
     assert.equal(next.status,"created");
     void stripe;
   } finally {sql.close();}
@@ -387,10 +397,10 @@ test("a refund or lost dispute on a top-up removes only that top-up's credit and
   } finally {sql.close();}
 });
 
-test("entry and top-up checkouts share one daily limit; a closed unpaid top-up releases the open slot",async()=>{
+test("the daily limit counts unpaid attempts (entry and top-up together), never successful payments",async()=>{
   const {sql,topup,entered}=setup();
   try {
-    await entered("acme",2500);     // one checkout today
+    await entered("acme",2500);     // a paid entry: successful, never counts
     const {provider}=fakeProvider();
     const start=(at:number,amountMinor=1000)=>topup.start("owner-acme",{companyId:"acme",amountMinor,...terms},NOW+at,provider);
     const first=await start(60_000);
@@ -398,17 +408,92 @@ test("entry and top-up checkouts share one daily limit; a closed unpaid top-up r
     if(first.status!=="created")throw new Error("unreachable");
     // While it is open, another is the same checkout.
     assert.equal((await start(61_000)).status,"resumed");
-    // The provider closed it unpaid: its slot is free at once.
+    // The provider closed it unpaid: its slot is free at once, but the attempt still counts.
     sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+62_000,first.orderId);
     const second=await start(63_000);
     assert.equal(second.status,"created");
     if(second.status!=="created")throw new Error("unreachable");
     sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+64_000,second.orderId);
-    // Entry + two top-ups = three checkouts today: the fourth is refused, whatever the kind.
-    assert.deepEqual(await start(65_000),{status:"rejected",reason:"too_many_attempts"});
-    assert.equal(count(sql,"payment_orders"),3);
+    const third=await start(65_000);
+    assert.equal(third.status,"created");
+    if(third.status!=="created")throw new Error("unreachable");
+    sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+66_000,third.orderId);
+    // Three unpaid attempts today (the paid entry is not one): the fourth is refused, in the statement and before it.
+    assert.deepEqual(await start(67_000),{status:"rejected",reason:"too_many_attempts"});
+    assert.equal(count(sql,"payment_orders"),4);
     // A day later it opens again.
     assert.equal((await start(24*60*60*1000+70_000)).status,"created");
+  } finally {sql.close();}
+});
+
+test("successful payments never count toward the daily limit: three paid top-ups, then more are allowed",async()=>{
+  const {sql,topup,entered,confirmedTopup,stripe,reconciler,fetch}=setup();
+  try {
+    await entered("acme",2500);
+    for(const [i,at] of [60_000,61_000,62_000].entries())await confirmedTopup("acme",1000+i,at);
+    const next=await topup.start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+70_000,fakeProvider().provider);
+    assert.equal(next.status,"created","a fourth checkout after three paid ones");
+    if(next.status!=="created")throw new Error("unreachable");
+    stripe.set(next.orderId,paid(next.orderId,1000));
+    await reconciler.reconcile(input(`evt_${next.orderId}`,next.orderId,70_000),fetch);
+    for(const at of [80_000,81_000]){
+      const more=await topup.start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+at,fakeProvider().provider);
+      assert.equal(more.status,"created");
+      if(more.status!=="created")throw new Error("unreachable");
+      stripe.set(more.orderId,paid(more.orderId,1000));
+      await reconciler.reconcile(input(`evt_${more.orderId}`,more.orderId,at),fetch);
+    }
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),6);
+  } finally {sql.close();}
+});
+
+test("a paid order that was later refunded still counts as successful; unpaid attempts do count; the mixed case",async()=>{
+  const {sql,topup,entered,confirmedTopup,stripe,reconciler,fetch}=setup();
+  try {
+    await entered("acme",2500);
+    const refunded=await confirmedTopup("acme",1000,60_000);
+    stripe.set(refunded,paid(refunded,1000,{refundedMinor:1000}));
+    await reconciler.reconcile(input("evt_refund",refunded,61_000),fetch);
+    assert.equal(count(sql,`payment_events WHERE order_id='${refunded}' AND confirmed_minor>0`)>0,true);
+    const {provider}=fakeProvider();
+    const start=(at:number)=>topup.start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+at,provider);
+    // Two unpaid attempts (closed), one more paid, then the limit is two unpaid... still one slot left.
+    for(const at of [70_000,71_000]){
+      const open=await start(at);
+      assert.equal(open.status,"created");
+      if(open.status!=="created")throw new Error("unreachable");
+      sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+at+500,open.orderId);
+    }
+    await confirmedTopup("acme",1000,72_000);               // paid: does not count
+    const third=await start(73_000);                        // the third unpaid attempt is allowed
+    assert.equal(third.status,"created");
+    if(third.status!=="created")throw new Error("unreachable");
+    sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+73_500,third.orderId);
+    assert.deepEqual(await start(74_000),{status:"rejected",reason:"too_many_attempts"},"three unpaid attempts: the fourth is refused");
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),5);
+  } finally {sql.close();}
+});
+
+test("the limit is enforced inside the top-up statement: unpaid attempts landing after the quote leave nothing written",async()=>{
+  const {sql,db,topup,entered}=setup();
+  try {
+    const entryId=await entered("acme",2500);
+    let release=()=>{}; let arrived=()=>{};
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    const reached=new Promise<void>(resolve=>{arrived=resolve;});
+    const held:Database={prepare:query=>db.prepare(query),async batch<T>(statements:Statement[]) {arrived();await gate;return db.batch<T>(statements);}};
+    const racing=new BusinessTopupService(held,newId).start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+60_000,fakeProvider().provider);
+    await reached;
+    for(const id of ["late-1","late-2","late-3"])
+      sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
+        pricing_version_id,pricing_tier_id,provider_checkout_id,provider_closed_at,created_at,expires_at)
+        SELECT ?,participant_id,company_id,campaign_id,mode,'topup',1000,1000,currency,pricing_version_id,'topup','cs_'||?,?,?,? FROM payment_orders WHERE id=?`)
+        .run(id,id,NOW+30_000,NOW+30_000,NOW+10_000,entryId);
+    release();
+    const result=await racing;
+    assert.deepEqual(result.status==="rejected"&&result.reason,"too_many_attempts");
+    assert.equal(count(sql,"payment_orders"),4,"the entry and the three late attempts only");
+    // A paid order among the late ones would not have counted: confirm the guard reads payment state.
   } finally {sql.close();}
 });
 
@@ -433,10 +518,10 @@ test("a top-up checkout that ended with its session open settles before another 
 });
 
 test("a company whose entry was refunded in full has no entry to add to; its refunded top-up credit stays separate",async()=>{
-  const {sql,topup,entered,confirmedTopup,reconciler,fetch,stripe}=setup();
+  const {sql,topup,entered,confirmedTopup,reconciler,fetch,stripe,board}=setup();
   try {
     const entryId=await entered("acme",2500);
-    await confirmedTopup("acme",1000,60_000);
+    const topupId=await confirmedTopup("acme",1000,60_000);
     stripe.set(entryId,paid(entryId,2500,{refundedMinor:2500}));
     await reconciler.reconcile(input("evt_entry_refund",entryId,90_000),fetch);
     assert.equal(count(sql,"founding_entries"),0,"the entry's refund removes the founding place (founder's rule)");
@@ -444,6 +529,9 @@ test("a company whose entry was refunded in full has no entry to add to; its ref
     assert.equal(quote.status==="ok"&&quote.value.status,"no_entry");
     const result=await topup.start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+200_000,fakeProvider().provider);
     assert.equal(result.status==="rejected"&&result.reason,"no_entry");
+    // The board requires a live founding entry: the company is not listed although its (unrefunded) top-up credit is still on the ledger.
+    assert.equal(ledger(sql,topupId).eligible_rank_credit,1000,"the top-up credit is still on the ledger");
+    assert.deepEqual(await board(),[],"no entry, no listing");
   } finally {sql.close();}
 });
 
@@ -568,4 +656,97 @@ test("the provisional tie rule is an approximation: at an equal total attained a
   assert.equal(provisionalRankEffect(board,"c",1500,101,true).projectedRank,2,"attained earlier than now: ahead");
   assert.equal(provisionalRankEffect(board,"c",1500,99,true).projectedRank,1,"attained after now: not ahead");
   assert.ok("c".localeCompare("z")<0,"the board's id tiebreak would have put c first - the approximation is pinned, not hidden");
+});
+
+test("Sponsored Founding Board: a removed founding entry (refund or lost dispute) unlists the company although top-up credit remains; others move up; the ledger is unchanged",async()=>{
+  const {sql,entered,confirmedTopup,reconciler,fetch,stripe,board,topup}=setup();
+  try {
+    const acmeEntry=await entered("acme",2500);
+    await entered("beta",5000,10);
+    await entered("gamma",3000,20);
+    const topupId=await confirmedTopup("acme",10_000,60_000);
+    assert.deepEqual(await board(),[{id:"acme",rank:1,support:12_500},{id:"beta",rank:2,support:5000},{id:"gamma",rank:3,support:3000}]);
+    const ledgerBefore=ledger(sql,topupId);
+    // beta's entry is lost to a dispute, acme's refunded in full: neither founding entry remains.
+    stripe.set(acmeEntry,paid(acmeEntry,2500,{refundedMinor:2500}));
+    await reconciler.reconcile(input("evt_acme_refund",acmeEntry,90_000),fetch);
+    assert.deepEqual(await board(),[{id:"beta",rank:1,support:5000},{id:"gamma",rank:2,support:3000}],"acme unlisted, others move up");
+    assert.deepEqual(ledger(sql,topupId),ledgerBefore,"the top-up credit stays on the ledger");
+    assert.equal(count(sql,"founding_entries WHERE company_id='acme'"),0);
+    // Provisional effect is consistent: no entry means no quote, hence no position is promised.
+    const quote=await topup.quote("owner-acme","acme",NOW+200_000);
+    assert.equal(quote.status==="ok"&&quote.value.status,"no_entry");
+    const betaEntry=rows(sql,"SELECT order_id FROM founding_entries WHERE company_id='beta'")[0].order_id as string;
+    stripe.set(betaEntry,paid(betaEntry,5000,{disputes:[{status:"lost",amountMinor:5000}]}));
+    await reconciler.reconcile(input("evt_beta_lost",betaEntry,95_000),fetch);
+    assert.deepEqual(await board(),[{id:"gamma",rank:1,support:3000}]);
+  } finally {sql.close();}
+});
+
+test("Sponsored Founding Board: re-entry restores the listing with the credit still on the ledger",async()=>{
+  const {sql,entry,entered,confirmedTopup,reconciler,fetch,stripe,board}=setup();
+  try {
+    const entryId=await entered("acme",2500);
+    await confirmedTopup("acme",2000,60_000);
+    stripe.set(entryId,paid(entryId,2500,{refundedMinor:2500}));
+    await reconciler.reconcile(input("evt_refund",entryId,90_000),fetch);
+    assert.deepEqual(await board(),[]);
+    // A refund on request may return at any time: a new entry brings the listing back, with the earlier top-up credit.
+    const again=await entry.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+3_000_000,fakeProvider().provider);
+    assert.equal(again.status,"created");
+    if(again.status!=="created")throw new Error("unreachable");
+    stripe.set(again.orderId,paid(again.orderId,2500,{paidAt:NOW+3_000_500}));
+    await reconciler.reconcile(input("evt_again",again.orderId,3_000_000),fetch);
+    assert.deepEqual(await board(),[{id:"acme",rank:1,support:4500}]);
+  } finally {sql.close();}
+});
+
+test("no top-up while any dispute is open on any of the company's payments: quote, start and the statement itself say dispute_open",async()=>{
+  const {sql,db,topup,entered,confirmedTopup,reconciler,fetch,stripe}=setup();
+  try {
+    const entryId=await entered("acme",2500);
+    const earlier=await confirmedTopup("acme",1000,60_000);
+    const body={companyId:"acme",amountMinor:1000,...terms};
+    const {provider,calls}=fakeProvider();
+    // A dispute opens on the EARLIER TOP-UP (not the entry): still blocks.
+    stripe.set(earlier,paid(earlier,1000,{disputes:[{status:"open",amountMinor:1000}]}));
+    await reconciler.reconcile(input("evt_open_topup",earlier,70_000),fetch);
+    const quote=await topup.quote("owner-acme","acme",NOW+80_000);
+    assert.deepEqual(quote,{status:"ok",value:{status:"dispute_open"},roleMayPay:true});
+    assert.deepEqual(await topup.start("owner-acme",body,NOW+80_000,provider),{status:"rejected",reason:"dispute_open"});
+    assert.deepEqual(await topup.preview("owner-acme",body,NOW+80_000),{status:"rejected",reason:"dispute_open"});
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1,"nothing written");
+    assert.equal(calls.length,0,"no provider session");
+    // The dispute is won: the block lifts.
+    stripe.set(earlier,paid(earlier,1000,{disputes:[{status:"won",amountMinor:1000}]}));
+    await reconciler.reconcile(input("evt_won",earlier,90_000),fetch);
+    assert.equal((await topup.start("owner-acme",body,NOW+100_000,provider)).status,"created");
+    // A dispute on the ENTRY blocks too.
+    stripe.set(entryId,paid(entryId,2500,{disputes:[{status:"open",amountMinor:2500}]}));
+    await reconciler.reconcile(input("evt_open_entry",entryId,110_000),fetch);
+    assert.deepEqual(await topup.start("owner-acme",body,NOW+120_000,provider),{status:"rejected",reason:"dispute_open"});
+    // Another company is not affected.
+    await entered("beta",2500,200);
+    assert.equal((await topup.start("owner-beta",{...body,companyId:"beta"},NOW+130_000,provider)).status,"created");
+    void db;
+  } finally {sql.close();}
+});
+
+test("the dispute rule sits inside the top-up statement: a dispute opened between the quote and the write writes nothing",async()=>{
+  const {sql,db,entered,stripe,reconciler,fetch}=setup();
+  try {
+    const entryId=await entered("acme",2500);
+    let release=()=>{}; let arrived=()=>{};
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    const reached=new Promise<void>(resolve=>{arrived=resolve;});
+    const held:Database={prepare:query=>db.prepare(query),async batch<T>(statements:Statement[]) {arrived();await gate;return db.batch<T>(statements);}};
+    const racing=new BusinessTopupService(held,newId).start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+60_000,fakeProvider().provider);
+    await reached;
+    stripe.set(entryId,paid(entryId,2500,{disputes:[{status:"open",amountMinor:2500}]}));
+    await reconciler.reconcile(input("evt_late_dispute",entryId,70_000),fetch);
+    release();
+    const result=await racing;
+    assert.equal(result.status==="rejected"&&result.reason,"dispute_open");
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),0);
+  } finally {sql.close();}
 });

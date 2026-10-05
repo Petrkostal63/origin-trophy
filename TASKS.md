@@ -1899,28 +1899,37 @@ model already carries both participant types and separate ranking universes.
 > takes back only that top-up's credit, and a top-up order can neither create
 > nor remove the founding place (reconciliation touches it for `entry` orders
 > only). One open unpaid top-up per company (a duplicate submit of the SAME amount resumes it and the response carries `amountMinor`; a DIFFERENT amount is refused `quote_changed` with the pending amount in the quote, and the form flips to that amount so continuing is explicit);
-> top-ups and entry checkouts SHARE the three-per-company-per-day limit (the
-> safer default). The top-up floor is the active pricing version's
-> `minimumTopupMinor` (launch pricing: EUR 1.00) and `topupsEnabled` switches
+> top-ups and entry checkouts SHARE the daily limit of three unpaid attempts
+> (see the founder decisions applied below). `topupsEnabled` switches
 > top-ups off. UI: a top-up section under the payment step on
 > `/join/business`, English like the rest of the checkout copy. Not yet:
 > the operator view (P0.7), rank-change events (P0.6), live mode.
 >
-> Founder decisions needed for top-ups: (1) the minimum top-up (EUR 1.00 is a
-> code default in `launchPricing`, not a founder-approved figure) and whether
-> there is a maximum or a per-day/per-period amount limit (MASTER_PLAN lists
-> "top-up/support limits" as undecided; only the provider's single-payment
-> ceiling applies now); (2) whether top-ups should have their own daily
-> checkout limit instead of sharing the entry's three; (3) what happens to a
-> company's top-up credit when its entry is later removed (full refund or lost
-> dispute removes the founding place; top-up credit currently stays on the
-> ledger and the board - say if it should not); (4) whether a rapid-top-up
-> abuse rule is wanted before launch (MASTER_PLAN "suspicious rapid top-ups").
-> **Still founder decisions, pending (not decided in code):** (a) board
-> eligibility/credit after the entry is removed (item 3 above); (b) whether
-> entry and top-ups share one daily limit (item 2; shared today); (c) whether
-> a top-up may start while a dispute on the company's entry or another order
-> is open (currently not blocked).
+> **Founder decisions applied (issue #6, 2026-10-05), same branch, re-stacked on
+> the lost-dispute re-entry block (PR #107); still awaiting independent review:**
+> (1) The Sponsored Founding Board lists only companies holding a LIVE founding
+> entry (`calculateBoard` takes the set of founding-entry companies, loaded by
+> `PreseasonRepository.board`, the only board loader). A company whose entry was
+> removed (full refund or lost dispute) is not listed even while top-up credit
+> remains; the ledger is unchanged, and a new entry brings the listing back with
+> that credit. `provisionalRankEffect`'s `listable` follows the same rule.
+> (2) The daily limit counts ATTEMPTS, not money: only entry and top-up orders
+> without confirmed money count toward the three per company per day.
+> "Successful" = the order has a `payment_events` row with `confirmed_minor>0`
+> (cumulative and never deleted, so a paid order later refunded or lost still
+> counts as successful). Evaluated inside both `INSERT_ORDER` and `INSERT_TOPUP`
+> (race-safe) and in the pre-checks (`unpaidAttemptsToday`).
+> (3) No top-up while any dispute is open on any of the company's payments:
+> refusal `dispute_open` in the quote, `start`, `preview` and inside
+> `INSERT_TOPUP` (an open dispute is `support_records.state='disputed'`); UI text
+> in `flows-en.ts` and the form. (4) Business top-up minimum EUR 10.00
+> (`BUSINESS_TOPUP_MINIMUM_MINOR`, founder-approved 2026-10-05); a stored pricing
+> version cannot lower it, EUR 1.00 stays the individuals' minimum. (5) Top-up
+> form presets 25 / 50 / 100 / 250 EUR plus a custom field; 50 is highlighted
+> and preselected; presets under the server minimum are dropped; the server
+> still validates. Still open founder questions: a maximum or per-period top-up
+> amount limit (only the provider's single-payment ceiling applies) and a
+> rapid-top-up abuse rule (MASTER_PLAN "suspicious rapid top-ups").
 
 > **Re-entry after a lost bank dispute (2026-10-05), branch
 > `claude/p05-dispute-reentry`, stacked on `claude/p05-reconcile`, awaiting
