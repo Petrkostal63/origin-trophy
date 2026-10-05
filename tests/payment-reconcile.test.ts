@@ -326,3 +326,27 @@ test("Stripe's own objects name the order and its payment; the inbox records how
     assert.match(route,/catch \{console\.error\("stripe_test_reconcile_failed"\);return reply\("Test event recorded; reconciliation will be retried",503\);\}/);
   } finally {sql.close();}
 });
+
+test("an order that lost its session id is reconciled by the event's own session; a session it does not record waits for an operator once paid",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme"); company("beta");
+    const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+    const reconciler=new PaymentReconciler(db,newId);
+    const refused=(reason:string)=>(error:unknown)=>error instanceof ReconcileError&&error.reason===reason;
+    // The answer to the checkout was lost: no session id stored.
+    const lost=await order("acme",2500);
+    sql.prepare("UPDATE payment_orders SET provider_checkout_id=NULL WHERE id=?").run(lost);
+    stripe.set(lost,paid(lost,2500));
+    await assert.rejects(reconciler.reconcile(input("evt_charge",lost),fetch),refused("no_checkout"),"a charge event names no session");
+    assert.equal(await reconciler.reconcile({...input("evt_completed",lost),checkoutId:`cs_test_${lost}`},fetch),"applied");
+    assert.equal((sql.prepare("SELECT provider_checkout_id AS id FROM payment_orders WHERE id=?").get(lost) as {id:string}).id,`cs_test_${lost}`);
+    // A session the order does not record: nothing while unpaid, an operator's question once paid.
+    const other=await order("beta",2500);
+    stripe.set(other,paid(other,0,{checkoutId:"cs_test_orphan",paidAt:null}));
+    assert.equal(await reconciler.reconcile({...input("evt_orphan_open",other),checkoutId:"cs_test_orphan"},fetch),"unpaid");
+    stripe.set(other,paid(other,2500,{checkoutId:"cs_test_orphan"}));
+    await assert.rejects(reconciler.reconcile({...input("evt_orphan_paid",other),checkoutId:"cs_test_orphan"},fetch),refused("provider_mismatch"));
+    assert.equal(count(sql,`payment_events WHERE order_id='${other}'`),0);
+  } finally {sql.close();}
+});

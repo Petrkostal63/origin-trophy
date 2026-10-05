@@ -118,7 +118,9 @@ export async function reconcileTestEvent(db:Database,stripe:StripeReader,event:S
   const orderId=TEST_PAYMENT_EVENTS.has(event.type)?await testEventOrder(stripe,event):null;
   if(!orderId){ await mark("ignored"); return "ignored"; }
   try {
-    const outcome=await new PaymentReconciler(db,newId).reconcile({providerEventId:event.id,orderId,mode:"test",observedAt:event.created*1000,now},
+    const object=event.data.object as {object?:string;id?:string};
+    const checkoutId=object.object==="checkout.session"&&typeof object.id==="string"?object.id:null;
+    const outcome=await new PaymentReconciler(db,newId).reconcile({providerEventId:event.id,orderId,mode:"test",observedAt:event.created*1000,now,checkoutId},
       order=>testPayment(stripe,order.providerCheckoutId));
     await mark("processed");
     return outcome;

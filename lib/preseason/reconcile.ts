@@ -60,8 +60,8 @@ export function paymentState(payment:ProviderPayment,previous:PaymentState|null)
 
 const whole=(value:number)=>Number.isSafeInteger(value)&&value>=0;
 /** The provider's reading must be about this order and this checkout, in its currency, for exactly its amount. */
-function check(order:ReconcileOrder,payment:ProviderPayment,previous:PaymentState|null) {
-  if(payment.orderId!==order.id||payment.checkoutId!==order.providerCheckoutId)throw new ReconcileError("provider_mismatch");
+function check(order:ReconcileOrder,checkoutId:string,payment:ProviderPayment,previous:PaymentState|null) {
+  if(payment.orderId!==order.id||payment.checkoutId!==checkoutId)throw new ReconcileError("provider_mismatch");
   const amounts=[payment.receivedMinor,payment.refundedMinor,...payment.disputes.map(d=>d.amountMinor)];
   if(payment.currency!==order.currency||!amounts.every(whole)||(payment.receivedMinor!==0&&payment.receivedMinor!==order.amountMinor)||
     (previous!==null&&payment.receivedMinor<previous.confirmedMinor)||(payment.paidAt!==null&&!whole(payment.paidAt)))
@@ -98,13 +98,18 @@ export class PaymentReconciler {
    * nothing received. A ReconcileError leaves the order to an operator; any
    * other error is transient and the event should be delivered again.
    */
-  async reconcile(input:{providerEventId:string;orderId:string;mode:"test"|"live";observedAt:number;now:number},
+  async reconcile(input:{providerEventId:string;orderId:string;mode:"test"|"live";observedAt:number;now:number;
+    /** The session the event itself is about, when it is a session event. */
+    checkoutId?:string|null},
     fetch:(order:ReconcileOrder&{providerCheckoutId:string})=>Promise<ProviderPayment>):Promise<ReconcileOutcome> {
     for(let attempt=1;;attempt++){
       const order=await this.db.prepare(ORDER).bind(input.orderId).first<ReconcileOrder>();
       if(!order)throw new ReconcileError("unknown_order");
       if(order.mode!==input.mode)throw new ReconcileError("mode_mismatch");
-      const checkoutId=order.providerCheckoutId;
+      // The event's own session first: an order whose session id was never
+      // stored (the answer to its checkout was lost) is still reconciled by
+      // it, because the session's metadata must name this order.
+      const checkoutId=input.checkoutId??order.providerCheckoutId;
       if(!checkoutId)throw new ReconcileError("no_checkout");
       if(await this.db.prepare("SELECT 1 AS seen FROM payment_events WHERE provider_event_id=?").bind(input.providerEventId).first())return "duplicate";
       // What is recorded is read BEFORE the provider is asked. A write landing
@@ -114,7 +119,13 @@ export class PaymentReconciler {
       const previous=await this.db.prepare(LATEST).bind(order.id).first<PaymentState&{sequence:number;occurredAt:number}>();
       const booked=await this.booked(order.id);
       const payment=await fetch({...order,providerCheckoutId:checkoutId});
-      check(order,payment,previous);
+      // A session of this order's that it does not record - from an attempt
+      // whose answer was lost. Unpaid, it is nothing; paid, an operator decides.
+      if(order.providerCheckoutId&&payment.checkoutId!==order.providerCheckoutId){
+        if(payment.receivedMinor===0)return "unpaid";
+        throw new ReconcileError("provider_mismatch");
+      }
+      check(order,checkoutId,payment,previous);
       const state=paymentState(payment,previous);
       if(!state)return "unpaid";
       if(previous&&previous.confirmedMinor===state.confirmedMinor&&previous.reversedMinor===state.reversedMinor)return "unchanged";
@@ -172,6 +183,9 @@ export class PaymentReconciler {
           state.confirmedMinor,order.currency,supportState,input.now,input.now),
       db.prepare("UPDATE support_records SET state=?, gross_minor=?, updated_at=? WHERE id=?")
         .bind(supportState,state.confirmedMinor,input.now,supportId),
+      // The session that was paid, recorded on an order that had lost it.
+      db.prepare("UPDATE payment_orders SET provider_checkout_id=? WHERE id=? AND provider_checkout_id IS NULL")
+        .bind(payment.checkoutId,order.id),
     ];
     // The ledger moves by the difference between what it says and what is now
     // true, so it always adds up to the provider's state.
