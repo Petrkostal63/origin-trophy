@@ -1872,6 +1872,15 @@ model already carries both participant types and separate ranking universes.
 > for an operator. Test payments never reach the live board. Not yet: a
 > scheduled sweep, the operator view (P0.7), rank-change events (P0.6),
 > top-ups, live mode.
+>
+> One founding place per company: the first live paid order holds it. A
+> second paid order of the same company, or a fully refunded order that is
+> reinstated after another order took the place, still counts as support
+> (real money, real rank credit) but gets no second place; the skip is
+> audited as `founding.reinstate_skipped`. A fully refunded or lost-dispute
+> order is released from the checkout hold at once. Re-entry after a lost
+> dispute needing operator approval (founder, 2026-10-05) lands separately
+> on `claude/p05-dispute-reentry`.
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.
