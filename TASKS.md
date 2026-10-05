@@ -2068,8 +2068,8 @@ model already carries both participant types and separate ranking universes.
 > device can share files; elsewhere, the networks' own share links (X,
 > Facebook, LinkedIn, WhatsApp) and Copy link. Nothing is posted by Origin
 > Trophy, and a typed name preview is never shareable. The official profiles
-> (`lib/share.ts`, `SOCIAL_PROFILES`) stay empty until the founder gives real
-> addresses; only https addresses on each network's own host will be linked.
+> Follow links are removed (`lib/share.ts` and `SOCIAL_PROFILES` no longer exist)
+> until real social profiles exist and the founder supplies the addresses.
 
 ## P0.13 — Security, reliability and launch QA
 
