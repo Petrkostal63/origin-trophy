@@ -20,5 +20,10 @@ export function stripeTestSecret():string|null {
 export function checkoutProvider(appOrigin:string):CheckoutProvider|null {
   const secret=stripeTestSecret();
   if(!secret)return null;
+  // The provider returns to an HTTPS origin only; checked here, before any
+  // order is written, rather than after.
+  let origin:URL;
+  try { origin=new URL(appOrigin); } catch { return null; }
+  if(origin.protocol!=="https:"||origin.username||origin.password||origin.pathname!=="/")return null;
   return {create:order=>createTestCheckout(secret,order,appOrigin)};
 }

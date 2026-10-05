@@ -58,10 +58,9 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
 
-    {/* The payment step, reported from the server's own unlock decision. There
-        is still no checkout in it: what this closes is the boundary, not P0.5,
-        and the panel says exactly what is still missing rather than offering a
-        control that would do nothing. */}
+    {/* The payment step, reported from the server's own unlock decision, with
+        the test-mode checkout when the server says it may open, and plainly
+        what is still missing when it may not. */}
     <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>

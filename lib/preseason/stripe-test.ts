@@ -44,7 +44,9 @@ export async function createTestCheckout(secret:string,order:{id:string;companyI
     // verified webhook does (P0.5 reconciliation).
     success_url:url.origin+"/join/business?payment=processing",cancel_url:url.origin+"/join/business?payment=cancelled",
     expires_at:Math.floor(order.expiresAt/1000),
-  },{idempotencyKey:"checkout:"+order.id});
+  // One session per order and hold: a retry for the same hold returns the same
+  // session; a hold extended after a failed attempt asks anew.
+  },{idempotencyKey:`checkout:${order.id}:${order.expiresAt}`});
   if(session.livemode||!session.url||!session.id.startsWith("cs_test_"))throw new Error("Unexpected checkout response");
   return {id:session.id,url:session.url};
 }

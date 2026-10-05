@@ -3,8 +3,10 @@
  *
  * A DRAFT, written from the master plan's rules for counsel to review, and used
  * for test-mode payments only. `BUSINESS_PAYMENT_TERMS_FINAL` stays false until
- * a founder-approved, counsel-reviewed version replaces this one; while it is
- * false no live payment can be taken (lib/business/checkout.ts), and the screen
+ * a founder-approved, counsel-reviewed version replaces this one, and live mode
+ * must not be enabled before it is true. Today live payments are refused
+ * independently: only an `sk_test_` key opens a checkout (lib/business/
+ * checkout-runtime.ts, lib/preseason/stripe-test.ts), and the screen
  * says that these are draft terms for test payments.
  *
  * English only, like the rest of the Business onboarding flow: legal wording is

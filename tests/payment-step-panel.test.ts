@@ -131,10 +131,10 @@ test("an Owner is never told the role alone opens the step",async()=>{
   assert.match(shut,/does not unlock anything by itself/);
   assert.match(shut,/until a reviewer approves it/);
 
-  // And once approved, the role still may not read as sufficient: our own gaps
-  // remain, and the line has to say so.
+  // And once approved, "you can pay" appears only next to the form it
+  // describes: with no checkout able to open here, our own gaps say why.
   const open=await render("company-1",unlocked);
-  assert.ok(open.includes(esc(t.paymentRoleMayPayUnlocked)));
+  assert.ok(!open.includes(esc(t.paymentRoleMayPayUnlocked)));
   assert.ok(open.includes(esc(t.paymentGapLive)));
   assert.ok(open.includes(esc(t.paymentGapTermsDraft)));
 
@@ -159,6 +159,7 @@ test("the checkout form appears only for a payer, on an open step, where a check
   assert.ok(form.includes(esc(t.checkoutPay)));
   assert.match(form,/€25\.00/);
   assert.ok(form.includes(esc(t.checkoutAmountHint)),"the sponsored-ranking rule is shown before paying");
+  assert.ok(form.includes(esc(t.paymentRoleMayPayUnlocked)),"and next to the form, the role line");
   // Any one "no" and there is no form.
   for(const [name,payment,props] of [
     ["locked",{...locked,checkoutAvailable:true},{}],
@@ -168,9 +169,21 @@ test("the checkout form appears only for a payer, on an open step, where a check
     ["entered",ready,{quote:{status:"entered"}}],
   ] as [string,PaymentStepView,Record<string,unknown>][])
     assert.doesNotMatch(show(payment,props),/class="checkout-form"/,name);
-  // Coming back from the provider is never shown as a confirmation.
-  const back=show(ready,{returned:"processing"});
+  // Coming back from the provider is never shown as a confirmation, and only
+  // when the server knows of a checkout of this company's.
+  const open={...quote,pending:{orderId:"order-1",amountMinor:2500,expiresAt:1_800_000_000_000}};
+  const back=show(ready,{returned:"processing",quote:open});
   assert.ok(back.includes(esc(t.checkoutProcessing)));
   assert.match(t.checkoutProcessing,/not a confirmation/);
-  assert.ok(show(ready,{returned:"cancelled"}).includes(esc(t.checkoutCancelled)));
+  assert.match(t.checkoutProcessing,/test payments never appear on the public board/);
+  assert.ok(show(ready,{returned:"cancelled",quote:open}).includes(esc(t.checkoutCancelled)));
+  for(const returned of ["processing","cancelled"]){
+    assert.ok(!show(ready,{returned}).includes(esc(t.checkoutProcessing)),`${returned}: the address alone proves nothing`);
+    assert.ok(!show(ready,{returned}).includes(esc(t.checkoutCancelled)),`${returned}: the address alone proves nothing`);
+  }
+  // A price that could not be read, and a checkout that may still be confirming, are said plainly.
+  assert.ok(show(ready,{quote:null}).includes(esc(t.checkoutQuoteUnavailable)));
+  const settling=show(ready,{quote:{status:"settling",until:1_800_000_000_000}});
+  assert.ok(settling.includes(esc(t.checkoutSettling)));
+  assert.doesNotMatch(settling,/class="checkout-form"/);
 });

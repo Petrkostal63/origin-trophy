@@ -13,7 +13,10 @@ const errors:Record<string,string>={
   quote_changed:t.checkoutErrorQuoteChanged,provider_unavailable:t.checkoutErrorProvider,
   checkout_unavailable:t.checkoutErrorUnavailable,forbidden:t.checkoutErrorForbidden,
   entered:t.checkoutErrorEntered,campaign_closed:t.checkoutClosed,pricing_missing:t.checkoutPricingMissing,
+  rate_limited:t.checkoutErrorRateLimited,too_many_attempts:t.checkoutErrorTooMany,payment_settling:t.checkoutErrorSettling,
 };
+/** One time for server and browser alike, so the page hydrates as it rendered. */
+export const checkoutTime=(at:number)=>new Intl.DateTimeFormat("en",{hour:"2-digit",minute:"2-digit",timeZone:"UTC",timeZoneName:"short"}).format(at);
 
 const tierNames:Record<string,string>={"founding-ten":t.checkoutTierFoundingTen,"early-founders":t.checkoutTierEarlyFounders,
   standard:t.checkoutTierStandard};
@@ -61,7 +64,7 @@ export function CheckoutForm({companyId,quote,terms}:{companyId:string;quote:Quo
       <div><dt>{t.checkoutFoundingOpen}</dt><dd><strong>{current.foundingPlacesOpen}</strong></dd></div>
     </dl>
     {resume
-      ?<p className="flow-note" role="status">{t.checkoutResume} {new Date(current.pending!.expiresAt).toLocaleTimeString("en",{hour:"2-digit",minute:"2-digit"})}: <strong>{formatEuro(current.pending!.amountMinor)}</strong></p>
+      ?<p className="flow-note" role="status">{t.checkoutResume} {checkoutTime(current.pending!.expiresAt)}: <strong>{formatEuro(current.pending!.amountMinor)}</strong></p>
       :<label className="flow-field">
         <span>{t.checkoutAmountLabel}</span>
         <input inputMode="decimal" autoComplete="off" value={amount} onChange={event=>setAmount(event.target.value)}

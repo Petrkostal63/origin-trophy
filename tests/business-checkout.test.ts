@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  BusinessCheckoutService, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, type CheckoutOrder, type CheckoutProvider,
+  BusinessCheckoutService, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_SETTLE_MS, type CheckoutOrder, type CheckoutProvider,
 } from "../lib/business/checkout.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
+import { launchPricing } from "../lib/preseason/rules.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
 /**
@@ -137,7 +138,10 @@ test("starting writes the order, the terms and an audit row together, then opens
         version:"preseason-eur-v1",tier:"founding-ten",checkout:`cs_test_${result.orderId}`,expires:NOW+CHECKOUT_HOLD_MS});
     assert.deepEqual(sql.prepare("SELECT account_id,company_id,terms_version,accepted_at FROM payment_terms_acceptances").all()
       .map(row=>({...row})),[{account_id:"owner-acme",company_id:"acme",terms_version:BUSINESS_PAYMENT_TERMS_VERSION,accepted_at:NOW}]);
-    const audit=sql.prepare("SELECT actor_id,action,target_id,details_json FROM audit_events").get() as Record<string,string>;
+    const audit=sql.prepare("SELECT actor_id,action,target_id,details_json FROM audit_events WHERE action='payment.checkout_started'").get() as Record<string,string>;
+    // Storing the launch pricing is a money-configuration change: audited once, by the batch that stored it.
+    assert.deepEqual(sql.prepare("SELECT actor_id,action,target_id FROM audit_events WHERE action='pricing.launch_stored'").all().map(row=>({...row})),
+      [{actor_id:"owner-acme",action:"pricing.launch_stored",target_id:"preseason-eur-v1"}]);
     assert.equal(audit.action,"payment.checkout_started");
     assert.equal(audit.actor_id,"owner-acme");
     assert.deepEqual(JSON.parse(audit.details_json),{orderId:result.orderId,amountMinor:7500,currency:"EUR",
@@ -200,8 +204,11 @@ test("an unpaid checkout is resumed, not repeated, until its hold expires; the p
     // A Viewer cannot resume somebody else's payment either.
     assert.deepEqual(await checkout.start("viewer-acme",{companyId:"acme",amountMinor:3000,...terms},NOW+60_000,provider),
       {status:"rejected",reason:"forbidden"});
-    // Once the hold has expired, a new checkout is a new order.
-    const later=await checkout.start("owner-acme",{companyId:"acme",amountMinor:4000,...terms},NOW+CHECKOUT_HOLD_MS+1,provider);
+    // Once the hold has expired, the company waits while that checkout's payment may still be confirmed...
+    const settling=await checkout.start("owner-acme",{companyId:"acme",amountMinor:4000,...terms},NOW+CHECKOUT_HOLD_MS+1,provider);
+    assert.equal(settling.status==="rejected"&&settling.reason,"payment_settling");
+    // ...and then a new checkout is a new order.
+    const later=await checkout.start("owner-acme",{companyId:"acme",amountMinor:4000,...terms},NOW+CHECKOUT_HOLD_MS+CHECKOUT_SETTLE_MS+1,provider);
     assert.equal(later.status,"created");
     assert.equal(count(sql,"payment_orders"),2);
   } finally {sql.close();}
@@ -266,7 +273,7 @@ test("two companies racing for the last Founding Ten place: one gets it, the oth
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE pricing_tier_id='founding-ten'").get() as {n:number}).n,10,
       "never more Founding Ten prices than places");
     assert.equal(count(sql,"payment_terms_acceptances"),10,"a refused order leaves no terms row");
-    assert.equal(count(sql,"audit_events"),10,"and no audit row");
+    assert.equal(count(sql,"audit_events WHERE action='payment.checkout_started'"),10,"and no audit row");
   } finally {sql.close();}
 });
 
@@ -282,7 +289,8 @@ test("a demotion landing between the read and the write leaves nothing written",
     sql.prepare("UPDATE memberships SET role='viewer' WHERE account_id='owner-acme'").run();
     held.release();
     assert.deepEqual(await pending,{status:"rejected",reason:"forbidden"});
-    for(const table of ["payment_orders","payment_terms_acceptances","audit_events"])assert.equal(count(sql,table),0,table);
+    for(const table of ["payment_orders","payment_terms_acceptances","audit_events WHERE action='payment.checkout_started'"])
+      assert.equal(count(sql,table),0,table);
     assert.equal(calls.length,0);
   } finally {sql.close();}
 });
@@ -320,4 +328,84 @@ test("an amount is read as whole euro cents, and nothing else is",async()=>{
     assert.equal(euroToMinor(text),minor,text);
   for(const text of ["","0","0.00","-5","25.555","25.","abc","1e3","12345678","25€"])
     assert.equal(euroToMinor(text),null,text);
+});
+
+test("a double submit resumes the order the first one created; a refusal in flight says what changed",async()=>{
+  const {sql,db,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider,calls}=fakeProvider();
+    const held=heldAtTransaction(db);
+    const second=new BusinessCheckoutService(held.db,newId).start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,provider);
+    await held.reached;
+    const first=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,provider);
+    held.release();
+    const late=await second;
+    if(first.status!=="created"||late.status!=="resumed")throw new Error(`unexpected ${first.status}/${late.status}`);
+    assert.equal(late.orderId,first.orderId,"both tabs reach the same checkout");
+    assert.equal(count(sql,"payment_orders"),1);
+    assert.deepEqual(calls.map(call=>call.id),[first.orderId,first.orderId]);
+    // A new pricing version activated between the read and the write: the new quote, not "forbidden".
+    company("beta");
+    const racing=heldAtTransaction(db);
+    const pending=new BusinessCheckoutService(racing.db,newId).start("owner-beta",{companyId:"beta",amountMinor:2500,...terms},NOW,provider);
+    await racing.reached;
+    sql.prepare("UPDATE pricing_versions SET active=0").run();
+    sql.prepare("INSERT INTO pricing_versions(id,campaign_id,config_json,active,created_at) VALUES ('preseason-eur-v2','preseason',?,1,?)")
+      .run(JSON.stringify({...launchPricing,id:"preseason-eur-v2",tiers:launchPricing.tiers.map(tier=>({...tier,minimumMinor:tier.minimumMinor*2}))}),NOW);
+    racing.release();
+    const changed=await pending;
+    assert.equal(changed.status==="rejected"&&changed.reason,"quote_changed");
+    assert.equal(changed.status==="rejected"&&changed.quote?.status==="quotable"&&changed.quote.pricingVersionId,"preseason-eur-v2");
+  } finally {sql.close();}
+});
+
+test("a first session asked for late in the hold extends the hold, because a session stays open 30 minutes",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    let clock=NOW;
+    const asked:CheckoutOrder[]=[];
+    // Like Stripe: a session must close at least 30 minutes after it is created.
+    const strict:CheckoutProvider={async create(order) {
+      asked.push(order);
+      if(order.expiresAt-clock<30*60*1000)throw Object.assign(new Error("expires_at too soon"),{type:"StripeInvalidRequestError",statusCode:400});
+      return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
+    }};
+    const failing:CheckoutProvider={async create() { throw Object.assign(new Error("down"),{type:"StripeConnectionError"}); }};
+    assert.deepEqual(await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},clock,failing),
+      {status:"rejected",reason:"provider_unavailable"});
+    clock=NOW+10*60*1000;
+    const retry=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},clock,strict);
+    assert.equal(retry.status,"resumed");
+    assert.equal(asked.length,1);
+    assert.equal(asked[0].expiresAt,clock+CHECKOUT_HOLD_MS,"the session asked for covers its full 30 minutes");
+    assert.equal((sql.prepare("SELECT expires_at AS at FROM payment_orders").get() as {at:number}).at,clock+CHECKOUT_HOLD_MS,"and the hold covers the session");
+  } finally {sql.close();}
+});
+
+test("a company's place stays locked while an ended checkout may still be confirmed; three checkouts a day at most",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider}=fakeProvider();
+    let at=NOW;
+    const start=()=>checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},at,provider);
+    assert.equal((await start()).status,"created");
+    at=NOW+CHECKOUT_HOLD_MS+1;
+    const settling=await start();
+    assert.equal(settling.status==="rejected"&&settling.reason,"payment_settling");
+    const quote=await checkout.quote("owner-acme","acme",at);
+    assert.deepEqual(quote.status==="ok"&&quote.value,{status:"settling",until:NOW+CHECKOUT_HOLD_MS+CHECKOUT_SETTLE_MS});
+    at=NOW+CHECKOUT_HOLD_MS+CHECKOUT_SETTLE_MS+1;
+    assert.equal((await start()).status,"created");
+    at+=CHECKOUT_HOLD_MS+CHECKOUT_SETTLE_MS+1;
+    assert.equal((await start()).status,"created");
+    at+=CHECKOUT_HOLD_MS+CHECKOUT_SETTLE_MS+1;
+    assert.deepEqual(await start(),{status:"rejected",reason:"too_many_attempts"});
+    assert.equal(count(sql,"payment_orders"),3);
+    // A day after the first, a fourth may start.
+    at=NOW+24*60*60*1000+1;
+    assert.equal((await start()).status,"created");
+  } finally {sql.close();}
 });

@@ -14,3 +14,6 @@ CREATE INDEX payment_terms_account ON payment_terms_acceptances(account_id, acce
 -- An entry checkout holds its tier's place until it expires; counting the holds
 -- is a range read over campaign, mode, kind and expiry.
 CREATE INDEX orders_holds ON payment_orders(campaign_id, mode, kind, expires_at);
+--> statement-breakpoint
+-- Which founding entry an order made: read for every held order when places are counted.
+CREATE INDEX `founding_order` ON `founding_entries` (`order_id`);
