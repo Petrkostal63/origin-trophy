@@ -71,9 +71,9 @@ skip: Pomiń wstęp
 replay: Odtwórz wstęp ponownie
 chooseTitle: Gdzie jest twoje miejsce?
 chooseBusiness: Firma
-chooseBusinessDesc: Zajmij miejsce w rankingu firm. Od 25 EUR.
+chooseBusinessDesc: Zajmij miejsce w rankingu firm. Od {first} EUR.
 choosePerson: Osoba
-choosePersonDesc: Własny ranking, oddzielony od firm. Od 10 EUR.
+choosePersonDesc: Własny ranking, oddzielony od firm.
 chooseLater: Tylko zerkam
 peopleNav: Osoby
 peopleHero: Większość tylko patrzy. Ty nie. Ranking osób według płatnego wsparcia, oddzielony od firm.
@@ -101,15 +101,21 @@ heroEyebrow: SEZON ZAŁOŻYCIELSKI
 homeTitleA: Niech Cię zobaczą
 homeTitleB: przed konkurencją.
 homeLede: Sponsorowany ranking firm: większe wsparcie, wyższa pozycja. Pozycję można kupić, jakości nie. Games będą inne: o wyniku zdecydują umiejętności, nigdy pieniądze.
-claim: Zajmij miejsce na podium
+claim: Zajmij swoje miejsce
 seeBoard: Zobacz ranking
-foundingTitle: Pierwsze 10 firm od 25 EUR. Potem 50, potem 100.
+foundingTitle: Pierwsze {limit} firm od {first} EUR. Potem {next}, potem {later}.
 foundingBody: Planowane ceny: 25 EUR dla pierwszych 10 firm, 50 EUR dla firm od 11. do 50., potem 100 EUR. Odznaka Founding Ten zostaje przy Tobie i nie dodaje pozycji. Minimalne wejście nie gwarantuje pozycji. Ostateczne warunki zobaczysz przed płatnością.
 foundingLeft: Zostało {open} z {limit} miejsc po {price} EUR.
 foundingThen: Dalej {next} EUR.
 foundingFull: Founding Ten jest pełne.
 foundingNow: Teraz {next} EUR.
 foundingRule: Miejsce liczy się po potwierdzeniu płatności.
+chooseBusinessDescSoon: Zajmij miejsce w rankingu firm. Planowane wejście od {first} EUR.
+chooseBusinessDescBare: Zajmij miejsce w rankingu firm.
+foundingTitleShort: Pierwsze {limit} firm od {first} EUR. Potem cena rośnie.
+foundingTitleSoon: Pierwsze {limit} firm za planowane {first} EUR. Potem cena rośnie.
+foundingTitleBare: Pierwsze {limit} firm. Potem cena rośnie.
+foundingSoon: Founding Ten: na razie zajęto {taken} z {limit}. Wkrótce otwieramy.
 emptyNote: Opublikujemy Cię dopiero po zatwierdzeniu i płatności.
 emptyClaim: Zajmij 1. miejsce od {price} EUR
 `);

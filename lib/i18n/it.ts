@@ -71,9 +71,9 @@ skip: Salta introduzione
 replay: Ripeti introduzione
 chooseTitle: Qual è il tuo posto?
 chooseBusiness: Un’azienda
-chooseBusinessDesc: Prendi posto nella classifica delle aziende. Da 25 EUR.
+chooseBusinessDesc: Prendi posto nella classifica delle aziende. Da {first} EUR.
 choosePerson: Una persona
-choosePersonDesc: La tua classifica, separata da quella delle aziende. Da 10 EUR.
+choosePersonDesc: La tua classifica, separata da quella delle aziende.
 chooseLater: Do solo un’occhiata
 peopleNav: Persone
 peopleHero: Quasi tutti si limitano a guardare. Tu no. Una classifica di persone in base al supporto pagato, separata dalle aziende.
@@ -101,15 +101,21 @@ heroEyebrow: STAGIONE FONDATRICE
 homeTitleA: Fatti vedere
 homeTitleB: prima della concorrenza.
 homeLede: Una classifica sponsorizzata di aziende: più sostegno, posizione più alta. La posizione si compra, la qualità no. I Games saranno diversi: decide il talento, mai il denaro.
-claim: Ottieni il tuo posto sul podio
+claim: Ottieni il tuo posto
 seeBoard: Vedi la classifica
-foundingTitle: Le prime 10 aziende da 25 EUR. Poi 50, poi 100.
+foundingTitle: Le prime {limit} aziende da {first} EUR. Poi {next}, poi {later}.
 foundingBody: Prezzi previsti: 25 EUR per le prime 10, 50 EUR per le aziende dall’11ª alla 50ª, poi 100 EUR. Il badge Founding Ten resta tuo e non aggiunge posizione. L’ingresso minimo non è una posizione garantita. Vedrai le condizioni finali prima di pagare.
 foundingLeft: Posti rimasti: {open} su {limit} a {price} EUR.
 foundingThen: Poi {next} EUR.
 foundingFull: Founding Ten è al completo.
 foundingNow: Ora {next} EUR.
 foundingRule: Un posto conta quando il pagamento è confermato.
+chooseBusinessDescSoon: Prendi posto nella classifica delle aziende. Ingresso previsto da {first} EUR.
+chooseBusinessDescBare: Prendi posto nella classifica delle aziende.
+foundingTitleShort: Le prime {limit} aziende da {first} EUR. Poi il prezzo sale.
+foundingTitleSoon: Le prime {limit} aziende a {first} EUR previsti. Poi il prezzo sale.
+foundingTitleBare: Le prime {limit} aziende. Poi il prezzo sale.
+foundingSoon: Founding Ten: finora occupati {taken} su {limit}. Apriamo presto.
 emptyNote: Ti pubblichiamo solo dopo l’approvazione e il pagamento.
 emptyClaim: Prendi il primo posto da {price} EUR
 `);

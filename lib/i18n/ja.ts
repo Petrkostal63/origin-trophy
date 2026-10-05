@@ -71,9 +71,9 @@ skip: イントロをスキップ
 replay: イントロを再生
 chooseTitle: あなたの居場所は？
 chooseBusiness: 企業
-chooseBusinessDesc: 企業ランキングに席を確保する。25 EURから。
+chooseBusinessDesc: 企業ランキングに席を確保する。{first} EURから。
 choosePerson: 個人
-choosePersonDesc: 企業とは別の、個人だけのランキング。10 EURから。
+choosePersonDesc: 企業とは別の、個人だけのランキング。
 chooseLater: ちょっと覗くだけ
 peopleNav: 個人
 peopleHero: ほとんどの人は見ているだけ。あなたは違う。有料サポートで順位が決まる個人ランキングで、企業とは分かれています。
@@ -101,15 +101,21 @@ heroEyebrow: 創設シーズン
 homeTitleA: 競合より先に、
 homeTitleB: あなたが見つかる。
 homeLede: 企業のスポンサー付きランキング。支援が多いほど、順位は上がる。買えるのは順位であって、品質ではない。Games は別物。決めるのは実力で、お金ではない。
-claim: 表彰台の席を確保する
+claim: 席を確保する
 seeBoard: ランキングを見る
-foundingTitle: 最初の10社は25 EURから。次は50、その次は100。
+foundingTitle: 最初の{limit}社は{first} EURから。次は{next}、その次は{later}。
 foundingBody: 予定価格：最初の10社は25 EUR、11〜50社目は50 EUR、その後は100 EUR。Founding Ten バッジは手元に残るが、順位は加わらない。最低エントリーは順位の保証ではない。最終条件は支払い前に確認できる。
 foundingLeft: 全{limit}枠のうち残り{open}枠、{price} EUR。
 foundingThen: 次は{next} EUR。
 foundingFull: Founding Ten は満席。
 foundingNow: 現在は{next} EUR。
 foundingRule: 席は支払いが確認された時点で数える。
+chooseBusinessDescSoon: 企業ランキングに席を確保する。参加費は{first} EURからの予定。
+chooseBusinessDescBare: 企業ランキングに席を確保する。
+foundingTitleShort: 最初の{limit}社は{first} EURから。その後は価格が上がる。
+foundingTitleSoon: 最初の{limit}社は予定価格{first} EUR。その後は価格が上がる。
+foundingTitleBare: 最初の{limit}社。その後は価格が上がる。
+foundingSoon: Founding Ten：現時点で{limit}枠のうち{taken}枠が確定。まもなく開始。
 emptyNote: 掲載は、承認と支払いのあとから。
 emptyClaim: 1位の席を{price} EURから
 `);

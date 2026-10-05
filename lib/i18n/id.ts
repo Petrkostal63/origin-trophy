@@ -71,9 +71,9 @@ skip: Lewati pembuka
 replay: Putar ulang pembuka
 chooseTitle: Di mana tempat Anda?
 chooseBusiness: Perusahaan
-chooseBusinessDesc: Ambil tempat di peringkat perusahaan. Mulai EUR 25.
+chooseBusinessDesc: Ambil tempat di peringkat perusahaan. Mulai EUR {first}.
 choosePerson: Individu
-choosePersonDesc: Peringkat sendiri, terpisah dari perusahaan. Mulai EUR 10.
+choosePersonDesc: Peringkat sendiri, terpisah dari perusahaan.
 chooseLater: Hanya mengintip
 peopleNav: Individu
 peopleHero: Kebanyakan orang hanya menonton. Anda tidak. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
@@ -101,15 +101,21 @@ heroEyebrow: MUSIM PENDIRI
 homeTitleA: Terlihat lebih dulu
 homeTitleB: daripada pesaingmu.
 homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih tinggi. Posisi bisa dibeli, kualitas tidak. Games akan berbeda: kemampuan yang menentukan, bukan uang.
-claim: Ambil tempatmu di podium
+claim: Ambil tempatmu
 seeBoard: Lihat peringkat
-foundingTitle: 10 perusahaan pertama mulai EUR 25. Lalu 50, lalu 100.
+foundingTitle: {limit} perusahaan pertama mulai EUR {first}. Lalu {next}, lalu {later}.
 foundingBody: Harga yang direncanakan: EUR 25 untuk 10 pertama, EUR 50 untuk perusahaan ke-11 sampai ke-50, lalu EUR 100. Lencana Founding Ten tetap milikmu dan tidak menambah posisi. Masuk minimum bukan posisi yang dijamin. Ketentuan akhir bisa kamu lihat sebelum membayar.
 foundingLeft: Tersisa {open} dari {limit} tempat seharga EUR {price}.
 foundingThen: Berikutnya EUR {next}.
 foundingFull: Founding Ten sudah penuh.
 foundingNow: Sekarang EUR {next}.
 foundingRule: Satu tempat dihitung setelah pembayaran dikonfirmasi.
+chooseBusinessDescSoon: Ambil tempat di peringkat perusahaan. Rencana masuk mulai EUR {first}.
+chooseBusinessDescBare: Ambil tempat di peringkat perusahaan.
+foundingTitleShort: {limit} perusahaan pertama mulai EUR {first}. Setelah itu harga naik.
+foundingTitleSoon: {limit} perusahaan pertama dengan rencana harga EUR {first}. Setelah itu harga naik.
+foundingTitleBare: {limit} perusahaan pertama. Setelah itu harga naik.
+foundingSoon: Founding Ten: sejauh ini terisi {taken} dari {limit}. Segera dibuka.
 emptyNote: Kami baru menampilkanmu setelah persetujuan dan pembayaran.
 emptyClaim: Ambil posisi pertama mulai EUR {price}
 `);

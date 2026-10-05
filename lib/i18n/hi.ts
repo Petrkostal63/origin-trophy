@@ -71,9 +71,9 @@ skip: परिचय छोड़ें
 replay: परिचय फिर चलाएँ
 chooseTitle: आपकी जगह कहाँ है?
 chooseBusiness: कंपनी
-chooseBusinessDesc: कंपनियों की रैंकिंग में अपनी जगह लें। 25 EUR से।
+chooseBusinessDesc: कंपनियों की रैंकिंग में अपनी जगह लें। {first} EUR से।
 choosePerson: व्यक्ति
-choosePersonDesc: कंपनियों से अलग, व्यक्तियों की अपनी रैंकिंग। 10 EUR से।
+choosePersonDesc: कंपनियों से अलग, व्यक्तियों की अपनी रैंकिंग।
 chooseLater: बस एक नज़र
 peopleNav: व्यक्ति
 peopleHero: ज़्यादातर लोग बस देखते हैं। आप नहीं। भुगतान किए गए समर्थन के आधार पर व्यक्तियों की रैंकिंग, कंपनियों से अलग।
@@ -101,15 +101,21 @@ heroEyebrow: संस्थापक सीज़न
 homeTitleA: प्रतिस्पर्धियों से पहले
 homeTitleB: आप दिखाई दें।
 homeLede: कंपनियों की प्रायोजित रैंकिंग: जितना ज़्यादा समर्थन, उतनी ऊँची स्थिति। स्थिति खरीदी जा सकती है, गुणवत्ता नहीं। Games अलग होंगे: कौशल तय करेगा, पैसा कभी नहीं।
-claim: मंच पर अपनी जगह पाएँ
+claim: अपनी जगह पाएँ
 seeBoard: रैंकिंग देखें
-foundingTitle: पहली 10 कंपनियाँ 25 EUR से। फिर 50, फिर 100।
+foundingTitle: पहली {limit} कंपनियाँ {first} EUR से। फिर {next}, फिर {later}।
 foundingBody: प्रस्तावित कीमतें: पहली 10 कंपनियों के लिए 25 EUR, 11वीं से 50वीं के लिए 50 EUR, फिर 100 EUR। Founding Ten बैज आपके पास रहेगा, पर यह कोई रैंक नहीं जोड़ता। न्यूनतम प्रवेश कोई गारंटीशुदा स्थिति नहीं है। अंतिम शर्तें भुगतान से पहले दिखाई जाएँगी।
 foundingLeft: {limit} में से {open} स्थान बचे हैं, {price} EUR पर।
 foundingThen: आगे {next} EUR।
 foundingFull: Founding Ten भर चुका है।
 foundingNow: अब {next} EUR।
 foundingRule: भुगतान की पुष्टि होने पर ही स्थान गिना जाता है।
+chooseBusinessDescSoon: कंपनियों की रैंकिंग में अपनी जगह लें। योजना के अनुसार प्रवेश {first} EUR से।
+chooseBusinessDescBare: कंपनियों की रैंकिंग में अपनी जगह लें।
+foundingTitleShort: पहली {limit} कंपनियाँ {first} EUR से। फिर कीमत बढ़ेगी।
+foundingTitleSoon: पहली {limit} कंपनियों के लिए योजनाबद्ध कीमत {first} EUR। फिर कीमत बढ़ेगी।
+foundingTitleBare: पहली {limit} कंपनियाँ। फिर कीमत बढ़ेगी।
+foundingSoon: Founding Ten: अब तक {limit} में से {taken} भरे हैं। जल्द खुल रहा है।
 emptyNote: हम आपको मंज़ूरी और भुगतान के बाद ही प्रकाशित करेंगे।
 emptyClaim: पहला स्थान {price} EUR से लें
 `);

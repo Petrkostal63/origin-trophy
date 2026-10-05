@@ -71,9 +71,9 @@ skip: Пропустить вступление
 replay: Повторить вступление
 chooseTitle: Где ваше место?
 chooseBusiness: Компания
-chooseBusinessDesc: Займи место в рейтинге компаний. От 25 EUR.
+chooseBusinessDesc: Займи место в рейтинге компаний. От {first} EUR.
 choosePerson: Человек
-choosePersonDesc: Свой рейтинг, отдельно от компаний. От 10 EUR.
+choosePersonDesc: Свой рейтинг, отдельно от компаний.
 chooseLater: Я только загляну
 peopleNav: Люди
 peopleHero: Большинство только смотрит. Вы — нет. Рейтинг людей по платной поддержке, отдельный от компаний.
@@ -101,15 +101,21 @@ heroEyebrow: СЕЗОН ОСНОВАТЕЛЕЙ
 homeTitleA: Пусть тебя увидят
 homeTitleB: раньше конкурентов.
 homeLede: Спонсорский рейтинг компаний: больше поддержки, выше позиция. Позицию можно купить, качество — нет. Games будут другими: решают умения, а не деньги.
-claim: Занять место на пьедестале
+claim: Занять своё место
 seeBoard: Посмотреть рейтинг
-foundingTitle: Первые 10 компаний от 25 EUR. Потом 50, потом 100.
+foundingTitle: Первые {limit} компаний от {first} EUR. Потом {next}, потом {later}.
 foundingBody: Планируемые цены: 25 EUR для первых 10, 50 EUR для компаний с 11-й по 50-ю, затем 100 EUR. Знак Founding Ten остаётся с тобой и не добавляет позиции. Минимальный вход не гарантирует позицию. Окончательные условия увидишь до оплаты.
 foundingLeft: Осталось {open} из {limit} мест по {price} EUR.
 foundingThen: Дальше {next} EUR.
 foundingFull: Founding Ten заполнен.
 foundingNow: Теперь {next} EUR.
 foundingRule: Место засчитывается после подтверждения платежа.
+chooseBusinessDescSoon: Займи место в рейтинге компаний. Планируемый вход от {first} EUR.
+chooseBusinessDescBare: Займи место в рейтинге компаний.
+foundingTitleShort: Первые {limit} компаний от {first} EUR. Потом цена растёт.
+foundingTitleSoon: Первые {limit} компаний по планируемой цене {first} EUR. Потом цена растёт.
+foundingTitleBare: Первые {limit} компаний. Потом цена растёт.
+foundingSoon: Founding Ten: пока занято {taken} из {limit}. Скоро открываемся.
 emptyNote: Мы опубликуем тебя только после одобрения и оплаты.
 emptyClaim: Занять 1-е место от {price} EUR
 `);

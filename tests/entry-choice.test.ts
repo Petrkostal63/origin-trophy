@@ -37,7 +37,7 @@ async function render(choice?:Record<string,string>) {
 }
 
 const cs=catalogs.cs;
-const czechChoice={title:cs.chooseTitle,business:cs.chooseBusiness,businessDesc:cs.chooseBusinessDesc,
+const czechChoice={title:cs.chooseTitle,business:cs.chooseBusiness,businessDesc:cs.chooseBusinessDescBare,
   person:cs.choosePerson,personDesc:cs.choosePersonDesc,later:cs.chooseLater};
 
 test("a first-time visitor is asked: company, individual, or just looking",async()=>{
@@ -46,7 +46,7 @@ test("a first-time visitor is asked: company, individual, or just looking",async
   assert.match(markup,/aria-modal="true"/);
   assert.match(markup,/aria-labelledby="intro-choice-title"/);
   assert.match(markup,/<h2 id="intro-choice-title" tabindex="-1">Kam patříš\?<\/h2>/);
-  for(const label of [cs.chooseBusiness,cs.chooseBusinessDesc,cs.choosePerson,cs.choosePersonDesc,cs.chooseLater])
+  for(const label of [cs.chooseBusiness,cs.chooseBusinessDescBare,cs.choosePerson,cs.choosePersonDesc,cs.chooseLater])
     assert.ok(markup.includes(label),label);
   assert.equal(markup.match(/<button type="button"/g)?.length,4,"company, individual, just looking, replay");
   // The question replaces the skip button: there is no way past it but an answer.
@@ -120,7 +120,7 @@ test("a first-time visitor answers where the arrival lands, not on a page of its
   const markup=renderToStaticMarkup(React.createElement(BrandIntro,{skip:cs.skip,replay:cs.replay,arrival:czechArrival,choice:czechChoice}));
   assert.match(markup,/class="arrival-sequence arrival-birth[^"]*arrival-asking"/);
   assert.match(markup,/<h3 id="intro-choice-title" class="arrival-choice-title" tabindex="-1">Kam patříš\?<\/h3>/);
-  for(const label of [cs.chooseBusiness,cs.chooseBusinessDesc,cs.choosePerson,cs.choosePersonDesc,cs.chooseLater])
+  for(const label of [cs.chooseBusiness,cs.chooseBusinessDescBare,cs.choosePerson,cs.choosePersonDesc,cs.chooseLater])
     assert.ok(markup.includes(label),label);
   // The answer replaces "continue": the only ways on are an answer or "just looking".
   assert.ok(!markup.includes(cs.visionContinue),"no way past the question but an answer");
@@ -145,8 +145,10 @@ test("the homepage keeps the fork for everyone, in the question's own words",()=
   const page=fs.readFileSync(path.join(root,"app/page.tsx"),"utf8");
   const section=/<section className="world-choice"[\s\S]*?<\/section>/.exec(page)?.[0]??"";
   assert.ok(section,"the section is on the page");
-  for(const key of ["chooseTitle","chooseBusiness","chooseBusinessDesc","choosePerson","choosePersonDesc"])
+  for(const key of ["chooseTitle","chooseBusiness","choosePerson"])
     assert.ok(section.includes(`{t.${key}}`),key);
+  // the door descriptions come from entryDoorCopy, which hides prices until payments open
+  assert.ok(section.includes("{doors.businessDesc}")&&section.includes("{doors.personDesc}"));
   assert.match(section,/href="\/join"/,"the companies' way in");
   assert.match(section,/href="\/people"/,"the individuals' own board");
   // After the hero and the Founding Ten strip that sits directly under it, and

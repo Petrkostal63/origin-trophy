@@ -71,9 +71,9 @@ skip: تخطي المقدمة
 replay: إعادة المقدمة
 chooseTitle: إلى أين تنتمي؟
 chooseBusiness: شركة
-chooseBusinessDesc: احجز مكاناً في ترتيب الشركات. من 25 EUR.
+chooseBusinessDesc: احجز مكاناً في ترتيب الشركات. من {first} EUR.
 choosePerson: فرد
-choosePersonDesc: ترتيب خاص بالأفراد، منفصل عن الشركات. من 10 EUR.
+choosePersonDesc: ترتيب خاص بالأفراد، منفصل عن الشركات.
 chooseLater: أُلقي نظرة فقط
 peopleNav: الأفراد
 peopleHero: معظم الناس يكتفون بالمشاهدة. أنت لا. ترتيب للأفراد حسب الدعم المدفوع، منفصل عن الشركات.
@@ -101,15 +101,21 @@ heroEyebrow: موسم التأسيس
 homeTitleA: ليراك الناس
 homeTitleB: قبل منافسيك.
 homeLede: ترتيب مموَّل للشركات: دعم أكبر، مركز أعلى. المركز يُشترى، أما الجودة فلا. ستكون Games مختلفة: القدرة هي التي تحسم، وليس المال.
-claim: احجز مكانك على المنصة
+claim: احجز مكانك
 seeBoard: عرض الترتيب
-foundingTitle: أول 10 شركات من 25 EUR. ثم 50، ثم 100.
+foundingTitle: أول {limit} شركات من {first} EUR. ثم {next}، ثم {later}.
 foundingBody: الأسعار المخطط لها: 25 EUR لأول 10 شركات، و50 EUR للشركات من 11 إلى 50، ثم 100 EUR. تبقى شارة Founding Ten معك ولا تضيف أي مركز. الحد الأدنى للدخول ليس مركزاً مضموناً. سترى الشروط النهائية قبل الدفع.
 foundingLeft: المتبقي {open} من {limit} مكاناً بسعر {price} EUR.
 foundingThen: بعدها {next} EUR.
 foundingFull: اكتمل Founding Ten.
 foundingNow: الآن {next} EUR.
 foundingRule: يُحتسب المكان بعد تأكيد الدفع.
+chooseBusinessDescSoon: احجز مكاناً في ترتيب الشركات. الدخول المخطط له من {first} EUR.
+chooseBusinessDescBare: احجز مكاناً في ترتيب الشركات.
+foundingTitleShort: أول {limit} شركات من {first} EUR. بعدها يرتفع السعر.
+foundingTitleSoon: أول {limit} شركات بسعر مخطط {first} EUR. بعدها يرتفع السعر.
+foundingTitleBare: أول {limit} شركات. بعدها يرتفع السعر.
+foundingSoon: Founding Ten: مُحتسب حتى الآن {taken} من {limit}. نفتح قريباً.
 emptyNote: لن ننشر اسمك إلا بعد الموافقة والدفع.
 emptyClaim: احجز المركز الأول من {price} EUR
 `);

@@ -71,9 +71,9 @@ skip: Girişi atla
 replay: Girişi yeniden oynat
 chooseTitle: Yeriniz neresi?
 chooseBusiness: Bir şirket
-chooseBusinessDesc: Şirketler sıralamasında yerini al. 25 EUR’dan.
+chooseBusinessDesc: Şirketler sıralamasında yerini al. {first} EUR’dan.
 choosePerson: Bir birey
-choosePersonDesc: Şirketlerden ayrı, kendi sıralaman. 10 EUR’dan.
+choosePersonDesc: Şirketlerden ayrı, kendi sıralaman.
 chooseLater: Sadece göz atıyorum
 peopleNav: Bireyler
 peopleHero: Çoğu insan sadece izler. Siz değil. Şirketlerden ayrı, ücretli desteğe göre sıralanan bir bireyler sıralaması.
@@ -101,15 +101,21 @@ heroEyebrow: KURUCU SEZON
 homeTitleA: Rakiplerinden önce
 homeTitleB: seni görsünler.
 homeLede: Şirketler için sponsorlu bir sıralama: daha çok destek, daha yüksek konum. Konumu satın alabilirsin, kaliteyi alamazsın. Games farklı olacak: beceri belirler, asla para.
-claim: Kürsüdeki yerini al
+claim: Yerini al
 seeBoard: Sıralamaya bak
-foundingTitle: İlk 10 şirket için 25 EUR’dan. Sonra 50, sonra 100.
+foundingTitle: İlk {limit} şirket için {first} EUR’dan. Sonra {next}, sonra {later}.
 foundingBody: Planlanan fiyatlar: ilk 10 şirket için 25 EUR, 11 ile 50 arasındaki şirketler için 50 EUR, sonra 100 EUR. Founding Ten rozeti sende kalır, konum eklemez. Asgari giriş garanti bir konum değildir. Nihai koşulları ödemeden önce göreceksin.
 foundingLeft: {limit} yerin {open} tanesi kaldı, {price} EUR.
 foundingThen: Sonra {next} EUR.
 foundingFull: Founding Ten doldu.
 foundingNow: Şimdi {next} EUR.
 foundingRule: Bir yer, ödeme onaylandığında sayılır.
+chooseBusinessDescSoon: Şirketler sıralamasında yerini al. Planlanan giriş {first} EUR’dan.
+chooseBusinessDescBare: Şirketler sıralamasında yerini al.
+foundingTitleShort: İlk {limit} şirket {first} EUR’dan. Sonra fiyat artar.
+foundingTitleSoon: İlk {limit} şirket için planlanan {first} EUR. Sonra fiyat artar.
+foundingTitleBare: İlk {limit} şirket. Sonra fiyat artar.
+foundingSoon: Founding Ten: şimdilik {limit} yerin {taken} tanesi dolu. Yakında açılıyoruz.
 emptyNote: Seni yalnızca onay ve ödemeden sonra yayımlarız.
 emptyClaim: 1. yeri {price} EUR’dan al
 `);

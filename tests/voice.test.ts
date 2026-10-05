@@ -22,7 +22,8 @@ import { catalogs } from "../lib/i18n/catalogs.ts";
 const VOICE=["hero","discover","preparing","ambition","explore","empty","emptyDesc","gamesRule","joinTitle",
   "joinDesc","peopleHero","peopleEmpty","peopleOpening","disclosureLead","chooseTitle","chooseBusinessDesc",
   "choosePersonDesc","chooseLater","heroEyebrow","homeTitleA","homeTitleB","homeLede","claim","seeBoard",
-  "foundingTitle","foundingLeft","foundingThen","foundingFull","foundingNow","foundingRule","emptyNote","emptyClaim"] as const;
+  "foundingTitle","foundingLeft","foundingThen","foundingFull","foundingNow","foundingRule","emptyNote","emptyClaim","chooseBusinessDescSoon","chooseBusinessDescBare","foundingTitleShort","foundingTitleSoon",
+  "foundingTitleBare","foundingSoon"] as const;
 /** Legal and policy wording stays sober and is not held to the voice. */
 const LEGAL=new Set(["disclosure","peopleDisclosure","prices","draft","draftDesc","termsText","privacyText",
   "adsText","eligibilityText","refundsText","verificationText","closed","closedDesc"]);

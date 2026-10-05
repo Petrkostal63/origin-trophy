@@ -71,9 +71,9 @@ skip: ভূমিকা এড়িয়ে যান
 replay: ভূমিকা আবার দেখুন
 chooseTitle: আপনার জায়গা কোথায়?
 chooseBusiness: কোম্পানি
-chooseBusinessDesc: কোম্পানির র‌্যাঙ্কিংয়ে একটি জায়গা নিন। 25 EUR থেকে।
+chooseBusinessDesc: কোম্পানির র‌্যাঙ্কিংয়ে একটি জায়গা নিন। {first} EUR থেকে।
 choosePerson: ব্যক্তি
-choosePersonDesc: কোম্পানি থেকে আলাদা, ব্যক্তিদের নিজস্ব র‌্যাঙ্কিং। 10 EUR থেকে।
+choosePersonDesc: কোম্পানি থেকে আলাদা, ব্যক্তিদের নিজস্ব র‌্যাঙ্কিং।
 chooseLater: শুধু একটু উঁকি দিচ্ছি
 peopleNav: ব্যক্তি
 peopleHero: বেশির ভাগ মানুষ শুধু দেখে। আপনি নন। অর্থপ্রদত্ত সমর্থন অনুযায়ী ব্যক্তিদের র‌্যাঙ্কিং, কোম্পানি থেকে আলাদা।
@@ -101,15 +101,21 @@ heroEyebrow: প্রতিষ্ঠাতা মৌসুম
 homeTitleA: প্রতিযোগীদের আগে
 homeTitleB: আপনাকে দেখুক সবাই।
 homeLede: কোম্পানির স্পনসর্ড র‌্যাঙ্কিং: বেশি সমর্থন, উঁচু অবস্থান। অবস্থান কেনা যায়, মান নয়। Games হবে ভিন্ন: দক্ষতাই ঠিক করবে, কখনোই টাকা নয়।
-claim: মঞ্চে আপনার জায়গা নিন
+claim: আপনার জায়গা নিন
 seeBoard: র‌্যাঙ্কিং দেখুন
-foundingTitle: প্রথম 10টি কোম্পানি 25 EUR থেকে। তারপর 50, তারপর 100।
+foundingTitle: প্রথম {limit}টি কোম্পানি {first} EUR থেকে। তারপর {next}, তারপর {later}।
 foundingBody: পরিকল্পিত মূল্য: প্রথম 10টি কোম্পানির জন্য 25 EUR, 11 থেকে 50 নম্বর কোম্পানির জন্য 50 EUR, তারপর 100 EUR। Founding Ten ব্যাজ আপনার কাছেই থাকবে, তবে এটি কোনো র‌্যাঙ্ক যোগ করে না। ন্যূনতম প্রবেশমূল্য অবস্থানের নিশ্চয়তা নয়। চূড়ান্ত শর্ত পেমেন্টের আগে দেখানো হবে।
 foundingLeft: {limit}টির মধ্যে {open}টি জায়গা বাকি, {price} EUR দামে।
 foundingThen: এরপর {next} EUR।
 foundingFull: Founding Ten পূর্ণ।
 foundingNow: এখন {next} EUR।
 foundingRule: পেমেন্ট নিশ্চিত হলেই জায়গা গণনায় আসে।
+chooseBusinessDescSoon: কোম্পানির র‌্যাঙ্কিংয়ে একটি জায়গা নিন। পরিকল্পিত প্রবেশমূল্য {first} EUR থেকে।
+chooseBusinessDescBare: কোম্পানির র‌্যাঙ্কিংয়ে একটি জায়গা নিন।
+foundingTitleShort: প্রথম {limit}টি কোম্পানি {first} EUR থেকে। তারপর দাম বাড়বে।
+foundingTitleSoon: প্রথম {limit}টি কোম্পানির জন্য পরিকল্পিত দাম {first} EUR। তারপর দাম বাড়বে।
+foundingTitleBare: প্রথম {limit}টি কোম্পানি। তারপর দাম বাড়বে।
+foundingSoon: Founding Ten: এখন পর্যন্ত {limit}টির মধ্যে {taken}টি নেওয়া হয়েছে। শিগগিরই খুলছে।
 emptyNote: অনুমোদন ও পেমেন্টের পরেই আমরা আপনাকে প্রকাশ করব।
 emptyClaim: প্রথম জায়গা {price} EUR থেকে নিন
 `);

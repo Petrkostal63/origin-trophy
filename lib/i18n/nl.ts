@@ -71,9 +71,9 @@ skip: Intro overslaan
 replay: Intro opnieuw afspelen
 chooseTitle: Waar hoort u thuis?
 chooseBusiness: Een bedrijf
-chooseBusinessDesc: Pak een plek op de bedrijvenranglijst. Vanaf EUR 25.
+chooseBusinessDesc: Pak een plek op de bedrijvenranglijst. Vanaf EUR {first}.
 choosePerson: Een persoon
-choosePersonDesc: Je eigen ranglijst, los van bedrijven. Vanaf EUR 10.
+choosePersonDesc: Je eigen ranglijst, los van bedrijven.
 chooseLater: Ik kijk alleen even
 peopleNav: Personen
 peopleHero: De meeste mensen kijken alleen. U niet. Een ranglijst van personen op basis van betaalde steun, los van bedrijven.
@@ -101,15 +101,21 @@ heroEyebrow: OPRICHTERSSEIZOEN
 homeTitleA: Word gezien
 homeTitleB: vóór de concurrentie.
 homeLede: Een gesponsorde ranglijst van bedrijven: meer steun, hogere positie. Een positie kun je kopen, kwaliteit niet. De Games worden anders: vaardigheid beslist, nooit geld.
-claim: Pak je plek op het podium
+claim: Pak je plek
 seeBoard: Bekijk de ranglijst
-foundingTitle: De eerste 10 bedrijven vanaf EUR 25. Daarna 50, daarna 100.
+foundingTitle: De eerste {limit} bedrijven vanaf EUR {first}. Daarna {next}, daarna {later}.
 foundingBody: Geplande prijzen: EUR 25 voor de eerste 10, EUR 50 voor bedrijf 11 tot 50, daarna EUR 100. De Founding Ten-badge blijft van jou en voegt geen positie toe. De minimale instap is geen gegarandeerde positie. De definitieve voorwaarden zie je vóór je betaalt.
 foundingLeft: Nog {open} van de {limit} plekken voor EUR {price}.
 foundingThen: Daarna EUR {next}.
 foundingFull: Founding Ten is vol.
 foundingNow: Nu EUR {next}.
 foundingRule: Een plek telt zodra de betaling is bevestigd.
+chooseBusinessDescSoon: Pak een plek op de bedrijvenranglijst. Geplande instap vanaf EUR {first}.
+chooseBusinessDescBare: Pak een plek op de bedrijvenranglijst.
+foundingTitleShort: De eerste {limit} bedrijven vanaf EUR {first}. Daarna stijgt de prijs.
+foundingTitleSoon: De eerste {limit} bedrijven voor een geplande EUR {first}. Daarna stijgt de prijs.
+foundingTitleBare: De eerste {limit} bedrijven. Daarna stijgt de prijs.
+foundingSoon: Founding Ten: tot nu toe {taken} van de {limit} bezet. We openen binnenkort.
 emptyNote: We publiceren je pas na goedkeuring en betaling.
 emptyClaim: Pak de eerste plek vanaf EUR {price}
 `);

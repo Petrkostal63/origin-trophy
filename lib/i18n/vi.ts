@@ -71,9 +71,9 @@ skip: Bỏ qua mở đầu
 replay: Phát lại mở đầu
 chooseTitle: Bạn thuộc về đâu?
 chooseBusiness: Doanh nghiệp
-chooseBusinessDesc: Nhận một chỗ trên bảng xếp hạng doanh nghiệp. Từ 25 EUR.
+chooseBusinessDesc: Nhận một chỗ trên bảng xếp hạng doanh nghiệp. Từ {first} EUR.
 choosePerson: Cá nhân
-choosePersonDesc: Bảng xếp hạng riêng, tách khỏi doanh nghiệp. Từ 10 EUR.
+choosePersonDesc: Bảng xếp hạng riêng, tách khỏi doanh nghiệp.
 chooseLater: Chỉ ghé xem
 peopleNav: Cá nhân
 peopleHero: Hầu hết mọi người chỉ đứng xem. Bạn thì không. Bảng xếp hạng cá nhân theo mức hỗ trợ trả phí, tách biệt với doanh nghiệp.
@@ -101,15 +101,21 @@ heroEyebrow: MÙA SÁNG LẬP
 homeTitleA: Để bạn được thấy
 homeTitleB: trước đối thủ.
 homeLede: Bảng xếp hạng doanh nghiệp có tài trợ: hỗ trợ nhiều hơn, vị trí cao hơn. Vị trí mua được, chất lượng thì không. Games sẽ khác: kỹ năng quyết định, không bao giờ là tiền.
-claim: Nhận chỗ của bạn trên bục
+claim: Nhận chỗ của bạn
 seeBoard: Xem bảng xếp hạng
-foundingTitle: 10 doanh nghiệp đầu tiên từ 25 EUR. Sau đó 50, rồi 100.
+foundingTitle: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó {next}, rồi {later}.
 foundingBody: Giá dự kiến: 25 EUR cho 10 doanh nghiệp đầu, 50 EUR cho doanh nghiệp thứ 11 đến 50, sau đó 100 EUR. Huy hiệu Founding Ten vẫn thuộc về bạn và không cộng thêm thứ hạng. Mức vào tối thiểu không phải vị trí được đảm bảo. Bạn sẽ thấy điều kiện cuối cùng trước khi thanh toán.
 foundingLeft: Còn {open} trên {limit} chỗ với giá {price} EUR.
 foundingThen: Sau đó {next} EUR.
 foundingFull: Founding Ten đã đủ chỗ.
 foundingNow: Nay là {next} EUR.
 foundingRule: Một chỗ được tính sau khi thanh toán được xác nhận.
+chooseBusinessDescSoon: Nhận một chỗ trên bảng xếp hạng doanh nghiệp. Dự kiến tham gia từ {first} EUR.
+chooseBusinessDescBare: Nhận một chỗ trên bảng xếp hạng doanh nghiệp.
+foundingTitleShort: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó giá tăng.
+foundingTitleSoon: {limit} doanh nghiệp đầu tiên với giá dự kiến {first} EUR. Sau đó giá tăng.
+foundingTitleBare: {limit} doanh nghiệp đầu tiên. Sau đó giá tăng.
+foundingSoon: Founding Ten: hiện đã có {taken} trên {limit} chỗ. Sắp mở.
 emptyNote: Chúng tôi chỉ đăng bạn sau khi được duyệt và thanh toán.
 emptyClaim: Nhận vị trí thứ nhất từ {price} EUR
 `);

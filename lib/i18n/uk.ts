@@ -71,9 +71,9 @@ skip: Пропустити вступ
 replay: Повторити вступ
 chooseTitle: Де ваше місце?
 chooseBusiness: Компанія
-chooseBusinessDesc: Займи місце в рейтингу компаній. Від 25 EUR.
+chooseBusinessDesc: Займи місце в рейтингу компаній. Від {first} EUR.
 choosePerson: Людина
-choosePersonDesc: Власний рейтинг, окремо від компаній. Від 10 EUR.
+choosePersonDesc: Власний рейтинг, окремо від компаній.
 chooseLater: Я лише зазирну
 peopleNav: Люди
 peopleHero: Більшість лише спостерігає. Ви — ні. Рейтинг людей за платною підтримкою, окремий від компаній.
@@ -101,15 +101,21 @@ heroEyebrow: ЗАСНОВНИЦЬКИЙ СЕЗОН
 homeTitleA: Нехай тебе побачать
 homeTitleB: раніше за конкурентів.
 homeLede: Спонсорований рейтинг компаній: більше підтримки, вища позиція. Позицію можна купити, якість — ні. Games будуть іншими: вирішуватимуть уміння, а не гроші.
-claim: Зайняти місце на п’єдесталі
+claim: Зайняти своє місце
 seeBoard: Переглянути рейтинг
-foundingTitle: Перші 10 компаній від 25 EUR. Потім 50, потім 100.
+foundingTitle: Перші {limit} компаній від {first} EUR. Потім {next}, потім {later}.
 foundingBody: Планові ціни: 25 EUR для перших 10, 50 EUR для компаній з 11-ї по 50-ту, далі 100 EUR. Знак Founding Ten залишається з тобою і не додає позиції. Мінімальний вхід не гарантує позиції. Остаточні умови побачиш перед оплатою.
 foundingLeft: Залишилося {open} із {limit} місць по {price} EUR.
 foundingThen: Далі {next} EUR.
 foundingFull: Founding Ten заповнено.
 foundingNow: Тепер {next} EUR.
 foundingRule: Місце враховується після підтвердження платежу.
+chooseBusinessDescSoon: Займи місце в рейтингу компаній. Запланований вхід від {first} EUR.
+chooseBusinessDescBare: Займи місце в рейтингу компаній.
+foundingTitleShort: Перші {limit} компаній від {first} EUR. Потім ціна зростає.
+foundingTitleSoon: Перші {limit} компаній за запланованою ціною {first} EUR. Потім ціна зростає.
+foundingTitleBare: Перші {limit} компаній. Потім ціна зростає.
+foundingSoon: Founding Ten: поки зайнято {taken} із {limit}. Скоро відкриваємося.
 emptyNote: Ми опублікуємо тебе лише після схвалення й оплати.
 emptyClaim: Зайняти 1-ше місце від {price} EUR
 `);

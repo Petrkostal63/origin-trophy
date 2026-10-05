@@ -71,9 +71,9 @@ skip: 跳过开场
 replay: 重播开场
 chooseTitle: 您属于哪一方？
 chooseBusiness: 企业
-chooseBusinessDesc: 在企业榜单上占一个位置。25 EUR 起。
+chooseBusinessDesc: 在企业榜单上占一个位置。{first} EUR 起。
 choosePerson: 个人
-choosePersonDesc: 属于个人的独立榜单，与企业分开。10 EUR 起。
+choosePersonDesc: 属于个人的独立榜单，与企业分开。
 chooseLater: 我只是看看
 peopleNav: 个人
 peopleHero: 大多数人只是看着。你不是。按付费支持排序的个人榜单，与企业分开。
@@ -101,15 +101,21 @@ heroEyebrow: 创始赛季
 homeTitleA: 让人先看到你，
 homeTitleB: 而不是你的对手。
 homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。位置可以买到，品质买不到。Games 会不同：靠能力决定，绝不靠金钱。
-claim: 获得领奖台上的位置
+claim: 获得你的位置
 seeBoard: 查看榜单
-foundingTitle: 首批 10 家企业 25 EUR 起。之后 50，再之后 100。
+foundingTitle: 首批 {limit} 家企业 {first} EUR 起。之后 {next}，再之后 {later}。
 foundingBody: 计划价格：前 10 家 25 EUR，第 11 至 50 家 50 EUR，之后 100 EUR。Founding Ten 徽章归你所有，但不增加排名。最低入场不保证名次。最终条款会在付款前展示。
 foundingLeft: 共 {limit} 个席位，还剩 {open} 个，每个 {price} EUR。
 foundingThen: 之后 {next} EUR。
 foundingFull: Founding Ten 已满员。
 foundingNow: 现为 {next} EUR。
 foundingRule: 付款确认后，席位才会计入。
+chooseBusinessDescSoon: 在企业榜单上占一个位置。计划入场价 {first} EUR 起。
+chooseBusinessDescBare: 在企业榜单上占一个位置。
+foundingTitleShort: 前 {limit} 家企业 {first} EUR 起。之后价格上涨。
+foundingTitleSoon: 前 {limit} 家企业计划价 {first} EUR。之后价格上涨。
+foundingTitleBare: 前 {limit} 家企业。之后价格上涨。
+foundingSoon: Founding Ten：目前已占 {taken} 个，共 {limit} 个。即将开放。
 emptyNote: 只有在审核通过并付款后，我们才会公开展示你。
 emptyClaim: 占据第一名位置，{price} EUR 起
 `);
