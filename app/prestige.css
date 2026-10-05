@@ -175,6 +175,45 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .application-state { border-radius:10px; border-color:#ffffff20; background:#141419; }
 footer { padding:35px var(--space-page); border-top:1px solid #ffffff16; color:#979aa8; gap:30px; }
 .policy-links { font-size:.72rem; line-height:1.8; gap:15px; }
+/* Countries and sectors as standings (components/standings-view.tsx), and a
+   company profile's place in its country, in its sector and between its
+   neighbours - all read from the same confirmed board. */
+.standings { display:grid; gap:22px; margin-top:34px; }
+.standings-list { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.standings-list .standing-card { display:grid; grid-template-columns:56px minmax(0,1fr) auto; align-items:center; gap:18px; min-height:0; padding:20px 24px; border:1px solid var(--border); border-radius:12px; background:#121216; }
+.standings-list .standing-card:hover,.standings-list .standing-card:focus-visible { border-color:#d2b97666; background:#15151a; }
+.standings-list li[data-mine] .standing-card { border-color:#d2b97680; }
+.standing-place { font:400 2rem/1 var(--font-display,Georgia,"Times New Roman",serif); color:#e2c887; font-variant-numeric:lining-nums; text-align:center; }
+.standing-body { display:grid; gap:4px; min-width:0; }
+.standing-name { font:400 1.35rem/1.2 var(--font-display,Georgia,"Times New Roman",serif); color:#f4f2ed; overflow-wrap:anywhere; }
+.standing-leader { font-size:.85rem; color:#a3a4af; overflow-wrap:anywhere; }
+.standing-figures { display:grid; gap:4px; text-align:end; font-size:.82rem; color:#c9cbd6; }
+.standing-mine { display:inline-block; font-size:.62rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); }
+.standings-invite { display:grid; gap:14px; justify-items:start; padding:26px 28px; border:1px solid #d2b97640; border-radius:12px; background:linear-gradient(135deg,#d2b9760d,transparent 60%),#111115; }
+.standings-invite p { margin:0; max-width:62ch; color:#d9dae2; line-height:1.6; }
+.standings-invite .standings-empty { font:400 1.4rem/1.3 var(--font-display,Georgia,"Times New Roman",serif); color:#f4f2ed; }
+.profile-standing { list-style:none; margin:28px 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+.profile-standing a { display:grid; align-content:start; gap:4px; height:100%; box-sizing:border-box; padding:18px 20px; border:1px solid var(--border); border-radius:12px; background:#121216; }
+.profile-standing a:hover,.profile-standing a:focus-visible { border-color:#d2b97666; }
+.profile-standing span { font-size:.68rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); }
+.profile-standing strong { font:400 1.5rem/1.2 var(--font-display,Georgia,"Times New Roman",serif); color:#f4f2ed; overflow-wrap:anywhere; font-variant-numeric:lining-nums; }
+.profile-standing small { font-size:.8rem; color:#a3a4af; overflow-wrap:anywhere; }
+html[dir="rtl"] :is(.standing-place,.standing-name,.standings-invite .standings-empty,.profile-standing strong) { font-family:Tahoma,Arial,sans-serif; }
+html[dir="rtl"] :is(.standing-mine,.profile-standing span) { letter-spacing:0; }
+@media (max-width:600px) {
+  .standings-list .standing-card { grid-template-columns:40px minmax(0,1fr); padding:18px; }
+  .standing-figures { grid-column:2; text-align:start; }
+}
+/* Sharing (components/share-bar.tsx): one quiet button that opens the
+   device's own share sheet, then the networks' own links and the address. */
+.share-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin:26px 0; }
+.share-bar-main { display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border:1px solid #d2b97680; border-radius:999px; background:transparent; color:#f1e6c6; font:inherit; font-size:.82rem; font-weight:600; line-height:1; letter-spacing:.06em; cursor:pointer; }
+.share-bar-main:hover,.share-bar-main:focus-visible { background:#d2b9761a; border-color:var(--gold); }
+.share-bar-links { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; padding:0; list-style:none; font-size:.8rem; }
+.share-bar-links a,.share-bar-links button { padding:0; border:0; background:none; color:#a3a4af; font:inherit; cursor:pointer; text-decoration:underline; text-decoration-color:#ffffff30; text-underline-offset:3px; }
+.share-bar-links a:hover,.share-bar-links button:hover,.share-bar-links a:focus-visible,.share-bar-links button:focus-visible { color:var(--gold); text-decoration-color:currentColor; }
+.share-bar-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+html[dir="rtl"] .share-bar-main { letter-spacing:0; }
 @media (max-width:1200px) {
   .site-header { flex-wrap:wrap; }
   .header-controls { display:contents; }

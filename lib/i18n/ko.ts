@@ -76,6 +76,20 @@ download: 후원 노출 카드 다운로드
 verified: 검증된 기업
 countriesDesc: 국가별 확인된 후원 노출을 살펴보세요.
 sectorsDesc: 업종별 확인된 후원 노출을 살펴보세요.
+leads: 선두
+yourCountry: 내 국가
+countryEmpty: {country}에는 아직 순위에 오른 기업이 없습니다. 가장 먼저 참여하는 기업이 그 국가의 선두가 됩니다.
+noCountries: 아직 순위에 오른 국가가 없습니다.
+noSectors: 아직 순위에 오른 업종이 없습니다. 가장 먼저 참여하는 기업이 그 업종의 선두가 됩니다.
+countryPosition: 국가 내
+sectorPosition: 업종 내
+placeAbove: 한 계단 위
+placeBelow: 한 계단 아래
+supportGap: 후원 차이
+share: 공유
+copyLink: 링크 복사
+linkCopied: 링크가 복사되었습니다
+followUs: Origin Trophy 팔로우
 install: 홈 화면에 추가
 installDesc: 휴대전화에서 Origin Trophy를 만나세요.
 ios: Safari에서 공유를 열고 홈 화면에 추가를 선택하세요.

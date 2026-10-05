@@ -76,6 +76,20 @@ download: Unduh kartu visibilitas bersponsor
 verified: Perusahaan terverifikasi
 countriesDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut negara.
 sectorsDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut sektor.
+leads: Memimpin
+yourCountry: Negara Anda
+countryEmpty: {country} belum memiliki perusahaan di peringkat. Yang pertama bergabung akan memimpin negaranya.
+noCountries: Belum ada negara di peringkat.
+noSectors: Belum ada sektor di peringkat. Perusahaan pertama yang bergabung akan memimpin sektornya.
+countryPosition: Di negaranya
+sectorPosition: Di sektornya
+placeAbove: Satu peringkat di atas
+placeBelow: Satu peringkat di bawah
+supportGap: Selisih dukungan
+share: Bagikan
+copyLink: Salin tautan
+linkCopied: Tautan disalin
+followUs: Ikuti Origin Trophy
 install: Tambahkan ke layar utama
 installDesc: Simpan Origin Trophy di ponsel Anda.
 ios: Di Safari, buka Bagikan, lalu pilih Tambahkan ke Layar Utama.

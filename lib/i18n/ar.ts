@@ -76,6 +76,20 @@ download: تنزيل بطاقة الظهور المدفوع
 verified: شركة موثقة
 countriesDesc: استكشف الظهور المدفوع المؤكد حسب دولة الشركة.
 sectorsDesc: استكشف الظهور المدفوع المؤكد حسب قطاع الشركة.
+leads: في الصدارة
+yourCountry: بلدك
+countryEmpty: {country}: لا توجد أي شركة في الترتيب بعد. أول شركة تنضم ستتصدر بلدها.
+noCountries: لا يوجد أي بلد في الترتيب بعد.
+noSectors: لا يوجد أي قطاع في الترتيب بعد. أول شركة تنضم ستتصدر قطاعها.
+countryPosition: في بلدها
+sectorPosition: في قطاعها
+placeAbove: مرتبة أعلى
+placeBelow: مرتبة أدنى
+supportGap: فرق الدعم
+share: مشاركة
+copyLink: نسخ الرابط
+linkCopied: تم نسخ الرابط
+followUs: تابع Origin Trophy
 install: إضافة إلى الشاشة الرئيسية
 installDesc: احتفظ بـ Origin Trophy على هاتفك.
 ios: في Safari افتح المشاركة ثم اختر إضافة إلى الشاشة الرئيسية.

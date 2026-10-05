@@ -76,6 +76,20 @@ download: प्रायोजित दृश्यता कार्ड ड�
 verified: सत्यापित कंपनी
 countriesDesc: देश के अनुसार पुष्ट प्रायोजित दृश्यता देखें।
 sectorsDesc: उद्योग के अनुसार पुष्ट प्रायोजित दृश्यता देखें।
+leads: सबसे आगे
+yourCountry: आपका देश
+countryEmpty: {country}: रैंकिंग में अभी कोई कंपनी नहीं है। जुड़ने वाली पहली कंपनी अपने देश में सबसे आगे होगी।
+noCountries: रैंकिंग में अभी कोई देश नहीं है।
+noSectors: रैंकिंग में अभी कोई क्षेत्र नहीं है। जुड़ने वाली पहली कंपनी अपने क्षेत्र में सबसे आगे होगी।
+countryPosition: अपने देश में
+sectorPosition: अपने क्षेत्र में
+placeAbove: एक स्थान ऊपर
+placeBelow: एक स्थान नीचे
+supportGap: समर्थन का अंतर
+share: शेयर करें
+copyLink: लिंक कॉपी करें
+linkCopied: लिंक कॉपी हो गया
+followUs: Origin Trophy को फ़ॉलो करें
 install: होम स्क्रीन पर जोड़ें
 installDesc: Origin Trophy को अपने फ़ोन पर रखें।
 ios: Safari में शेयर खोलें, फिर होम स्क्रीन पर जोड़ें चुनें।

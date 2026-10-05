@@ -2199,6 +2199,19 @@ model already carries both participant types and separate ranking universes.
 > two doors. The homepage's motto and every footer lead to it. Copy final in
 > en/cs, drafts in 18 languages.
 
+> **Countries, sectors and company profiles (2026-10-04), founder-requested,
+> branch `claude/profiles-places`, awaiting review; no box above is checked by
+> it.** Countries and sectors are standings now: ordered by confirmed support,
+> each with its companies, its support and the company that leads it, linked to
+> the filtered board; countries are named in the visitor’s language. An empty
+> board says so and offers the way in, and a visitor whose country has no
+> company yet is told so plainly (from this request’s country only, never
+> stored). A company profile shows its place in its country and in its sector,
+> its neighbours on the board with the difference in confirmed support to the
+> one above (facts, never a promise of what a payment would change), and its
+> website as a `rel="sponsored"` link (http(s) only). Draft copy in 18
+> languages; en/cs final.
+
 ## P0.10 — PWA and mobile
 
 - [ ] Add valid web app manifest.
@@ -2251,6 +2264,17 @@ model already carries both participant types and separate ranking universes.
 - [ ] Track key payment/support failure points.
 - [ ] Keep analytics configurable/privacy-compatible.
 - [ ] Run check/lint/build and commit.
+
+> **Sharing (2026-10-04), founder-requested, branch `claude/social-share`,
+> stacked on `claude/profiles-places`, awaiting review; no box above is
+> checked by it.** A company profile, the countries and the sectors offer one
+> Share button: on a phone it opens the system share sheet (Instagram, TikTok,
+> WhatsApp, whatever is installed) with the profile's card image where the
+> device can share files; elsewhere, the networks' own share links (X,
+> Facebook, LinkedIn, WhatsApp) and Copy link. Nothing is posted by Origin
+> Trophy, and a typed name preview is never shareable. The official profiles
+> (`lib/share.ts`, `SOCIAL_PROFILES`) stay empty until the founder gives real
+> addresses; only https addresses on each network's own host will be linked.
 
 ## P0.13 — Security, reliability and launch QA
 
@@ -3300,3 +3324,31 @@ pending independent critical review, actual CI and parent-managed push. Pre-reba
 gates passed: 763/763 tests, check, lint (0 errors/3 existing warnings), and build.
 No P0.4 checklist is marked done. Design and coverage:
 docs/MAIL_RECIPIENT_LOCALE.md. Frozen diff and gate results will be reported to parent.
+
+
+### Third-party support information/discovery — 2026-10-04 (pending independent review)
+
+Founder-authorized read-only slice on codex/third-party-support-info, based on accepted
+main 8586c1191a9e25f16c65ab9b3f3c6f1f742e8fbb. /support and
+/companies/[slug]/support share standalone copy in all 20 site languages. A visible
+company-profile information CTA binds the exact persisted live public Business board
+row; unavailable remains distinct from not found with native retry and ranking
+links. Only that row's ID reaches the existing approved-logo reader; company names are escaped and isolated with bdi.
+SponsoredDisclosure links to the general explanation. No existing locale catalogs,
+global styles, schemas, authentication, financial behavior or product rules change.
+
+The approved ranking rule is stated plainly: higher confirmed eligible commercial
+support means a higher sponsored position; refunds/chargebacks reduce eligible
+support. Third-party checkout remains explicitly planned/unavailable, with no payment
+control, guaranteed position/quality/Games result or payout promise. The information
+page does not claim the canonical support ledger already feeds the legacy public
+board. People support is not enabled. P0.5 and P2.1 remain unchecked.
+
+Actual esbuild-rendered route tests cover recipient/query binding, encoded slugs,
+unavailable/404, approved-logo wiring, escaped names/bdi, discovery CTAs and all 20
+locales. A migrated-SQLite regression drives the existing live board and proves no
+writes on GET; the unchanged foundation suite covers recipient/order/source/refund
+safeguards. Local gates passed: targeted 48/48, full 777/777, check, lint
+(0 errors/3 existing warnings), build and diff-check. Exact-source independent
+review remains pending; parent owns push, actual CI and deployment. No production
+activation or deployed screenshot acceptance is claimed.

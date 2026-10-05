@@ -1,3 +1,4 @@
+import { supportInfoCopy } from "@/lib/i18n/support-info";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { SiteLink } from "@/components/site-link";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -6,11 +7,11 @@ import { getLanguage } from "@/lib/i18n/server";
 import { PodiumPreview } from "./podium-preview";
 export const euro=(minor:number,locale="en")=>new Intl.NumberFormat(locale,{style:"currency",currency:"EUR"}).format(minor/100);
 export async function SponsoredDisclosure() {
-  const {t}=await getLanguage();
+  const {t,locale}=await getLanguage();
   // The voice's one line of wit sits above the disclosure, never inside it: the
   // lead says the same thing plainly enough to smile at, and the legal text that
   // follows is unchanged.
-  return <aside className="method-note"><span>{t.sponsored}</span><p><strong className="disclosure-lead">{t.disclosureLead}</strong> {t.disclosure} <SiteLink href="/policies/commercial">{t.commercial} ↗</SiteLink></p></aside>;
+  return <aside className="method-note"><span>{t.sponsored}</span><p><strong className="disclosure-lead">{t.disclosureLead}</strong> {t.disclosure} <SiteLink href="/policies/commercial">{t.commercial} ↗</SiteLink>{" · "}<SiteLink href="/support">{supportInfoCopy(locale).title} ↗</SiteLink></p></aside>;
 }
 export async function SponsoredBoard({rows,state,podium=false}:{rows:BoardRow[];state:"ready"|"unavailable";podium?:boolean}) {
   const {t,locale}=await getLanguage();

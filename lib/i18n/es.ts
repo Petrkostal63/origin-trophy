@@ -76,6 +76,20 @@ download: Descargar tarjeta de visibilidad patrocinada
 verified: Empresa verificada
 countriesDesc: Explora la visibilidad patrocinada confirmada por país.
 sectorsDesc: Explora la visibilidad patrocinada confirmada por sector.
+leads: En cabeza
+yourCountry: Tu país
+countryEmpty: {country} aún no tiene ninguna empresa en el ranking. La primera en unirse liderará su país.
+noCountries: Aún no hay ningún país en el ranking.
+noSectors: Aún no hay ningún sector en el ranking. La primera empresa en unirse liderará su sector.
+countryPosition: En su país
+sectorPosition: En su sector
+placeAbove: Un puesto más arriba
+placeBelow: Un puesto más abajo
+supportGap: Diferencia de apoyo
+share: Compartir
+copyLink: Copiar enlace
+linkCopied: Enlace copiado
+followUs: Sigue a Origin Trophy
 install: Añadir a la pantalla de inicio
 installDesc: Lleva Origin Trophy en tu teléfono.
 ios: En Safari, abre Compartir y elige Añadir a la pantalla de inicio.
