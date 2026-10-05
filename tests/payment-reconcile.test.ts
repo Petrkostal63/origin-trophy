@@ -576,7 +576,7 @@ test("an order whose money was all taken back is released inside its hold; a par
     assert.equal(count(sql,"founding_entries WHERE company_id='part'"),1);
     assert.equal((await quoteOf(db,"part",at))?.status,"entered","its place stands");
     // An open dispute keeps the place until decided.
-    await reverse("open",{refundedMinor:1000,disputes:[{status:"open",amountMinor:1500}]},"evt_open");
+    const open=await reverse("open",{refundedMinor:1000,disputes:[{status:"open",amountMinor:1500}]},"evt_open");
     assert.equal((await quoteOf(db,"open",at))?.status,"entered");
     // Full refund: pending null, and a new order is created with a new URL.
     const full=await reverse("full",{refundedMinor:2500},"evt_full");
@@ -599,5 +599,9 @@ test("an order whose money was all taken back is released inside its hold; a par
     sql.prepare("DELETE FROM founding_entries WHERE order_id=?").run(partial);
     const held=await quoteOf(db,"part",at);
     assert.equal(held?.status==="quotable"&&held.pending?.orderId,partial,"partly refunded: still held");
+    // Open dispute, every unit taken back for now, no place of its own: not released until the dispute is decided.
+    sql.prepare("DELETE FROM founding_entries WHERE order_id=?").run(open);
+    const disputed=await quoteOf(db,"open",at);
+    assert.equal(disputed?.status==="quotable"&&disputed.pending?.orderId,open,"open dispute: still held");
   } finally {sql.close();}
 });

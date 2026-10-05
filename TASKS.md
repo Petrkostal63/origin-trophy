@@ -1873,6 +1873,15 @@ model already carries both participant types and separate ranking universes.
 > scheduled sweep, the operator view (P0.7), rank-change events (P0.6),
 > top-ups, live mode.
 >
+> One founding place per company: the first live paid order holds it. A
+> second paid order of the same company, or a fully refunded order that is
+> reinstated after another order took the place, still counts as support
+> (real money, real rank credit) but gets no second place; the skip is
+> audited as `founding.reinstate_skipped`. A fully refunded or lost-dispute
+> order is released from the checkout hold at once. Re-entry after a lost
+> dispute needing operator approval (founder, 2026-10-05) lands separately
+> on `claude/p05-dispute-reentry`.
+>
 > **Re-entry after a lost bank dispute (2026-10-05), branch
 > `claude/p05-dispute-reentry`, stacked on `claude/p05-reconcile`, awaiting
 > independent review (money/authorization/migration 0031); no box below is
