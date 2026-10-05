@@ -10,13 +10,13 @@ titleA: 세계 무대 위,
 titleB: 당신의 자리.
 hero: 세상은 당신을 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
 discover: 주목받고 싶어요
-preparing: 곧 시작합니다. 큰일은 한순간에 이루어지지 않죠.
+preparing: 곧 시작합니다. 아직 결제는 열리지 않았고, 규칙은 미리 확인할 수 있습니다.
 ambition: 몇 개의 이름. 하나의 시상대.
 explore: 시상대 보기
 board: 창립 기업 후원 순위
 boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
 all: 모든 기업 보기
-empty: 시상대는 비어 있습니다. 아직은.
+empty: 시상대가 비어 있습니다. 1위 자리는 비어 있습니다.
 emptyDesc: 첫 기업들이 승인을 받고 결제를 마치면 이곳에서 보게 됩니다. 우리는 누구도, 어떤 순위도 지어내지 않습니다.
 unavailable: 현재 이용할 수 없습니다
 retry: 잠시 후 다시 시도해 주세요.
@@ -71,9 +71,9 @@ skip: 소개 건너뛰기
 replay: 소개 다시 보기
 chooseTitle: 당신의 자리는 어디인가요?
 chooseBusiness: 기업
-chooseBusinessDesc: 주목받고 싶은 브랜드
+chooseBusinessDesc: 기업 순위에 자리를 확보하세요. 25 EUR부터.
 choosePerson: 개인
-choosePersonDesc: 주목받고 싶은 사람
+choosePersonDesc: 기업과 분리된 개인만의 순위. 10 EUR부터.
 chooseLater: 잠깐 구경만
 peopleNav: 개인
 peopleHero: 대부분은 그저 구경만 합니다. 당신은 아니죠. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
@@ -97,4 +97,19 @@ previewPlaceholder: 회사 이름
 previewNote: 화면에서만 보이는 미리보기입니다. 아무것도 저장하거나 공개하지 않습니다.
 previewTag: 미리보기
 foundingOpen: 남은 Founding Ten 자리
+heroEyebrow: 창립 시즌
+homeTitleA: 경쟁사보다 먼저
+homeTitleB: 눈에 띄세요.
+homeLede: 기업을 위한 후원 순위입니다. 후원이 많을수록 순위가 높아집니다. 순위는 살 수 있지만 품질은 살 수 없습니다. Games는 다릅니다. 실력이 결정하며, 돈은 결정하지 않습니다.
+claim: 시상대 자리 확보하기
+seeBoard: 순위 보기
+foundingTitle: 첫 10개 기업은 25 EUR부터. 이후 50, 그다음 100.
+foundingBody: 예정 가격: 첫 10개 기업은 25 EUR, 11~50번째 기업은 50 EUR, 이후 100 EUR입니다. Founding Ten 배지는 계속 남지만 순위를 더하지는 않습니다. 최소 참가금은 순위를 보장하지 않습니다. 최종 조건은 결제 전에 확인할 수 있습니다.
+foundingLeft: 총 {limit}자리 중 {open}자리 남음, {price} EUR.
+foundingThen: 다음은 {next} EUR.
+foundingFull: Founding Ten은 마감되었습니다.
+foundingNow: 지금은 {next} EUR.
+foundingRule: 자리는 결제가 확인된 뒤에 계산됩니다.
+emptyNote: 승인과 결제가 끝난 뒤에만 게시합니다.
+emptyClaim: 1위 자리 {price} EUR부터
 `);

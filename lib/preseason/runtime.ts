@@ -22,12 +22,14 @@ export async function publicBoard() {
  * before any is stored. Null when it cannot be read: then no count is shown
  * rather than a guessed one.
  */
-export async function foundingPlaces():Promise<{limit:number;taken:number;open:number}|null> {
+export async function foundingPlaces():Promise<{limit:number;taken:number;open:number;tiers:readonly {throughOrdinal:number|null;minimumMinor:number}[]}|null> {
   try {
     const repo=repository();
     const [pricing,taken]=await Promise.all([repo.pricing("preseason"),repo.foundingTenTaken({campaignId:"preseason",mode:"live"})]);
-    const limit=(pricing??launchPricing).foundingBadgeLimit;
-    return {limit,taken:Math.min(limit,taken),open:Math.max(0,limit-taken)};
+    const active=pricing??launchPricing;
+    const limit=active.foundingBadgeLimit;
+    const counted=Math.min(limit,taken);
+    return {limit,taken:counted,open:limit-counted,tiers:active.tiers.map(({throughOrdinal,minimumMinor})=>({throughOrdinal,minimumMinor}))};
   } catch {
     console.error("founding_places_unavailable");
     return null;

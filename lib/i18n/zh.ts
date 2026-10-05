@@ -10,13 +10,13 @@ titleA: 在世界舞台上
 titleB: 占据一席之地。
 hero: 世界终会注意到你。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
 discover: 我想被看见
-preparing: 即将上线。好事不怕晚。
+preparing: 即将上线。目前尚未开放付款，规则会在付款前展示。
 ambition: 寥寥数名，一座领奖台。
 explore: 看看领奖台
 board: 创始企业赞助排行榜
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
 all: 查看所有企业
-empty: 领奖台还空着。暂时。
+empty: 领奖台还空着。第一名的位置空缺。
 emptyDesc: 首批企业通过审核并付款后，你会在这里看到它们。我们不编造任何人，也不编造排名。
 unavailable: 暂时无法使用
 retry: 请稍后重试。
@@ -71,9 +71,9 @@ skip: 跳过开场
 replay: 重播开场
 chooseTitle: 您属于哪一方？
 chooseBusiness: 企业
-chooseBusinessDesc: 想被看见的品牌
+chooseBusinessDesc: 在企业榜单上占一个位置。25 EUR 起。
 choosePerson: 个人
-choosePersonDesc: 想被看见的人
+choosePersonDesc: 属于个人的独立榜单，与企业分开。10 EUR 起。
 chooseLater: 我只是看看
 peopleNav: 个人
 peopleHero: 大多数人只是看着。你不是。按付费支持排序的个人榜单，与企业分开。
@@ -97,4 +97,19 @@ previewPlaceholder: 公司名称
 previewNote: 仅在你的屏幕上预览。不会保存或发布任何内容。
 previewTag: 预览
 foundingOpen: Founding Ten 剩余名额
+heroEyebrow: 创始赛季
+homeTitleA: 让人先看到你，
+homeTitleB: 而不是你的对手。
+homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。位置可以买到，品质买不到。Games 会不同：靠能力决定，绝不靠金钱。
+claim: 获得领奖台上的位置
+seeBoard: 查看榜单
+foundingTitle: 首批 10 家企业 25 EUR 起。之后 50，再之后 100。
+foundingBody: 计划价格：前 10 家 25 EUR，第 11 至 50 家 50 EUR，之后 100 EUR。Founding Ten 徽章归你所有，但不增加排名。最低入场不保证名次。最终条款会在付款前展示。
+foundingLeft: 共 {limit} 个席位，还剩 {open} 个，每个 {price} EUR。
+foundingThen: 之后 {next} EUR。
+foundingFull: Founding Ten 已满员。
+foundingNow: 现为 {next} EUR。
+foundingRule: 付款确认后，席位才会计入。
+emptyNote: 只有在审核通过并付款后，我们才会公开展示你。
+emptyClaim: 占据第一名位置，{price} EUR 起
 `);

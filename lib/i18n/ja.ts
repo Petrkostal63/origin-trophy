@@ -10,13 +10,13 @@ titleA: 世界の舞台に、
 titleB: あなたの場所を。
 hero: 世界はあなたに気づく。問題は、ライバルより先かどうかだ。まずは有料サポートによるランキング、やがて実力で決まる競技へ。
 discover: 見られたい
-preparing: まもなく始動。大きなことには少し時間がかかる。
+preparing: まもなく始動。支払いはまだ受け付けていない。ルールは事前に確認できる。
 ambition: わずかな名前。ひとつの表彰台。
 explore: 表彰台を見る
 board: 創設企業スポンサーランキング
 boardDesc: 確認済みの対象プロモーション支援額に基づく世界での表示順位。
 all: すべての企業
-empty: 表彰台はまだ空いている。今のところは。
+empty: 表彰台は空いている。1位の席は空席。
 emptyDesc: 最初の企業が承認され支払いを終えると、ここに表示されます。誰も、どんな順位も、でっち上げません。
 unavailable: 現在ご利用いただけません
 retry: しばらくしてから再度お試しください。
@@ -71,9 +71,9 @@ skip: イントロをスキップ
 replay: イントロを再生
 chooseTitle: あなたの居場所は？
 chooseBusiness: 企業
-chooseBusinessDesc: 見られたいブランド
+chooseBusinessDesc: 企業ランキングに席を確保する。25 EURから。
 choosePerson: 個人
-choosePersonDesc: 見られたい人
+choosePersonDesc: 企業とは別の、個人だけのランキング。10 EURから。
 chooseLater: ちょっと覗くだけ
 peopleNav: 個人
 peopleHero: ほとんどの人は見ているだけ。あなたは違う。有料サポートで順位が決まる個人ランキングで、企業とは分かれています。
@@ -97,4 +97,19 @@ previewPlaceholder: 会社名
 previewNote: この画面だけのプレビューです。保存も公開もされません。
 previewTag: プレビュー
 foundingOpen: Founding Ten の空き枠
+heroEyebrow: 創設シーズン
+homeTitleA: 競合より先に、
+homeTitleB: あなたが見つかる。
+homeLede: 企業のスポンサー付きランキング。支援が多いほど、順位は上がる。買えるのは順位であって、品質ではない。Games は別物。決めるのは実力で、お金ではない。
+claim: 表彰台の席を確保する
+seeBoard: ランキングを見る
+foundingTitle: 最初の10社は25 EURから。次は50、その次は100。
+foundingBody: 予定価格：最初の10社は25 EUR、11〜50社目は50 EUR、その後は100 EUR。Founding Ten バッジは手元に残るが、順位は加わらない。最低エントリーは順位の保証ではない。最終条件は支払い前に確認できる。
+foundingLeft: 全{limit}枠のうち残り{open}枠、{price} EUR。
+foundingThen: 次は{next} EUR。
+foundingFull: Founding Ten は満席。
+foundingNow: 現在は{next} EUR。
+foundingRule: 席は支払いが確認された時点で数える。
+emptyNote: 掲載は、承認と支払いのあとから。
+emptyClaim: 1位の席を{price} EURから
 `);

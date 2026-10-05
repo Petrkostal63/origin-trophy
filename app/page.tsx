@@ -3,6 +3,7 @@ import { WorldHorizons } from "@/components/world-horizons";
 import { OrbitalPlanet } from "@/components/orbital-planet";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { SiteLink } from "@/components/site-link";
+import { FoundingCounter } from "@/components/founding-counter";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { BrandIntro } from "@/components/brand-intro";
 import { foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
@@ -41,15 +42,29 @@ export default async function Home() {
       <div className="hero-content">
         <div className="hero-monogram" role="img" aria-label="Origin Trophy"/>
         <p className="hero-wordmark" translate="no">ORIGIN TROPHY</p>
-        <p className="eyebrow">{t.chapter}</p>
-        <h1>{t.titleA}<br/><em>{t.titleB}</em></h1>
-        <p className="lede">{t.hero}</p>
-        <SiteLink href="/join" className="nav-cta hero-entry">{experience.join}<span aria-hidden="true">↗</span></SiteLink>
-        <SiteLink href="/rankings" className="hero-secondary">{experience.viewBoard} <span aria-hidden="true">↓</span></SiteLink>
+        <p className="eyebrow">{t.heroEyebrow}</p>
+        <h1>{t.homeTitleA}<br/><em>{t.homeTitleB}</em></h1>
+        <p className="lede">{t.homeLede}</p>
+        {/* One primary action; the board is a quiet text link beside it. */}
+        <SiteLink href="/join" className="nav-cta hero-entry">{t.claim}<span aria-hidden="true">↗</span></SiteLink>
+        <SiteLink href="/rankings" className="hero-secondary">{t.seeBoard} <span aria-hidden="true">↗</span></SiteLink>
         <p className="hero-note">{t.preparing}</p>
       </div>
       </div>
-      <div className="hero-bottom"><span>{t.ambition}</span><a href="#founding-board">{experience.viewBoard} ↓</a></div>
+      <div className="hero-bottom"><span>{t.ambition}</span></div>
+    </section>
+    <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>
+      <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
+      <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.foundingTitle}</h2>
+        {/* The Founding Ten places still open, counted from confirmed entries
+            only (lib/preseason/runtime.ts): one light per place, dark once
+            taken. Left out entirely when the count cannot be read. */}
+        {places&&<p className="founding-places"><span>{t.foundingOpen}</span>
+          <span className="founding-places-meter" aria-hidden="true">{foundingMeter(places.limit,places.taken).map((filled,index)=><i key={index} className={filled?"taken":undefined}/>)}</span>
+          <strong dir="ltr">{new Intl.NumberFormat(locale).format(places.open)} / {new Intl.NumberFormat(locale).format(places.limit)}</strong></p>}
+        <FoundingCounter places={places} t={t} locale={locale}/>
+        <p>{t.foundingBody}</p></div>
+      <SiteLink href="/join" className="nav-cta">{t.claim} <span aria-hidden="true">↗</span></SiteLink>
     </section>
     {/* The fork the arrival's question offers, kept on the page for everyone
         who answered it long ago, said "just looking", or never saw it: the
@@ -61,18 +76,6 @@ export default async function Home() {
         <SiteLink href="/join" className="world-door world-door-business" data-glow><strong>{t.chooseBusiness}</strong><span>{t.chooseBusinessDesc}</span><i aria-hidden="true">↗</i></SiteLink>
         <SiteLink href="/people" className="world-door world-door-person" data-glow><strong>{t.choosePerson}</strong><span>{t.choosePersonDesc}</span><i aria-hidden="true">↗</i></SiteLink>
       </div>
-    </section>
-    <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>
-      <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
-      <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{t.entry}</h2>
-        {/* The Founding Ten places still open, counted from confirmed entries
-            only (lib/preseason/runtime.ts): one light per place, dark once
-            taken. Left out entirely when the count cannot be read. */}
-        {places&&<p className="founding-places"><span>{t.foundingOpen}</span>
-          <span className="founding-places-meter" aria-hidden="true">{foundingMeter(places.limit,places.taken).map((filled,index)=><i key={index} className={filled?"taken":undefined}/>)}</span>
-          <strong dir="ltr">{new Intl.NumberFormat(locale).format(places.open)} / {new Intl.NumberFormat(locale).format(places.limit)}</strong></p>}
-        <p>{t.prices}</p></div>
-      <SiteLink href="/join" className="nav-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
     </section>
     <section className="ranking-section" id="founding-board">
       <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>
@@ -101,7 +104,7 @@ export default async function Home() {
         <p className="eyebrow entry-eyebrow">{t.entry}</p>
         <h2 id="entry-title">{t.joinTitle}</h2>
         <p className="entry-lede">{t.joinDesc}</p>
-        <SiteLink href="/join" className="nav-cta entry-cta">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
+        <SiteLink href="/join" className="nav-cta entry-cta">{t.claim} <span aria-hidden="true">↗</span></SiteLink>
       </div>
       <ol className="entry-steps">{[[t.step1,t.step1Desc],[t.step2,t.step2Desc],[t.step3,t.step3Desc]].map(([title,text],index)=>
         <li key={title}><span className="entry-step-number" aria-hidden="true"><bdi>{place(index+1)}</bdi></span><h3>{title}</h3><p>{text}</p></li>)}
@@ -111,7 +114,7 @@ export default async function Home() {
       <div className="mobile-copy"><p className="eyebrow" translate="no">ORIGIN / EVERYWHERE</p><h2>{t.installDesc}</h2><p>{t.boardDesc}</p><SiteLink href="/rankings" className="nav-cta">{t.rankings} <span aria-hidden="true">↗</span></SiteLink></div>
       <div className="phone-shell"><div className="phone-camera" aria-hidden="true"/><div className="phone-screen"><span className="phone-brand" translate="no">ORIGIN TROPHY</span><p className="eyebrow">{t.sponsored}</p><h3>{t.board}</h3>
         {board.state==="unavailable"?<p>{t.unavailable}</p>:board.rows.length===0?<div className="phone-empty"><span aria-hidden="true">—</span><p>{t.empty}</p></div>:<ol className="phone-ranks">{board.rows.slice(0,3).map(row=><li key={row.id}><bdi>#{row.rank}</bdi><SiteLink href={`/companies/${encodeURIComponent(row.slug)}`}><bdi translate="no">{row.name}</bdi></SiteLink></li>)}</ol>}
-        <SiteLink href="/join" className="phone-action">{experience.join} <span aria-hidden="true">↗</span></SiteLink>
+        <SiteLink href="/join" className="phone-action">{t.claim} <span aria-hidden="true">↗</span></SiteLink>
       </div></div>
     </section>
     <section className="games-strip">

@@ -3112,3 +3112,56 @@ safeguards. Local gates passed: targeted 48/48, full 777/777, check, lint
 (0 errors/3 existing warnings), build and diff-check. Exact-source independent
 review remains pending; parent owns push, actual CI and deployment. No production
 activation or deployed screenshot acceptance is claimed.
+
+## Resume point — marketing home, Founding Ten counter and empty-board invitation (2026-10-05, pending review)
+
+Branch `claude/marketing-home` (from `origin/main` @ cdfeb29). Implements slices 1, 2
+and 7 of the conversion/copy audit, plus the copy-table rows for the home page, the
+"Kam patříš?" fork, Founding Ten and the empty board/podium. Marketing copy and
+public UI only: no money, ranking, auth or database change. It still touches the
+public Founding Ten count and the "payments open" decision, so it asks for an
+independent read before it counts as accepted.
+
+- [x] One primary gold CTA "Získat místo na pódiu" / "Claim your place" to `/join`
+  with a text link "Podívat se na žebříček" to `/rankings`; the duplicate hero-bottom
+  link is gone; the home CTAs (hero, Founding Ten strip, entry section, phone card)
+  all use the same label.
+- [x] Concrete hero headline and lede, eyebrow "ZAKLADATELSKÁ SEZÓNA". New keys
+  `homeTitleA/B` and `homeLede` so the People page, which shares `titleA/titleB`,
+  keeps its own headline.
+- [x] Honest pre-launch trust line (`preparing`): payments are not taken yet, rules
+  are shown first. No Stripe or refund claim anywhere; the Stripe/refund trust line
+  stays blocked on live checkout and the final refund policy.
+- [x] Founding Ten strip directly under the hero, price in its headline
+  ("Prvních 10 firem od 25 EUR. Pak 50, pak 100.").
+- [x] Founding Ten counter and next-tier price (`lib/founding-counter.ts`,
+  `components/founding-counter.tsx`) on the home page and in the `/join` header,
+  from the confirmed count and the active tier configuration only
+  (`foundingPlaces()` now also returns the tiers). Hidden when the data is unreadable
+  or inconsistent; states "Místo se počítá po potvrzené platbě."; no timers, no
+  invented counts. Sold-out says "Nově 50 EUR" and deliberately gives no remaining
+  count for the later tiers (founder approval for showing it is still open).
+- [x] Fork copy: company "Obsaď místo na žebříčku firem. Od 25 EUR.", individual
+  "Vlastní žebříček, oddělený od firem. Od 10 EUR." (the EUR 10 minimum is the
+  founder answer of 2026-09-23).
+- [x] Empty board and podium invite: "Pódium je prázdné. První místo je volné." and
+  "Zveřejníme tě až po schválení a platbě." The CTA shows a price only when payments
+  are open (`lib/preseason/payments-open.ts`, derived from `PAYMENT_PLATFORM_GAPS`,
+  so it is false today); otherwise "Vytvořit účet" (or the entry page for a signed-in
+  visitor). No fake rows.
+- [x] `/join` People badge no longer says "Coming later": "Opening soon", with text
+  that says an account can be created now and profile onboarding is not open.
+- [x] All new and changed keys exist in all 20 locales (Czech and English written
+  carefully; the other 18 translated, each in the register that catalog already uses).
+  Tests: `tests/founding-counter.test.ts` (hidden when unreadable or inconsistent,
+  open/next-tier text from config, sold-out text, rule line, all 20 locales,
+  placeholder parity, empty-board action, payments closed), voice test extended,
+  entry-choice order test updated for the new section order.
+- [ ] Not in this slice (audit slices 3-6, 8, 9): top-up panel, outbid mail, join and
+  checkout copy localisation, share/badge loops, rank-gap cues, FAQ. The board's
+  "Způsobilá podpora" label rename and the 20-locale `/join` flow copy remain open.
+- [ ] Native review of the 18 non-cs/en translations is still outstanding.
+
+Local gates: check, lint (0 errors, 3 existing warnings), full test suite 788/788,
+build. Independent review pending; no push to `main`, no deployment, no production
+activation and no live-activity claim.

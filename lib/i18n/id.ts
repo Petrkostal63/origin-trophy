@@ -10,13 +10,13 @@ titleA: Tempat Anda di
 titleB: panggung dunia.
 hero: Dunia akan memperhatikan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
 discover: Saya ingin terlihat
-preparing: Segera diluncurkan. Hal besar butuh waktu.
+preparing: Segera diluncurkan. Pembayaran belum dibuka, aturannya bisa kamu lihat lebih dulu.
 ambition: SEGELINTIR NAMA. SATU PODIUM.
 explore: Lihat podium
 board: Peringkat Pendiri Bersponsor
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
 all: Semua perusahaan
-empty: Podium masih kosong. Untuk saat ini.
+empty: Podium masih kosong. Posisi pertama masih terbuka.
 emptyDesc: Begitu perusahaan pertama disetujui dan membayar, Anda akan melihatnya di sini. Kami tidak mengarang siapa pun, begitu pula urutannya.
 unavailable: Saat ini tidak tersedia
 retry: Silakan coba lagi sebentar.
@@ -71,9 +71,9 @@ skip: Lewati pembuka
 replay: Putar ulang pembuka
 chooseTitle: Di mana tempat Anda?
 chooseBusiness: Perusahaan
-chooseBusinessDesc: Merek yang ingin terlihat
+chooseBusinessDesc: Ambil tempat di peringkat perusahaan. Mulai EUR 25.
 choosePerson: Individu
-choosePersonDesc: Seseorang yang ingin terlihat
+choosePersonDesc: Peringkat sendiri, terpisah dari perusahaan. Mulai EUR 10.
 chooseLater: Hanya mengintip
 peopleNav: Individu
 peopleHero: Kebanyakan orang hanya menonton. Anda tidak. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
@@ -97,4 +97,19 @@ previewPlaceholder: Nama perusahaan
 previewNote: Hanya pratinjau di layar Anda. Tidak ada yang disimpan atau dipublikasikan.
 previewTag: PRATINJAU
 foundingOpen: Tempat Founding Ten yang tersisa
+heroEyebrow: MUSIM PENDIRI
+homeTitleA: Terlihat lebih dulu
+homeTitleB: daripada pesaingmu.
+homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih tinggi. Posisi bisa dibeli, kualitas tidak. Games akan berbeda: kemampuan yang menentukan, bukan uang.
+claim: Ambil tempatmu di podium
+seeBoard: Lihat peringkat
+foundingTitle: 10 perusahaan pertama mulai EUR 25. Lalu 50, lalu 100.
+foundingBody: Harga yang direncanakan: EUR 25 untuk 10 pertama, EUR 50 untuk perusahaan ke-11 sampai ke-50, lalu EUR 100. Lencana Founding Ten tetap milikmu dan tidak menambah posisi. Masuk minimum bukan posisi yang dijamin. Ketentuan akhir bisa kamu lihat sebelum membayar.
+foundingLeft: Tersisa {open} dari {limit} tempat seharga EUR {price}.
+foundingThen: Berikutnya EUR {next}.
+foundingFull: Founding Ten sudah penuh.
+foundingNow: Sekarang EUR {next}.
+foundingRule: Satu tempat dihitung setelah pembayaran dikonfirmasi.
+emptyNote: Kami baru menampilkanmu setelah persetujuan dan pembayaran.
+emptyClaim: Ambil posisi pertama mulai EUR {price}
 `);

@@ -10,13 +10,13 @@ titleA: Tu lugar en el
 titleB: escenario mundial.
 hero: El mundo se fijará en ti. La pregunta es si antes que en tu competencia. Primero, un ranking por apoyo pagado; después, competiciones donde decide la habilidad.
 discover: Quiero que me vean
-preparing: Lanzamos pronto. Las grandes cosas llevan su tiempo.
+preparing: Lanzamos pronto. Aún no hay pagos y verás las reglas antes de pagar.
 ambition: POCOS NOMBRES. UN PODIO.
 explore: Ver el podio
 board: Clasificación patrocinada de fundadores
 boardDesc: Visibilidad global ordenada por apoyo promocional admisible confirmado.
 all: Todas las empresas
-empty: El podio está vacío. Por ahora.
+empty: El podio está vacío. El primer puesto está libre.
 emptyDesc: En cuanto las primeras empresas estén aprobadas y hayan pagado, las verás aquí. No inventamos a nadie, ni ningún orden.
 unavailable: No disponible en este momento
 retry: Vuelve a intentarlo en unos instantes.
@@ -71,9 +71,9 @@ skip: Saltar introducción
 replay: Repetir introducción
 chooseTitle: ¿Cuál es tu lugar?
 chooseBusiness: Una empresa
-chooseBusinessDesc: Una marca que quiere ser vista
+chooseBusinessDesc: Ocupa un puesto en el ranking de empresas. Desde 25 EUR.
 choosePerson: Una persona
-choosePersonDesc: Alguien que quiere ser visto
+choosePersonDesc: Tu propio ranking, separado del de las empresas. Desde 10 EUR.
 chooseLater: Solo echo un vistazo
 peopleNav: Personas
 peopleHero: La mayoría solo mira. Tú no. Un ranking de personas según el apoyo pagado, separado de las empresas.
@@ -97,4 +97,19 @@ previewPlaceholder: Nombre de la empresa
 previewNote: Solo una vista previa en tu pantalla. No se guarda ni se publica nada.
 previewTag: VISTA PREVIA
 foundingOpen: Plazas Founding Ten libres
+heroEyebrow: TEMPORADA FUNDACIONAL
+homeTitleA: Que te vean
+homeTitleB: antes que a la competencia.
+homeLede: Un ranking patrocinado de empresas: más apoyo, mejor posición. La posición se compra, la calidad no. Los Games serán distintos: decide la habilidad, nunca el dinero.
+claim: Reclamar tu puesto en el podio
+seeBoard: Ver el ranking
+foundingTitle: Las primeras 10 empresas desde 25 EUR. Luego 50, luego 100.
+foundingBody: Precios previstos: 25 EUR para las primeras 10, 50 EUR para las empresas 11 a 50 y después 100 EUR. La insignia Founding Ten se queda contigo y no suma posición. La entrada mínima no es una posición garantizada. Verás las condiciones finales antes de pagar.
+foundingLeft: Quedan {open} de {limit} puestos a {price} EUR.
+foundingThen: Después, {next} EUR.
+foundingFull: Founding Ten está completo.
+foundingNow: Ahora, {next} EUR.
+foundingRule: Un puesto cuenta cuando el pago está confirmado.
+emptyNote: Te publicaremos solo tras la aprobación y el pago.
+emptyClaim: Ocupar el primer puesto desde {price} EUR
 `);

@@ -149,6 +149,9 @@ test("the homepage keeps the fork for everyone, in the question's own words",()=
     assert.ok(section.includes(`{t.${key}}`),key);
   assert.match(section,/href="\/join"/,"the companies' way in");
   assert.match(section,/href="\/people"/,"the individuals' own board");
-  // Straight after the hero, before anything is offered to companies alone.
-  assert.ok(page.indexOf('className="world-choice"')<page.indexOf('className="founding-offer"'));
+  // After the hero and the Founding Ten strip that sits directly under it, and
+  // before the board.
+  assert.ok(page.indexOf('className="preseason-hero"')<page.indexOf('className="founding-offer"'));
+  assert.ok(page.indexOf('className="founding-offer"')<page.indexOf('className="world-choice"'));
+  assert.ok(page.indexOf('className="world-choice"')<page.indexOf('className="ranking-section"'));
 });
