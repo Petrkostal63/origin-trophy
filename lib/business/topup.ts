@@ -56,8 +56,9 @@ export type TopupPreviewResult=
   |{status:"ok";effect:ProvisionalRankEffect;quote:Extract<TopupQuote,{status:"quotable"}>}
   |{status:"rejected";reason:TopupRefusal;quote?:TopupQuote};
 
+/** `amountMinor` is the amount of the order the checkout is for, so the browser can say which amount it is paying. */
 export type TopupResult=
-  |Extract<CheckoutResult,{status:"created"|"resumed"}>
+  |(Extract<CheckoutResult,{status:"created"|"resumed"}>&{amountMinor:number})
   |{status:"rejected";reason:TopupRefusal;quote?:TopupQuote};
 
 /** An unpaid top-up whose session is still open and unpaid: it holds its company's one open top-up. */
@@ -188,13 +189,16 @@ export class BusinessTopupService {
     const quote=read.value;
     if(quote.status==="settling")return {status:"rejected",reason:"payment_settling",quote};
     if(quote.status!=="quotable")return {status:"rejected",reason:quote.status};
+    const amount=input.amountMinor;
+    if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
     if(quote.pending){
+      // The open top-up is for ITS amount. A different amount is never silently
+      // swapped for it: refuse with the pending quote and let the person resume it knowingly.
+      if(quote.pending.amountMinor!==amount)return {status:"rejected",reason:"quote_changed",quote};
       const order=await loadCheckoutOrder(this.#db,quote.pending.orderId,"topup");
       if(!order)return {status:"rejected",reason:"forbidden"};
       return this.#session(order,provider,"resumed",now);
     }
-    const amount=input.amountMinor;
-    if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
     if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
     if(amount>quote.maximumMinor)return {status:"rejected",reason:"amount_too_large",quote};
     if(await this.#startedToday(companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
@@ -230,7 +234,9 @@ export class BusinessTopupService {
       if(fresh.status==="settling")return {status:"rejected",reason:"payment_settling",quote:fresh};
       if(fresh.status!=="quotable")return {status:"rejected",reason:fresh.status};
       // Another tab or member started this company's top-up first: continue that one.
+      // ...but only for the same amount; a different one is refused with that quote.
       if(fresh.pending){
+        if(fresh.pending.amountMinor!==amount)return {status:"rejected",reason:"quote_changed",quote:fresh};
         const pending=await loadCheckoutOrder(this.#db,fresh.pending.orderId,"topup");
         if(pending)return this.#session(pending,provider,"resumed",now);
       }
@@ -253,6 +259,6 @@ export class BusinessTopupService {
       if(reason!=="provider_unavailable")throw new Error("Unexpected checkout refusal");
       return {status:"rejected",reason};
     }
-    return result;
+    return {...result,amountMinor:order.amountMinor};
   }
 }

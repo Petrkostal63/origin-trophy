@@ -259,7 +259,7 @@ async function guardedhandleStartTopup(request:Request,context:AuthContext,provi
     {companyId:body.companyId,amountMinor:body.amountMinor,termsAccepted:body.termsAccepted,termsVersion:body.termsVersion},
     context.now(),provider);
   if(result.status!=="rejected")
-    return authResponse({status:result.status,orderId:result.orderId,url:result.url},result.status==="created"?201:200);
+    return authResponse({status:result.status,orderId:result.orderId,url:result.url,amountMinor:result.amountMinor},result.status==="created"?201:200);
   return authResponse({error:result.reason,
     ...(result.quote?{quote:result.quote}:{}),
     ...(result.reason==="terms_version_stale"?{termsVersion:BUSINESS_PAYMENT_TERMS_VERSION}:{})},

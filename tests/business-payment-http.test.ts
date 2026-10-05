@@ -10,6 +10,8 @@ import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { handleCsrfToken, handleSignIn } from "../lib/auth/endpoints.ts";
 import { handlePreviewTopup, handleReadPaymentStep, handleStartCheckout, handleStartTopup } from "../lib/business/endpoints.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
+import { CHECKOUT_MAX_MINOR } from "../lib/business/checkout.ts";
+import { launchPricing } from "../lib/preseason/rules.ts";
 import {
   BusinessOnboardingService, type WorkEmailVerificationRequestIntent,
 } from "../lib/business/onboarding.ts";
@@ -413,5 +415,91 @@ test("the top-up routes take the checkout's envelope and refuse a company that h
     assert.equal((await unavailable.json() as {error:string}).error,"checkout_unavailable");
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get() as {n:number}).n,0);
     assert.equal(calls.length,0);
+  } finally {sql.close();}
+});
+
+/** An approved, verified, rankable company with an owner, and (optionally) a confirmed founding entry, written directly: this suite tests the routes, not how a company gets there. */
+function approvedCompany(sql:DatabaseSync,id:string,ownerId:string,withEntry:boolean) {
+  sql.prepare("UPDATE accounts SET work_email_verified_at=1 WHERE id=?").run(ownerId);
+  sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at,verification)
+    VALUES (?,?,?,?,?,?,'CZ','Manufacturing','',1,'verified')`).run(id,id,id,`${id} s.r.o.`,`CZ-${id}`,`${id}.test`);
+  sql.prepare("UPDATE companies SET ranking_eligible=1 WHERE id=?").run(id);
+  sql.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,
+    verification_state,moderation_state,ranking_eligible,created_at,updated_at)
+    VALUES (?,'business',?,?,'CZ','Manufacturing','active','published','verified','clear',0,1,1)`).run(id,id,id);
+  sql.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES (?,?)").run(id,id);
+  sql.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,attested_at,terms_version,revision,updated_at)
+    VALUES (?,?,?,'accepted',1,'v1',1,1)`).run(`app-${id}`,id,ownerId);
+  sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES (?,?,'owner',1)").run(id,ownerId);
+  sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
+    VALUES (?,?,?,?,1,1)`).run(id,ownerId,`${id}.test`,`owner@${id}.test`);
+  if(!withEntry)return;
+  sql.prepare("INSERT OR IGNORE INTO pricing_versions(id,campaign_id,config_json,active,created_at) VALUES ('preseason-eur-v1','preseason',?,1,1)")
+    .run(JSON.stringify(launchPricing));
+  sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
+    pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
+    VALUES (?,?,?,'preseason','test','entry',2500,2500,'EUR','preseason-eur-v1','founding',?,1,2)`).run(`entry-${id}`,id,id,`cs_entry_${id}`);
+  sql.prepare(`INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten)
+    SELECT ?,'preseason','test',COUNT(*)+1,1,?,1 FROM founding_entries`)
+    .run(id,`entry-${id}`);
+}
+
+test("top-up routes: a member of company B naming company A is refused on start and preview, and no order is written; A's owner can preview and start, with the amount honest on resume",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts}=setup(clock);
+  try {
+    const jarA=await signIn(context,accounts,sql,clock,"owner-a","owner-a@personal.test");
+    const jarB=await signIn(context,accounts,sql,clock,"owner-b","owner-b@personal.test");
+    approvedCompany(sql,"acme","owner-a",true);
+    approvedCompany(sql,"beta","owner-b",true);
+    const calls:string[]=[];
+    const provider={async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const orders=()=>(sql.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE kind='topup'").get() as {n:number}).n;
+    const terms={termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
+    const start=async(jar:Record<string,string>,body:object)=>handleStartTopup(provider)(await request("/api/business/topup",{body,cookies:jar}),context);
+    const preview=async(jar:Record<string,string>,body:object)=>handlePreviewTopup(await request("/api/business/topup/preview",{body,cookies:jar}),context);
+    const json=async(response:Response)=>await response.json() as Record<string,unknown>&{quote?:{pending?:{amountMinor:number}|null}};
+
+    // IDOR: B's owner names A's company.
+    for(const [name,call] of [["start",start],["preview",preview]] as const){
+      const response=await call(jarB,{companyId:"acme",amountMinor:1000,...terms});
+      assert.equal(response.status,403,`${name}: another company's id`);
+      assert.equal((await json(response)).error,"forbidden");
+    }
+    assert.equal(orders(),0,"no order for a foreign company");
+    assert.equal(calls.length,0);
+
+    // Preview, happy path: the server's effect for the amount; it writes nothing.
+    const good=await preview(jarA,{companyId:"acme",amountMinor:1000});
+    assert.equal(good.status,200);
+    const body=await json(good) as unknown as {status:string;effect:{amountMinor:number;currentSupportMinor:number;projectedSupportMinor:number;listable:boolean}};
+    assert.equal(body.status,"ok");
+    assert.equal(body.effect.amountMinor,1000);
+    assert.equal(body.effect.projectedSupportMinor,body.effect.currentSupportMinor+1000);
+    assert.equal(body.effect.listable,true);
+    assert.equal(orders(),0,"a preview creates no order");
+    // Preview refusals.
+    assert.equal((await preview(jarA,{companyId:"acme",amountMinor:launchPricing.minimumTopupMinor-1})).status,400);
+    assert.equal((await json(await preview(jarA,{companyId:"acme",amountMinor:CHECKOUT_MAX_MINOR+1}))).error,"amount_too_large");
+    assert.equal((await json(await preview(jarA,{companyId:"acme",amountMinor:"1000"}))).error,"invalid_request");
+    assert.equal((await json(await preview(jarA,{companyId:"../acme",amountMinor:1000}))).error,"invalid_request");
+    assert.equal(orders(),0);
+
+    // Start, then a stale tab with another amount, then the explicit resume.
+    const created=await start(jarA,{companyId:"acme",amountMinor:2000,...terms});
+    assert.equal(created.status,201);
+    const first=await json(created) as unknown as {orderId:string;amountMinor:number};
+    assert.equal(first.amountMinor,2000);
+    const stale=await start(jarA,{companyId:"acme",amountMinor:5000,...terms});
+    assert.equal(stale.status,409);
+    const refused=await json(stale);
+    assert.equal(refused.error,"quote_changed");
+    assert.equal(refused.quote?.pending?.amountMinor,2000,"the refusal names the open amount");
+    assert.equal(orders(),1);assert.equal(calls.length,1);
+    const resumed=await start(jarA,{companyId:"acme",amountMinor:2000,...terms});
+    assert.equal(resumed.status,200);
+    const again=await json(resumed) as unknown as {status:string;orderId:string;amountMinor:number};
+    assert.deepEqual([again.status,again.orderId,again.amountMinor],["resumed",first.orderId,2000]);
+    assert.equal(orders(),1);
   } finally {sql.close();}
 });

@@ -1898,7 +1898,7 @@ model already carries both participant types and separate ranking universes.
 > reconciler books confirmed support; a refund or lost dispute on a top-up
 > takes back only that top-up's credit, and a top-up order can neither create
 > nor remove the founding place (reconciliation touches it for `entry` orders
-> only). One open unpaid top-up per company (a duplicate submit resumes it);
+> only). One open unpaid top-up per company (a duplicate submit of the SAME amount resumes it and the response carries `amountMinor`; a DIFFERENT amount is refused `quote_changed` with the pending amount in the quote, and the form flips to that amount so continuing is explicit);
 > top-ups and entry checkouts SHARE the three-per-company-per-day limit (the
 > safer default). The top-up floor is the active pricing version's
 > `minimumTopupMinor` (launch pricing: EUR 1.00) and `topupsEnabled` switches
@@ -1916,6 +1916,11 @@ model already carries both participant types and separate ranking universes.
 > dispute removes the founding place; top-up credit currently stays on the
 > ledger and the board - say if it should not); (4) whether a rapid-top-up
 > abuse rule is wanted before launch (MASTER_PLAN "suspicious rapid top-ups").
+> **Still founder decisions, pending (not decided in code):** (a) board
+> eligibility/credit after the entry is removed (item 3 above); (b) whether
+> entry and top-ups share one daily limit (item 2; shared today); (c) whether
+> a top-up may start while a dispute on the company's entry or another order
+> is open (currently not blocked).
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.

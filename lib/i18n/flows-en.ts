@@ -330,6 +330,7 @@ export const flows={
   topupErrorNoEntry:"This company has no confirmed entry to add support to.",
   topupErrorDisabled:"Top-ups are switched off for this campaign. Nothing was charged.",
   topupErrorQuoteChanged:"The top-up terms changed while you were deciding. Check them and continue.",
+  topupErrorPendingDiffers:"A top-up for a different amount is already open for this company, so nothing new was started and nothing was charged. The amount below is that open top-up's; continue it, or wait until it expires to start another amount.",
   topupErrorTooMany:"This company started three checkouts today (entry and top-ups together). Nothing was charged; a new one can start tomorrow.",
   unauthorized:"You need to be signed in to do that.",
   emailUnverifiedGate:"Confirm your account email first.",

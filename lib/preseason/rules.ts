@@ -91,6 +91,16 @@ export function calculateBoard(companies:Company[],orders:Order[],events:Payment
  * was confirmed earlier stays ahead, so a top-up that only equals another
  * company's total does not pass it. A company that cannot be listed (not
  * verified or not ranking-eligible) has no position before or after.
+ *
+ * This is an APPROXIMATION of the board, and says "provisional" for that
+ * reason. The board's final tiebreak at an equal total is `id.localeCompare`;
+ * a projection cannot know the moment the top-up would be confirmed, so it
+ * assumes `now` and treats a competitor whose total was attained at or before
+ * `now` as ahead. Every such competitor attained its total before the top-up
+ * could be confirmed, so the earlier-attainment rule puts it ahead and the id
+ * tiebreak is never reached; only an equal `attainedAt` (both at `now`) is
+ * decided here in the competitor's favour rather than by id. The effect is at
+ * worst a pessimistic position, and the displayed rank is never a promise.
  */
 export type ProvisionalRankEffect={listable:boolean;amountMinor:number;currentSupportMinor:number;projectedSupportMinor:number;
   currentRank:number|null;projectedRank:number|null;boardSize:number};

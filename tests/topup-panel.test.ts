@@ -15,9 +15,9 @@ import { PAYMENT_PLATFORM_GAPS, type PaymentStepView } from "../lib/business/pay
  */
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 
-async function loadPanel() {
+async function loadModule(entry:string) {
   const built=await esbuild.build({
-    entryPoints:[path.join(root,"components/topup-panel.tsx")],
+    entryPoints:[path.join(root,entry)],
     bundle:true, write:false, format:"esm", platform:"node", target:"es2022",
     jsx:"automatic", tsconfig:path.join(root,"tsconfig.json"),
     external:["react","react-dom","react-dom/server"],
@@ -27,6 +27,8 @@ async function loadPanel() {
   try { return await import(pathToFileURL(tmp).href); }
   finally { fs.unlinkSync(tmp); }
 }
+
+const loadPanel=()=>loadModule("components/topup-panel.tsx");
 
 const unlocked:PaymentStepView={companyId:"company-1",unlocked:true,blockers:[],role:"owner",roleMayPay:true,
   checkoutAvailable:true,platformGaps:PAYMENT_PLATFORM_GAPS};
@@ -92,4 +94,28 @@ test("the provisional label and the not-listed refusal are part of the copy",()=
   assert.match(t.topupProvisional,/only once the payment is confirmed/);
   assert.match(t.topupNotListed,/no position is shown/);
   assert.match(t.topupIntro,/none of those can be bought/);
+});
+
+test("a resumed top-up shows its own amount, and a refusal that names a different open amount flips the form to it",async()=>{
+  const open={...quote,pending:{orderId:"order-1",amountMinor:2000,expiresAt:1_800_000_000_000}};
+  const html=await show({quote:open});
+  assert.ok(html.includes(esc(t.topupResume)));
+  assert.match(html,/<strong>€20\.00<\/strong>/,"the open amount is shown, not an input for another");
+  assert.doesNotMatch(html,/<input inputMode/,"no amount to type while one is open");
+  assert.ok(html.includes(esc(t.topupResumeCta)));
+
+  const {refusalView}=await loadModule("components/topup-form.tsx");
+  // A stale tab typed 50 while a 20 top-up is open: the server refuses with that quote.
+  const flipped=refusalView("quote_changed",open,"50");
+  assert.equal(flipped.quote.pending.amountMinor,2000);
+  assert.equal(flipped.message,t.topupErrorPendingDiffers);
+  assert.match(flipped.message,/different amount is already open/);
+  // Without an open top-up, quote_changed keeps its own wording and resets the amount to the minimum.
+  const changed=refusalView("quote_changed",quote,"50");
+  assert.equal(changed.message,t.topupErrorQuoteChanged);
+  assert.equal(changed.amount,"1");
+  // Any other refusal keeps what was typed; an unknown one is the generic message; no quote leaves the form as it is.
+  assert.equal(refusalView("amount_below_minimum",quote,"0.5").message,t.topupErrorBelowMinimum);
+  assert.equal(refusalView("nonsense",undefined,"7").message,t.checkoutErrorGeneric);
+  assert.deepEqual([refusalView("forbidden",undefined,"7").quote,refusalView("forbidden",undefined,"7").amount],[null,"7"]);
 });

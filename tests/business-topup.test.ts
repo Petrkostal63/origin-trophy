@@ -309,11 +309,12 @@ test("starting writes a topup order, the terms and an audit row; a duplicate sub
     assert.equal(JSON.parse(audit[0].details_json as string).kind,"topup");
     assert.deepEqual(snapshot(sql),before,"an unpaid top-up credits nothing and creates no founding entry");
     assert.equal(calls.length,1);assert.equal(calls[0].kind,"topup");
-    // Submitting again - any amount, any member - continues the open top-up; the quote shows it to resume.
+    // Submitting the same amount again, by any member, continues the open top-up; the quote shows it to resume.
     const quote=await topup.quote("admin-acme","acme",at+1000);
     assert.equal(quote.status==="ok"&&quote.value.status==="quotable"&&quote.value.pending?.orderId,first.orderId);
-    const again=await topup.start("admin-acme",{companyId:"acme",amountMinor:7777,...terms},at+1000,provider);
-    assert.deepEqual(again,{status:"resumed",orderId:first.orderId,url:first.url});
+    assert.equal(first.amountMinor,1000);
+    const again=await topup.start("admin-acme",{companyId:"acme",amountMinor:1000,...terms},at+1000,provider);
+    assert.deepEqual(again,{status:"resumed",orderId:first.orderId,url:first.url,amountMinor:1000});
     assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1,"one open top-up per company");
     assert.equal(rows(sql,"SELECT amount_minor FROM payment_orders WHERE id=?",first.orderId)[0].amount_minor,1000);
     // The top-up holds no tier place: the entry quote of another company is unchanged by it.
@@ -456,4 +457,115 @@ test("the schema already carries the kind: a topup order is a payment order of k
       pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES ('t2','acme','acme','preseason','test','bonus',100,100,'EUR','preseason-eur-v1','topup',1,2)`).run(),
       /orders_kind|CHECK/);
   } finally {sql.close();}
+});
+
+/** Holds a service at its transaction boundary so another write can land first (as in tests/business-checkout.test.ts). */
+function heldAtTransaction(db:Database) {
+  let release=()=>{}; let arrived=()=>{};
+  const gate=new Promise<void>(settle=>{release=settle;});
+  const reached=new Promise<void>(settle=>{arrived=settle;});
+  const held:Database={
+    prepare:(query:string)=>db.prepare(query),
+    async batch<T>(statements:Statement[]) { arrived();await gate;return db.batch<T>(statements); },
+  };
+  return {db:held,release,reached};
+}
+
+test("a different amount while a top-up is open is refused with the pending amount, never silently swapped; no provider session, no order",async()=>{
+  const {sql,topup,entered}=setup();
+  try {
+    await entered("acme",2500);
+    const {provider,calls}=fakeProvider();
+    const at=NOW+60_000;
+    const first=await topup.start("owner-acme",{companyId:"acme",amountMinor:2000,...terms},at,provider);
+    assert.equal(first.status,"created");
+    if(first.status!=="created")throw new Error("unreachable");
+    // A stale tab types 50.
+    const stale=await topup.start("owner-acme",{companyId:"acme",amountMinor:5000,...terms},at+1000,provider);
+    assert.equal(stale.status,"rejected");
+    if(stale.status!=="rejected"||stale.reason!=="quote_changed")throw new Error(`unexpected ${JSON.stringify(stale)}`);
+    assert.equal(stale.quote?.status==="quotable"&&stale.quote.pending?.amountMinor,2000,"the refusal carries the open top-up's amount");
+    assert.equal(stale.quote?.status==="quotable"&&stale.quote.pending?.orderId,first.orderId);
+    assert.equal(calls.length,1,"no second provider session");
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1);
+    assert.equal(rows(sql,"SELECT amount_minor FROM payment_orders WHERE id=?",first.orderId)[0].amount_minor,2000);
+    // A malformed amount is still invalid, not a mismatch.
+    const bad=await topup.start("owner-acme",{companyId:"acme",amountMinor:"20",...terms},at+1000,provider);
+    assert.deepEqual(bad,{status:"rejected",reason:"invalid_request"});
+    // Resuming explicitly, with the pending amount, continues the same order and says which amount.
+    const resumed=await topup.start("owner-acme",{companyId:"acme",amountMinor:2000,...terms},at+2000,provider);
+    assert.deepEqual(resumed,{status:"resumed",orderId:first.orderId,url:first.url,amountMinor:2000});
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1);
+  } finally {sql.close();}
+});
+
+test("two concurrent submits of the same top-up make exactly one order: the loser resumes it",async()=>{
+  const {sql,db,topup,entered}=setup();
+  try {
+    await entered("acme",2500);
+    const {provider,calls}=fakeProvider();
+    const at=NOW+60_000;
+    const held=heldAtTransaction(db);
+    const slow=new BusinessTopupService(held.db,newId);
+    const body={companyId:"acme",amountMinor:1500,...terms};
+    // The slow submit has read "nothing open" and is about to write; the other lands first.
+    const slowResult=slow.start("owner-acme",body,at,provider);
+    await held.reached;
+    const winner=await topup.start("admin-acme",body,at,provider);
+    assert.equal(winner.status,"created");
+    held.release();
+    const loser=await slowResult;
+    assert.equal(loser.status,"resumed");
+    assert.equal(loser.status==="resumed"&&winner.status==="created"&&loser.orderId===winner.orderId,true);
+    assert.equal(loser.status==="resumed"&&loser.amountMinor,1500);
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1,"exactly one order");
+    assert.equal(count(sql,"payment_terms_acceptances WHERE order_id IN (SELECT id FROM payment_orders WHERE kind='topup')"),1);
+    assert.equal(count(sql,"audit_events WHERE action='payment.topup_started'"),1);
+    assert.equal(calls.length,2,"one provider session per order (created, then resumed)");
+  } finally {sql.close();}
+});
+
+test("the same race with another amount: the loser is refused with the winner's quote, not redirected to it",async()=>{
+  const {sql,db,topup,entered}=setup();
+  try {
+    await entered("acme",2500);
+    const {provider,calls}=fakeProvider();
+    const at=NOW+60_000;
+    const held=heldAtTransaction(db);
+    const slow=new BusinessTopupService(held.db,newId);
+    const pending=slow.start("owner-acme",{companyId:"acme",amountMinor:5000,...terms},at,provider);
+    await held.reached;
+    assert.equal((await topup.start("admin-acme",{companyId:"acme",amountMinor:1500,...terms},at,provider)).status,"created");
+    held.release();
+    const refused=await pending;
+    assert.equal(refused.status==="rejected"&&refused.reason,"quote_changed");
+    assert.equal(refused.status==="rejected"&&refused.quote?.status==="quotable"&&refused.quote.pending?.amountMinor,1500);
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1);
+    assert.equal(calls.length,1,"no provider session for the refused loser");
+  } finally {sql.close();}
+});
+
+test("the provider's single-payment ceiling is enforced: the maximum is accepted, one cent more is amount_too_large and writes nothing",async()=>{
+  const {sql,topup,entered}=setup();
+  try {
+    await entered("acme",2500);
+    const {provider,calls}=fakeProvider();
+    const at=NOW+60_000;
+    const over=await topup.start("owner-acme",{companyId:"acme",amountMinor:CHECKOUT_MAX_MINOR+1,...terms},at,provider);
+    assert.equal(over.status==="rejected"&&over.reason,"amount_too_large");
+    assert.equal(over.status==="rejected"&&over.quote?.status==="quotable"&&over.quote.maximumMinor,CHECKOUT_MAX_MINOR);
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),0);assert.equal(calls.length,0);
+    const max=await topup.start("owner-acme",{companyId:"acme",amountMinor:CHECKOUT_MAX_MINOR,...terms},at,provider);
+    assert.equal(max.status==="created"&&max.amountMinor,CHECKOUT_MAX_MINOR);
+  } finally {sql.close();}
+});
+
+test("the provisional tie rule is an approximation: at an equal total attained at 'now', the competitor is counted ahead whatever the id order",()=>{
+  const row=(id:string,rank:number,supportMinor:number,attainedAt:number)=>({id,rank,supportMinor,attainedAt}) as unknown as BoardRow;
+  // "c" would sort before "z" by id on the real board (equal total, equal time); the projection assumes the competitor ahead.
+  const board=[row("z",1,2500,100),row("c",2,1000,30)];
+  assert.equal(provisionalRankEffect(board,"c",1500,100,true).projectedRank,2,"equal total, attained at now: counted ahead");
+  assert.equal(provisionalRankEffect(board,"c",1500,101,true).projectedRank,2,"attained earlier than now: ahead");
+  assert.equal(provisionalRankEffect(board,"c",1500,99,true).projectedRank,1,"attained after now: not ahead");
+  assert.ok("c".localeCompare("z")<0,"the board's id tiebreak would have put c first - the approximation is pinned, not hidden");
 });

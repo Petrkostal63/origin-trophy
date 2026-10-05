@@ -19,6 +19,22 @@ const errors:Record<string,string>={
   too_many_attempts:t.topupErrorTooMany,payment_settling:t.checkoutErrorSettling,
 };
 
+/**
+ * What the form shows after the server refused a top-up. A refusal that carries
+ * a quote replaces the form's terms; when that quote holds an open top-up of
+ * ANOTHER amount than the one typed (a stale tab, a second member), the form
+ * flips to that top-up's own amount and says so, rather than leaving the typed
+ * amount on screen as if it would be charged. Continuing is then explicit.
+ */
+export function refusalView(error:string,quoted:TopupQuote|undefined,typed:string):
+  {quote:Quotable|null;amount:string;message:string} {
+  const quote=quoted?.status==="quotable"?quoted:null;
+  const pendingDiffers=error==="quote_changed"&&quote?.pending!=null;
+  return {quote,
+    amount:quote&&!quote.pending?String(quote.minimumMinor/100):typed,
+    message:pendingDiffers?t.topupErrorPendingDiffers:(errors[error]??t.checkoutErrorGeneric)};
+}
+
 const place=(rank:number|null)=>rank===null?t.topupNoPosition:`#${rank}`;
 
 /**
@@ -71,9 +87,9 @@ export function TopupForm({companyId,quote,terms}:{companyId:string;quote:Quotab
     }
     setWorking(false);
     if(!result.ok){
-      const quoted=(result.data as {quote?:TopupQuote}|undefined)?.quote;
-      if(quoted?.status==="quotable"){ setCurrent(quoted); if(!quoted.pending)setAmount(String(quoted.minimumMinor/100)); }
-      setError(errors[result.error]??t.checkoutErrorGeneric);
+      const view=refusalView(result.error,(result.data as {quote?:TopupQuote}|undefined)?.quote,amount);
+      if(view.quote){ setCurrent(view.quote); setAmount(view.amount); }
+      setError(view.message);
     } else setError(t.checkoutErrorGeneric);
   }
 
