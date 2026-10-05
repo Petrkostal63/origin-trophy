@@ -742,7 +742,8 @@ export const foundingEntries=sqliteTable("founding_entries",{
   orderId:text("order_id").notNull().references(()=>paymentOrders.id),
   foundingTen:integer("founding_ten",{mode:"boolean"}).notNull(),
 },t=>[primaryKey({columns:[t.companyId,t.campaignId,t.mode]}),
-  uniqueIndex("founding_ordinal").on(t.campaignId,t.mode,t.ordinal),check("founding_positive",sql`${t.ordinal}>0`)]);
+  uniqueIndex("founding_ordinal").on(t.campaignId,t.mode,t.ordinal),index("founding_order").on(t.orderId),
+  check("founding_positive",sql`${t.ordinal}>0`)]);
 
 /**
  * The company's logo, and the decision about whether it may be shown.

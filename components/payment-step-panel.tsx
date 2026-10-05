@@ -2,16 +2,16 @@ import { flows as t } from "@/lib/i18n/flows-en";
 import type { PaymentStepBlocker, PaymentPlatformGap, PaymentStepView } from "@/lib/business/payment-step";
 import type { EntryQuote } from "@/lib/business/checkout";
 import { BUSINESS_PAYMENT_TERMS, BUSINESS_PAYMENT_TERMS_STATEMENT, BUSINESS_PAYMENT_TERMS_VERSION } from "@/lib/business/payment-terms";
-import { CheckoutForm } from "./checkout-form";
+import { CheckoutForm, checkoutTime } from "./checkout-form";
 
 /**
  * The Business payment step, as the applicant sees it.
  *
- * It renders a decision the SERVER made and nothing else. There is deliberately
- * no control on it: no checkout exists in this slice, so a button would either
- * do nothing or pretend to take money, and both are worse than saying plainly
- * what is missing. That is also why this is a plain server component - there is
- * no state to hold, nothing to post, and no client bundle to ship.
+ * It renders a decision the SERVER made and nothing else. Its one control, the
+ * checkout form, appears only when the server says this company and this
+ * member may pay, this site can open a checkout and a price was quoted;
+ * everything else is said plainly, never offered as a button that would do
+ * nothing.
  *
  * It reports three separable things, because conflating them is how a screen
  * starts lying:
@@ -103,12 +103,17 @@ export function PaymentStepPanel({companyId,payment,quote=null,returned=null}:
   // The form appears only when the server says this company may pay, this
   // member may pay, this site can open a checkout, and a price was quoted.
   const payable=unlocked&&roleMayPay&&checkoutAvailable&&quote?.status==="quotable";
+  // Coming back from the provider means something only when this company has
+  // a checkout the server knows of; on its own the address proves nothing.
+  const hasCheckout=quote?.status==="quotable"&&quote.pending!==null||quote?.status==="settling";
   return <section className={unlocked?"flow-panel":"flow-panel flow-future"}>
     <h2>{t.paymentTitle} <span className={`state-pill ${unlocked?"state-ok":"state-warn"}`}>
       {unlocked?t.paymentStateUnlocked:t.paymentStateLocked}</span></h2>
     <p className="flow-note">{unlocked?t.paymentUnlockedIntro:t.paymentLockedIntro}</p>
-    {returned==="processing"&&quote?.status!=="entered"&&<p className="flow-message flow-success" role="status">{t.checkoutProcessing}</p>}
-    {returned==="cancelled"&&<p className="flow-message" role="status">{t.checkoutCancelled}</p>}
+    {returned==="processing"&&hasCheckout&&<p className="flow-message flow-success" role="status">{t.checkoutProcessing}</p>}
+    {returned==="cancelled"&&quote?.status==="quotable"&&quote.pending&&<p className="flow-message" role="status">{t.checkoutCancelled}</p>}
+    {unlocked&&quote?.status==="settling"&&<p className="flow-note" role="status">{t.checkoutSettling} {checkoutTime(quote.until)}.</p>}
+    {unlocked&&roleMayPay&&checkoutAvailable&&!quote&&<p className="flow-note" role="status">{t.checkoutQuoteUnavailable}</p>}
     {unlocked&&quote?.status==="entered"&&<p className="flow-message flow-success" role="status">{t.checkoutEntered}</p>}
     {unlocked&&quote?.status==="campaign_closed"&&<p className="flow-note">{t.checkoutClosed}</p>}
     {unlocked&&quote?.status==="pricing_missing"&&<p className="flow-note">{t.checkoutPricingMissing}</p>}
@@ -137,9 +142,10 @@ export function PaymentStepPanel({companyId,payment,quote=null,returned=null}:
     {/* A role is necessary, never sufficient. The Owner/Admin line is split by
         `unlocked` so it cannot read as "your role is what opens this" while the
         company is still shut. */}
-    <p className="flow-note">{roleMayPay
+    {/* "You can pay" only next to the form it describes. */}
+    {(!roleMayPay||!unlocked||payable)&&<p className="flow-note">{roleMayPay
       ?unlocked?t.paymentRoleMayPayUnlocked:t.paymentRoleMayPayLocked
-      :t.paymentRoleReadOnly}</p>
+      :t.paymentRoleReadOnly}</p>}
     <p className="flow-note">{t.paymentNothingCreated}</p>
   </section>;
 }

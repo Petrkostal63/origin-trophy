@@ -1841,12 +1841,15 @@ model already carries both participant types and separate ranking universes.
 
 > **Checkout, test mode (2026-10-05), branch `claude/p05-checkout`, awaiting
 > independent review; no box below is checked by it.** Server-side entry
-> quote from the active pricing version (launch pricing seeded by 0029 where
-> none is active), the minimum and the sponsored-ranking rule shown before
+> quote from the active pricing version (MASTER_PLAN 2.4's launch pricing,
+> stored and audited by the first order while none is active), the minimum and the sponsored-ranking rule shown before
 > paying, payment terms (a DRAFT for legal review) accepted and recorded per
 > order, one guarded batch for order + terms + audit (who may pay and the
 > tier's capacity decided inside it; unpaid orders hold their place for 35
-> minutes and are resumed), a Stripe test Checkout session, and the return
+> minutes and are resumed; a company whose checkout ended with a session open
+> starts no other for an hour, in case its payment is still being confirmed;
+> three entry checkouts per company per day), a Stripe test Checkout session
+> (at least 30 minutes, extending a hold asked for late), and the return
 > states on the company's page (a return confirms nothing). Not yet:
 > reconciliation of verified provider state into payment events, the support
 > ledger, the Founding Ten ordinal and the board; top-ups; live mode (needs

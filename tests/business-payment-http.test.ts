@@ -360,5 +360,17 @@ test("the checkout route takes money only through the reviewed envelope, for the
     const stale=await post({body:{...body,termsVersion:"old"},cookies:jar});
     assert.equal(stale.status,409);
     assert.equal((await stale.json() as {termsVersion:string}).termsVersion,BUSINESS_PAYMENT_TERMS_VERSION);
+    // A GET is not a way in.
+    assert.equal((await post({body,cookies:jar,method:"GET"})).status,405);
+    // And each account is rate limited.
+    let limited:Response|null=null;
+    for(let attempt=0;attempt<25&&!limited;attempt++){
+      const response=await post({body,cookies:jar});
+      if(response.status===429)limited=response;
+    }
+    assert.ok(limited,"the checkout route is rate limited");
+    assert.equal((await limited.json() as {error:string}).error,"rate_limited");
+    assert.ok(Number(limited.headers.get("Retry-After"))>0);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get() as {n:number}).n,1,"every other attempt resumed the one order");
   } finally {sql.close();}
 });
