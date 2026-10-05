@@ -156,4 +156,38 @@ tierOpen: À partir de l’entreprise {from}
 tierFrom: à partir de {price}
 tierBadge: + badge Founding Ten pour toujours
 tierNote: Montants minimaux d’entrée prévus. Le minimum donne accès au classement, pas à une position : l’ordre suit le total du soutien éligible confirmé. Vous verrez les conditions définitives et la grille tarifaire en vigueur avant de payer.
+flowAuthSignIn: Se connecter
+flowAuthSignUp: Créer un compte
+flowAuthRegister: S’inscrire
+flowAuthEmail: Email
+flowAuthPassword: Mot de passe
+flowAuthSignInTitle: Se connecter à Origin Trophy
+flowAuthSignInIntro: Utilisez l’email et le mot de passe choisis lors de votre inscription.
+flowAuthSignUpTitle: Créer votre compte Origin Trophy
+flowAuthSignUpIntro: Votre email de connexion peut être personnel. Vous confirmerez un email professionnel distinct plus tard, lors de la candidature de l’entreprise.
+flowAuthPasswordHint: Au moins 12 caractères. La longueur compte plus que les symboles.
+flowAuthSubmitting: En cours…
+flowAuthSignInCta: Se connecter
+flowAuthSignUpCta: Créer un compte
+flowAuthHaveAccount: Vous avez déjà un compte ?
+flowAuthNoAccount: Pas encore de compte ?
+flowAuthSignUpAccepted: Consultez votre boîte de réception. Si cette adresse n’est pas encore inscrite, une confirmation est en route.
+flowAuthSignUpNeutral: Nous répondons de la même manière, que l’adresse soit déjà inscrite ou non. Cette page ne permet donc pas de savoir qui possède un compte.
+flowAuthInvalidCredentials: Cette combinaison d’email et de mot de passe n’a pas été acceptée.
+flowAuthSecondFactor: Code de vérification
+flowAuthSecondFactorHint: Le code à six chiffres de votre application d’authentification.
+flowAuthSecondFactorWanted: Saisissez le code de vérification de votre application d’authentification.
+flowAuthEmailRequired: Saisissez l’adresse email de votre compte.
+flowAuthPasswordRequired: Saisissez votre mot de passe.
+flowAuthPasswordTooShort: Votre mot de passe doit contenir au moins 12 caractères.
+flowAuthCredentialsRejected: Cette adresse email ou ce mot de passe n’a pas été accepté. Utilisez une adresse email valide et un mot de passe d’au moins 12 caractères.
+flowAuthGenericFailure: Un problème est survenu. Rien n’a été enregistré.
+flowAuthRateLimited: Trop de tentatives. Patientez un instant puis réessayez.
+flowAuthOffline: Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.
+flowAuthForgotPassword: Mot de passe oublié ?
+flowAuthMailDeferred: L’envoi d’emails n’est pas encore activé ; aucun message ne peut être envoyé pour le moment. Il s’agit d’un travail prévu, pas d’une erreur de votre part.
+flowAuthLocaleSaveFailed: Vous êtes connecté, mais la langue de vos emails n’a pas pu être enregistrée.
+flowAuthContinueAccount: accéder à votre compte
+flowAuthRetryLocaleSave: Réessayer d’enregistrer la langue
+flowAuthServiceUnavailable: La connexion et l’inscription sont temporairement indisponibles. Veuillez réessayer plus tard.
 `);

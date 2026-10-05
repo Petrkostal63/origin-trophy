@@ -156,4 +156,38 @@ tierOpen: С компании {from}
 tierFrom: от {price}
 tierBadge: + значок Founding Ten навсегда
 tierNote: Планируемые минимальные суммы входа. Минимум даёт вход, а не позицию: порядок определяет общая подтверждённая засчитываемая поддержка. Окончательные условия и действующий прайс-лист вы увидите перед оплатой.
+flowAuthSignIn: Войти
+flowAuthSignUp: Создать аккаунт
+flowAuthRegister: Регистрация
+flowAuthEmail: Электронная почта
+flowAuthPassword: Пароль
+flowAuthSignInTitle: Войти в Origin Trophy
+flowAuthSignInIntro: Используй адрес электронной почты и пароль, с которыми зарегистрировался.
+flowAuthSignUpTitle: Создай аккаунт Origin Trophy
+flowAuthSignUpIntro: Адрес для входа может быть личным. Отдельный рабочий адрес компании подтвердишь позже при подаче заявки компании.
+flowAuthPasswordHint: Не менее 12 символов. Длина важнее специальных знаков.
+flowAuthSubmitting: Обработка…
+flowAuthSignInCta: Войти
+flowAuthSignUpCta: Создать аккаунт
+flowAuthHaveAccount: Уже есть аккаунт?
+flowAuthNoAccount: Ещё нет аккаунта?
+flowAuthSignUpAccepted: Проверь входящие. Если этот адрес ещё не зарегистрирован, подтверждение уже отправляется.
+flowAuthSignUpNeutral: Мы отвечаем одинаково независимо от того, зарегистрирован ли адрес. Эта страница не позволяет узнать, у кого есть аккаунт.
+flowAuthInvalidCredentials: Эта комбинация адреса и пароля не принята.
+flowAuthSecondFactor: Код подтверждения
+flowAuthSecondFactorHint: Шестизначный код из приложения-аутентификатора.
+flowAuthSecondFactorWanted: Введи код подтверждения из приложения-аутентификатора.
+flowAuthEmailRequired: Введи адрес электронной почты своего аккаунта.
+flowAuthPasswordRequired: Введи пароль.
+flowAuthPasswordTooShort: Пароль должен содержать не менее 12 символов.
+flowAuthCredentialsRejected: Этот адрес или пароль не принят. Используй действительный адрес и пароль не менее чем из 12 символов.
+flowAuthGenericFailure: Что-то пошло не так. Ничего не сохранено.
+flowAuthRateLimited: Слишком много попыток. Подожди немного и попробуй снова.
+flowAuthOffline: Не удалось связаться с сервером. Проверь соединение и попробуй снова.
+flowAuthForgotPassword: Забыл пароль?
+flowAuthMailDeferred: Отправка писем ещё не включена, поэтому сейчас сообщение нельзя отправить. Это запланированная работа, а не твоя ошибка.
+flowAuthLocaleSaveFailed: Ты вошёл, но не удалось сохранить язык писем.
+flowAuthContinueAccount: перейти в свой аккаунт
+flowAuthRetryLocaleSave: Сохранить язык ещё раз
+flowAuthServiceUnavailable: Вход и регистрация временно недоступны. Попробуй позже.
 `);

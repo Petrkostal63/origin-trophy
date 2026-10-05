@@ -156,4 +156,38 @@ tierOpen: कंपनी {from} से आगे
 tierFrom: {price} से शुरू
 tierBadge: + Founding Ten बैज, हमेशा के लिए
 tierNote: नियोजित न्यूनतम प्रवेश राशि। न्यूनतम राशि प्रवेश दिलाती है, स्थान नहीं: क्रम कुल पुष्टि किए गए पात्र समर्थन से तय होता है। भुगतान से पहले आप अंतिम शर्तें और मान्य मूल्य सूची देखेंगे।
+flowAuthSignIn: साइन इन करें
+flowAuthSignUp: खाता बनाएँ
+flowAuthRegister: पंजीकरण करें
+flowAuthEmail: ईमेल
+flowAuthPassword: पासवर्ड
+flowAuthSignInTitle: Origin Trophy में साइन इन करें
+flowAuthSignInIntro: पंजीकरण वाला ईमेल और पासवर्ड इस्तेमाल करें।
+flowAuthSignUpTitle: अपना Origin Trophy खाता बनाएँ
+flowAuthSignUpIntro: लॉगिन ईमेल निजी हो सकता है। कंपनी के आवेदन के दौरान बाद में अलग कार्य ईमेल की पुष्टि करेंगे।
+flowAuthPasswordHint: कम से कम 12 अक्षर। प्रतीकों से अधिक लंबाई मायने रखती है।
+flowAuthSubmitting: प्रक्रिया जारी है…
+flowAuthSignInCta: साइन इन करें
+flowAuthSignUpCta: खाता बनाएँ
+flowAuthHaveAccount: पहले से खाता है?
+flowAuthNoAccount: अभी खाता नहीं है?
+flowAuthSignUpAccepted: इनबॉक्स देखें। अगर यह पता अभी पंजीकृत नहीं है, तो पुष्टि भेजी जा रही है।
+flowAuthSignUpNeutral: पता पंजीकृत हो या न हो, हमारा जवाब एक जैसा होता है। इसलिए इस पृष्ठ से पता नहीं चल सकता कि किसका खाता है।
+flowAuthInvalidCredentials: यह ईमेल और पासवर्ड संयोजन स्वीकार नहीं किया गया।
+flowAuthSecondFactor: सत्यापन कोड
+flowAuthSecondFactorHint: आपके प्रमाणक ऐप का छह अंकों वाला कोड।
+flowAuthSecondFactorWanted: प्रमाणक ऐप का सत्यापन कोड दर्ज करें।
+flowAuthEmailRequired: अपने खाते का ईमेल पता दर्ज करें।
+flowAuthPasswordRequired: पासवर्ड दर्ज करें।
+flowAuthPasswordTooShort: पासवर्ड कम से कम 12 अक्षरों का होना चाहिए।
+flowAuthCredentialsRejected: यह ईमेल पता या पासवर्ड स्वीकार नहीं किया गया। मान्य ईमेल पता और कम से कम 12 अक्षरों का पासवर्ड इस्तेमाल करें।
+flowAuthGenericFailure: कुछ गलत हुआ। कुछ भी सहेजा नहीं गया।
+flowAuthRateLimited: बहुत अधिक प्रयास। थोड़ी देर रुककर फिर प्रयास करें।
+flowAuthOffline: सर्वर से संपर्क नहीं हो सका। कनेक्शन जाँचें और फिर प्रयास करें।
+flowAuthForgotPassword: पासवर्ड भूल गए?
+flowAuthMailDeferred: ईमेल भेजना अभी चालू नहीं है, इसलिए इस समय कोई संदेश नहीं भेजा जा सकता। यह नियोजित काम है, आपकी गलती नहीं।
+flowAuthLocaleSaveFailed: आप साइन इन हैं, लेकिन ईमेल की भाषा सहेजी नहीं जा सकी।
+flowAuthContinueAccount: अपने खाते पर जाएँ
+flowAuthRetryLocaleSave: भाषा सहेजने का फिर प्रयास करें
+flowAuthServiceUnavailable: साइन इन और पंजीकरण अस्थायी रूप से उपलब्ध नहीं हैं। बाद में फिर प्रयास करें।
 `);

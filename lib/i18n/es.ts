@@ -156,4 +156,38 @@ tierOpen: Desde la empresa {from}
 tierFrom: desde {price}
 tierBadge: + insignia Founding Ten para siempre
 tierNote: Importes mínimos de entrada previstos. El mínimo da la entrada, no una posición: el orden sigue el total del apoyo elegible confirmado. Verás las condiciones definitivas y la lista de precios vigente antes de pagar.
+flowAuthSignIn: Iniciar sesión
+flowAuthSignUp: Crear cuenta
+flowAuthRegister: Registrarse
+flowAuthEmail: Correo electrónico
+flowAuthPassword: Contraseña
+flowAuthSignInTitle: Inicia sesión en Origin Trophy
+flowAuthSignInIntro: Usa el correo y la contraseña con los que te registraste.
+flowAuthSignUpTitle: Crea tu cuenta de Origin Trophy
+flowAuthSignUpIntro: Tu correo de acceso puede ser personal. Más adelante confirmarás un correo de trabajo de la empresa distinto, durante su solicitud.
+flowAuthPasswordHint: Al menos 12 caracteres. La longitud importa más que los símbolos.
+flowAuthSubmitting: Procesando…
+flowAuthSignInCta: Iniciar sesión
+flowAuthSignUpCta: Crear cuenta
+flowAuthHaveAccount: ¿Ya tienes una cuenta?
+flowAuthNoAccount: ¿Aún no tienes cuenta?
+flowAuthSignUpAccepted: Revisa tu bandeja de entrada. Si esa dirección aún no está registrada, una confirmación está en camino.
+flowAuthSignUpNeutral: Respondemos igual tanto si la dirección ya está registrada como si no. Esta página no permite descubrir quién tiene una cuenta.
+flowAuthInvalidCredentials: No se aceptó esa combinación de correo y contraseña.
+flowAuthSecondFactor: Código de verificación
+flowAuthSecondFactorHint: El código de seis dígitos de tu aplicación de autenticación.
+flowAuthSecondFactorWanted: Introduce el código de verificación de tu aplicación de autenticación.
+flowAuthEmailRequired: Introduce la dirección de correo de tu cuenta.
+flowAuthPasswordRequired: Introduce tu contraseña.
+flowAuthPasswordTooShort: Tu contraseña debe tener al menos 12 caracteres.
+flowAuthCredentialsRejected: No se aceptó esa dirección de correo o contraseña. Usa una dirección válida y una contraseña de al menos 12 caracteres.
+flowAuthGenericFailure: Algo salió mal. No se guardó nada.
+flowAuthRateLimited: Demasiados intentos. Espera un momento y vuelve a intentarlo.
+flowAuthOffline: No se pudo contactar con el servidor. Comprueba tu conexión y vuelve a intentarlo.
+flowAuthForgotPassword: ¿Olvidaste tu contraseña?
+flowAuthMailDeferred: El envío de correo aún no está activado, por lo que ahora no se puede enviar ningún mensaje. Es trabajo previsto, no un error tuyo.
+flowAuthLocaleSaveFailed: Has iniciado sesión, pero no se pudo guardar el idioma de tus correos.
+flowAuthContinueAccount: continuar a tu cuenta
+flowAuthRetryLocaleSave: Volver a guardar el idioma
+flowAuthServiceUnavailable: El inicio de sesión y el registro no están disponibles temporalmente. Inténtalo más tarde.
 `);

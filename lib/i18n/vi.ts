@@ -156,4 +156,38 @@ tierOpen: Từ doanh nghiệp thứ {from}
 tierFrom: từ {price}
 tierBadge: + huy hiệu Founding Ten mãi mãi
 tierNote: Mức tham gia tối thiểu dự kiến. Mức tối thiểu cho bạn quyền tham gia, không phải vị trí: thứ tự theo tổng mức hỗ trợ hợp lệ đã xác nhận. Bạn sẽ thấy điều khoản cuối cùng và bảng giá hiện hành trước khi thanh toán.
+flowAuthSignIn: Đăng nhập
+flowAuthSignUp: Tạo tài khoản
+flowAuthRegister: Đăng ký
+flowAuthEmail: Email
+flowAuthPassword: Mật khẩu
+flowAuthSignInTitle: Đăng nhập Origin Trophy
+flowAuthSignInIntro: Dùng email và mật khẩu bạn đã đăng ký.
+flowAuthSignUpTitle: Tạo tài khoản Origin Trophy của bạn
+flowAuthSignUpIntro: Email đăng nhập có thể là địa chỉ cá nhân. Bạn sẽ xác nhận một email công việc riêng của công ty sau, khi nộp hồ sơ doanh nghiệp.
+flowAuthPasswordHint: Ít nhất 12 ký tự. Độ dài quan trọng hơn ký hiệu.
+flowAuthSubmitting: Đang xử lý…
+flowAuthSignInCta: Đăng nhập
+flowAuthSignUpCta: Tạo tài khoản
+flowAuthHaveAccount: Đã có tài khoản?
+flowAuthNoAccount: Chưa có tài khoản?
+flowAuthSignUpAccepted: Kiểm tra hộp thư đến. Nếu địa chỉ này chưa đăng ký, thư xác nhận đang được gửi đến.
+flowAuthSignUpNeutral: Chúng tôi trả lời giống nhau dù địa chỉ đã đăng ký hay chưa, nên không thể dùng trang này để biết ai có tài khoản.
+flowAuthInvalidCredentials: Tổ hợp email và mật khẩu này không được chấp nhận.
+flowAuthSecondFactor: Mã xác minh
+flowAuthSecondFactorHint: Mã sáu chữ số từ ứng dụng xác thực của bạn.
+flowAuthSecondFactorWanted: Nhập mã xác minh từ ứng dụng xác thực của bạn.
+flowAuthEmailRequired: Nhập địa chỉ email của tài khoản.
+flowAuthPasswordRequired: Nhập mật khẩu.
+flowAuthPasswordTooShort: Mật khẩu phải có ít nhất 12 ký tự.
+flowAuthCredentialsRejected: Email hoặc mật khẩu này không được chấp nhận. Hãy dùng email hợp lệ và mật khẩu ít nhất 12 ký tự.
+flowAuthGenericFailure: Đã xảy ra lỗi. Không có gì được lưu.
+flowAuthRateLimited: Quá nhiều lần thử. Chờ một chút rồi thử lại.
+flowAuthOffline: Không thể kết nối đến máy chủ. Kiểm tra kết nối rồi thử lại.
+flowAuthForgotPassword: Quên mật khẩu?
+flowAuthMailDeferred: Gửi email chưa được bật, nên hiện không thể gửi tin nhắn. Đây là công việc đã lên kế hoạch, không phải lỗi của bạn.
+flowAuthLocaleSaveFailed: Bạn đã đăng nhập nhưng không thể lưu ngôn ngữ email.
+flowAuthContinueAccount: tiếp tục đến tài khoản
+flowAuthRetryLocaleSave: Thử lưu ngôn ngữ lại
+flowAuthServiceUnavailable: Đăng nhập và đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.
 `);

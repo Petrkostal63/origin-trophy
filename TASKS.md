@@ -2328,6 +2328,29 @@ model already carries both participant types and separate ranking universes.
 > the limit, and a smoke run against the deployed preview: behaviour that
 > happens to work locally proves nothing about the edge.**
 
+### GPT-owned auth flow localization/accessibility — slice 1 (pending independent review)
+
+Founder-authorized branch codex/auth-flow-locales, base
+cdfeb29904a1456ff5eb8d3a7060a07e8e5da191. Only sign-in/sign-up and their shared form
+use complete server-resolved copy from 34 appended flowAuth keys in all 20 catalogs.
+The pure typed picker receives getLanguage().t; client code imports no catalogs.
+Labels, credential/server refusals, server-requested MFA, neutral signup, working
+state and language-save retry/continuation are localized; Arabic inherits RTL.
+Legacy helper defaults and every flows-en value stay unchanged. The supplied copy
+can explain auth_unavailable without changing its code/status or revealing identity.
+Existing endpoints, CSRF resets, rates, password floor and guest guard are preserved.
+
+Reset, verification, Business, terms, account and header localization are separate
+next slices; legal acceptance wording is outside this copy slice. Foreign catalog
+keys/order and other agents' UI/CSS remain untouched. No security checklist item is
+marked complete. Local gates: 11 meaningful new auth tests; targeted 26/26
+(auth-flow-locales, auth-form-credentials, mail-recipient-locale-ui, i18n); full
+788/788; check PASS; lint 0 errors and 3 existing warnings; build PASS.
+Local base comparison confirms all 20 catalogs append-only and all accepted
+English flow values unchanged, including Unicode punctuation. Exact-source
+independent review remains pending; parent owns push/PR, and only the founder
+may merge. No unmerged deployment.
+
 ## P0.14 — Production cutover
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.

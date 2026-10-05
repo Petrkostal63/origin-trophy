@@ -156,4 +156,38 @@ tierOpen: Mulai perusahaan ke-{from}
 tierFrom: mulai {price}
 tierBadge: + lencana Founding Ten selamanya
 tierNote: Jumlah masuk minimum yang direncanakan. Minimum memberi Anda tempat masuk, bukan posisi: urutan mengikuti total dukungan memenuhi syarat yang telah dikonfirmasi. Anda akan melihat ketentuan akhir dan daftar harga yang berlaku sebelum membayar.
+flowAuthSignIn: Masuk
+flowAuthSignUp: Buat akun
+flowAuthRegister: Daftar
+flowAuthEmail: Email
+flowAuthPassword: Kata sandi
+flowAuthSignInTitle: Masuk ke Origin Trophy
+flowAuthSignInIntro: Gunakan email dan kata sandi yang digunakan saat mendaftar.
+flowAuthSignUpTitle: Buat akun Origin Trophy Anda
+flowAuthSignUpIntro: Email masuk boleh berupa alamat pribadi. Anda akan mengonfirmasi email kerja perusahaan yang terpisah nanti saat pengajuan perusahaan.
+flowAuthPasswordHint: Minimal 12 karakter. Panjang lebih penting daripada simbol.
+flowAuthSubmitting: Sedang diproses…
+flowAuthSignInCta: Masuk
+flowAuthSignUpCta: Buat akun
+flowAuthHaveAccount: Sudah punya akun?
+flowAuthNoAccount: Belum punya akun?
+flowAuthSignUpAccepted: Periksa kotak masuk. Jika alamat itu belum terdaftar, konfirmasi sedang dikirim.
+flowAuthSignUpNeutral: Kami memberi jawaban yang sama apakah alamat sudah terdaftar atau belum, sehingga halaman ini tidak dapat dipakai untuk mengetahui siapa yang memiliki akun.
+flowAuthInvalidCredentials: Kombinasi email dan kata sandi itu tidak diterima.
+flowAuthSecondFactor: Kode verifikasi
+flowAuthSecondFactorHint: Kode enam digit dari aplikasi autentikator Anda.
+flowAuthSecondFactorWanted: Masukkan kode verifikasi dari aplikasi autentikator Anda.
+flowAuthEmailRequired: Masukkan alamat email akun Anda.
+flowAuthPasswordRequired: Masukkan kata sandi Anda.
+flowAuthPasswordTooShort: Kata sandi harus memiliki minimal 12 karakter.
+flowAuthCredentialsRejected: Alamat email atau kata sandi itu tidak diterima. Gunakan alamat email yang valid dan kata sandi minimal 12 karakter.
+flowAuthGenericFailure: Terjadi kesalahan. Tidak ada yang disimpan.
+flowAuthRateLimited: Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.
+flowAuthOffline: Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.
+flowAuthForgotPassword: Lupa kata sandi?
+flowAuthMailDeferred: Pengiriman email belum diaktifkan, jadi pesan belum dapat dikirim saat ini. Ini pekerjaan yang direncanakan, bukan kesalahan Anda.
+flowAuthLocaleSaveFailed: Anda sudah masuk, tetapi bahasa email tidak dapat disimpan.
+flowAuthContinueAccount: lanjut ke akun Anda
+flowAuthRetryLocaleSave: Coba simpan bahasa lagi
+flowAuthServiceUnavailable: Proses masuk dan pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
 `);

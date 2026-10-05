@@ -156,4 +156,38 @@ tierOpen: কোম্পানি {from} থেকে
 tierFrom: {price} থেকে
 tierBadge: + চিরকালের Founding Ten ব্যাজ
 tierNote: পরিকল্পিত ন্যূনতম প্রবেশমূল্য। ন্যূনতম অর্থ প্রবেশ নিশ্চিত করে, অবস্থান নয়: ক্রম ঠিক হয় মোট নিশ্চিত যোগ্য সহায়তা দিয়ে। অর্থ প্রদানের আগে আপনি চূড়ান্ত শর্ত ও বৈধ মূল্যতালিকা দেখবেন।
+flowAuthSignIn: সাইন ইন করুন
+flowAuthSignUp: অ্যাকাউন্ট তৈরি করুন
+flowAuthRegister: নিবন্ধন করুন
+flowAuthEmail: ইমেইল
+flowAuthPassword: পাসওয়ার্ড
+flowAuthSignInTitle: Origin Trophy-তে সাইন ইন করুন
+flowAuthSignInIntro: নিবন্ধনের ইমেইল ও পাসওয়ার্ড ব্যবহার করুন।
+flowAuthSignUpTitle: আপনার Origin Trophy অ্যাকাউন্ট তৈরি করুন
+flowAuthSignUpIntro: লগইন ইমেইল ব্যক্তিগত হতে পারে। পরে কোম্পানির আবেদন করার সময় আলাদা কাজের ইমেইল নিশ্চিত করবেন।
+flowAuthPasswordHint: অন্তত 12 অক্ষর। চিহ্নের চেয়ে দৈর্ঘ্য বেশি গুরুত্বপূর্ণ।
+flowAuthSubmitting: কাজ চলছে…
+flowAuthSignInCta: সাইন ইন করুন
+flowAuthSignUpCta: অ্যাকাউন্ট তৈরি করুন
+flowAuthHaveAccount: আগেই অ্যাকাউন্ট আছে?
+flowAuthNoAccount: এখনো অ্যাকাউন্ট নেই?
+flowAuthSignUpAccepted: ইনবক্স দেখুন। ঠিকানাটি এখনো নিবন্ধিত না হলে নিশ্চিতকরণ পাঠানো হচ্ছে।
+flowAuthSignUpNeutral: ঠিকানা নিবন্ধিত হোক বা না হোক, আমরা একই উত্তর দিই। তাই এই পৃষ্ঠা দিয়ে কার অ্যাকাউন্ট আছে তা জানা যায় না।
+flowAuthInvalidCredentials: এই ইমেইল ও পাসওয়ার্ডের সমন্বয় গ্রহণ করা হয়নি।
+flowAuthSecondFactor: যাচাইকরণ কোড
+flowAuthSecondFactorHint: আপনার অথেনটিকেটর অ্যাপের ছয় সংখ্যার কোড।
+flowAuthSecondFactorWanted: অথেনটিকেটর অ্যাপের যাচাইকরণ কোড লিখুন।
+flowAuthEmailRequired: আপনার অ্যাকাউন্টের ইমেইল ঠিকানা লিখুন।
+flowAuthPasswordRequired: পাসওয়ার্ড লিখুন।
+flowAuthPasswordTooShort: পাসওয়ার্ডে অন্তত 12 অক্ষর থাকতে হবে।
+flowAuthCredentialsRejected: এই ইমেইল ঠিকানা বা পাসওয়ার্ড গ্রহণ করা হয়নি। বৈধ ইমেইল ও অন্তত 12 অক্ষরের পাসওয়ার্ড ব্যবহার করুন।
+flowAuthGenericFailure: কিছু ভুল হয়েছে। কিছুই সংরক্ষিত হয়নি।
+flowAuthRateLimited: অনেক বেশি চেষ্টা হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।
+flowAuthOffline: সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।
+flowAuthForgotPassword: পাসওয়ার্ড ভুলে গেছেন?
+flowAuthMailDeferred: ইমেইল পাঠানো এখনো চালু হয়নি, তাই এখন কোনো বার্তা পাঠানো যাবে না। এটি পরিকল্পিত কাজ, আপনার ভুল নয়।
+flowAuthLocaleSaveFailed: আপনি সাইন ইন আছেন, কিন্তু ইমেইলের ভাষা সংরক্ষণ করা যায়নি।
+flowAuthContinueAccount: আপনার অ্যাকাউন্টে যান
+flowAuthRetryLocaleSave: ভাষা সংরক্ষণের চেষ্টা আবার করুন
+flowAuthServiceUnavailable: সাইন ইন ও নিবন্ধন সাময়িকভাবে অনুপলব্ধ। পরে আবার চেষ্টা করুন।
 `);

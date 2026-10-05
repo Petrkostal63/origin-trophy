@@ -156,4 +156,38 @@ tierOpen: {from}번째 기업부터
 tierFrom: {price}부터
 tierBadge: + 영구 Founding Ten 배지
 tierNote: 계획된 최소 참가 금액입니다. 최소 금액은 참가를 보장할 뿐 순위를 보장하지 않습니다. 순위는 확인된 적격 후원 총액으로 정해집니다. 최종 조건과 유효한 가격표는 결제 전에 확인할 수 있습니다.
+flowAuthSignIn: 로그인
+flowAuthSignUp: 계정 만들기
+flowAuthRegister: 가입
+flowAuthEmail: 이메일
+flowAuthPassword: 비밀번호
+flowAuthSignInTitle: Origin Trophy 로그인
+flowAuthSignInIntro: 가입할 때 사용한 이메일과 비밀번호를 입력하세요.
+flowAuthSignUpTitle: Origin Trophy 계정 만들기
+flowAuthSignUpIntro: 로그인 이메일은 개인 주소여도 됩니다. 나중에 기업 신청 과정에서 별도의 회사 업무 이메일을 확인합니다.
+flowAuthPasswordHint: 12자 이상. 기호보다 길이가 더 중요합니다.
+flowAuthSubmitting: 처리 중…
+flowAuthSignInCta: 로그인
+flowAuthSignUpCta: 계정 만들기
+flowAuthHaveAccount: 이미 계정이 있나요?
+flowAuthNoAccount: 아직 계정이 없나요?
+flowAuthSignUpAccepted: 받은편지함을 확인하세요. 이 주소가 아직 등록되지 않았다면 확인 메일이 도착할 예정입니다.
+flowAuthSignUpNeutral: 주소가 등록되었는지와 관계없이 같은 답변을 하므로 이 페이지로 누가 계정을 갖고 있는지 알아낼 수 없습니다.
+flowAuthInvalidCredentials: 이 이메일과 비밀번호 조합이 승인되지 않았습니다.
+flowAuthSecondFactor: 인증 코드
+flowAuthSecondFactorHint: 인증 앱의 6자리 코드입니다.
+flowAuthSecondFactorWanted: 인증 앱의 인증 코드를 입력하세요.
+flowAuthEmailRequired: 계정의 이메일 주소를 입력하세요.
+flowAuthPasswordRequired: 비밀번호를 입력하세요.
+flowAuthPasswordTooShort: 비밀번호는 12자 이상이어야 합니다.
+flowAuthCredentialsRejected: 이 이메일 주소 또는 비밀번호가 승인되지 않았습니다. 유효한 이메일 주소와 12자 이상의 비밀번호를 사용하세요.
+flowAuthGenericFailure: 문제가 발생했습니다. 아무것도 저장되지 않았습니다.
+flowAuthRateLimited: 시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.
+flowAuthOffline: 서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.
+flowAuthForgotPassword: 비밀번호를 잊으셨나요?
+flowAuthMailDeferred: 이메일 전송은 아직 활성화되지 않아 지금은 메시지를 보낼 수 없습니다. 예정된 작업이며 사용자의 잘못이 아닙니다.
+flowAuthLocaleSaveFailed: 로그인되었지만 이메일 언어를 저장하지 못했습니다.
+flowAuthContinueAccount: 계정으로 계속 이동
+flowAuthRetryLocaleSave: 언어 저장 다시 시도
+flowAuthServiceUnavailable: 로그인과 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도하세요.
 `);

@@ -156,4 +156,38 @@ tierOpen: Ab Unternehmen {from}
 tierFrom: ab {price}
 tierBadge: + Founding-Ten-Abzeichen für immer
 tierNote: Geplante Mindestbeträge für den Einstieg. Das Minimum sichert den Einstieg, nicht die Position: Die Reihenfolge richtet sich nach der gesamten bestätigten anrechenbaren Unterstützung. Die endgültigen Bedingungen und die gültige Preisliste sehen Sie vor der Zahlung.
+flowAuthSignIn: Anmelden
+flowAuthSignUp: Konto erstellen
+flowAuthRegister: Registrieren
+flowAuthEmail: E-Mail
+flowAuthPassword: Passwort
+flowAuthSignInTitle: Bei Origin Trophy anmelden
+flowAuthSignInIntro: Verwenden Sie die E-Mail-Adresse und das Passwort Ihrer Registrierung.
+flowAuthSignUpTitle: Ihr Origin Trophy-Konto erstellen
+flowAuthSignUpIntro: Ihre Anmelde-E-Mail darf eine private Adresse sein. Eine separate geschäftliche E-Mail bestätigen Sie später bei der Unternehmensbewerbung.
+flowAuthPasswordHint: Mindestens 12 Zeichen. Länge ist wichtiger als Sonderzeichen.
+flowAuthSubmitting: Wird bearbeitet…
+flowAuthSignInCta: Anmelden
+flowAuthSignUpCta: Konto erstellen
+flowAuthHaveAccount: Sie haben bereits ein Konto?
+flowAuthNoAccount: Noch kein Konto?
+flowAuthSignUpAccepted: Prüfen Sie Ihren Posteingang. Falls diese Adresse noch nicht registriert ist, ist eine Bestätigung unterwegs.
+flowAuthSignUpNeutral: Wir antworten unabhängig davon gleich, ob eine Adresse registriert ist. Diese Seite verrät daher nicht, wer ein Konto hat.
+flowAuthInvalidCredentials: Diese Kombination aus E-Mail und Passwort wurde nicht akzeptiert.
+flowAuthSecondFactor: Bestätigungscode
+flowAuthSecondFactorHint: Der sechsstellige Code aus Ihrer Authenticator-App.
+flowAuthSecondFactorWanted: Geben Sie den Bestätigungscode aus Ihrer Authenticator-App ein.
+flowAuthEmailRequired: Geben Sie die E-Mail-Adresse Ihres Kontos ein.
+flowAuthPasswordRequired: Geben Sie Ihr Passwort ein.
+flowAuthPasswordTooShort: Ihr Passwort muss mindestens 12 Zeichen lang sein.
+flowAuthCredentialsRejected: Diese E-Mail-Adresse oder dieses Passwort wurde nicht akzeptiert. Verwenden Sie eine gültige E-Mail-Adresse und ein Passwort mit mindestens 12 Zeichen.
+flowAuthGenericFailure: Etwas ist schiefgegangen. Es wurde nichts gespeichert.
+flowAuthRateLimited: Zu viele Versuche. Warten Sie kurz und versuchen Sie es erneut.
+flowAuthOffline: Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
+flowAuthForgotPassword: Passwort vergessen?
+flowAuthMailDeferred: Der E-Mail-Versand ist noch nicht eingeschaltet, daher kann gerade keine Nachricht versendet werden. Das ist geplante Arbeit, kein Fehler Ihrerseits.
+flowAuthLocaleSaveFailed: Sie sind angemeldet, aber Ihre E-Mail-Sprache konnte nicht gespeichert werden.
+flowAuthContinueAccount: weiter zu Ihrem Konto
+flowAuthRetryLocaleSave: Sprache erneut speichern
+flowAuthServiceUnavailable: Anmeldung und Registrierung sind vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.
 `);

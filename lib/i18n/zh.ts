@@ -156,4 +156,38 @@ tierOpen: 第 {from} 家企业起
 tierFrom: {price} 起
 tierBadge: + 永久 Founding Ten 徽章
 tierNote: 计划中的最低入场金额。最低金额只保证入场，不保证名次：排序取决于已确认的合格支持总额。付款前你将看到最终条款和有效价目表。
+flowAuthSignIn: 登录
+flowAuthSignUp: 创建账户
+flowAuthRegister: 注册
+flowAuthEmail: 电子邮箱
+flowAuthPassword: 密码
+flowAuthSignInTitle: 登录 Origin Trophy
+flowAuthSignInIntro: 使用注册时的邮箱和密码。
+flowAuthSignUpTitle: 创建你的 Origin Trophy 账户
+flowAuthSignUpIntro: 登录邮箱可以是个人邮箱。稍后提交企业申请时，你会验证另一个企业工作邮箱。
+flowAuthPasswordHint: 至少 12 个字符。长度比特殊符号更重要。
+flowAuthSubmitting: 处理中…
+flowAuthSignInCta: 登录
+flowAuthSignUpCta: 创建账户
+flowAuthHaveAccount: 已有账户？
+flowAuthNoAccount: 还没有账户？
+flowAuthSignUpAccepted: 请查看收件箱。如果该邮箱尚未注册，确认邮件正在发送。
+flowAuthSignUpNeutral: 无论邮箱是否已经注册，我们都给出相同答复，因此无法通过此页面查出谁拥有账户。
+flowAuthInvalidCredentials: 该邮箱与密码的组合未被接受。
+flowAuthSecondFactor: 验证码
+flowAuthSecondFactorHint: 身份验证应用中的六位数字代码。
+flowAuthSecondFactorWanted: 请输入身份验证应用中的验证码。
+flowAuthEmailRequired: 请输入账户的邮箱地址。
+flowAuthPasswordRequired: 请输入密码。
+flowAuthPasswordTooShort: 密码必须至少包含 12 个字符。
+flowAuthCredentialsRejected: 该邮箱或密码未被接受。请使用有效邮箱地址和至少 12 个字符的密码。
+flowAuthGenericFailure: 出现问题。未保存任何内容。
+flowAuthRateLimited: 尝试次数过多。请稍候再试。
+flowAuthOffline: 无法连接服务器。请检查网络连接后重试。
+flowAuthForgotPassword: 忘记密码？
+flowAuthMailDeferred: 邮件发送尚未启用，目前无法发送消息。这是计划中的工作，不是你的问题。
+flowAuthLocaleSaveFailed: 你已登录，但无法保存邮件语言。
+flowAuthContinueAccount: 继续前往账户
+flowAuthRetryLocaleSave: 重试保存语言
+flowAuthServiceUnavailable: 登录和注册暂时不可用。请稍后再试。
 `);
