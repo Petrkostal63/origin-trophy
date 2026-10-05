@@ -1,7 +1,11 @@
 import { OT_MARK } from "./brand-mark.ts";
 
-/** Roughly how wide a line sets, to size the badge: a wide (CJK) character one em, a capital .72, anything else .56. */
-const textWidth=(text:string,size:number,tracking=0)=>[...text].reduce((ems,char)=>ems+tracking+(/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/u.test(char)?1:/\p{Lu}/u.test(char)?.72:char===" "?.3:.56),0)*size;
+/** Wide (CJK, Hangul, fullwidth) characters set about one em. */
+const WIDE=/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/u;
+/** Arabic, Hebrew-adjacent and Indic/Southeast Asian scripts: letters, marks and conjuncts run wider than Latin; counted conservatively. */
+const BROAD=/[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff\u0900-\u0dff\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1780-\u17ff]/u;
+/** Roughly how wide a line sets, to size the badge: a wide (CJK) character one em, Arabic/Indic/Thai and kin .8, a capital .72, anything else .56. */
+export const textWidth=(text:string,size:number,tracking=0)=>[...text].reduce((ems,char)=>ems+tracking+(WIDE.test(char)?1:BROAD.test(char)?.8:/\p{Lu}/u.test(char)?.72:char===" "?.3:.56),0)*size;
 
 /** Bidirectional controls a name could carry to reorder what is shown around it. */
 const BIDI_CONTROLS=new RegExp("["+String.fromCodePoint(0x061c,0x200e,0x200f)

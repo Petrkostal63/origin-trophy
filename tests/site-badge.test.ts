@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BADGE_NAME_LIMIT, badgeName, siteBadge } from "../lib/site-badge.ts";
+import { BADGE_NAME_LIMIT, badgeName, siteBadge, textWidth } from "../lib/site-badge.ts";
 import { OT_MARK } from "../lib/brand-mark.ts";
 import { catalogs } from "../lib/i18n/catalogs.ts";
 
@@ -80,4 +80,20 @@ test("only a company on the board has a badge, embeddable anywhere, current with
   assert.match(offer,/const alt=copy\.alt\.replace\(\/&\/g,"&amp;"\)/);
   for(const [locale,t] of Object.entries(catalogs))for(const key of ["badgeTitle","badgeHelp","badgeCopy","badgeCopied"] as const)assert.ok(t[key]?.trim(),`${locale}.${key}`);
   assert.doesNotMatch(catalogs.pt.badgeTitle+catalogs.pt.badgeHelp,/selo/i,"a badge, not a seal");
+});
+
+test("wide scripts get room: a long Arabic, Devanagari or CJK name is never narrower than its text sets",()=>{
+  const width=(svg:string)=>Number(svg.match(/width="(\d+)"/)![1]);
+  const textLeft=14+40+12, pad=14;
+  const arabic="شركة الأمل الدولية للصناعات الغذائية والتجارة".slice(0,BADGE_NAME_LIMIT);
+  const devanagari="भारतीय अंतरराष्ट्रीय खाद्य उद्योग एवं व्यापार निगम सीमित";
+  const cjk="株式会社オリジン工業有限会社東京本社国際貿易販売事業部門第二営業所";
+  assert.equal([...arabic].length,BADGE_NAME_LIMIT);
+  for(const [name,em] of [[arabic,.7],[devanagari,.7],[cjk,1]] as const){
+    const shown=badgeName(name);
+    const svg=siteBadge({name:shown,rank:1,label:"Sponsored position",rtl:name===arabic});
+    assert.ok(width(svg)>=textLeft+[...shown].length*em*15+pad,`${name} fits`);
+    assert.ok(textWidth(shown,15)>=[...shown].length*em*15,"estimate is at least the conservative factor");
+  }
+  assert.ok(textWidth("ab",10)<textWidth("اب",10),"a Latin letter is narrower than an Arabic one");
 });
