@@ -3,6 +3,7 @@ import { PreseasonRepository } from "../preseason/repository.ts";
 import { businessTopupMinimumMinor, pricingSchema, provisionalRankEffect, type ProvisionalRankEffect } from "../preseason/rules.ts";
 import { BusinessPaymentStepService, COMPANY_MAY_START_PAYMENT, companyMayStartPaymentBindings } from "./payment-step.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
+import { TOPUP_UNDER_CAP, topupCapStanding, topupUnderCapBindings } from "./topup-cap.ts";
 import {
   CHECKOUT_CAMPAIGN, CHECKOUT_DAILY_LIMIT, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_MODE, CHECKOUT_SETTLE_MS,
   DAILY_LIMITED_KINDS, DAY_MS, UNPAID_ATTEMPT, loadCheckoutOrder, openCheckoutSession, unpaidAttemptsToday,
@@ -42,10 +43,14 @@ export type TopupQuote=
     /** The company's place on the TEST board today, before any top-up. */
     standing:{currentSupportMinor:number;currentRank:number|null;boardSize:number;listable:boolean};
     /** This company's unpaid top-up still holding its hold, to resume rather than duplicate. */
-    pending:{orderId:string;amountMinor:number;expiresAt:number}|null}
+    pending:{orderId:string;amountMinor:number;expiresAt:number}|null;
+    /** The daily top-up cap now in force for this company (3, or an operator exception's) and how many new top-ups it may still start today. */
+    dailyCap:number;dailyLeft:number}
   |{status:"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"}
   /** A dispute is open on one of this company's payments; no top-up starts until it is decided. */
   |{status:"dispute_open"}
+  /** The company already holds its cap of top-ups for the last 24 hours (see topup-cap.ts); a new one starts only when one ages out or an operator grants an exception. */
+  |{status:"topup_daily_cap";cap:number;used:number}
   /** A top-up checkout ended unconfirmed; a payment made just before may still be confirmed until `until`. */
   |{status:"settling";until:number};
 
@@ -55,7 +60,7 @@ export type TopupQuoteResult=
 
 export type TopupRefusal="forbidden"|"invalid_request"|"terms_required"|"terms_version_stale"|"amount_below_minimum"
   |"amount_too_large"|"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"|"quote_changed"
-  |"provider_unavailable"|"too_many_attempts"|"payment_settling"|"dispute_open";
+  |"provider_unavailable"|"too_many_attempts"|"payment_settling"|"dispute_open"|"topup_daily_cap";
 
 export type TopupPreviewResult=
   |{status:"ok";effect:ProvisionalRankEffect;quote:Extract<TopupQuote,{status:"quotable"}>}
@@ -87,7 +92,18 @@ const OPEN_TOPUP=(alias:string)=>`${alias}.kind='topup' AND ${alias}.expires_at>
  * top-up and no ended top-up checkout whose payment may still be confirmed, and
  * it started fewer than CHECKOUT_DAILY_LIMIT unpaid checkout attempts (entry or
  * top-up; one that ended in confirmed money never counts) today, and no dispute
- * is open on any of its payments.
+ * is open on any of its payments, and it holds fewer top-ups than its daily cap
+ * (TOPUP_UNDER_CAP: confirmed or still-in-flight top-up orders in the last 24
+ * hours against max(3, an active operator exception's cap); see topup-cap.ts).
+ *
+ * Bindings, in order: id, campaign, mode, amount, support, pricing version,
+ * tier, created_at, expires_at | company | the payment authority
+ * (companyMayStartPaymentBindings) | pricing version, campaign | company,
+ * campaign, mode (founding entry) | company, campaign, mode, now (open top-up) |
+ * company, campaign, mode, now-settle, now (settling top-up) | company,
+ * campaign, mode, now-day, daily limit (unpaid attempts) | topupUnderCapBindings:
+ * company, campaign, mode, now-day, now-settle, now, company, now, now (top-up
+ * cap) | company, campaign, mode (open dispute).
  */
 const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,
   amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
@@ -105,6 +121,7 @@ const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,camp
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=settling.id))
     AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
       AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>? AND ${UNPAID_ATTEMPT("recent")})<?
+    AND ${TOPUP_UNDER_CAP}
     AND NOT ${OPEN_DISPUTE}`;
 
 const identifierLike=(value:unknown):value is string=>
@@ -165,11 +182,15 @@ export class BusinessTopupService {
       FROM payment_orders po WHERE po.company_id=? AND po.campaign_id=? AND po.mode=? AND ${OPEN_TOPUP("po")}
       ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now)
       .first<{orderId:string;amountMinor:number;expiresAt:number}>();
+    // A new top-up needs room under the daily cap; an open one is resumed whatever the count (it is already in it).
+    const standing=await topupCapStanding(this.#db,companyId,now);
+    const dailyLeft=Math.max(0,standing.cap-standing.used);
+    if(dailyLeft===0&&!pending)return {status:"topup_daily_cap",cap:standing.cap,used:standing.used};
     const listable=await this.#listable(companyId);
     const effect=provisionalRankEffect(await this.#board(),companyId,businessTopupMinimumMinor(pricing),now,listable);
     return {status:"quotable",pricingVersionId:row.id,minimumMinor:businessTopupMinimumMinor(pricing),maximumMinor:CHECKOUT_MAX_MINOR,currency:"EUR",
       standing:{currentSupportMinor:effect.currentSupportMinor,currentRank:effect.currentRank,boardSize:effect.boardSize,listable},
-      pending:pending??null};
+      pending:pending??null,dailyCap:standing.cap,dailyLeft};
   }
 
   /**
@@ -184,6 +205,7 @@ export class BusinessTopupService {
     if(read.status!=="ok")return {status:"rejected",reason:read.reason};
     const quote=read.value;
     if(quote.status==="settling")return {status:"rejected",reason:"payment_settling",quote};
+    if(quote.status==="topup_daily_cap")return {status:"rejected",reason:"topup_daily_cap",quote};
     if(quote.status!=="quotable")return {status:"rejected",reason:quote.status};
     const amount=input.amountMinor;
     if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
@@ -211,6 +233,7 @@ export class BusinessTopupService {
     if(!read.roleMayPay)return {status:"rejected",reason:"forbidden"};
     const quote=read.value;
     if(quote.status==="settling")return {status:"rejected",reason:"payment_settling",quote};
+    if(quote.status==="topup_daily_cap")return {status:"rejected",reason:"topup_daily_cap",quote};
     if(quote.status!=="quotable")return {status:"rejected",reason:quote.status};
     const amount=input.amountMinor;
     if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
@@ -239,6 +262,7 @@ export class BusinessTopupService {
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,now,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
+        ...topupUnderCapBindings(companyId,now),
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE),
       this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
         SELECT ?,?,?,?,? WHERE ${orderExists}`)
@@ -256,6 +280,7 @@ export class BusinessTopupService {
       if(!again.roleMayPay)return {status:"rejected",reason:"forbidden"};
       const fresh=again.value;
       if(fresh.status==="settling")return {status:"rejected",reason:"payment_settling",quote:fresh};
+      if(fresh.status==="topup_daily_cap")return {status:"rejected",reason:"topup_daily_cap",quote:fresh};
       if(fresh.status!=="quotable")return {status:"rejected",reason:fresh.status};
       // Another tab or member started this company's top-up first: continue that one.
       // ...but only for the same amount; a different one is refused with that quote.

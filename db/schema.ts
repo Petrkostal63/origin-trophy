@@ -969,6 +969,16 @@ export const companyReentryApprovals=sqliteTable("company_reentry_approvals",{
   approvedAt:integer("approved_at").notNull(), note:text("note").notNull(),
 },t=>[primaryKey({columns:[t.disputeOrderId,t.lostMinor]}),index("reentry_company").on(t.companyId),check("reentry_lost",sql`${t.lostMinor} > 0`),check("reentry_note",sql`length(${t.note}) BETWEEN 1 AND 2000`)]);
 
+// An operator's time-limited exception to the daily cap on successful top-ups (0032).
+export const companyTopupCapExceptions=sqliteTable("company_topup_cap_exceptions",{
+  id:text("id").primaryKey(),companyId:text("company_id").notNull().references(()=>companies.id),
+  cap:integer("cap").notNull(),startsAt:integer("starts_at").notNull(),endsAt:integer("ends_at").notNull(),
+  grantedBy:text("granted_by").notNull().references(()=>accounts.id),
+  note:text("note").notNull(),createdAt:integer("created_at").notNull(),
+},t=>[index("topup_cap_exc_company").on(t.companyId,t.endsAt),check("topup_cap_exc_cap",sql`${t.cap} BETWEEN 4 AND 20`),
+  check("topup_cap_exc_window",sql`${t.endsAt} > ${t.startsAt} AND ${t.endsAt} - ${t.startsAt} <= 604800000`),
+  check("topup_cap_exc_note",sql`length(${t.note}) BETWEEN 1 AND 2000`)]);
+
 /** Complete wire bytes, encrypted; immutable after the first writer wins. */
 export const mailProviderRequests=sqliteTable("mail_provider_requests",{
   deliveryKey:text("delivery_key").primaryKey(),purpose:text("purpose").notNull(),

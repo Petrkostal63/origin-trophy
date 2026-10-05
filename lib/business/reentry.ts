@@ -30,7 +30,7 @@ export type ReentryResult=
   |{status:"approved"|"already_approved";disputeOrderId:string}
   |{status:"rejected";reason:"forbidden"|"invalid_request"|"not_found"|"own_company"};
 
-const OPERATOR_MAY_ACT=`(EXISTS (SELECT 1 FROM platform_roles pr JOIN accounts a ON a.id=pr.account_id
+export const OPERATOR_MAY_ACT=`(EXISTS (SELECT 1 FROM platform_roles pr JOIN accounts a ON a.id=pr.account_id
     WHERE pr.account_id=? AND pr.role='operator' AND a.disabled_at IS NULL AND a.work_email_verified_at IS NOT NULL)
   AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.account_id=? AND m.company_id=?))`;
 

@@ -35,7 +35,7 @@ const loadPanel=()=>loadModule("components/topup-panel.tsx");
 const unlocked:PaymentStepView={companyId:"company-1",unlocked:true,blockers:[],role:"owner",roleMayPay:true,
   checkoutAvailable:true,platformGaps:PAYMENT_PLATFORM_GAPS};
 const quote={status:"quotable",pricingVersionId:"preseason-eur-v1",minimumMinor:1000,maximumMinor:99_999_999,currency:"EUR",
-  standing:{currentSupportMinor:2500,currentRank:2,boardSize:3,listable:true},pending:null};
+  standing:{currentSupportMinor:2500,currentRank:2,boardSize:3,listable:true},pending:null,dailyCap:3,dailyLeft:2};
 const esc=(value:string):string=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;")
   .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#x27;");
 
@@ -160,4 +160,21 @@ test("an open dispute is said plainly and offers no form",async()=>{
   assert.doesNotMatch(html,new RegExp(esc(t.topupIntro).slice(0,30)),"no invitation to pay while a dispute is open");
   const {refusalView}=await loadModule("components/topup-form.tsx");
   assert.equal(refusalView("dispute_open",{status:"dispute_open"},"50").message,t.topupErrorDisputeOpen);
+});
+
+test("the panel says how many top-ups are left today; at the cap it explains the limit, how to ask for an exception, and offers no form",async()=>{
+  assert.ok((await show({})).includes(esc(t.topupLeftMany.replace("{n}","2"))));
+  assert.ok((await show({quote:{...quote,dailyLeft:1}})).includes(esc(t.topupLeftOne)));
+  // An open top-up may still be continued with none left: the form (resume) stays, with the honest count.
+  const resume=await show({quote:{...quote,dailyLeft:0,pending:{orderId:"o",amountMinor:2000,expiresAt:1_800_000_000_000}}});
+  assert.ok(resume.includes(esc(t.topupLeftNone)));
+  assert.match(resume,/class="checkout-form"/);
+  const capped=await show({quote:{status:"topup_daily_cap",cap:3,used:3}});
+  assert.ok(capped.includes(esc(t.topupDailyCap)));
+  assert.match(t.topupDailyCap,/contact support to ask for a temporary exception/);
+  assert.match(t.topupDailyCap,/Nothing was charged/);
+  assert.doesNotMatch(capped,/class="checkout-form"/);
+  assert.doesNotMatch(capped,new RegExp(esc(t.topupIntro).slice(0,30)));
+  const {refusalView}=await loadModule("components/topup-form.tsx");
+  assert.equal(refusalView("topup_daily_cap",{status:"topup_daily_cap",cap:3,used:3},"50").message,t.topupErrorDailyCap);
 });

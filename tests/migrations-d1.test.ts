@@ -114,3 +114,21 @@ test("0031 applies cleanly on top of 0030 and adds an empty re-entry approvals t
     assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
   } finally {sql.close();}
 });
+
+test("0032 applies cleanly on top of 0031 and adds an empty top-up cap exceptions table with its limits",()=>{
+  const sql=new DatabaseSync(":memory:");
+  try {
+    const files=migrations();
+    const at=files.findIndex(file=>file.startsWith("0032_"));
+    assert.ok(at>0&&files[at-1].startsWith("0031_"),"0032 follows 0031");
+    for(const file of files.slice(0,at))applyAsD1(sql,readFileSync(`drizzle/${file}`,"utf8"));
+    const tables=()=>(sql.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {name:string}[]).map(row=>row.name);
+    assert.ok(!tables().includes("company_topup_cap_exceptions"));
+    applyAsD1(sql,readFileSync(`drizzle/${files[at]}`,"utf8"));
+    assert.ok(tables().includes("company_topup_cap_exceptions"));
+    assert.deepEqual((sql.prepare("PRAGMA table_info(company_topup_cap_exceptions)").all() as {name:string}[]).map(column=>column.name),
+      ["id","company_id","cap","starts_at","ends_at","granted_by","note","created_at"]);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM company_topup_cap_exceptions").get() as {n:number}).n,0);
+    assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+  } finally {sql.close();}
+});

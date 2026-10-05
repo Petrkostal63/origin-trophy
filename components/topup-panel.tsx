@@ -6,6 +6,9 @@ import { TopupForm } from "./topup-form";
 import { checkoutTime } from "./checkout-form";
 import type { PaymentReturn } from "./payment-step-panel";
 
+/** How many new top-ups the daily cap still allows today, as the server counted them. */
+export const leftToday=(left:number):string=>left<=0?t.topupLeftNone:left===1?t.topupLeftOne:t.topupLeftMany.replace("{n}",String(left));
+
 /**
  * The company's top-up section. It renders a decision the SERVER made: the
  * form appears only when the company's step is unlocked, this member may pay,
@@ -28,10 +31,12 @@ export function TopupPanel({companyId,payment,quote,returned=null}:
     {quote?.status==="topups_disabled"&&<p className="flow-note">{t.topupDisabled}</p>}
     {quote?.status==="campaign_closed"&&<p className="flow-note">{t.topupClosed}</p>}
     {quote?.status==="dispute_open"&&<p className="flow-message flow-warn" role="status">{t.topupDisputeOpen}</p>}
+    {quote?.status==="topup_daily_cap"&&<p className="flow-message flow-warn" role="status">{t.topupDailyCap}</p>}
     {quote?.status==="pricing_missing"&&<p className="flow-note">{t.topupPricingMissing}</p>}
     {quote?.status==="settling"&&<p className="flow-note" role="status">{t.topupSettling} {checkoutTime(quote.until)}.</p>}
-    {quote&&quote.status!=="no_entry"&&quote.status!=="topups_disabled"&&quote.status!=="campaign_closed"&&quote.status!=="pricing_missing"&&quote.status!=="dispute_open"
+    {quote&&quote.status!=="no_entry"&&quote.status!=="topups_disabled"&&quote.status!=="campaign_closed"&&quote.status!=="pricing_missing"&&quote.status!=="dispute_open"&&quote.status!=="topup_daily_cap"
       &&<p className="flow-note">{t.topupIntro}</p>}
+    {quote?.status==="quotable"&&<p className="flow-note" role="status">{leftToday(quote.dailyLeft)}</p>}
     {returned==="processing"&&hasTopup&&<p className="flow-message flow-success" role="status">{t.topupProcessing}</p>}
     {returned==="cancelled"&&quote?.status==="quotable"&&quote.pending&&<p className="flow-message" role="status">{t.topupCancelled}</p>}
     {quote?.status==="quotable"&&!payment.roleMayPay&&<p className="flow-note">{t.topupViewerOnly}</p>}

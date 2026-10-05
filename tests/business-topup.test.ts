@@ -174,7 +174,7 @@ test("the quote carries the configured minimum and the company's standing; only 
     const owner=await topup.quote("owner-acme","acme",NOW+60_000);
     assert.deepEqual(owner,{status:"ok",roleMayPay:true,value:{status:"quotable",pricingVersionId:"preseason-eur-v1",
       minimumMinor:BUSINESS_TOPUP_MINIMUM_MINOR,maximumMinor:CHECKOUT_MAX_MINOR,currency:"EUR",
-      standing:{currentSupportMinor:2500,currentRank:2,boardSize:2,listable:true},pending:null}});
+      standing:{currentSupportMinor:2500,currentRank:2,boardSize:2,listable:true},pending:null,dailyCap:3,dailyLeft:3}});
     const viewer=await topup.quote("viewer-acme","acme",NOW+60_000);
     assert.equal(viewer.status==="ok"&&viewer.roleMayPay,false,"a Viewer may read the terms, not pay");
     // A company with no confirmed entry has nothing to add to.
@@ -426,24 +426,15 @@ test("the daily limit counts unpaid attempts (entry and top-up together), never 
   } finally {sql.close();}
 });
 
-test("successful payments never count toward the daily limit: three paid top-ups, then more are allowed",async()=>{
-  const {sql,topup,entered,confirmedTopup,stripe,reconciler,fetch}=setup();
+test("successful payments never count toward the UNPAID limit; the daily TOP-UP cap (3) is what bounds them: three paid, the fourth refused",async()=>{
+  const {sql,topup,entered,confirmedTopup}=setup();
   try {
     await entered("acme",2500);
     for(const [i,at] of [60_000,61_000,62_000].entries())await confirmedTopup("acme",1000+i,at);
     const next=await topup.start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+70_000,fakeProvider().provider);
-    assert.equal(next.status,"created","a fourth checkout after three paid ones");
-    if(next.status!=="created")throw new Error("unreachable");
-    stripe.set(next.orderId,paid(next.orderId,1000));
-    await reconciler.reconcile(input(`evt_${next.orderId}`,next.orderId,70_000),fetch);
-    for(const at of [80_000,81_000]){
-      const more=await topup.start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},NOW+at,fakeProvider().provider);
-      assert.equal(more.status,"created");
-      if(more.status!=="created")throw new Error("unreachable");
-      stripe.set(more.orderId,paid(more.orderId,1000));
-      await reconciler.reconcile(input(`evt_${more.orderId}`,more.orderId,at),fetch);
-    }
-    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),6);
+    assert.equal(next.status,"rejected");
+    assert.equal(next.status==="rejected"&&next.reason,"topup_daily_cap","not too_many_attempts: three paid orders are not unpaid attempts");
+    assert.equal(count(sql,"payment_orders WHERE kind='topup'"),3);
   } finally {sql.close();}
 });
 

@@ -1931,14 +1931,37 @@ model already carries both participant types and separate ranking universes.
 > amount limit (only the provider's single-payment ceiling applies) and a
 > rapid-top-up abuse rule (MASTER_PLAN "suspicious rapid top-ups").
 >
-> **Accepted risks and notes on top-up abuse (2026-10-05):**
-> (a) ACCEPTED RISK, pending a founder decision: successful payments are not
-> counted by the daily limit, so card testing through repeated SUCCESSFUL
-> EUR 10 top-ups is bounded only by one open top-up at a time, the EUR 10 floor
-> and the open-dispute block. Options: a velocity cap on successful top-ups per
-> day, or a provider risk control (Stripe Radar). This MUST be decided before
-> live mode.
-> (b) Refund cycling is not self-service: refunds are issued only on request by
+> **Daily cap on top-ups (founder decision, issue #6, 2026-10-05), same branch,
+> awaiting independent review (money/authorization/migration 0032); no box
+> below is checked by it.** This replaces the earlier "accepted risk pending a
+> founder decision" about card testing through repeated SUCCESSFUL top-ups: a
+> company may have at most 3 top-ups per rolling 24 hours, separate from and in
+> addition to the 3 UNPAID attempts a day (entry and top-up together). The entry
+> checkout is not subject to it. "Counted" is defined in
+> `lib/business/topup-cap.ts`: a `kind='topup'` order of the company, campaign and
+> mode, created in the last 24h (`created_at>now-24h`), that is CONFIRMED (a
+> `payment_events` row with `confirmed_minor>0`, as `UNPAID_ATTEMPT`; a paid
+> order later refunded or lost still counts) or IN FLIGHT (no confirmed money
+> yet, `provider_closed_at IS NULL`, `expires_at>now-CHECKOUT_SETTLE_MS` and
+> either still open or with a provider session that may be paid late) - so
+> three in flight cannot exceed the cap, and an order that ended unpaid gives its
+> place back. Refusal: `topup_daily_cap`, HTTP 409, with a message that explains
+> the cap and that the company can contact support for an exception; enforced
+> inside `INSERT_TOPUP` (one statement, race-safe) and in the quote, start and
+> preview. An open top-up can still be resumed with none left. Exception
+> (migration `0032_company_topup_cap_exceptions.sql`): an operator, after
+> talking with the company, grants a cap of 4 to 20 for 1 to 168 hours
+> (`/operator/topup-caps`, Czech and English; lists companies at or one below
+> the cap or holding an exception), server-side authorized with the re-entry
+> operator rule (platform operator with a proved work mailbox, not a member of
+> the company), a required note, the exception and its audit row
+> (`company.topup_cap_exception_granted`) in one batch, idempotent on the
+> request key. The effective cap is max(3, cap of an exception active now:
+> `starts_at<=now<ends_at`); an exception only raises the cap and ends by
+> expiring. UI: the top-up panel shows "N top-ups left today" and the cap message
+> (English, `flows-en.ts`). Still open: provider risk control (Stripe Radar) is
+> a separate decision before live mode.
+> Note on abuse: refund cycling is not self-service: refunds are issued only on request by
 > an operator (founder decision, issue #6), so pay/refund/pay loops cannot be
 > automated by a company.
 

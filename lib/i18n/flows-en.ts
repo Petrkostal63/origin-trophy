@@ -338,6 +338,11 @@ export const flows={
   topupErrorPendingDiffers:"A top-up for a different amount is already open for this company, so nothing new was started and nothing was charged. The amount below is that open top-up's; continue it, or wait until it expires to start another amount.",
   topupErrorTooMany:"This company has started three checkout attempts today (entry and top-ups together) that did not end in a confirmed payment. Nothing was charged; a new one can start tomorrow. Successful payments do not count toward this limit.",
   topupErrorDisputeOpen:"A dispute is open on one of this company's payments, so no top-up can start until it is decided. Nothing was charged.",
+  topupDailyCap:"This company has reached its daily limit of top-ups: in any 24 hours, top-ups that are paid, or still open or settling, count toward it. The limit protects against card testing. Nothing was charged. A new top-up can start once an earlier one is more than 24 hours old, or contact support to ask for a temporary exception.",
+  topupErrorDailyCap:"This company has reached its daily limit of top-ups (paid, open or settling top-ups in the last 24 hours), which protects against card testing. Nothing was charged. A new top-up can start once an earlier one is more than 24 hours old, or contact support to ask for a temporary exception.",
+  topupLeftOne:"1 top-up left today",
+  topupLeftMany:"{n} top-ups left today",
+  topupLeftNone:"No top-ups left today",
   unauthorized:"You need to be signed in to do that.",
   emailUnverifiedGate:"Confirm your account email first.",
 } as const;

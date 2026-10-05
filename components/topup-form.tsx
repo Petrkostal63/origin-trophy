@@ -18,7 +18,7 @@ const errors:Record<string,string>={
   no_entry:t.topupErrorNoEntry,topups_disabled:t.topupErrorDisabled,campaign_closed:t.topupClosed,
   pricing_missing:t.topupPricingMissing,rate_limited:t.checkoutErrorRateLimited,
   too_many_attempts:t.topupErrorTooMany,payment_settling:t.checkoutErrorSettling,
-  dispute_open:t.topupErrorDisputeOpen,
+  dispute_open:t.topupErrorDisputeOpen,topup_daily_cap:t.topupErrorDailyCap,
 };
 
 /**

@@ -503,3 +503,32 @@ test("top-up routes: a member of company B naming company A is refused on start 
     assert.equal(orders(),1);
   } finally {sql.close();}
 });
+
+test("top-up start at the daily cap answers HTTP 409 topup_daily_cap, writes nothing, and names the cap in the quote; the preview agrees",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts}=setup(clock);
+  try {
+    const jar=await signIn(context,accounts,sql,clock,"owner-a","owner-a@personal.test");
+    approvedCompany(sql,"acme","owner-a",true);
+    // Three confirmed top-ups in the last 24 hours (written directly: the routes are under test, not payment).
+    for(const n of [1,2,3]){
+      sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
+        pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
+        VALUES (?,'acme','acme','preseason','test','topup',1000,1000,'EUR','preseason-eur-v1','topup',?,?,?)`)
+        .run(`t-${n}`,`cs_t_${n}`,clock.value-1000*n,clock.value+3_600_000);
+      sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,occurred_at,recorded_at,payload_hash)
+        VALUES (?,?,?,1,'confirmed',1000,0,1,1,'h')`).run(`e-${n}`,`evt-${n}`,`t-${n}`);
+    }
+    const provider={async create(order:{id:string}) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const body={companyId:"acme",amountMinor:1000,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
+    const start=await handleStartTopup(provider)(await request("/api/business/topup",{body,cookies:jar}),context);
+    assert.equal(start.status,409);
+    const refused=await start.json() as {error:string;quote?:{status:string;cap:number;used:number}};
+    assert.equal(refused.error,"topup_daily_cap");
+    assert.deepEqual(refused.quote,{status:"topup_daily_cap",cap:3,used:3});
+    const preview=await handlePreviewTopup(await request("/api/business/topup/preview",{body,cookies:jar}),context);
+    assert.equal(preview.status,409);
+    assert.equal((await preview.json() as {error:string}).error,"topup_daily_cap");
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE kind='topup'").get() as {n:number}).n,3);
+  } finally {sql.close();}
+});
