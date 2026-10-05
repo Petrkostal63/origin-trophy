@@ -658,9 +658,12 @@ export const paymentOrders=sqliteTable("payment_orders",{
   supportMinor:integer("support_minor").notNull(), currency:text("currency").notNull(),
   pricingVersionId:text("pricing_version_id").notNull().references(()=>pricingVersions.id),
   pricingTierId:text("pricing_tier_id").notNull(), providerCheckoutId:text("provider_checkout_id"),
+  // When the provider closed this order's unpaid checkout (0030).
+  providerClosedAt:integer("provider_closed_at"),
   createdAt:integer("created_at").notNull(), expiresAt:integer("expires_at").notNull(),
 },t=>[uniqueIndex("orders_checkout").on(t.providerCheckoutId),index("orders_company").on(t.companyId),
   index("orders_participant").on(t.participantId),
+  index("orders_holds").on(t.campaignId,t.mode,t.kind,t.expiresAt),
   check("orders_mode",sql`${t.mode} IN ('test','live')`),
   check("orders_kind",sql`${t.kind} IN ('entry','topup','advertising','games')`),
   check("orders_money",sql`${t.amountMinor} > 0 AND ${t.supportMinor} >= 0 AND ${t.supportMinor} <= ${t.amountMinor}`)]);
@@ -675,6 +678,14 @@ export const paymentEvents=sqliteTable("payment_events",{
 },t=>[uniqueIndex("events_provider_id").on(t.providerEventId),uniqueIndex("events_order_sequence").on(t.orderId,t.sequence),
   check("events_kind",sql`${t.kind} IN ('confirmed','refunded','disputed','reinstated')`),
   check("events_money",sql`${t.confirmedMinor} >= 0 AND ${t.reversedMinor} >= 0 AND ${t.reversedMinor} <= ${t.confirmedMinor}`)]);
+
+// The payment terms a member accepted for one order (P0.5 checkout, 0029).
+export const paymentTermsAcceptances=sqliteTable("payment_terms_acceptances",{
+  orderId:text("order_id").primaryKey().references(()=>paymentOrders.id),
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  termsVersion:text("terms_version").notNull(), acceptedAt:integer("accepted_at").notNull(),
+},t=>[index("payment_terms_account").on(t.accountId,t.acceptedAt)]);
 
 // A support record describes the commercial relationship. It is not a wallet
 // balance and it does not by itself grant rank credit; confirmed ledger entries do.
@@ -733,7 +744,8 @@ export const foundingEntries=sqliteTable("founding_entries",{
   orderId:text("order_id").notNull().references(()=>paymentOrders.id),
   foundingTen:integer("founding_ten",{mode:"boolean"}).notNull(),
 },t=>[primaryKey({columns:[t.companyId,t.campaignId,t.mode]}),
-  uniqueIndex("founding_ordinal").on(t.campaignId,t.mode,t.ordinal),check("founding_positive",sql`${t.ordinal}>0`)]);
+  uniqueIndex("founding_ordinal").on(t.campaignId,t.mode,t.ordinal),index("founding_order").on(t.orderId),
+  check("founding_positive",sql`${t.ordinal}>0`)]);
 
 /**
  * The company's logo, and the decision about whether it may be shown.

@@ -2,10 +2,10 @@ import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
-import { readBrandAssetFor, readDraftFor, readPaymentStepFor } from "@/lib/business/server";
+import { readBrandAssetFor, readDraftFor, readEntryQuoteFor, readPaymentStepFor } from "@/lib/business/server";
 import { BusinessApplicationForm } from "@/components/business-application-form";
 import { BrandAssetPanel } from "@/components/brand-asset-panel";
-import { PaymentStepPanel } from "@/components/payment-step-panel";
+import { PaymentStepPanel, paymentReturnOf } from "@/components/payment-step-panel";
 export const dynamic="force-dynamic";
 
 /**
@@ -16,7 +16,7 @@ export const dynamic="force-dynamic";
  * protects the data. Redirecting an unverified account keeps the journey honest
  * instead of showing a form whose every save would be refused.
  */
-export default async function BusinessApplicationPage() {
+export default async function BusinessApplicationPage({searchParams}:{searchParams:Promise<{payment?:string}>}) {
   const viewer=await readViewer();
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
@@ -34,6 +34,12 @@ export default async function BusinessApplicationPage() {
   const payment=draft?.companyId
     ?await readPaymentStepFor(viewer.accountId,draft.companyId)
     :null;
+  // The entry price, quoted by the server only once the step is open; and what
+  // coming back from the provider's page means - it is never a confirmation.
+  const quote=draft?.companyId&&payment?.unlocked
+    ?await readEntryQuoteFor(viewer.accountId,draft.companyId)
+    :null;
+  const returned=paymentReturnOf((await searchParams).payment);
 
   // A submitted application is no longer a form, so the page stops describing
   // itself as one rather than inviting somebody to come back and keep editing -
@@ -52,11 +58,10 @@ export default async function BusinessApplicationPage() {
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
 
-    {/* The payment step, reported from the server's own unlock decision. There
-        is still no checkout in it: what this closes is the boundary, not P0.5,
-        and the panel says exactly what is still missing rather than offering a
-        control that would do nothing. */}
-    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment}/>
+    {/* The payment step, reported from the server's own unlock decision, with
+        the test-mode checkout when the server says it may open, and plainly
+        what is still missing when it may not. */}
+    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
   </main>;

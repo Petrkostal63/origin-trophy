@@ -959,3 +959,11 @@ html[dir="rtl"] :is(.story-hero h1,.story-number,.story-chapters h2,.story-rules
    faint underline says it is a link; it turns gold on hover and focus. */
 .hero-bottom .hero-motto { color:inherit; font-size:inherit; letter-spacing:inherit; text-decoration:underline; text-decoration-thickness:1px; text-decoration-color:#ffffff38; text-underline-offset:.4em; transition:color .2s, text-decoration-color .2s; }
 .hero-bottom .hero-motto:hover,.hero-bottom .hero-motto:focus-visible { color:var(--gold); text-decoration-color:currentColor; }
+/* The entry checkout (components/checkout-form.tsx): the quoted tier and its
+   minimum, then the amount, the draft terms and the way to the provider. */
+.checkout-form { display:grid; gap:14px; margin-top:18px; padding-top:18px; border-top:1px solid var(--border); }
+.checkout-quote { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:0; }
+.checkout-quote div { padding:14px 16px; border:1px solid #d2b97640; border-radius:10px; background:#111115; }
+.checkout-quote dt { color:var(--gold); font-size:.72rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+.checkout-quote dd { margin:6px 0 0; color:#d9dae2; }
+.checkout-quote strong { color:#f4f2ed; font-size:1.25rem; font-variant-numeric:lining-nums; }

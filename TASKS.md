@@ -1841,6 +1841,40 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
+> **Checkout, test mode (2026-10-05), branch `claude/p05-checkout`, awaiting
+> independent review; no box below is checked by it.** Server-side entry
+> quote from the active pricing version (MASTER_PLAN 2.4's launch pricing,
+> stored and audited by the first order while none is active), the minimum and the sponsored-ranking rule shown before
+> paying, payment terms (a DRAFT for legal review) accepted and recorded per
+> order, one guarded batch for order + terms + audit (who may pay and the
+> tier's capacity decided inside it; unpaid orders hold their place for 35
+> minutes and are resumed; a company whose checkout ended with a session open
+> starts no other for an hour, in case its payment is still being confirmed;
+> three entry checkouts per company per day), a Stripe test Checkout session
+> (at least 30 minutes, extending a hold asked for late), and the return
+> states on the company's page (a return confirms nothing). Not yet:
+> reconciliation of verified provider state into payment events, the support
+> ledger, the Founding Ten ordinal and the board; top-ups; live mode (needs
+> the founder's Stripe account, final terms and explicit activation).
+>
+> **Reconciliation, test mode (2026-10-05), branch `claude/p05-reconcile`,
+> stacked on `claude/p05-checkout`, awaiting independent review; no box below
+> is checked by it.** A verified, recorded Stripe test event brings the order
+> it names up to what Stripe holds now (read back from Stripe, never from the
+> event): one cumulative payment state per change, and in the same batch the
+> support record (source self), ledger entries that converge gross support,
+> eligible rank credit, refunds and chargebacks on that state, the company's
+> founding place (Founding Ten up to the badge limit; a full refund or a lost
+> dispute removes it as if the company never joined - founder's rule,
+> 2026-10-05 - while the ledger keeps the payment and the refund),
+> and support_confirmed / support_reversed / founder_joined events. Refunds and
+> open or lost disputes take rank credit back; a won dispute returns it. The
+> same event twice, events out of order and two at once all converge on the
+> latest state; a disagreeing provider state credits nothing and is audited
+> for an operator. Test payments never reach the live board. Not yet: a
+> scheduled sweep, the operator view (P0.7), rank-change events (P0.6),
+> top-ups, live mode.
+
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.
 - [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.

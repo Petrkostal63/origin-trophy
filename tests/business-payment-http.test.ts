@@ -8,7 +8,8 @@ import { CsrfProtection, CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../lib/auth/
 import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { handleCsrfToken, handleSignIn } from "../lib/auth/endpoints.ts";
-import { handleReadPaymentStep } from "../lib/business/endpoints.ts";
+import { handleReadPaymentStep, handleStartCheckout } from "../lib/business/endpoints.ts";
+import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import {
   BusinessOnboardingService, type WorkEmailVerificationRequestIntent,
 } from "../lib/business/onboarding.ts";
@@ -220,7 +221,7 @@ test("the route reports the company's real unlock, not what the caller claims",a
     // Still honest about our side, in the very response that says unlocked.
     assert.equal(unlocked.payment?.checkoutAvailable,false);
     assert.deepEqual(unlocked.payment?.platformGaps,
-      ["checkout_not_implemented","payment_terms_not_recorded"]);
+      ["provider_not_configured","live_payments_not_enabled","payment_terms_draft"]);
 
     // Nothing in the response is a price, an order or a provider reference.
     const serialised=JSON.stringify(unlocked);
@@ -296,5 +297,80 @@ test("a member who loses standing stops seeing the step, by the route's own answ
     // account - the session guard catches the latter before the service does.
     sql.prepare("DELETE FROM memberships WHERE account_id='applicant'").run();
     assert.equal((await read(context,jar)).status,403);
+  } finally {sql.close();}
+});
+
+// Checkout (P0.5, test mode): the same envelope as every other Business write.
+test("the checkout route takes money only through the reviewed envelope, for the session's own approved company",async()=>{
+  const clock={value:10_000};
+  const {sql,db,context,accounts,onboarding,submission}=setup(clock);
+  try {
+    const jar=await signIn(context,accounts,sql,clock,"applicant","applicant@personal.test");
+    const companyId=await submitted(sql,onboarding,submission,clock);
+    sql.prepare(`INSERT INTO accounts(id,provider,subject,email,email_verified_at,
+      work_email_verified_at,created_at) VALUES ('reviewer','password','r@ot.test','r@ot.test',1,1,1)`).run();
+    sql.prepare("INSERT INTO platform_roles VALUES ('reviewer','reviewer',1)").run();
+    const workflow=new CompanyWorkflow(db);
+    const revision=()=>(sql.prepare("SELECT revision FROM applications WHERE company_id=?")
+      .get(companyId) as {revision:number}).revision;
+    await workflow.transition("reviewer",companyId,revision(),"under_review",{notes:"Picking this up."},clock.value);
+    await workflow.transition("reviewer",companyId,revision(),"accepted",
+      {notes:"Legal entity, domain and authority confirmed.",checks:{legalEntity:true,domain:true,authority:true}},clock.value);
+
+    const calls:string[]=[];
+    const provider={async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const body={companyId,amountMinor:2500,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
+    const post=(options:Parameters<typeof request>[1],withProvider:typeof provider|null=provider)=>
+      handleStartCheckout(withProvider)(requestSync(options),context);
+    const requestSync=(options:Parameters<typeof request>[1])=>{
+      const cookies=options?.cookies??{};
+      const headers=new Headers({"Content-Type":"application/json",...options?.headers});
+      const cookieHeader=Object.entries(cookies).map(([k,v])=>`${k}=${v}`).join("; ");
+      if(cookieHeader)headers.set("cookie",cookieHeader);
+      if(options?.origin!==null)headers.set("origin",options?.origin??ORIGIN);
+      if(options?.csrf!==null)headers.set(CSRF_HEADER_NAME,options?.csrf??cookies[CSRF_COOKIE_NAME]??"");
+      return new Request(`${ORIGIN}/api/business/checkout`,{method:options?.method??"POST",headers,
+        body:(options?.method??"POST")==="GET"?undefined:JSON.stringify(options?.body??{})});
+    };
+
+    // No session, no CSRF token, a foreign origin: refused before anything is read.
+    assert.equal((await post({body})).status,403,"no session cookie and no CSRF token");
+    assert.equal((await post({body,cookies:jar,csrf:"forged"})).status,403);
+    assert.equal((await post({body,cookies:jar,origin:"https://evil.example"})).status,403);
+    // No provider here: said plainly, and nothing is written.
+    const unavailable=await post({body,cookies:jar},null);
+    assert.equal(unavailable.status,503);
+    assert.equal((await unavailable.json() as {error:string}).error,"checkout_unavailable");
+    // Another company's id in the body is refused: the session decides who pays for what.
+    sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at)
+      VALUES ('other','other','Other','Other s.r.o.','CZ-other','other.test','CZ','Retail','',1)`).run();
+    assert.equal((await post({body:{...body,companyId:"other"},cookies:jar})).status,403);
+    // A header naming an account changes nothing.
+    assert.equal((await post({body:{...body,companyId:"other"},cookies:jar,headers:{"x-account-id":"reviewer"}})).status,403);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get() as {n:number}).n,0);
+    assert.equal(calls.length,0);
+
+    const created=await post({body,cookies:jar});
+    assert.equal(created.status,201);
+    const result=await created.json() as {status:string;orderId:string;url:string};
+    assert.equal(result.status,"created");
+    assert.equal(result.url,`https://checkout.stripe.test/${result.orderId}`);
+    assert.deepEqual(calls,[result.orderId]);
+    // Stale terms name the current version so the page can ask again.
+    const stale=await post({body:{...body,termsVersion:"old"},cookies:jar});
+    assert.equal(stale.status,409);
+    assert.equal((await stale.json() as {termsVersion:string}).termsVersion,BUSINESS_PAYMENT_TERMS_VERSION);
+    // A GET is not a way in.
+    assert.equal((await post({body,cookies:jar,method:"GET"})).status,405);
+    // And each account is rate limited.
+    let limited:Response|null=null;
+    for(let attempt=0;attempt<25&&!limited;attempt++){
+      const response=await post({body,cookies:jar});
+      if(response.status===429)limited=response;
+    }
+    assert.ok(limited,"the checkout route is rate limited");
+    assert.equal((await limited.json() as {error:string}).error,"rate_limited");
+    assert.ok(Number(limited.headers.get("Retry-After"))>0);
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get() as {n:number}).n,1,"every other attempt resumed the one order");
   } finally {sql.close();}
 });

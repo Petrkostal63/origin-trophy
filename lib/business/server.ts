@@ -4,6 +4,8 @@ import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.
 import { BrandAssetService, type BrandAssetStatus, type PublicBrandLogo } from "./brand-assets.ts";
 import { DatabaseBrandAssetStore } from "./brand-storage.ts";
 import { BusinessPaymentStepService, type PaymentStepView } from "./payment-step.ts";
+import { BusinessCheckoutService, type EntryQuote } from "./checkout.ts";
+import { stripeTestSecret } from "./checkout-runtime.ts";
 
 /**
  * Server-component read of the draft, so a page can render the resumed form on
@@ -58,7 +60,20 @@ export async function readPaymentStepFor(accountId:string,companyId:string):Prom
   if(!config.DB)return null;
   try {
     const result=await new BusinessPaymentStepService(config.DB as unknown as Database)
-      .readiness(accountId,companyId);
+      .readiness(accountId,companyId,stripeTestSecret()!==null);
+    return result.status==="ok"?result.value:null;
+  } catch { return null; }
+}
+
+/**
+ * The entry price the company would pay now, for its own payment panel, or null
+ * when it cannot be read or the member may not see it. A read only.
+ */
+export async function readEntryQuoteFor(accountId:string,companyId:string):Promise<EntryQuote|null> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return null;
+  try {
+    const result=await new BusinessCheckoutService(config.DB as unknown as Database).quote(accountId,companyId,Date.now());
     return result.status==="ok"?result.value:null;
   } catch { return null; }
 }
