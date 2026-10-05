@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: Has iniciado sesión, pero no se pudo guardar el idiom
 flowAuthContinueAccount: continuar a tu cuenta
 flowAuthRetryLocaleSave: Volver a guardar el idioma
 flowAuthServiceUnavailable: El inicio de sesión y el registro no están disponibles temporalmente. Inténtalo más tarde.
+flowResetAccount: Cuenta
+flowResetForgotTitle: Restablecer tu contraseña
+flowResetForgotIntro: Introduce el correo con el que te registraste. Si pertenece a una cuenta, enviaremos un enlace para elegir una contraseña nueva. El enlace se puede usar una vez y caduca en una hora.
+flowResetForgotCta: Enviar enlace de restablecimiento
+flowResetResetRequested: Si esa dirección pertenece a una cuenta, el enlace de restablecimiento está en camino. Revisa tu bandeja de entrada y, si no aparece, la carpeta de spam.
+flowResetResetTitle: Elegir una contraseña nueva
+flowResetResetIntro: Elige una contraseña nueva para tu cuenta. Cuando cambie, se cerrarán todas las sesiones abiertas.
+flowResetResetCodeLabel: Código de restablecimiento
+flowResetNewPassword: Contraseña nueva
+flowResetResetCta: Guardar contraseña nueva
+flowResetResetDone: Tu contraseña ha cambiado y se han cerrado todas las sesiones. Inicia sesión con la contraseña nueva.
+flowResetResetInvalid: Este enlace ya no funciona: se ha usado, ha caducado o un enlace más reciente lo ha sustituido. Solicita uno nuevo.
+flowResetResetRequestAgain: Solicitar un enlace nuevo
+flowResetEmail: Correo electrónico
+flowResetEmailRequired: Introduce la dirección de correo de tu cuenta.
+flowResetPasswordTooShort: Tu contraseña debe tener al menos 12 caracteres.
+flowResetPasswordHint: Al menos 12 caracteres. La longitud importa más que los símbolos.
+flowResetSubmitting: Procesando…
+flowResetSignInCta: Iniciar sesión
+flowResetMailDeferred: El envío de correo aún no está activado, por lo que ahora no se puede enviar ningún mensaje. Es trabajo previsto, no un error tuyo.
+flowResetRateLimited: Demasiados intentos. Espera un momento y vuelve a intentarlo.
+flowResetOffline: No se pudo contactar con el servidor. Comprueba tu conexión y vuelve a intentarlo.
+flowResetGenericFailure: Algo salió mal. No se guardó nada.
 `);

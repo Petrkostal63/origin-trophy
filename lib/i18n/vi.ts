@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: Bạn đã đăng nhập nhưng không thể lưu ngô
 flowAuthContinueAccount: tiếp tục đến tài khoản
 flowAuthRetryLocaleSave: Thử lưu ngôn ngữ lại
 flowAuthServiceUnavailable: Đăng nhập và đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.
+flowResetAccount: Tài khoản
+flowResetForgotTitle: Đặt lại mật khẩu
+flowResetForgotIntro: Nhập email bạn đã dùng để đăng ký. Nếu email thuộc một tài khoản, chúng tôi sẽ gửi liên kết để chọn mật khẩu mới. Liên kết chỉ dùng được một lần và hết hạn sau một giờ.
+flowResetForgotCta: Gửi liên kết đặt lại
+flowResetResetRequested: Nếu địa chỉ này thuộc một tài khoản, liên kết đặt lại đang được gửi. Hãy kiểm tra hộp thư đến và thư rác nếu không thấy.
+flowResetResetTitle: Chọn mật khẩu mới
+flowResetResetIntro: Chọn mật khẩu mới cho tài khoản của bạn. Khi thay đổi, tất cả phiên đang đăng nhập sẽ bị đăng xuất.
+flowResetResetCodeLabel: Mã đặt lại
+flowResetNewPassword: Mật khẩu mới
+flowResetResetCta: Lưu mật khẩu mới
+flowResetResetDone: Mật khẩu đã được thay đổi và tất cả phiên đã đăng xuất. Hãy đăng nhập bằng mật khẩu mới.
+flowResetResetInvalid: Liên kết này không còn dùng được: đã được sử dụng, đã hết hạn hoặc bị thay thế bằng liên kết mới hơn. Hãy yêu cầu liên kết mới.
+flowResetResetRequestAgain: Yêu cầu liên kết mới
+flowResetEmail: Email
+flowResetEmailRequired: Nhập địa chỉ email của tài khoản.
+flowResetPasswordTooShort: Mật khẩu phải có ít nhất 12 ký tự.
+flowResetPasswordHint: Ít nhất 12 ký tự. Độ dài quan trọng hơn ký hiệu.
+flowResetSubmitting: Đang xử lý…
+flowResetSignInCta: Đăng nhập
+flowResetMailDeferred: Gửi email chưa được bật, nên hiện không thể gửi tin nhắn. Đây là công việc đã lên kế hoạch, không phải lỗi của bạn.
+flowResetRateLimited: Quá nhiều lần thử. Chờ một chút rồi thử lại.
+flowResetOffline: Không thể kết nối đến máy chủ. Kiểm tra kết nối rồi thử lại.
+flowResetGenericFailure: Đã xảy ra lỗi. Không có gì được lưu.
 `);

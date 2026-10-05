@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: Vous êtes connecté, mais la langue de vos emails n�
 flowAuthContinueAccount: accéder à votre compte
 flowAuthRetryLocaleSave: Réessayer d’enregistrer la langue
 flowAuthServiceUnavailable: La connexion et l’inscription sont temporairement indisponibles. Veuillez réessayer plus tard.
+flowResetAccount: Compte
+flowResetForgotTitle: Réinitialiser votre mot de passe
+flowResetForgotIntro: Saisissez l’adresse e-mail utilisée à l’inscription. Si elle correspond à un compte, nous envoyons un lien pour choisir un nouveau mot de passe. Ce lien est à usage unique et expire au bout d’une heure.
+flowResetForgotCta: Envoyer le lien de réinitialisation
+flowResetResetRequested: Si cette adresse correspond à un compte, un lien de réinitialisation est en route. Vérifiez votre boîte de réception, puis les courriers indésirables si nécessaire.
+flowResetResetTitle: Choisir un nouveau mot de passe
+flowResetResetIntro: Choisissez un nouveau mot de passe pour votre compte. Lorsqu’il change, toutes les sessions connectées sont déconnectées.
+flowResetResetCodeLabel: Code de réinitialisation
+flowResetNewPassword: Nouveau mot de passe
+flowResetResetCta: Enregistrer le nouveau mot de passe
+flowResetResetDone: Votre mot de passe a été modifié et toutes les sessions ont été déconnectées. Connectez-vous avec le nouveau mot de passe.
+flowResetResetInvalid: Ce lien ne fonctionne plus : il a déjà été utilisé, a expiré ou a été remplacé par un lien plus récent. Demandez-en un nouveau.
+flowResetResetRequestAgain: Demander un nouveau lien
+flowResetEmail: Email
+flowResetEmailRequired: Saisissez l’adresse email de votre compte.
+flowResetPasswordTooShort: Votre mot de passe doit contenir au moins 12 caractères.
+flowResetPasswordHint: Au moins 12 caractères. La longueur compte plus que les symboles.
+flowResetSubmitting: En cours…
+flowResetSignInCta: Se connecter
+flowResetMailDeferred: L’envoi d’emails n’est pas encore activé ; aucun message ne peut être envoyé pour le moment. Il s’agit d’un travail prévu, pas d’une erreur de votre part.
+flowResetRateLimited: Trop de tentatives. Patientez un instant puis réessayez.
+flowResetOffline: Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.
+flowResetGenericFailure: Un problème est survenu. Rien n’a été enregistré.
 `);

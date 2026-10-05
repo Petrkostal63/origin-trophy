@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: Sie sind angemeldet, aber Ihre E-Mail-Sprache konnte n
 flowAuthContinueAccount: weiter zu Ihrem Konto
 flowAuthRetryLocaleSave: Sprache erneut speichern
 flowAuthServiceUnavailable: Anmeldung und Registrierung sind vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.
+flowResetAccount: Konto
+flowResetForgotTitle: Passwort zurücksetzen
+flowResetForgotIntro: Gib die E-Mail-Adresse ein, mit der du dich registriert hast. Gehört sie zu einem Konto, senden wir einen Link für ein neues Passwort. Der Link funktioniert einmal und läuft nach einer Stunde ab.
+flowResetForgotCta: Link zum Zurücksetzen senden
+flowResetResetRequested: Falls diese Adresse zu einem Konto gehört, ist ein Link zum Zurücksetzen unterwegs. Prüfe deinen Posteingang und gegebenenfalls den Spamordner.
+flowResetResetTitle: Neues Passwort wählen
+flowResetResetIntro: Wähle ein neues Passwort für dein Konto. Nach der Änderung werden alle angemeldeten Sitzungen abgemeldet.
+flowResetResetCodeLabel: Code zum Zurücksetzen
+flowResetNewPassword: Neues Passwort
+flowResetResetCta: Neues Passwort speichern
+flowResetResetDone: Dein Passwort wurde geändert und alle Sitzungen wurden abgemeldet. Melde dich mit dem neuen Passwort an.
+flowResetResetInvalid: Dieser Link funktioniert nicht mehr: Er wurde bereits verwendet, ist abgelaufen oder wurde durch einen neueren ersetzt. Fordere einen neuen an.
+flowResetResetRequestAgain: Neuen Link anfordern
+flowResetEmail: E-Mail
+flowResetEmailRequired: Geben Sie die E-Mail-Adresse Ihres Kontos ein.
+flowResetPasswordTooShort: Ihr Passwort muss mindestens 12 Zeichen lang sein.
+flowResetPasswordHint: Mindestens 12 Zeichen. Länge ist wichtiger als Sonderzeichen.
+flowResetSubmitting: Wird bearbeitet…
+flowResetSignInCta: Anmelden
+flowResetMailDeferred: Der E-Mail-Versand ist noch nicht eingeschaltet, daher kann gerade keine Nachricht versendet werden. Das ist geplante Arbeit, kein Fehler Ihrerseits.
+flowResetRateLimited: Zu viele Versuche. Warten Sie kurz und versuchen Sie es erneut.
+flowResetOffline: Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
+flowResetGenericFailure: Etwas ist schiefgegangen. Es wurde nichts gespeichert.
 `);

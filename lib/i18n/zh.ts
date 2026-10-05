@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: 你已登录，但无法保存邮件语言。
 flowAuthContinueAccount: 继续前往账户
 flowAuthRetryLocaleSave: 重试保存语言
 flowAuthServiceUnavailable: 登录和注册暂时不可用。请稍后再试。
+flowResetAccount: 账户
+flowResetForgotTitle: 重置密码
+flowResetForgotIntro: 输入注册时使用的电子邮箱。如果它属于某个账户，我们会发送用于设置新密码的链接。链接只能使用一次，一小时后失效。
+flowResetForgotCta: 发送重置链接
+flowResetResetRequested: 如果该邮箱属于某个账户，重置链接正在发送。请检查收件箱；如果没有找到，请检查垃圾邮件文件夹。
+flowResetResetTitle: 设置新密码
+flowResetResetIntro: 为账户设置新密码。密码更改后，所有已登录的会话都会退出。
+flowResetResetCodeLabel: 重置码
+flowResetNewPassword: 新密码
+flowResetResetCta: 保存新密码
+flowResetResetDone: 密码已更改，所有会话均已退出。请使用新密码登录。
+flowResetResetInvalid: 此链接已无法使用：它已被使用、已过期，或已被更新的链接替代。请申请新链接。
+flowResetResetRequestAgain: 申请新链接
+flowResetEmail: 电子邮箱
+flowResetEmailRequired: 请输入账户的邮箱地址。
+flowResetPasswordTooShort: 密码必须至少包含 12 个字符。
+flowResetPasswordHint: 至少 12 个字符。长度比特殊符号更重要。
+flowResetSubmitting: 处理中…
+flowResetSignInCta: 登录
+flowResetMailDeferred: 邮件发送尚未启用，目前无法发送消息。这是计划中的工作，不是你的问题。
+flowResetRateLimited: 尝试次数过多。请稍候再试。
+flowResetOffline: 无法连接服务器。请检查网络连接后重试。
+flowResetGenericFailure: 出现问题。未保存任何内容。
 `);

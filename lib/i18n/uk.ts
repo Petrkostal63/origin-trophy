@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: Ти увійшов, але не вдалося збе
 flowAuthContinueAccount: перейти до свого облікового запису
 flowAuthRetryLocaleSave: Зберегти мову ще раз
 flowAuthServiceUnavailable: Вхід і реєстрація тимчасово недоступні. Спробуй пізніше.
+flowResetAccount: Обліковий запис
+flowResetForgotTitle: Скинути пароль
+flowResetForgotIntro: Введіть адресу електронної пошти, з якою зареєструвалися. Якщо вона належить обліковому запису, ми надішлемо посилання для вибору нового пароля. Посилання працює один раз і діє годину.
+flowResetForgotCta: Надіслати посилання для скидання
+flowResetResetRequested: Якщо ця адреса належить обліковому запису, посилання для скидання вже в дорозі. Перевірте вхідні повідомлення, а якщо його немає — папку зі спамом.
+flowResetResetTitle: Вибрати новий пароль
+flowResetResetIntro: Виберіть новий пароль для свого облікового запису. Після зміни всі активні сеанси буде завершено.
+flowResetResetCodeLabel: Код скидання
+flowResetNewPassword: Новий пароль
+flowResetResetCta: Зберегти новий пароль
+flowResetResetDone: Пароль змінено, усі сеанси завершено. Увійдіть із новим паролем.
+flowResetResetInvalid: Це посилання більше не працює: його вже використано, термін дії минув або його замінило новіше посилання. Запросіть нове.
+flowResetResetRequestAgain: Запросити нове посилання
+flowResetEmail: Електронна пошта
+flowResetEmailRequired: Введи адресу електронної пошти свого облікового запису.
+flowResetPasswordTooShort: Пароль має містити щонайменше 12 символів.
+flowResetPasswordHint: Щонайменше 12 символів. Довжина важливіша за спеціальні знаки.
+flowResetSubmitting: Обробка…
+flowResetSignInCta: Увійти
+flowResetMailDeferred: Надсилання листів ще не увімкнено, тому зараз повідомлення не може бути надіслане. Це запланована робота, а не твоя помилка.
+flowResetRateLimited: Забагато спроб. Зачекай трохи й спробуй знову.
+flowResetOffline: Не вдалося зв’язатися із сервером. Перевір з’єднання й спробуй знову.
+flowResetGenericFailure: Щось пішло не так. Нічого не збережено.
 `);

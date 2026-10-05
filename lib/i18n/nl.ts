@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: U bent ingelogd, maar uw e-mailtaal kon niet worden op
 flowAuthContinueAccount: doorgaan naar uw account
 flowAuthRetryLocaleSave: Taal opnieuw opslaan
 flowAuthServiceUnavailable: Inloggen en registreren zijn tijdelijk niet beschikbaar. Probeer het later opnieuw.
+flowResetAccount: Account
+flowResetForgotTitle: Je wachtwoord opnieuw instellen
+flowResetForgotIntro: Vul het e-mailadres in waarmee je je hebt geregistreerd. Als het bij een account hoort, sturen we een link om een nieuw wachtwoord te kiezen. De link werkt één keer en verloopt na een uur.
+flowResetForgotCta: Herstellink versturen
+flowResetResetRequested: Als dit adres bij een account hoort, is een herstellink onderweg. Controleer je inbox en, als je hem niet ziet, je spammap.
+flowResetResetTitle: Nieuw wachtwoord kiezen
+flowResetResetIntro: Kies een nieuw wachtwoord voor je account. Na de wijziging worden alle ingelogde sessies afgemeld.
+flowResetResetCodeLabel: Herstelcode
+flowResetNewPassword: Nieuw wachtwoord
+flowResetResetCta: Nieuw wachtwoord opslaan
+flowResetResetDone: Je wachtwoord is gewijzigd en alle sessies zijn afgemeld. Log in met het nieuwe wachtwoord.
+flowResetResetInvalid: Deze link werkt niet meer: hij is al gebruikt, verlopen of vervangen door een nieuwere link. Vraag een nieuwe aan.
+flowResetResetRequestAgain: Nieuwe link aanvragen
+flowResetEmail: E-mail
+flowResetEmailRequired: Voer het e-mailadres van uw account in.
+flowResetPasswordTooShort: Uw wachtwoord moet minstens 12 tekens hebben.
+flowResetPasswordHint: Minstens 12 tekens. Lengte telt meer dan symbolen.
+flowResetSubmitting: Bezig…
+flowResetSignInCta: Inloggen
+flowResetMailDeferred: E-mailverzending is nog niet ingeschakeld, dus er kan nu geen bericht worden verzonden. Dit is gepland werk, geen fout van uw kant.
+flowResetRateLimited: Te veel pogingen. Wacht even en probeer opnieuw.
+flowResetOffline: De server was niet bereikbaar. Controleer uw verbinding en probeer opnieuw.
+flowResetGenericFailure: Er is iets misgegaan. Er is niets opgeslagen.
 `);

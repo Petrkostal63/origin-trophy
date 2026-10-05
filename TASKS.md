@@ -2361,6 +2361,33 @@ English flow values unchanged, including Unicode punctuation. Exact-source
 independent review remains pending; parent owns push/PR, and only the founder
 may merge. No unmerged deployment.
 
+### GPT-owned password-reset flow localization/accessibility (pending independent review)
+
+Founder-authorized codex/password-reset-flow-locales is based on independently
+approved PR #99 HEAD 9a9a53e9c5b9498735f6cb8409c0d62b322834b3, awaiting founder
+merge. This sibling copy slice changes only forgot-password/reset-password pages
+and their shared forms, with 23 appended flowReset keys in all 20 catalogs.
+A pure typed reset-only picker receives server getLanguage().t and passes strings;
+client forms import no runtime catalogs. Arabic inherits RTL and language metadata.
+Every accepted English flow value remains unchanged. Reset outcome helpers,
+endpoints, email/token trimming, password floor, neutral requests, dead-link
+refusals, CSRF retry limits, focus/disabled states and no-referrer remain intact.
+Tests render actual routes and drive form callbacks through the real API/CSRF
+client; they cover localized feedback, token arrays/escaping, neutral success,
+validation, outage/rate/offline states and bounded retries without secret output.
+
+Local gates passed on 2026-10-04: targeted 65/65 (11 new behavioral tests plus
+existing reset UI, verification/reset, reset-outbox and i18n regressions); full
+799/799; check PASS; lint 0 errors and 3 existing warnings; build PASS. Saved
+gate exit codes verified on 2026-10-05; code/tests unchanged since those gates.
+Local base comparison confirms all 20 catalogs append-only, all accepted English
+flow values and PR #99 core unchanged. Foreign catalog keys/order, reviewed code, global
+styles and other agents' sections remain untouched. No security checklist item
+is marked complete. Verification, Business, terms, account and header copy are
+separate slices; no legal acceptance wording or provider activation changes.
+Exact-head independent review remains pending. Parent owns push/PR and actual
+CI; only the founder may merge. No unmerged deployment.
+
 ## P0.14 — Production cutover
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.

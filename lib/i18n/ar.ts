@@ -194,4 +194,27 @@ flowAuthLocaleSaveFailed: أنت مسجل الدخول، لكن تعذر حفظ 
 flowAuthContinueAccount: المتابعة إلى حسابك
 flowAuthRetryLocaleSave: إعادة محاولة حفظ اللغة
 flowAuthServiceUnavailable: تسجيل الدخول والتسجيل غير متاحين مؤقتًا. يرجى المحاولة لاحقًا.
+flowResetAccount: الحساب
+flowResetForgotTitle: إعادة تعيين كلمة المرور
+flowResetForgotIntro: أدخل البريد الإلكتروني الذي سجلت به. إذا كان مرتبطًا بحساب، نرسل رابطًا لاختيار كلمة مرور جديدة. يُستخدم الرابط مرة واحدة وتنتهي صلاحيته بعد ساعة.
+flowResetForgotCta: إرسال رابط إعادة التعيين
+flowResetResetRequested: إذا كان هذا العنوان مرتبطًا بحساب، فرابط إعادة التعيين في طريقه إليك. تحقق من صندوق الوارد، ثم مجلد الرسائل غير المرغوب فيها إن لم تجده.
+flowResetResetTitle: اختر كلمة مرور جديدة
+flowResetResetIntro: اختر كلمة مرور جديدة لحسابك. عند تغييرها، يتم تسجيل الخروج من جميع الجلسات النشطة.
+flowResetResetCodeLabel: رمز إعادة التعيين
+flowResetNewPassword: كلمة المرور الجديدة
+flowResetResetCta: حفظ كلمة المرور الجديدة
+flowResetResetDone: تم تغيير كلمة المرور وتسجيل الخروج من جميع الجلسات. سجّل الدخول بكلمة المرور الجديدة.
+flowResetResetInvalid: لم يعد هذا الرابط يعمل: استُخدم بالفعل، أو انتهت صلاحيته، أو حلّ محله رابط أحدث. اطلب رابطًا جديدًا.
+flowResetResetRequestAgain: طلب رابط جديد
+flowResetEmail: البريد الإلكتروني
+flowResetEmailRequired: أدخل عنوان البريد الإلكتروني لحسابك.
+flowResetPasswordTooShort: يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.
+flowResetPasswordHint: 12 حرفًا على الأقل. الطول أهم من الرموز.
+flowResetSubmitting: جارٍ العمل…
+flowResetSignInCta: تسجيل الدخول
+flowResetMailDeferred: إرسال البريد الإلكتروني لم يُفعّل بعد، لذا لا يمكن إرسال رسالة الآن. هذا عمل مخطط له وليس خطأ من جانبك.
+flowResetRateLimited: محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مجددًا.
+flowResetOffline: تعذر الوصول إلى الخادم. تحقق من الاتصال ثم حاول مجددًا.
+flowResetGenericFailure: حدث خطأ. لم يُحفظ شيء.
 `);
