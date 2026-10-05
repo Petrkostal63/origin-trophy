@@ -75,6 +75,10 @@ supportGap: Różnica wsparcia
 share: Udostępnij
 copyLink: Kopiuj link
 linkCopied: Skopiowano link
+badgeTitle: Odznaka na stronę firmy
+badgeHelp: Firma może pokazać swoją sponsorowaną pozycję na własnej stronie. Odznaka prowadzi z powrotem tutaj i sama się aktualizuje.
+badgeCopy: Kopiuj kod
+badgeCopied: Skopiowano kod
 followUs: Obserwuj Origin Trophy
 install: Dodaj do ekranu głównego
 installDesc: Miej Origin Trophy w telefonie.

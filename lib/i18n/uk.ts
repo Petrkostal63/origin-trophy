@@ -75,6 +75,10 @@ supportGap: Різниця в підтримці
 share: Поділитися
 copyLink: Копіювати посилання
 linkCopied: Посилання скопійовано
+badgeTitle: Значок для сайту компанії
+badgeHelp: Компанія може показати свою спонсорську позицію на власному сайті. Значок веде назад сюди й оновлюється сам.
+badgeCopy: Копіювати код
+badgeCopied: Код скопійовано
 followUs: Стежте за Origin Trophy
 install: Додати на головний екран
 installDesc: Origin Trophy у вашому телефоні.

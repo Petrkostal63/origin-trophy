@@ -75,6 +75,10 @@ supportGap: 후원 차이
 share: 공유
 copyLink: 링크 복사
 linkCopied: 링크가 복사되었습니다
+badgeTitle: 기업 웹사이트용 배지
+badgeHelp: 기업은 자사 웹사이트에 후원 순위를 표시할 수 있습니다. 배지는 이 페이지로 연결되며 자동으로 업데이트됩니다.
+badgeCopy: 코드 복사
+badgeCopied: 코드가 복사되었습니다
 followUs: Origin Trophy 팔로우
 install: 홈 화면에 추가
 installDesc: 휴대전화에서 Origin Trophy를 만나세요.

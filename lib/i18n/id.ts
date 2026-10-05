@@ -75,6 +75,10 @@ supportGap: Selisih dukungan
 share: Bagikan
 copyLink: Salin tautan
 linkCopied: Tautan disalin
+badgeTitle: Lencana untuk situs perusahaan
+badgeHelp: Perusahaan dapat menampilkan posisi bersponsornya di situsnya sendiri. Lencana menautkan kembali ke sini dan diperbarui sendiri.
+badgeCopy: Salin kode
+badgeCopied: Kode disalin
 followUs: Ikuti Origin Trophy
 install: Tambahkan ke layar utama
 installDesc: Simpan Origin Trophy di ponsel Anda.

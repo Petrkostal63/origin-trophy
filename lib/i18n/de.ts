@@ -75,6 +75,10 @@ supportGap: Unterschied in der Unterstützung
 share: Teilen
 copyLink: Link kopieren
 linkCopied: Link kopiert
+badgeTitle: Ein Abzeichen für die Website des Unternehmens
+badgeHelp: Das Unternehmen kann seine gesponserte Position auf der eigenen Website zeigen. Das Abzeichen verlinkt hierher zurück und aktualisiert sich selbst.
+badgeCopy: Code kopieren
+badgeCopied: Code kopiert
 followUs: Origin Trophy folgen
 install: Zum Startbildschirm hinzufügen
 installDesc: Origin Trophy auf Ihrem Smartphone.

@@ -75,6 +75,10 @@ supportGap: সমর্থনের পার্থক্য
 share: শেয়ার করুন
 copyLink: লিংক কপি করুন
 linkCopied: লিংক কপি হয়েছে
+badgeTitle: কোম্পানির ওয়েবসাইটের জন্য ব্যাজ
+badgeHelp: কোম্পানি নিজের ওয়েবসাইটে তার স্পনসরকৃত অবস্থান দেখাতে পারে। ব্যাজটি এখানে ফিরে লিংক করে এবং নিজে থেকেই হালনাগাদ হয়।
+badgeCopy: কোড কপি করুন
+badgeCopied: কোড কপি হয়েছে
 followUs: Origin Trophy-কে ফলো করুন
 install: হোম স্ক্রিনে যোগ করুন
 installDesc: ফোনে Origin Trophy রাখুন।

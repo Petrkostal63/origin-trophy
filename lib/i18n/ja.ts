@@ -75,6 +75,10 @@ supportGap: サポートの差
 share: 共有
 copyLink: リンクをコピー
 linkCopied: リンクをコピーしました
+badgeTitle: 企業サイト用バッジ
+badgeHelp: 企業は自社サイトにスポンサー順位を表示できます。バッジはこのページにリンクし、自動で更新されます。
+badgeCopy: コードをコピー
+badgeCopied: コードをコピーしました
 followUs: Origin Trophy をフォロー
 install: ホーム画面に追加
 installDesc: Origin Trophyをスマートフォンに。
