@@ -1,0 +1,323 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import {
+  BusinessCheckoutService, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, type CheckoutOrder, type CheckoutProvider,
+} from "../lib/business/checkout.ts";
+import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
+import type { Database, Statement } from "../lib/preseason/repository.ts";
+
+/**
+ * P0.5 checkout, test mode. What is under test:
+ *
+ *   the QUOTE - the entry tier and its minimum come from the active pricing and
+ *     from the places confirmed or held, never from the browser;
+ *   the ORDER - one guarded batch writes the order, the terms acceptance and an
+ *     audit row, or nothing; who may pay and the tier's capacity are decided
+ *     inside it, so a race or a demotion in the gap writes nothing;
+ *   what is NOT created - no payment event, support record, ledger entry,
+ *     Founding Ten entry or participant event: only verified provider state
+ *     may create those.
+ */
+function migratedDatabase() {
+  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
+    sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
+  return sql;
+}
+
+function adapter(sql:DatabaseSync):Database {
+  function prepare(query:string,values:SQLInputValue[]=[]):Statement {
+    return {
+      bind(...args:unknown[]) { return prepare(query,args as SQLInputValue[]); },
+      async first<T>() { return (sql.prepare(query).get(...values)??null) as T|null; },
+      async all<T>() { return {results:sql.prepare(query).all(...values) as T[]}; },
+    };
+  }
+  return {prepare,async batch<T>(statements:Statement[]) {
+    sql.exec("BEGIN");
+    try {const results=[];for(const s of statements)results.push(await s.all<T>());sql.exec("COMMIT");return results;}
+    catch(error){sql.exec("ROLLBACK");throw error;}
+  }};
+}
+
+/** Holds a service at its transaction boundary so another write can land first. */
+function heldAtTransaction(db:Database) {
+  let release=()=>{}; let arrived=()=>{};
+  const gate=new Promise<void>(settle=>{release=settle;});
+  const reached=new Promise<void>(settle=>{arrived=settle;});
+  const held:Database={
+    prepare:(query:string)=>db.prepare(query),
+    async batch<T>(statements:Statement[]) { arrived();await gate;return db.batch<T>(statements); },
+  };
+  return {db:held,release,reached};
+}
+
+/** A provider that records what it was asked and returns a session per order, like Stripe's idempotency. */
+function fakeProvider(fail=false) {
+  const calls:CheckoutOrder[]=[];
+  const provider:CheckoutProvider={async create(order) {
+    calls.push(order);
+    if(fail)throw new Error("provider down");
+    return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
+  }};
+  return {provider,calls};
+}
+
+const NOW=1_800_000_000_000;
+let ids=0;
+const newId=()=>`id-${++ids}`;
+
+function setup() {
+  const sql=migratedDatabase();
+  const db=adapter(sql);
+  /** An approved, verified Business with an owner, an admin and a viewer, each with the company's claim. */
+  const company=(id:string,approved=true)=>{
+    for(const [role,account] of [["owner",`owner-${id}`],["admin",`admin-${id}`],["viewer",`viewer-${id}`]]){
+      sql.prepare(`INSERT INTO accounts(id,provider,subject,email,email_verified_at,work_email_verified_at,created_at)
+        VALUES (?,'password',?,?,1,1,1)`).run(account,`${account}@p.test`,`${account}@p.test`);
+      void role;
+    }
+    sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at,verification)
+      VALUES (?,?,?,?,?,?,'CZ','Manufacturing','',1,?)`).run(id,id,id,`${id} s.r.o.`,`CZ-${id}`,`${id}.test`,approved?"verified":"pending");
+    sql.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,
+      verification_state,moderation_state,ranking_eligible,created_at,updated_at)
+      VALUES (?,'business',?,?,'CZ','Manufacturing',?,?,?,'clear',0,1,1)`)
+      .run(id,id,id,approved?"active":"draft",approved?"published":"private",approved?"verified":"pending");
+    sql.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES (?,?)").run(id,id);
+    sql.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,attested_at,terms_version,revision,updated_at)
+      VALUES (?,?,?,?,1,'v1',1,1)`).run(`app-${id}`,id,`owner-${id}`,approved?"accepted":"submitted");
+    for(const role of ["owner","admin","viewer"] as const){
+      sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES (?,?,?,1)").run(id,`${role}-${id}`,role);
+      sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
+        VALUES (?,?,?,?,1,1)`).run(id,`${role}-${id}`,`${id}.test`,`${role}@${id}.test`);
+    }
+  };
+  return {sql,db,company,checkout:new BusinessCheckoutService(db,newId)};
+}
+
+const terms={termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
+const count=(sql:DatabaseSync,table:string)=>(sql.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as {n:number}).n;
+const CREDIT_TABLES=["payment_events","support_records","commercial_ledger_entries","founding_entries","participant_events"];
+
+test("an approved company is quoted its tier's minimum from the active launch pricing; members may read it",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme"); company("pending",false);
+    const owner=await checkout.quote("owner-acme","acme",NOW);
+    assert.equal(owner.status,"ok");
+    if(owner.status!=="ok"||owner.value.status!=="quotable")throw new Error("unreachable");
+    assert.deepEqual({tier:owner.value.pricingTierId,minimum:owner.value.minimumMinor,version:owner.value.pricingVersionId,
+      capacity:owner.value.tierCapacity,open:owner.value.foundingPlacesOpen,pending:owner.value.pending},
+      {tier:"founding-ten",minimum:2500,version:"preseason-eur-v1",capacity:10,open:10,pending:null});
+    assert.equal(owner.roleMayPay,true);
+    const viewer=await checkout.quote("viewer-acme","acme",NOW);
+    assert.equal(viewer.status==="ok"&&viewer.roleMayPay,false,"a Viewer may read the price, not pay it");
+    for(const [account,companyId] of [["owner-pending","pending"],["owner-acme","pending"],["stranger","acme"],["owner-acme","nope"]])
+      assert.deepEqual(await checkout.quote(account,companyId,NOW),{status:"rejected",reason:"forbidden"},`${account}/${companyId}`);
+    assert.deepEqual(await checkout.quote("owner-acme","../acme",NOW),{status:"rejected",reason:"invalid_request"});
+  } finally {sql.close();}
+});
+
+test("starting writes the order, the terms and an audit row together, then opens the provider's checkout - and credits nothing",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider,calls}=fakeProvider();
+    const result=await checkout.start("owner-acme",{companyId:"acme",amountMinor:7500,...terms},NOW,provider);
+    assert.equal(result.status,"created");
+    if(result.status!=="created")throw new Error("unreachable");
+    assert.equal(result.url,`https://checkout.stripe.test/c/${result.orderId}`);
+    const order=sql.prepare("SELECT * FROM payment_orders WHERE id=?").get(result.orderId) as Record<string,unknown>;
+    assert.deepEqual({participant:order.participant_id,company:order.company_id,campaign:order.campaign_id,mode:order.mode,
+      kind:order.kind,amount:order.amount_minor,support:order.support_minor,currency:order.currency,
+      version:order.pricing_version_id,tier:order.pricing_tier_id,checkout:order.provider_checkout_id,expires:order.expires_at},
+      {participant:"acme",company:"acme",campaign:"preseason",mode:"test",kind:"entry",amount:7500,support:7500,currency:"EUR",
+        version:"preseason-eur-v1",tier:"founding-ten",checkout:`cs_test_${result.orderId}`,expires:NOW+CHECKOUT_HOLD_MS});
+    assert.deepEqual(sql.prepare("SELECT account_id,company_id,terms_version,accepted_at FROM payment_terms_acceptances").all()
+      .map(row=>({...row})),[{account_id:"owner-acme",company_id:"acme",terms_version:BUSINESS_PAYMENT_TERMS_VERSION,accepted_at:NOW}]);
+    const audit=sql.prepare("SELECT actor_id,action,target_id,details_json FROM audit_events").get() as Record<string,string>;
+    assert.equal(audit.action,"payment.checkout_started");
+    assert.equal(audit.actor_id,"owner-acme");
+    assert.deepEqual(JSON.parse(audit.details_json),{orderId:result.orderId,amountMinor:7500,currency:"EUR",
+      pricingVersionId:"preseason-eur-v1",pricingTierId:"founding-ten",mode:"test",termsVersion:BUSINESS_PAYMENT_TERMS_VERSION});
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].amountMinor,7500);
+    for(const table of CREDIT_TABLES)assert.equal(count(sql,table),0,`${table}: only verified provider state may create it`);
+  } finally {sql.close();}
+});
+
+test("the terms must be accepted in their current version, and the amount must be whole cents from the minimum",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider,calls}=fakeProvider();
+    const start=(input:Record<string,unknown>)=>checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms,...input},NOW,provider);
+    assert.deepEqual(await start({termsAccepted:"true"}),{status:"rejected",reason:"terms_required"},"only the literal true accepts");
+    assert.deepEqual(await start({termsAccepted:false}),{status:"rejected",reason:"terms_required"});
+    assert.deepEqual(await start({termsVersion:"2026-01-01-draft"}),{status:"rejected",reason:"terms_version_stale"});
+    for(const amountMinor of [25.5,"2500",-2500,0,null])
+      assert.deepEqual(await start({amountMinor}),{status:"rejected",reason:"invalid_request"},String(amountMinor));
+    const low=await start({amountMinor:2499});
+    assert.equal(low.status==="rejected"&&low.reason,"amount_below_minimum");
+    assert.equal(low.status==="rejected"&&low.quote?.status==="quotable"&&low.quote.minimumMinor,2500,"the minimum travels with the refusal");
+    const high=await start({amountMinor:CHECKOUT_MAX_MINOR+1});
+    assert.equal(high.status==="rejected"&&high.reason,"amount_too_large","above the provider's limit");
+    assert.equal(count(sql,"payment_orders"),0);
+    assert.equal(calls.length,0,"nothing refused reaches the provider");
+  } finally {sql.close();}
+});
+
+test("only an Owner or Admin of an approved company may pay; a Viewer, a stranger or an unapproved company writes nothing",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme"); company("pending",false);
+    const {provider,calls}=fakeProvider();
+    for(const [account,companyId] of [["viewer-acme","acme"],["stranger","acme"],["owner-pending","pending"],["owner-acme","pending"]])
+      assert.deepEqual(await checkout.start(account,{companyId,amountMinor:2500,...terms},NOW,provider),
+        {status:"rejected",reason:"forbidden"},`${account}/${companyId}`);
+    assert.equal(count(sql,"payment_orders"),0);
+    assert.equal(calls.length,0);
+    const admin=await checkout.start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,provider);
+    assert.equal(admin.status,"created","an Admin may pay");
+  } finally {sql.close();}
+});
+
+test("an unpaid checkout is resumed, not repeated, until its hold expires; the provider is asked for the same order",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider,calls}=fakeProvider();
+    const first=await checkout.start("owner-acme",{companyId:"acme",amountMinor:3000,...terms},NOW,provider);
+    const again=await checkout.start("admin-acme",{companyId:"acme",amountMinor:9999,...terms},NOW+60_000,provider);
+    assert.equal(first.status,"created");
+    assert.equal(again.status,"resumed");
+    if(first.status!=="created"||again.status!=="resumed")throw new Error("unreachable");
+    assert.equal(again.orderId,first.orderId);
+    assert.equal(count(sql,"payment_orders"),1,"one order, one price: a resumed checkout keeps its amount");
+    assert.deepEqual(calls.map(call=>[call.id,call.amountMinor]),[[first.orderId,3000],[first.orderId,3000]]);
+    // A Viewer cannot resume somebody else's payment either.
+    assert.deepEqual(await checkout.start("viewer-acme",{companyId:"acme",amountMinor:3000,...terms},NOW+60_000,provider),
+      {status:"rejected",reason:"forbidden"});
+    // Once the hold has expired, a new checkout is a new order.
+    const later=await checkout.start("owner-acme",{companyId:"acme",amountMinor:4000,...terms},NOW+CHECKOUT_HOLD_MS+1,provider);
+    assert.equal(later.status,"created");
+    assert.equal(count(sql,"payment_orders"),2);
+  } finally {sql.close();}
+});
+
+test("a confirmed entry closes the entry checkout: there is nothing to pay twice",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const {provider}=fakeProvider();
+    const first=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,provider);
+    if(first.status!=="created")throw new Error("unreachable");
+    // As reconciliation will record a confirmed entry.
+    sql.prepare(`INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten)
+      VALUES ('acme','preseason','test',1,?,?,1)`).run(NOW+1,first.orderId);
+    const quote=await checkout.quote("owner-acme","acme",NOW+2);
+    assert.equal(quote.status==="ok"&&quote.value.status,"entered");
+    assert.deepEqual(await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+2,provider),
+      {status:"rejected",reason:"entered"});
+  } finally {sql.close();}
+});
+
+test("unpaid checkouts hold their tier's places: the eleventh company is quoted Early Founders while ten are held",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    const {provider}=fakeProvider();
+    for(let i=1;i<=11;i++)company(`c${i}`);
+    for(let i=1;i<=10;i++){
+      const result=await checkout.start(`owner-c${i}`,{companyId:`c${i}`,amountMinor:2500,...terms},NOW,provider);
+      assert.equal(result.status,"created",`c${i}`);
+    }
+    const eleventh=await checkout.quote("owner-c11","acme".replace("acme","c11"),NOW);
+    assert.equal(eleventh.status==="ok"&&eleventh.value.status==="quotable"&&eleventh.value.pricingTierId,"early-founders");
+    assert.equal(eleventh.status==="ok"&&eleventh.value.status==="quotable"&&eleventh.value.minimumMinor,5000);
+    assert.equal(eleventh.status==="ok"&&eleventh.value.status==="quotable"&&eleventh.value.foundingPlacesOpen,10,
+      "places are open until a payment is confirmed; holds only decide the price");
+    // When a hold expires unpaid, its place is free again.
+    const later=await checkout.quote("owner-c11","c11",NOW+CHECKOUT_HOLD_MS+1);
+    assert.equal(later.status==="ok"&&later.value.status==="quotable"&&later.value.pricingTierId,"founding-ten");
+  } finally {sql.close();}
+});
+
+test("two companies racing for the last Founding Ten place: one gets it, the other is refused with the new quote",async()=>{
+  const {sql,db,company}=setup();
+  try {
+    const {provider}=fakeProvider();
+    for(let i=1;i<=11;i++)company(`c${i}`);
+    const open=new BusinessCheckoutService(db,newId);
+    for(let i=1;i<=9;i++)await open.start(`owner-c${i}`,{companyId:`c${i}`,amountMinor:2500,...terms},NOW,provider);
+    // c10 is quoted the last Founding Ten place, and held at its transaction...
+    const held=heldAtTransaction(db);
+    const slow=new BusinessCheckoutService(held.db,newId)
+      .start("owner-c10",{companyId:"c10",amountMinor:2500,...terms},NOW,provider);
+    await held.reached;
+    // ...while c11 takes that place first.
+    const fast=await open.start("owner-c11",{companyId:"c11",amountMinor:2500,...terms},NOW,provider);
+    assert.equal(fast.status,"created");
+    held.release();
+    const late=await slow;
+    assert.equal(late.status==="rejected"&&late.reason,"quote_changed");
+    assert.equal(late.status==="rejected"&&late.quote?.status==="quotable"&&late.quote.pricingTierId,"early-founders");
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE pricing_tier_id='founding-ten'").get() as {n:number}).n,10,
+      "never more Founding Ten prices than places");
+    assert.equal(count(sql,"payment_terms_acceptances"),10,"a refused order leaves no terms row");
+    assert.equal(count(sql,"audit_events"),10,"and no audit row");
+  } finally {sql.close();}
+});
+
+test("a demotion landing between the read and the write leaves nothing written",async()=>{
+  const {sql,db,company}=setup();
+  try {
+    company("acme");
+    const {provider,calls}=fakeProvider();
+    const held=heldAtTransaction(db);
+    const pending=new BusinessCheckoutService(held.db,newId)
+      .start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,provider);
+    await held.reached;
+    sql.prepare("UPDATE memberships SET role='viewer' WHERE account_id='owner-acme'").run();
+    held.release();
+    assert.deepEqual(await pending,{status:"rejected",reason:"forbidden"});
+    for(const table of ["payment_orders","payment_terms_acceptances","audit_events"])assert.equal(count(sql,table),0,table);
+    assert.equal(calls.length,0);
+  } finally {sql.close();}
+});
+
+test("when the provider fails, nothing is charged; the order holds its place and the next try resumes it",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const down=fakeProvider(true);
+    assert.deepEqual(await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,down.provider),
+      {status:"rejected",reason:"provider_unavailable"});
+    assert.equal(count(sql,"payment_orders"),1);
+    assert.equal((sql.prepare("SELECT provider_checkout_id AS c FROM payment_orders").get() as {c:string|null}).c,null);
+    const up=fakeProvider();
+    const retry=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+1000,up.provider);
+    assert.equal(retry.status,"resumed");
+    assert.equal(count(sql,"payment_orders"),1);
+  } finally {sql.close();}
+});
+
+test("live credentials open nothing, and the provider returns to the company's own page",async()=>{
+  const source=readFileSync("lib/preseason/stripe-test.ts","utf8");
+  assert.match(source,/if\(!secret\.startsWith\("sk_test_"\)\)throw new Error/);
+  assert.match(source,/success_url:url\.origin\+"\/join\/business\?payment=processing"/);
+  assert.match(source,/cancel_url:url\.origin\+"\/join\/business\?payment=cancelled"/);
+  const runtime=readFileSync("lib/business/checkout-runtime.ts","utf8");
+  assert.match(runtime,/secret\.startsWith\("sk_test_"\)\?secret:null/);
+  const migration=readFileSync("drizzle/0029_payment_checkout.sql","utf8");
+  assert.doesNotMatch(migration,/INSERT/i,"the migration stores no pricing: the operator's or the first order's");
+});
+
+test("an amount is read as whole euro cents, and nothing else is",async()=>{
+  const { euroToMinor }=await import("../lib/money.ts");
+  for(const [text,minor] of [["25",2500],["25.5",2550],["25,50",2550]," 1 000 ".split("|").map(t=>[t,100000])[0],["0.01",1]] as [string,number][])
+    assert.equal(euroToMinor(text),minor,text);
+  for(const text of ["","0","0.00","-5","25.555","25.","abc","1e3","12345678","25€"])
+    assert.equal(euroToMinor(text),null,text);
+});

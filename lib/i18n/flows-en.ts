@@ -220,7 +220,7 @@ export const flows={
   // this is the static, honest version of the same two facts the panel reports
   // from real state: the step unlocks on approval, and payment itself is still
   // closed on our side.
-  paymentJoinNote:"Payment is not open. An approved Business sees its payment step unlock on the application page, but checkout has not been built and the payment, refund and cancellation terms are not final, so no payment can be started and nothing on this site collects card details.",
+  paymentJoinNote:"An approved Business pays on its own application page. Payments are in test mode until the final payment terms are published: no real money is taken yet.",
   // Before an application has been submitted there is no company record for a
   // payment step to belong to, so the screen says that rather than describing a
   // lock it has not actually evaluated.
@@ -233,8 +233,8 @@ export const flows={
   paymentUnavailable:"The payment step for this company could not be read just now. This page therefore cannot say whether it is open, what would still be needed, or what your role could do with it. Nothing has been changed, ordered or charged. Reload the page to try again; if it keeps failing, contact support.",
   paymentStateLocked:"Locked",
   paymentStateUnlocked:"Unlocked",
-  paymentLockedIntro:"This is where the Business entry payment will happen once a reviewer approves the application. It is not open yet.",
-  paymentUnlockedIntro:"A reviewer approved this Business, so the payment step is unlocked for this company.",
+  paymentLockedIntro:"This is where the Business entry payment happens once a reviewer approves the application. It is not open yet.",
+  paymentUnlockedIntro:"A reviewer approved this Business, so the payment step is open for this company.",
   paymentLockedWhy:"What is still needed",
   // One line per server-derived blocker. Each states the durable fact that is
   // missing, never a promise about when it will be there.
@@ -248,19 +248,50 @@ export const flows={
   // The honest part. The company-side unlock and the platform-side gaps are
   // different things and are reported separately, so an approved company is not
   // told its own approval is missing when what is missing is ours.
-  paymentGapsTitle:"Why payment still cannot be completed",
-  paymentGapCheckout:"Checkout is not built yet. No payment can be started, no card details are collected anywhere, and nothing on this page takes money.",
-  paymentGapTerms:"The payment, refund and cancellation terms have not been finalised. Origin Trophy will not charge a company before they exist and you have accepted them.",
-  paymentNoAmount:"No price is shown here on purpose: the entry tier is calculated by the server when checkout is built, and quoting an amount before then would not be binding.",
+  paymentGapsTitle:"What is still limited on our side",
+  paymentGapLive:"Payments are in test mode: no real money is taken yet. Live payments open once the final payment terms are published and switched on.",
+  paymentGapProvider:"The payment provider is not connected on this site yet, so a checkout cannot open.",
+  paymentGapTermsDraft:"The payment terms are a draft for legal review. A company accepts them for a test payment; the final terms will be shown and accepted again before any live payment.",
+  paymentNoAmount:"The entry price is shown here once the step is open for this company.",
   // A role is a necessary condition, never a sufficient one, and the copy has to
   // read that way in both states: a locked company is locked for an Owner too,
   // and an approved one still cannot pay while checkout and the terms are
   // missing on our side. So the Owner/Admin line is split by `unlocked` rather
   // than saying one thing that is only true in one of the two cases.
-  paymentRoleReadOnly:"Your role on this company is Viewer, which is read-only. Starting a payment will be limited to an Owner or an Admin - and being one would not be enough on its own either: this company's step has to be unlocked by a reviewer's approval, and payment has to be open on our side.",
-  paymentRoleMayPayLocked:"Your role on this company is Owner or Admin, which is the role a payment will require. It does not unlock anything by itself: the step is shut for this company until a reviewer approves it, and it stays shut for every role until then. Payment also has to be open on our side, and it is not.",
-  paymentRoleMayPayUnlocked:"Your role on this company is Owner or Admin, which is the role a payment will require. That still does not mean a payment can be made: this company's approval is only one of the conditions, and the ones listed above are ours and are not met yet.",
-  paymentNothingCreated:"Nothing has been ordered, charged or reserved, and no ranking position has been created or promised by this page.",
+  paymentRoleReadOnly:"Your role on this company is Viewer, which is read-only: only an Owner or an Admin can pay for this company.",
+  paymentRoleMayPayLocked:"Your role on this company is Owner or Admin, which is the role a payment requires. It does not unlock anything by itself: the step stays shut for this company until a reviewer approves it.",
+  paymentRoleMayPayUnlocked:"Your role on this company is Owner or Admin, so you can pay for this company.",
+  paymentNothingCreated:"Nothing is charged until you confirm the payment on the payment provider's page, and your place appears only after the provider confirms it.",
+  checkoutTitle:"Your entry",
+  checkoutTierFoundingTen:"Founding Ten",
+  checkoutTierEarlyFounders:"Early Founders",
+  checkoutTierStandard:"Standard",
+  checkoutMinimum:"Minimum for your tier",
+  checkoutFoundingOpen:"Founding Ten places not yet taken by a confirmed payment",
+  checkoutAmountLabel:"Amount in euro",
+  checkoutAmountHint:"At least the minimum. The whole amount counts as support: a higher confirmed total gives a higher sponsored position. It is not an award or a quality rating.",
+  checkoutTermsTitle:"Payment terms (draft for legal review)",
+  checkoutMethods:"Card, Apple Pay or Google Pay, on Stripe's secure page. Test mode: no real money is taken.",
+  checkoutPay:"Continue to secure payment",
+  checkoutResume:"A payment for this company is already open, and holds its price until",
+  checkoutResumeCta:"Continue that payment",
+  checkoutWorking:"Opening the secure payment page…",
+  checkoutProcessing:"Thank you. The payment provider has not confirmed the payment yet. Your place appears on the board once it does - coming back to this page is not a confirmation.",
+  checkoutCancelled:"The payment was cancelled. Nothing was charged.",
+  checkoutEntered:"This company's entry payment is confirmed.",
+  checkoutClosed:"The campaign is closed, so no entry can be paid now.",
+  checkoutPricingMissing:"No price is configured yet, so no entry can be paid now.",
+  checkoutErrorAmount:"Enter an amount in euro, for example 25 or 25.50.",
+  checkoutErrorBelowMinimum:"The amount is below the minimum for your tier.",
+  checkoutErrorTooLarge:"The amount is above what one payment can carry.",
+  checkoutErrorTerms:"Accept the payment terms to continue.",
+  checkoutErrorStale:"The payment terms changed. Reload the page, read them again and accept the current version.",
+  checkoutErrorQuoteChanged:"The last place at the previous price was taken while you were deciding, so the minimum changed. Check the new minimum and continue.",
+  checkoutErrorProvider:"The payment provider did not answer. Nothing was charged; try again in a moment.",
+  checkoutErrorUnavailable:"Payments cannot open on this site right now. Nothing was charged.",
+  checkoutErrorForbidden:"Only an Owner or an Admin of this approved company can pay for it.",
+  checkoutErrorEntered:"This company's entry payment is already confirmed.",
+  checkoutErrorGeneric:"Something went wrong. Nothing was charged.",
   unauthorized:"You need to be signed in to do that.",
   emailUnverifiedGate:"Confirm your account email first.",
 } as const;

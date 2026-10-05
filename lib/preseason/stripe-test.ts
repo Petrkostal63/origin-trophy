@@ -40,7 +40,9 @@ export async function createTestCheckout(secret:string,order:{id:string;companyI
         description:"Sponsored visibility only. Higher eligible support gives a higher sponsored position. No Games result or Trophy is purchased."}}}],
     metadata:{order_id:order.id,company_id:order.companyId,pricing_version:order.pricingVersionId,pricing_tier:order.pricingTierId},
     payment_intent_data:{metadata:{order_id:order.id}},
-    success_url:url.origin+"/join?payment=processing",cancel_url:url.origin+"/join?payment=cancelled",
+    // The company's own Business page. Coming back here confirms nothing: only the
+    // verified webhook does (P0.5 reconciliation).
+    success_url:url.origin+"/join/business?payment=processing",cancel_url:url.origin+"/join/business?payment=cancelled",
     expires_at:Math.floor(order.expiresAt/1000),
   },{idempotencyKey:"checkout:"+order.id});
   if(session.livemode||!session.url||!session.id.startsWith("cs_test_"))throw new Error("Unexpected checkout response");

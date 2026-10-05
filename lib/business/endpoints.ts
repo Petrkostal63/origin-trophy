@@ -12,6 +12,8 @@ import {
 import { BusinessSubmissionService } from "./submission.ts";
 import { BusinessReviewService } from "./review.ts";
 import { BusinessPaymentStepService } from "./payment-step.ts";
+import { BusinessCheckoutService, type CheckoutProvider, type CheckoutRefusal } from "./checkout.ts";
+import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
 
 /**
  * The Business onboarding HTTP boundary.
@@ -165,7 +167,7 @@ async function guardedhandleSubmitBusinessApplication(request:Request,context:Au
  * submission there is no company for a payment step to belong to, which is a
  * state the screen renders rather than an error.
  */
-export async function handleReadPaymentStep(request:Request,context:AuthContext):Promise<Response> {
+export async function handleReadPaymentStep(request:Request,context:AuthContext,providerConfigured=false):Promise<Response> {
   if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET"});
   const { authorization,onboarding }=services(context);
   let account;
@@ -174,10 +176,56 @@ export async function handleReadPaymentStep(request:Request,context:AuthContext)
   const companyId=(await onboarding.read(account.accountId))?.companyId??null;
   if(companyId===null)return authResponse({companyId:null,payment:null},200);
   const result=await new BusinessPaymentStepService(context.db)
-    .readiness(account.accountId,companyId);
+    .readiness(account.accountId,companyId,providerConfigured);
   if(result.status==="rejected")return authError("forbidden",403);
   return authResponse({companyId,payment:result.value},200);
 }
+
+/** How each refusal of a checkout reaches the browser. */
+const checkoutStatus:Record<CheckoutRefusal,number>={
+  forbidden:403,invalid_request:400,terms_required:400,terms_version_stale:409,
+  amount_below_minimum:400,amount_too_large:400,entered:409,pricing_missing:409,campaign_closed:409,
+  quote_changed:409,provider_unavailable:503,
+};
+
+/**
+ * Starts - or resumes - the company's entry checkout (P0.5, test mode).
+ *
+ * The same envelope as every other Business write: POST, Origin, the
+ * session-bound CSRF token, a verified account, a persistent rate limit, and
+ * the identity taken from the session alone. The company, the amount and the
+ * terms come from the body and are then decided by `BusinessCheckoutService`
+ * against durable state - who may pay, the active price, the tier's places.
+ * The browser is sent to the provider with the returned address; nothing here
+ * credits anything.
+ */
+async function guardedhandleStartCheckout(request:Request,context:AuthContext,provider:CheckoutProvider|null):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
+  const { authorization }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"businessCheckout",account.accountId);
+  if(limited)return limited;
+  // No provider here means no checkout can open: said plainly, before anything is written.
+  if(!provider)return authError("checkout_unavailable",503);
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await new BusinessCheckoutService(context.db).start(account.accountId,
+    {companyId:body.companyId,amountMinor:body.amountMinor,termsAccepted:body.termsAccepted,termsVersion:body.termsVersion},
+    context.now(),provider);
+  if(result.status!=="rejected")
+    return authResponse({status:result.status,orderId:result.orderId,url:result.url},result.status==="created"?201:200);
+  return authResponse({error:result.reason,
+    ...(result.quote?{quote:result.quote}:{}),
+    ...(result.reason==="terms_version_stale"?{termsVersion:BUSINESS_PAYMENT_TERMS_VERSION}:{})},
+    checkoutStatus[result.reason]);
+}
+
+export const handleStartCheckout=(provider:CheckoutProvider|null)=>
+  mutationHandler((request,context)=>guardedhandleStartCheckout(request,context,provider));
 
 async function guardedhandleRequestWorkEmailVerification(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);

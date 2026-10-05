@@ -1839,6 +1839,19 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
+> **Checkout, test mode (2026-10-05), branch `claude/p05-checkout`, awaiting
+> independent review; no box below is checked by it.** Server-side entry
+> quote from the active pricing version (launch pricing seeded by 0029 where
+> none is active), the minimum and the sponsored-ranking rule shown before
+> paying, payment terms (a DRAFT for legal review) accepted and recorded per
+> order, one guarded batch for order + terms + audit (who may pay and the
+> tier's capacity decided inside it; unpaid orders hold their place for 35
+> minutes and are resumed), a Stripe test Checkout session, and the return
+> states on the company's page (a return confirms nothing). Not yet:
+> reconciliation of verified provider state into payment events, the support
+> ledger, the Founding Ten ordinal and the board; top-ups; live mode (needs
+> the founder's Stripe account, final terms and explicit activation).
+
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.
 - [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.

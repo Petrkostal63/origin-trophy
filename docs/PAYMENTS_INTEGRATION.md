@@ -1,12 +1,14 @@
 # Payment integration state
 Implemented: test-only Stripe Checkout adapter, SDK verification of raw signed bodies (300-second tolerance), bounded webhook body, durable idempotent inbox, internal cumulative ledger and reversal/ranking tests.
-Endpoint: POST /api/payments/stripe-test. Missing DB/secret returns 503. Live events are rejected. No checkout initiation route is exposed before trusted identity, order/quote creation and terms are integrated.
+Endpoint: POST /api/payments/stripe-test. Missing DB/secret returns 503. Live events are rejected.
+
+Checkout (test mode, lib/business/checkout.ts, POST /api/business/checkout): an Owner or Admin of an approved company is quoted its entry tier's minimum from the active pricing version (migration 0029 seeds MASTER_PLAN 2.4's launch pricing when none is active), chooses an amount, accepts the payment terms (a DRAFT for legal review, lib/business/payment-terms.ts, recorded per order) and is sent to a Stripe test Checkout session (card, with Apple Pay and Google Pay where Stripe offers them). One guarded batch writes the order, the terms acceptance and an audit row; COMPANY_MAY_START_PAYMENT and the tier's capacity (confirmed entries plus unexpired unpaid holds) are evaluated inside it. An unpaid order holds its tier's place for 35 minutes and is resumed, not repeated. It creates no payment event, support record, ledger entry, Founding Ten entry or rank credit.
 
 Important: a 200 inbox acknowledgement means stored, not paid/ranked. Checkout success redirects never grant credit. The provider inbox does not yet reconcile into the payment ledger. Never mark the entire checkout task done.
 
 ## Required next integration
 1. Configure STRIPE_TEST_SECRET_KEY and STRIPE_TEST_WEBHOOK_SECRET in ignored local configuration and Sites secrets; no credentials currently exist.
-2. Complete company-authenticated immutable quote/order creation.
+2. ~~Complete company-authenticated immutable quote/order creation.~~ Done in test mode (above); awaiting independent review.
 3. Add a per-order processing lease and fetch canonical payment/refund/dispute state from Stripe after acquiring it. Stripe events are not delivered in order; do not treat event.created as a unique sequence.
 4. Under that lease, assign a monotonic internal state revision and append cumulative confirmed/reversed amounts. Reconcile partial refunds, active disputes and reinstatement; exclude test amounts from live board.
 5. Atomically allocate one company founding ordinal after accepted initial confirmation; preserve badge. Resolve pending checkout/cohort capacity without over-selling discounted initial slots. Do not silently raise a quoted price.
