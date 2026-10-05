@@ -507,3 +507,93 @@ test("a paid order is never released by a close; a reinstated order whose compan
     assert.equal(count(sql,"audit_events WHERE action='founding.reinstate_skipped'"),1);
   } finally {sql.close();}
 });
+
+const quoteOf=async(db:Database,company:string,at:number)=>{
+  const quote=await new BusinessCheckoutService(db,newId).quote(`owner-${company}`,company,at);
+  return quote.status==="ok"?quote.value:null;
+};
+const startAt=(db:Database,company:string,at:number,amountMinor:number)=>new BusinessCheckoutService(db,newId).start(`owner-${company}`,
+  {companyId:company,amountMinor,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION},at,
+  {async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }});
+
+test("a paid order without a founding place of its own, closed inside the hold, still holds: the payment state alone keeps it from release",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme");
+    const id=await order("acme",2500);
+    // Paid (a payment state exists) but no founding entry for this order, as while an async payment is pending.
+    sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,occurred_at,recorded_at,payload_hash)
+      VALUES ('pe-1','evt_pe_1',?,1,'confirmed',2500,0,?,?,'h')`).run(id,NOW+1000,NOW+1000);
+    sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+2000,id);
+    assert.equal(count(sql,"founding_entries"),0);
+    const at=NOW+60_000;
+    assert.ok(at<NOW+CHECKOUT_HOLD_MS);
+    const quote=await quoteOf(db,"acme",at);
+    assert.equal(quote?.status,"quotable");
+    assert.equal(quote?.status==="quotable"&&quote.pending?.orderId,id,"still pending: money is recorded for it");
+    const again=await startAt(db,"acme",at,2500);
+    assert.deepEqual([again.status,again.status==="resumed"&&again.orderId],["resumed",id]);
+    assert.equal(count(sql,"payment_orders"),1,"no second order");
+  } finally {sql.close();}
+});
+
+test("a session closed unpaid, reconciled for real inside the hold, frees the company to start a new order with a new URL",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme");
+    const first=await order("acme",2500);
+    const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+    const at=NOW+60_000;
+    stripe.set(first,paid(first,0,{paidAt:null,closed:true}));
+    assert.equal(await new PaymentReconciler(db,newId).reconcile({...input("evt_closed",first),now:at},fetch),"unpaid");
+    assert.equal(count(sql,"payment_events"),0);
+    const quote=await quoteOf(db,"acme",at);
+    assert.equal(quote?.status==="quotable"&&quote.pending,null);
+    const next=await startAt(db,"acme",at,2500);
+    assert.equal(next.status,"created");
+    if(next.status!=="created")return;
+    assert.notEqual(next.orderId,first);
+    assert.equal(next.url,`https://checkout.stripe.test/c/${next.orderId}`);
+    assert.notEqual(next.url,`https://checkout.stripe.test/c/${first}`);
+  } finally {sql.close();}
+});
+
+test("an order whose money was all taken back is released inside its hold; a partial refund still holds",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+    const reconciler=new PaymentReconciler(db,newId);
+    const at=NOW+60_000;
+    const reverse=async(companyId:string,more:Partial<ProviderPayment>,event:string)=>{
+      company(companyId);
+      const id=await order(companyId,2500);
+      stripe.set(id,paid(id,2500)); await reconciler.reconcile(input(`${event}_paid`,id),fetch);
+      stripe.set(id,paid(id,2500,more)); await reconciler.reconcile(input(`${event}_back`,id),fetch);
+      return id;
+    };
+    // Partial refund: the rest still counts, and so does the place.
+    const partial=await reverse("part",{refundedMinor:1000},"evt_part");
+    assert.equal(count(sql,"founding_entries WHERE company_id='part'"),1);
+    assert.equal((await quoteOf(db,"part",at))?.status,"entered","its place stands");
+    // An open dispute keeps the place until decided.
+    await reverse("open",{refundedMinor:1000,disputes:[{status:"open",amountMinor:1500}]},"evt_open");
+    assert.equal((await quoteOf(db,"open",at))?.status,"entered");
+    // Full refund: pending null, and a new order is created with a new URL.
+    const full=await reverse("full",{refundedMinor:2500},"evt_full");
+    assert.equal(count(sql,"founding_entries WHERE company_id='full'"),0);
+    const quote=await quoteOf(db,"full",at);
+    assert.equal(quote?.status==="quotable"&&quote.pending,null);
+    const next=await startAt(db,"full",at,2500);
+    assert.equal(next.status,"created");
+    assert.notEqual(next.status==="created"&&next.orderId,full);
+    // Lost dispute: all of it taken back for good, released as well.
+    await reverse("lost",{disputes:[{status:"lost",amountMinor:2500}]},"evt_lost");
+    const lostQuote=await quoteOf(db,"lost",at);
+    assert.equal(lostQuote?.status==="quotable"&&lostQuote.pending,null);
+    assert.equal((await startAt(db,"lost",at,2500)).status,"created");
+    // Partly refunded with no place of its own: still counted, still held.
+    sql.prepare("DELETE FROM founding_entries WHERE order_id=?").run(partial);
+    const held=await quoteOf(db,"part",at);
+    assert.equal(held?.status==="quotable"&&held.pending?.orderId,partial,"partly refunded: still held");
+  } finally {sql.close();}
+});

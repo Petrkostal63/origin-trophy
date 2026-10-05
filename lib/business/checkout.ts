@@ -81,14 +81,27 @@ export type CheckoutResult=
 
 const CONFIRMED_ENTRIES="(SELECT COUNT(*) FROM founding_entries WHERE campaign_id=? AND mode=?)";
 /**
- * An unpaid checkout the provider has closed (an expired session): nothing was
- * received and nothing can be, so it neither holds a place nor blocks its
- * company. Any payment state recorded for the order - paid, settling, refunded,
- * disputed - makes this false, so a paid order is never treated as released.
- * It still counts toward the daily checkout limit.
+ * An entry order that no longer holds a place or blocks its company, because
+ * nothing it could still give is outstanding. Two cases, and nothing else:
+ *
+ * - an unpaid checkout the provider has closed (an expired session), with no
+ *   payment state recorded at all: nothing was received and nothing can be;
+ * - an order whose latest payment state shows all of what was received taken
+ *   back (refunded in full, or the rest lost to a dispute) and no dispute
+ *   still open: the support record says "reversed" exactly then, in the same
+ *   batch as the state. A partial refund, an open dispute (it keeps the
+ *   place until decided) or any money still counted never releases it.
+ *
+ * It still counts toward the daily checkout limit. This is the one place that
+ * decides release: a later rule (a lost dispute needing operator approval
+ * before re-entry) belongs here.
  */
-const releasedOrder=(alias:string)=>`(${alias}.provider_closed_at IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM payment_events closed_pe WHERE closed_pe.order_id=${alias}.id))`;
+const releasedOrder=(alias:string)=>`((${alias}.provider_closed_at IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM payment_events closed_pe WHERE closed_pe.order_id=${alias}.id))
+  OR (EXISTS (SELECT 1 FROM payment_events back_pe WHERE back_pe.order_id=${alias}.id
+      AND back_pe.sequence=(SELECT MAX(last_pe.sequence) FROM payment_events last_pe WHERE last_pe.order_id=${alias}.id)
+      AND back_pe.confirmed_minor>0 AND back_pe.reversed_minor>=back_pe.confirmed_minor)
+    AND EXISTS (SELECT 1 FROM support_records back_sr WHERE back_sr.order_id=${alias}.id AND back_sr.state='reversed')))`;
 
 const HELD_ENTRIES=`(SELECT COUNT(*) FROM payment_orders po WHERE po.campaign_id=? AND po.mode=?
   AND po.kind='entry' AND po.expires_at>? AND NOT ${releasedOrder("po")}
