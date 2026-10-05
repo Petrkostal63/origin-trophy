@@ -1930,6 +1930,17 @@ model already carries both participant types and separate ranking universes.
 > still validates. Still open founder questions: a maximum or per-period top-up
 > amount limit (only the provider's single-payment ceiling applies) and a
 > rapid-top-up abuse rule (MASTER_PLAN "suspicious rapid top-ups").
+>
+> **Accepted risks and notes on top-up abuse (2026-10-05):**
+> (a) ACCEPTED RISK, pending a founder decision: successful payments are not
+> counted by the daily limit, so card testing through repeated SUCCESSFUL
+> EUR 10 top-ups is bounded only by one open top-up at a time, the EUR 10 floor
+> and the open-dispute block. Options: a velocity cap on successful top-ups per
+> day, or a provider risk control (Stripe Radar). This MUST be decided before
+> live mode.
+> (b) Refund cycling is not self-service: refunds are issued only on request by
+> an operator (founder decision, issue #6), so pay/refund/pay loops cannot be
+> automated by a company.
 
 > **Re-entry after a lost bank dispute (2026-10-05), branch
 > `claude/p05-dispute-reentry`, stacked on `claude/p05-reconcile`, awaiting

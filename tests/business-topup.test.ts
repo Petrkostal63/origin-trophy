@@ -683,6 +683,41 @@ test("Sponsored Founding Board: a removed founding entry (refund or lost dispute
   } finally {sql.close();}
 });
 
+/**
+ * The shared public board path (home, rankings, company page, sectors, share) is `publicBoard()` in
+ * lib/preseason/runtime.ts. It reads the live campaign through the Workers `env.DB` binding, which
+ * Node does not have: a resolve hook stands in for `cloudflare:workers`, and the database handed to it
+ * is the migrated one with the campaign mode translated live to test on the way in and back on the way out (the fixtures here are test-mode payments).
+ * Nothing else about the path is replaced.
+ */
+test("publicBoard(): a company whose founding entry was removed is not listed although its top-up credit remains; a live entry keeps its rank",async()=>{
+  const {register}=await import("node:module");
+  register("data:text/javascript,"+encodeURIComponent(
+    `export async function resolve(s,c,n){return s==="cloudflare:workers"?{url:"data:text/javascript,"+encodeURIComponent("export const env=globalThis.__publicBoardEnv;"),shortCircuit:true}:n(s,c);}`));
+  const {sql,db,entered,confirmedTopup,reconciler,fetch,stripe}=setup();
+  const asLive=(statement:Statement):Statement=>({
+    bind(...values:unknown[]) {return asLive(statement.bind(...values.map(value=>value==="live"?"test":value)));},
+    all:async<T,>()=>({results:(await statement.all<T>()).results.map(row=>(row as {mode?:string}).mode==="test"?{...row,mode:"live"}:row)}),first:<T,>()=>statement.first<T>(),
+  });
+  (globalThis as {__publicBoardEnv?:unknown}).__publicBoardEnv={DB:{prepare:(query:string)=>asLive(db.prepare(query)),batch:db.batch}};
+  try {
+    const {publicBoard}=await import("../lib/preseason/runtime.ts");
+    const acmeEntry=await entered("acme",2500);
+    await entered("beta",5000,10);
+    const topupId=await confirmedTopup("acme",10_000,60_000);
+    const listed=async()=>{const board=await publicBoard();assert.equal(board.state,"ready");return board.rows.map(row=>({id:row.id,rank:row.rank,support:row.supportMinor}));};
+    assert.deepEqual(await listed(),[{id:"acme",rank:1,support:12_500},{id:"beta",rank:2,support:5000}]);
+    const ledgerBefore=ledger(sql,topupId);
+    // acme's entry is refunded in full: the top-up is confirmed and stays on the ledger.
+    stripe.set(acmeEntry,paid(acmeEntry,2500,{refundedMinor:2500}));
+    await reconciler.reconcile(input("evt_acme_refund",acmeEntry,90_000),fetch);
+    assert.equal(count(sql,"founding_entries WHERE company_id='acme'"),0);
+    assert.deepEqual(await listed(),[{id:"beta",rank:1,support:5000}],"acme is not on the public board; beta, with a live entry, is rank 1");
+    assert.deepEqual(ledger(sql,topupId),ledgerBefore,"the confirmed top-up credit remains on the ledger");
+    assert.equal(ledger(sql,topupId).eligible_rank_credit,10_000);
+  } finally {sql.close();}
+});
+
 test("Sponsored Founding Board: re-entry restores the listing with the credit still on the ledger",async()=>{
   const {sql,entry,entered,confirmedTopup,reconciler,fetch,stripe,board}=setup();
   try {
