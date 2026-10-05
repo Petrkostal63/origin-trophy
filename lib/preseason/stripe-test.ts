@@ -68,6 +68,16 @@ export const TEST_PAYMENT_EVENTS:ReadonlySet<string>=new Set([
 
 const intentId=(value:unknown)=>typeof value==="string"?value:(value as {id?:unknown}|null)?.id;
 
+/** A refusal asking again will not change (a 4xx other than 429) is an operator's question; anything else is transient. */
+async function stripeRead<T>(read:()=>Promise<T>):Promise<T> {
+  try { return await read(); }
+  catch(error) {
+    const status=(error as {statusCode?:unknown}|null)?.statusCode;
+    if(typeof status==="number"&&status>=400&&status<500&&status!==429)throw new ReconcileError("provider_rejected");
+    throw error;
+  }
+}
+
 /**
  * The order a verified test event is about, from Stripe's own objects: the
  * Checkout Session's metadata, or - for a charge, refund or dispute - its
@@ -79,7 +89,7 @@ export async function testEventOrder(stripe:StripeReader,event:Stripe.Event):Pro
   if(object.object!=="charge"&&object.object!=="refund"&&object.object!=="dispute")return null;
   const id=intentId(object.payment_intent);
   if(typeof id!=="string")return null;
-  const intent=await stripe.paymentIntents.retrieve(id);
+  const intent=await stripeRead(()=>stripe.paymentIntents.retrieve(id));
   if(intent.livemode)throw new Error("Live payment state is not enabled");
   return intent.metadata?.order_id??null;
 }
@@ -90,13 +100,18 @@ const disputeStatus=(status:string):ProviderPayment["disputes"][number]["status"
 
 /** One order's payment as Stripe holds it now, read by its Checkout Session. */
 export async function testPayment(stripe:StripeReader,checkoutId:string):Promise<ProviderPayment> {
-  const session=await stripe.checkout.sessions.retrieve(checkoutId,{expand:["payment_intent.latest_charge"]});
+  const session=await stripeRead(()=>stripe.checkout.sessions.retrieve(checkoutId,{expand:["payment_intent.latest_charge"]}));
   if(session.livemode)throw new Error("Live payment state is not enabled");
   const intent=session.payment_intent&&typeof session.payment_intent==="object"?session.payment_intent:null;
   const charge=intent?.latest_charge&&typeof intent.latest_charge==="object"?intent.latest_charge:null;
   const paid=intent?.status==="succeeded";
-  const disputes=intent?(await stripe.disputes.list({payment_intent:intent.id,limit:100})).data:[];
-  return {orderId:session.metadata?.order_id??session.client_reference_id??null,checkoutId:session.id,currency:(session.currency??"").toUpperCase(),
+  const disputes=intent?(await stripeRead(()=>stripe.disputes.list({payment_intent:intent.id,limit:100}))).data:[];
+  // Our sessions name the order three times - metadata, client reference and
+  // the PaymentIntent's metadata - and the company once. A session that does
+  // not, such as a payment link with a typed reference, names no order.
+  const names=[session.metadata?.order_id,session.client_reference_id,...(intent?[intent.metadata?.order_id]:[])];
+  const orderId=names.every(name=>typeof name==="string"&&name===names[0])?names[0] as string:null;
+  return {orderId,companyId:session.metadata?.company_id??null,checkoutId:session.id,currency:(session.currency??"").toUpperCase(),
     receivedMinor:paid?intent.amount_received:0,refundedMinor:charge?.amount_refunded??0,
     disputes:disputes.map(dispute=>({status:disputeStatus(dispute.status),amountMinor:dispute.amount})),
     paidAt:paid&&charge?charge.created*1000:null};
@@ -125,7 +140,11 @@ export async function reconcileTestEvent(db:Database,stripe:StripeReader,event:S
     await mark("processed");
     return outcome;
   } catch(error) {
-    if(!(error instanceof ReconcileError))throw error;
+    if(!(error instanceof ReconcileError)){
+      const {type,code,statusCode}=(error??{}) as {type?:unknown;code?:unknown;statusCode?:unknown};
+      console.error("stripe_test_reconcile_error",JSON.stringify({type,code,statusCode}));
+      throw error;
+    }
     await db.batch([
       db.prepare("UPDATE webhook_inbox SET state='failed' WHERE provider_event_id=?").bind(event.id),
       db.prepare("INSERT OR IGNORE INTO audit_events (id, actor_id, action, target_id, details_json, created_at) VALUES (?, NULL, 'payment.reconcile_failed', ?, ?, ?)")
