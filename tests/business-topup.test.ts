@@ -475,7 +475,7 @@ test("a paid order that was later refunded still counts as successful; unpaid at
 });
 
 test("the limit is enforced inside the top-up statement: unpaid attempts landing after the quote leave nothing written",async()=>{
-  const {sql,db,topup,entered}=setup();
+  const {sql,db,entered}=setup();
   try {
     const entryId=await entered("acme",2500);
     let release=()=>{}; let arrived=()=>{};
