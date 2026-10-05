@@ -214,6 +214,16 @@ html[dir="rtl"] :is(.standing-mine,.profile-standing span) { letter-spacing:0; }
 .share-bar-links a:hover,.share-bar-links button:hover,.share-bar-links a:focus-visible,.share-bar-links button:focus-visible { color:var(--gold); text-decoration-color:currentColor; }
 .share-bar-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 html[dir="rtl"] .share-bar-main { letter-spacing:0; }
+/* The company's badge for its own website (components/badge-offer.tsx): a
+   quiet fold with the badge as it will look, and the code to paste. */
+.badge-offer { margin:22px 0; padding:16px 20px; border:1px solid var(--border); border-radius:12px; background:#111115; }
+.badge-offer summary { cursor:pointer; color:#e9dcbc; font-size:.9rem; font-weight:600; }
+.badge-offer[open] summary { margin-bottom:12px; }
+.badge-offer p { max-width:62ch; margin:0 0 14px; color:#a3a4af; font-size:.85rem; line-height:1.6; }
+.badge-offer img { display:block; width:auto; height:64px; max-width:100%; margin:0 0 14px; }
+.badge-offer textarea { display:block; box-sizing:border-box; width:100%; padding:10px 12px; border:1px solid #ffffff28; border-radius:8px; background:#09090d; color:#c9cbd6; font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; resize:vertical; }
+.badge-offer button { margin-top:10px; padding:9px 16px; border:1px solid #d2b97680; border-radius:999px; background:transparent; color:#f1e6c6; font:inherit; font-size:.8rem; cursor:pointer; }
+.badge-offer button:hover,.badge-offer button:focus-visible { border-color:var(--gold); background:#d2b9761a; }
 @media (max-width:1200px) {
   .site-header { flex-wrap:wrap; }
   .header-controls { display:contents; }

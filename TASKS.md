@@ -2276,6 +2276,16 @@ model already carries both participant types and separate ranking universes.
 > (`lib/share.ts`, `SOCIAL_PROFILES`) stay empty until the founder gives real
 > addresses; only https addresses on each network's own host will be linked.
 
+> **Site badge (2026-10-05), founder-requested, branch `claude/site-badge`,
+> stacked on `claude/social-share`, awaiting review; no box above is checked
+> by it.** A company on the live board can put a badge on its own website:
+> `/api/badge/<slug>?lang=` draws the house ring, ORIGIN TROPHY and its
+> sponsored position, said to be sponsored, in the chosen language (RTL too),
+> as a self-contained SVG - a plain label, no award imagery, nothing fetched
+> or run - embeddable anywhere and cached for an hour. The company profile
+> offers it in a fold with a preview and the code to paste (a link back to
+> the profile around the badge). Copy final in en/cs, drafts in 18.
+
 ## P0.13 — Security, reliability and launch QA
 
 - [ ] Full server-side authorization review.

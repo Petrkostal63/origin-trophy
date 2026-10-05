@@ -89,6 +89,10 @@ supportGap: Destek farkı
 share: Paylaş
 copyLink: Bağlantıyı kopyala
 linkCopied: Bağlantı kopyalandı
+badgeTitle: Şirket web sitesi için rozet
+badgeHelp: Şirket, sponsorlu konumunu kendi web sitesinde gösterebilir. Rozet buraya geri bağlanır ve kendiliğinden güncellenir.
+badgeCopy: Kodu kopyala
+badgeCopied: Kod kopyalandı
 followUs: Origin Trophy'yi takip edin
 install: Ana ekrana ekle
 installDesc: Origin Trophy telefonunuzda olsun.

@@ -89,6 +89,10 @@ supportGap: 支持差额
 share: 分享
 copyLink: 复制链接
 linkCopied: 链接已复制
+badgeTitle: 企业网站徽章
+badgeHelp: 企业可以在自己的网站上展示其赞助位置。徽章链接回此页面，并会自动更新。
+badgeCopy: 复制代码
+badgeCopied: 代码已复制
 followUs: 关注 Origin Trophy
 install: 添加到主屏幕
 installDesc: 将 Origin Trophy 放在您的手机上。

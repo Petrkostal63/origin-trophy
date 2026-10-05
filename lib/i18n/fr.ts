@@ -89,6 +89,10 @@ supportGap: Écart de soutien
 share: Partager
 copyLink: Copier le lien
 linkCopied: Lien copié
+badgeTitle: Un badge pour le site de l’entreprise
+badgeHelp: L’entreprise peut afficher sa position sponsorisée sur son propre site. Le badge renvoie ici et se met à jour tout seul.
+badgeCopy: Copier le code
+badgeCopied: Code copié
 followUs: Suivre Origin Trophy
 install: Ajouter à l’écran d’accueil
 installDesc: Gardez Origin Trophy sur votre téléphone.

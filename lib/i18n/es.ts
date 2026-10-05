@@ -89,6 +89,10 @@ supportGap: Diferencia de apoyo
 share: Compartir
 copyLink: Copiar enlace
 linkCopied: Enlace copiado
+badgeTitle: Una insignia para la web de la empresa
+badgeHelp: La empresa puede mostrar su puesto patrocinado en su propia web. La insignia enlaza aquí y se actualiza sola.
+badgeCopy: Copiar código
+badgeCopied: Código copiado
 followUs: Sigue a Origin Trophy
 install: Añadir a la pantalla de inicio
 installDesc: Lleva Origin Trophy en tu teléfono.

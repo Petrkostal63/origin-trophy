@@ -11,6 +11,7 @@ import { getLanguage } from "@/lib/i18n/server";
 import { regionName } from "@/lib/i18n/visitor-country";
 import { surroundings } from "@/lib/preseason/standings";
 import { ShareBar } from "@/components/share-bar";
+import { BadgeOffer } from "@/components/badge-offer";
 import type { Metadata } from "next";
 import { companiesMetadata } from "@/lib/i18n/metadata";
 export const dynamic="force-dynamic";
@@ -47,5 +48,7 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
     <p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p>{/* Shared by the visitor, with the card image where the device allows it;
         the text says what the place is: a sponsored position. */}
     <ShareBar path={`/companies/${encodeURIComponent(company.slug)}`} card={`/api/share/${encodeURIComponent(company.slug)}`} text={`${company.name} · ${t.position} #${company.rank} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied}}/>
+    {/* The company's badge for its own website: its sponsored position, kept current. */}
+    <BadgeOffer slug={company.slug} locale={locale} copy={{title:t.badgeTitle,help:t.badgeHelp,copy:t.badgeCopy,copied:t.badgeCopied,alt:`Origin Trophy — ${t.position} #${company.rank}`}}/>
     <ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
 }

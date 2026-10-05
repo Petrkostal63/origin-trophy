@@ -89,6 +89,10 @@ supportGap: فرق الدعم
 share: مشاركة
 copyLink: نسخ الرابط
 linkCopied: تم نسخ الرابط
+badgeTitle: شارة لموقع الشركة
+badgeHelp: يمكن للشركة عرض مركزها المموّل على موقعها. الشارة تعيد الرابط إلى هنا وتتحدث تلقائيًا.
+badgeCopy: نسخ الرمز
+badgeCopied: تم نسخ الرمز
 followUs: تابع Origin Trophy
 install: إضافة إلى الشاشة الرئيسية
 installDesc: احتفظ بـ Origin Trophy على هاتفك.
