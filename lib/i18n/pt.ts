@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: Tens sessão iniciada, mas não foi possível guardar 
 flowAuthContinueAccount: continuar para a tua conta
 flowAuthRetryLocaleSave: Voltar a guardar o idioma
 flowAuthServiceUnavailable: O início de sessão e o registo estão temporariamente indisponíveis. Tenta novamente mais tarde.
+flowResetAccount: Conta
+flowResetForgotTitle: Redefinir a palavra-passe
+flowResetForgotIntro: Introduza o email com que se registou. Se pertencer a uma conta, enviamos uma ligação para escolher uma nova palavra-passe. A ligação só pode ser usada uma vez e expira numa hora.
+flowResetForgotCta: Enviar ligação de redefinição
+flowResetResetRequested: Se esse endereço pertencer a uma conta, a ligação de redefinição está a caminho. Verifique a caixa de entrada e, se não estiver lá, a pasta de spam.
+flowResetResetTitle: Escolher uma nova palavra-passe
+flowResetResetIntro: Escolha uma nova palavra-passe para a sua conta. Quando mudar, todas as sessões iniciadas serão terminadas.
+flowResetResetCodeLabel: Código de redefinição
+flowResetNewPassword: Nova palavra-passe
+flowResetResetCta: Guardar nova palavra-passe
+flowResetResetDone: A palavra-passe foi alterada e todas as sessões foram terminadas. Inicie sessão com a nova palavra-passe.
+flowResetResetInvalid: Esta ligação já não funciona: já foi usada, expirou ou foi substituída por uma mais recente. Peça uma nova.
+flowResetResetRequestAgain: Pedir uma nova ligação
+flowResetEmail: Email
+flowResetEmailRequired: Introduz o endereço de email da tua conta.
+flowResetPasswordTooShort: A palavra-passe deve ter pelo menos 12 caracteres.
+flowResetPasswordHint: Pelo menos 12 caracteres. O comprimento importa mais do que os símbolos.
+flowResetSubmitting: A processar…
+flowResetSignInCta: Iniciar sessão
+flowResetMailDeferred: O envio de emails ainda não está ativo, por isso não é possível enviar uma mensagem neste momento. É trabalho previsto, não um erro teu.
+flowResetRateLimited: Demasiadas tentativas. Espera um momento e tenta novamente.
+flowResetOffline: Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.
+flowResetGenericFailure: Algo correu mal. Nada foi guardado.
 `);

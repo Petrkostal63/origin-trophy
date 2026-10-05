@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: Giriş yaptın, ancak e-posta dilin kaydedilemedi.
 flowAuthContinueAccount: hesabına devam et
 flowAuthRetryLocaleSave: Dili kaydetmeyi tekrar dene
 flowAuthServiceUnavailable: Giriş ve kayıt geçici olarak kullanılamıyor. Lütfen daha sonra tekrar dene.
+flowResetAccount: Hesap
+flowResetForgotTitle: Parolanızı sıfırlayın
+flowResetForgotIntro: Kayıt olurken kullandığınız e-postayı girin. Bir hesaba bağlıysa yeni parola seçmeniz için bir bağlantı göndeririz. Bağlantı bir kez kullanılabilir ve bir saat sonra geçerliliğini yitirir.
+flowResetForgotCta: Sıfırlama bağlantısı gönder
+flowResetResetRequested: Bu adres bir hesaba bağlıysa sıfırlama bağlantısı yolda. Gelen kutunuzu, orada yoksa spam klasörünüzü kontrol edin.
+flowResetResetTitle: Yeni parola seçin
+flowResetResetIntro: Hesabınız için yeni bir parola seçin. Değiştirildiğinde tüm açık oturumlar kapatılır.
+flowResetResetCodeLabel: Sıfırlama kodu
+flowResetNewPassword: Yeni parola
+flowResetResetCta: Yeni parolayı kaydet
+flowResetResetDone: Parolanız değiştirildi ve tüm oturumlar kapatıldı. Yeni parolayla giriş yapın.
+flowResetResetInvalid: Bu bağlantı artık çalışmıyor: kullanılmış, süresi dolmuş veya daha yeni bir bağlantıyla değiştirilmiş. Yeni bir bağlantı isteyin.
+flowResetResetRequestAgain: Yeni bağlantı iste
+flowResetEmail: E-posta
+flowResetEmailRequired: Hesabının e-posta adresini gir.
+flowResetPasswordTooShort: Şifren en az 12 karakter olmalıdır.
+flowResetPasswordHint: En az 12 karakter. Uzunluk sembollerden daha önemlidir.
+flowResetSubmitting: İşleniyor…
+flowResetSignInCta: Giriş yap
+flowResetMailDeferred: E-posta gönderimi henüz açılmadı, bu yüzden şu anda mesaj gönderilemiyor. Bu planlanan bir iştir, senin hatan değildir.
+flowResetRateLimited: Çok fazla deneme. Biraz bekleyip tekrar dene.
+flowResetOffline: Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.
+flowResetGenericFailure: Bir sorun oluştu. Hiçbir şey kaydedilmedi.
 `);

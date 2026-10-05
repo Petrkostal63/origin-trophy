@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: 로그인되었지만 이메일 언어를 저장하지
 flowAuthContinueAccount: 계정으로 계속 이동
 flowAuthRetryLocaleSave: 언어 저장 다시 시도
 flowAuthServiceUnavailable: 로그인과 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도하세요.
+flowResetAccount: 계정
+flowResetForgotTitle: 비밀번호 재설정
+flowResetForgotIntro: 가입할 때 사용한 이메일을 입력하세요. 계정에 연결된 주소라면 새 비밀번호를 설정할 링크를 보내드립니다. 링크는 한 번만 사용할 수 있으며 한 시간 후 만료됩니다.
+flowResetForgotCta: 재설정 링크 보내기
+flowResetResetRequested: 이 주소가 계정에 연결되어 있다면 재설정 링크가 전송됩니다. 받은편지함에 없으면 스팸 폴더도 확인하세요.
+flowResetResetTitle: 새 비밀번호 설정
+flowResetResetIntro: 계정의 새 비밀번호를 설정하세요. 변경하면 로그인된 모든 세션에서 로그아웃됩니다.
+flowResetResetCodeLabel: 재설정 코드
+flowResetNewPassword: 새 비밀번호
+flowResetResetCta: 새 비밀번호 저장
+flowResetResetDone: 비밀번호가 변경되었고 모든 세션에서 로그아웃되었습니다. 새 비밀번호로 로그인하세요.
+flowResetResetInvalid: 이 링크는 더 이상 사용할 수 없습니다. 이미 사용되었거나, 만료되었거나, 새 링크로 교체되었습니다. 새 링크를 요청하세요.
+flowResetResetRequestAgain: 새 링크 요청
+flowResetEmail: 이메일
+flowResetEmailRequired: 계정의 이메일 주소를 입력하세요.
+flowResetPasswordTooShort: 비밀번호는 12자 이상이어야 합니다.
+flowResetPasswordHint: 12자 이상. 기호보다 길이가 더 중요합니다.
+flowResetSubmitting: 처리 중…
+flowResetSignInCta: 로그인
+flowResetMailDeferred: 이메일 전송은 아직 활성화되지 않아 지금은 메시지를 보낼 수 없습니다. 예정된 작업이며 사용자의 잘못이 아닙니다.
+flowResetRateLimited: 시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.
+flowResetOffline: 서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.
+flowResetGenericFailure: 문제가 발생했습니다. 아무것도 저장되지 않았습니다.
 `);

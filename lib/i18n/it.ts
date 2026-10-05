@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: Hai effettuato l’accesso, ma non è stato possibile 
 flowAuthContinueAccount: continua al tuo account
 flowAuthRetryLocaleSave: Riprova a salvare la lingua
 flowAuthServiceUnavailable: Accesso e registrazione sono temporaneamente non disponibili. Riprova più tardi.
+flowResetAccount: Account
+flowResetForgotTitle: Reimposta la password
+flowResetForgotIntro: Inserisci l’email usata per registrarti. Se appartiene a un account, inviamo un link per scegliere una nuova password. Il link funziona una sola volta e scade dopo un’ora.
+flowResetForgotCta: Invia link di reimpostazione
+flowResetResetRequested: Se questo indirizzo appartiene a un account, il link di reimpostazione è in arrivo. Controlla la posta in arrivo e, se non c’è, la cartella spam.
+flowResetResetTitle: Scegli una nuova password
+flowResetResetIntro: Scegli una nuova password per il tuo account. Quando cambia, tutte le sessioni aperte vengono disconnesse.
+flowResetResetCodeLabel: Codice di reimpostazione
+flowResetNewPassword: Nuova password
+flowResetResetCta: Salva nuova password
+flowResetResetDone: La password è stata cambiata e tutte le sessioni sono state disconnesse. Accedi con la nuova password.
+flowResetResetInvalid: Questo link non funziona più: è già stato usato, è scaduto o è stato sostituito da un link più recente. Richiedine uno nuovo.
+flowResetResetRequestAgain: Richiedi un nuovo link
+flowResetEmail: Email
+flowResetEmailRequired: Inserisci l’indirizzo email del tuo account.
+flowResetPasswordTooShort: La password deve contenere almeno 12 caratteri.
+flowResetPasswordHint: Almeno 12 caratteri. La lunghezza conta più dei simboli.
+flowResetSubmitting: Elaborazione…
+flowResetSignInCta: Accedi
+flowResetMailDeferred: L’invio di email non è ancora attivo, quindi al momento non può essere inviato alcun messaggio. È un’attività prevista, non un tuo errore.
+flowResetRateLimited: Troppi tentativi. Attendi un momento e riprova.
+flowResetOffline: Impossibile raggiungere il server. Controlla la connessione e riprova.
+flowResetGenericFailure: Qualcosa è andato storto. Non è stato salvato nulla.
 `);

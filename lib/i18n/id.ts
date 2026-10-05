@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: Anda sudah masuk, tetapi bahasa email tidak dapat disi
 flowAuthContinueAccount: lanjut ke akun Anda
 flowAuthRetryLocaleSave: Coba simpan bahasa lagi
 flowAuthServiceUnavailable: Proses masuk dan pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
+flowResetAccount: Akun
+flowResetForgotTitle: Atur ulang kata sandi
+flowResetForgotIntro: Masukkan email yang digunakan saat mendaftar. Jika email tersebut terhubung ke akun, kami mengirim tautan untuk memilih kata sandi baru. Tautan hanya dapat digunakan sekali dan kedaluwarsa dalam satu jam.
+flowResetForgotCta: Kirim tautan pengaturan ulang
+flowResetResetRequested: Jika alamat ini terhubung ke akun, tautan pengaturan ulang sedang dikirim. Periksa kotak masuk dan, jika tidak ada, folder spam.
+flowResetResetTitle: Pilih kata sandi baru
+flowResetResetIntro: Pilih kata sandi baru untuk akun Anda. Saat diubah, semua sesi yang sedang masuk akan dikeluarkan.
+flowResetResetCodeLabel: Kode pengaturan ulang
+flowResetNewPassword: Kata sandi baru
+flowResetResetCta: Simpan kata sandi baru
+flowResetResetDone: Kata sandi Anda telah diubah dan semua sesi telah dikeluarkan. Masuk dengan kata sandi baru.
+flowResetResetInvalid: Tautan ini tidak lagi berfungsi: sudah digunakan, kedaluwarsa, atau diganti dengan tautan yang lebih baru. Minta tautan baru.
+flowResetResetRequestAgain: Minta tautan baru
+flowResetEmail: Email
+flowResetEmailRequired: Masukkan alamat email akun Anda.
+flowResetPasswordTooShort: Kata sandi harus memiliki minimal 12 karakter.
+flowResetPasswordHint: Minimal 12 karakter. Panjang lebih penting daripada simbol.
+flowResetSubmitting: Sedang diproses…
+flowResetSignInCta: Masuk
+flowResetMailDeferred: Pengiriman email belum diaktifkan, jadi pesan belum dapat dikirim saat ini. Ini pekerjaan yang direncanakan, bukan kesalahan Anda.
+flowResetRateLimited: Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.
+flowResetOffline: Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.
+flowResetGenericFailure: Terjadi kesalahan. Tidak ada yang disimpan.
 `);

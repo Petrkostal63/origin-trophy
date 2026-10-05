@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: Jesteś zalogowany, ale nie udało się zapisać języ
 flowAuthContinueAccount: przejdź do swojego konta
 flowAuthRetryLocaleSave: Ponów zapis języka
 flowAuthServiceUnavailable: Logowanie i rejestracja są tymczasowo niedostępne. Spróbuj później.
+flowResetAccount: Konto
+flowResetForgotTitle: Zresetuj hasło
+flowResetForgotIntro: Wpisz adres email użyty przy rejestracji. Jeśli należy do konta, wyślemy link do wybrania nowego hasła. Link działa raz i wygasa po godzinie.
+flowResetForgotCta: Wyślij link do resetowania
+flowResetResetRequested: Jeśli ten adres należy do konta, link do resetowania jest w drodze. Sprawdź skrzynkę odbiorczą, a jeśli go tam nie ma, folder spam.
+flowResetResetTitle: Wybierz nowe hasło
+flowResetResetIntro: Wybierz nowe hasło do swojego konta. Po jego zmianie wszystkie zalogowane sesje zostaną wylogowane.
+flowResetResetCodeLabel: Kod resetowania
+flowResetNewPassword: Nowe hasło
+flowResetResetCta: Zapisz nowe hasło
+flowResetResetDone: Hasło zostało zmienione i wszystkie sesje zostały wylogowane. Zaloguj się nowym hasłem.
+flowResetResetInvalid: Ten link już nie działa: został użyty, wygasł lub został zastąpiony nowszym linkiem. Poproś o nowy.
+flowResetResetRequestAgain: Poproś o nowy link
+flowResetEmail: Email
+flowResetEmailRequired: Wpisz adres email swojego konta.
+flowResetPasswordTooShort: Hasło musi mieć co najmniej 12 znaków.
+flowResetPasswordHint: Co najmniej 12 znaków. Długość jest ważniejsza niż symbole.
+flowResetSubmitting: Przetwarzanie…
+flowResetSignInCta: Zaloguj się
+flowResetMailDeferred: Wysyłanie emaili nie jest jeszcze włączone, więc obecnie nie można wysłać wiadomości. To zaplanowana praca, nie Twój błąd.
+flowResetRateLimited: Za dużo prób. Poczekaj chwilę i spróbuj ponownie.
+flowResetOffline: Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.
+flowResetGenericFailure: Coś poszło nie tak. Nic nie zapisano.
 `);

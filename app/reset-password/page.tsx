@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ResetPasswordForm } from "@/components/password-reset-forms";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { resetCopy } from "@/lib/i18n/reset-copy";
+import { getLanguage } from "@/lib/i18n/server";
 export const dynamic="force-dynamic";
 
 // The reset code arrives in this page's URL, so the page never sends its
@@ -18,10 +19,12 @@ export default async function ResetPasswordPage({searchParams}:{
   const params=await searchParams;
   const raw=params.token;
   const token=typeof raw==="string"?raw:"";
-  return <main className="flow-page">
+  const {locale,dir,t:messages}=await getLanguage();
+  const t=resetCopy(messages);
+  return <main className="flow-page" lang={locale} dir={dir}>
     <div className="page-kicker">{t.account}</div>
     <h1>{t.resetTitle}</h1>
     <p className="flow-intro">{t.resetIntro}</p>
-    <ResetPasswordForm initialToken={token}/>
+    <ResetPasswordForm initialToken={token} copy={t}/>
   </main>;
 }

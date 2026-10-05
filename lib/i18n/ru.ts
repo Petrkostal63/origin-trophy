@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: Ты вошёл, но не удалось сохран
 flowAuthContinueAccount: перейти в свой аккаунт
 flowAuthRetryLocaleSave: Сохранить язык ещё раз
 flowAuthServiceUnavailable: Вход и регистрация временно недоступны. Попробуй позже.
+flowResetAccount: Учётная запись
+flowResetForgotTitle: Сбросить пароль
+flowResetForgotIntro: Введите адрес электронной почты, с которым вы зарегистрировались. Если он принадлежит учётной записи, мы отправим ссылку для выбора нового пароля. Ссылка работает один раз и действует час.
+flowResetForgotCta: Отправить ссылку для сброса
+flowResetResetRequested: Если этот адрес принадлежит учётной записи, ссылка для сброса уже в пути. Проверьте входящие сообщения, а если её там нет — папку со спамом.
+flowResetResetTitle: Выбрать новый пароль
+flowResetResetIntro: Выберите новый пароль для своей учётной записи. После изменения все активные сеансы будут завершены.
+flowResetResetCodeLabel: Код сброса
+flowResetNewPassword: Новый пароль
+flowResetResetCta: Сохранить новый пароль
+flowResetResetDone: Пароль изменён, все сеансы завершены. Войдите с новым паролем.
+flowResetResetInvalid: Эта ссылка больше не работает: её уже использовали, срок действия истёк или её заменила более новая ссылка. Запросите новую.
+flowResetResetRequestAgain: Запросить новую ссылку
+flowResetEmail: Электронная почта
+flowResetEmailRequired: Введи адрес электронной почты своего аккаунта.
+flowResetPasswordTooShort: Пароль должен содержать не менее 12 символов.
+flowResetPasswordHint: Не менее 12 символов. Длина важнее специальных знаков.
+flowResetSubmitting: Обработка…
+flowResetSignInCta: Войти
+flowResetMailDeferred: Отправка писем ещё не включена, поэтому сейчас сообщение нельзя отправить. Это запланированная работа, а не твоя ошибка.
+flowResetRateLimited: Слишком много попыток. Подожди немного и попробуй снова.
+flowResetOffline: Не удалось связаться с сервером. Проверь соединение и попробуй снова.
+flowResetGenericFailure: Что-то пошло не так. Ничего не сохранено.
 `);

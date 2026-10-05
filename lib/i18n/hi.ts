@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: आप साइन इन हैं, लेकिन 
 flowAuthContinueAccount: अपने खाते पर जाएँ
 flowAuthRetryLocaleSave: भाषा सहेजने का फिर प्रयास करें
 flowAuthServiceUnavailable: साइन इन और पंजीकरण अस्थायी रूप से उपलब्ध नहीं हैं। बाद में फिर प्रयास करें।
+flowResetAccount: खाता
+flowResetForgotTitle: अपना पासवर्ड रीसेट करें
+flowResetForgotIntro: वह ईमेल दर्ज करें जिससे आपने पंजीकरण किया था। यदि वह किसी खाते से जुड़ा है, तो हम नया पासवर्ड चुनने के लिए एक लिंक भेजेंगे। लिंक एक बार काम करता है और एक घंटे में समाप्त हो जाता है।
+flowResetForgotCta: रीसेट लिंक भेजें
+flowResetResetRequested: यदि यह पता किसी खाते से जुड़ा है, तो रीसेट लिंक भेजा जा रहा है। अपना इनबॉक्स जाँचें और वहाँ न मिले तो स्पैम फ़ोल्डर देखें।
+flowResetResetTitle: नया पासवर्ड चुनें
+flowResetResetIntro: अपने खाते के लिए नया पासवर्ड चुनें। बदलने पर सभी सक्रिय सत्रों से साइन आउट हो जाएगा।
+flowResetResetCodeLabel: रीसेट कोड
+flowResetNewPassword: नया पासवर्ड
+flowResetResetCta: नया पासवर्ड सहेजें
+flowResetResetDone: आपका पासवर्ड बदल गया है और सभी सत्रों से साइन आउट हो गया है। नए पासवर्ड से साइन इन करें।
+flowResetResetInvalid: यह लिंक अब काम नहीं करता: इसे पहले ही इस्तेमाल किया गया है, इसकी समय सीमा समाप्त हो गई है या इसकी जगह नया लिंक आ गया है। नया लिंक माँगें।
+flowResetResetRequestAgain: नया लिंक माँगें
+flowResetEmail: ईमेल
+flowResetEmailRequired: अपने खाते का ईमेल पता दर्ज करें।
+flowResetPasswordTooShort: पासवर्ड कम से कम 12 अक्षरों का होना चाहिए।
+flowResetPasswordHint: कम से कम 12 अक्षर। प्रतीकों से अधिक लंबाई मायने रखती है।
+flowResetSubmitting: प्रक्रिया जारी है…
+flowResetSignInCta: साइन इन करें
+flowResetMailDeferred: ईमेल भेजना अभी चालू नहीं है, इसलिए इस समय कोई संदेश नहीं भेजा जा सकता। यह नियोजित काम है, आपकी गलती नहीं।
+flowResetRateLimited: बहुत अधिक प्रयास। थोड़ी देर रुककर फिर प्रयास करें।
+flowResetOffline: सर्वर से संपर्क नहीं हो सका। कनेक्शन जाँचें और फिर प्रयास करें।
+flowResetGenericFailure: कुछ गलत हुआ। कुछ भी सहेजा नहीं गया।
 `);
