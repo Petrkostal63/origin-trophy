@@ -64,14 +64,15 @@ countriesDesc: Esplora la visibilità sponsorizzata confermata per paese.
 sectorsDesc: Esplora la visibilità sponsorizzata confermata per settore.
 leads: In testa
 yourCountry: Il tuo paese
-countryEmpty: {country} non ha ancora nessuna azienda in classifica. La prima a partecipare guiderà il suo paese.
+countryEmpty: {country} non ha ancora nessuna azienda in classifica. La prima azienda di lì a comparirvi guiderà il suo paese.
 noCountries: Nessun paese è ancora in classifica.
-noSectors: Nessun settore è ancora in classifica. La prima azienda a partecipare guiderà il suo settore.
+noSectors: Nessun settore è ancora in classifica. La prima azienda a comparirvi guiderà il suo settore.
 countryPosition: Nel suo paese
 sectorPosition: Nel suo settore
 placeAbove: Un posto più su
 placeBelow: Un posto più giù
 supportGap: Differenza di supporto
+supportTie: Stesso supporto: sta più in alto l’azienda che lo ha raggiunto per prima.
 install: Aggiungi alla schermata Home
 installDesc: Porta Origin Trophy sul tuo telefono.
 ios: In Safari apri Condividi, poi scegli Aggiungi alla schermata Home.

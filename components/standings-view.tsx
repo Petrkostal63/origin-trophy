@@ -18,7 +18,8 @@ export function StandingsView({items,locale,labels,invite}:{
   const number=new Intl.NumberFormat(locale);
   return <div className="standings">
     {invite}
-    {items.length>0&&<ol className="standings-list">{items.map((item,index)=><li key={item.key} data-mine={item.mine||undefined}>
+    {/* role="list": Safari drops list semantics from a list without bullets. */}
+    {items.length>0&&<ol className="standings-list" role="list">{items.map((item,index)=><li key={item.key} data-mine={item.mine||undefined}>
       <SiteLink className="standing-card" href={item.href}>
         <span className="standing-place" aria-hidden="true">{number.format(index+1)}</span>
         <span className="standing-body">

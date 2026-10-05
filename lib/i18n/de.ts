@@ -64,14 +64,15 @@ countriesDesc: Bestätigte gesponserte Sichtbarkeit nach Unternehmensland.
 sectorsDesc: Bestätigte gesponserte Sichtbarkeit nach Branche.
 leads: An der Spitze
 yourCountry: Ihr Land
-countryEmpty: {country} hat noch kein Unternehmen auf der Rangliste. Das erste, das mitmacht, führt sein Land an.
+countryEmpty: {country} hat noch kein Unternehmen auf der Rangliste. Das erste Unternehmen von dort auf der Rangliste führt sein Land an.
 noCountries: Noch ist kein Land auf der Rangliste.
-noSectors: Noch ist keine Branche auf der Rangliste. Das erste Unternehmen, das mitmacht, führt seine Branche an.
+noSectors: Noch ist keine Branche auf der Rangliste. Das erste Unternehmen auf der Rangliste führt seine Branche an.
 countryPosition: Im eigenen Land
 sectorPosition: In der eigenen Branche
 placeAbove: Einen Platz höher
 placeBelow: Einen Platz tiefer
 supportGap: Unterschied in der Unterstützung
+supportTie: Gleiche Unterstützung: Höher steht, wer sie zuerst erreicht hat.
 install: Zum Startbildschirm hinzufügen
 installDesc: Origin Trophy auf Ihrem Smartphone.
 ios: In Safari „Teilen“ öffnen und „Zum Home-Bildschirm“ wählen.

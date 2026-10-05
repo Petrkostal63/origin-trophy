@@ -64,14 +64,15 @@ countriesDesc: 按企业所在国家浏览已确认的赞助展示。
 sectorsDesc: 按企业所属行业浏览已确认的赞助展示。
 leads: 领先
 yourCountry: 你的国家/地区
-countryEmpty: {country}在榜单上还没有企业。第一家加入的企业将领跑其国家/地区。
+countryEmpty: {country}在榜单上还没有企业。第一家登上榜单的当地企业将领跑其国家/地区。
 noCountries: 榜单上还没有任何国家/地区。
-noSectors: 榜单上还没有任何行业。第一家加入的企业将领跑其行业。
+noSectors: 榜单上还没有任何行业。第一家登上榜单的企业将领跑其行业。
 countryPosition: 在其国家/地区
 sectorPosition: 在其行业
 placeAbove: 上一名
 placeBelow: 下一名
 supportGap: 支持差额
+supportTie: 支持相同：先达到该金额的企业排名更高。
 install: 添加到主屏幕
 installDesc: 将 Origin Trophy 放在您的手机上。
 ios: 在 Safari 中打开“分享”，然后选择“添加到主屏幕”。
