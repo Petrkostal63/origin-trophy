@@ -44,7 +44,7 @@ export const en = {
   share: "Share",
   copyLink: "Copy link",
   linkCopied: "Link copied",
-  followUs: "Follow Origin Trophy",
+  newTab: "opens in a new tab",
   supportTie: "Same support: the company that reached it first stands higher.",
   install: "Add to home screen", installDesc: "Keep Origin Trophy on your phone.",
   ios: "In Safari, open Share, then choose Add to Home Screen.",

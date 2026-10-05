@@ -28,6 +28,6 @@ export default async function Page() {
     {board.state==="unavailable"?<SponsoredBoard {...board}/>:<StandingsView locale={locale} invite={invite}
       labels={{companies:t.companyCount,support:t.support,leads:t.leads,mine:t.yourCountry}}
       items={items.map(item=>({key:item.key,href:`/rankings?country=${encodeURIComponent(item.key)}`,name:name(item.key),count:item.count,supportMinor:item.supportMinor,leader:item.leader.name,mine:item.key===visitor}))}/>}
-    {board.state==="ready"&&<ShareBar path="/countries" text={`${t.board} · ${t.countries} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied}}/>}
+    {board.state==="ready"&&<ShareBar path="/countries" text={`${t.board} · ${t.countries} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied,newTab:t.newTab}}/>}
     <SponsoredDisclosure/></main>;
 }

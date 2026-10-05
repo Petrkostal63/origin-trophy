@@ -16,25 +16,25 @@ export function shareLinks(url:string,text:string):{network:Network;label:string
   ];
 }
 
+export type ShareNavigator={canShare?:(data:ShareData)=>boolean;share?:(data:ShareData)=>Promise<void>};
+export type ShareOutcome="files"|"link"|"aborted"|"unsupported";
+
+const closed=(error:unknown)=>(error as {name?:unknown}|null)?.name==="AbortError";
+
 /**
- * Origin Trophy's own profiles, shown as "follow" links once they exist.
- * Empty until the accounts are real: no link to a profile that is not there.
+ * What one tap tries, in order: the card image, already prepared, where the
+ * device can share files; then - when that is not possible, or fails for any
+ * reason but the person closing the sheet - the link itself. "unsupported"
+ * leaves copying the address to the caller.
  */
-export const SOCIAL_PROFILES:readonly {network:string;url:string}[]=[];
-
-const HOSTS:Record<string,string[]>={
-  instagram:["instagram.com","www.instagram.com"], tiktok:["tiktok.com","www.tiktok.com"],
-  facebook:["facebook.com","www.facebook.com"], x:["x.com","twitter.com"],
-  linkedin:["linkedin.com","www.linkedin.com"], youtube:["youtube.com","www.youtube.com"],
-};
-const NAMES:Record<string,string>={instagram:"Instagram",tiktok:"TikTok",facebook:"Facebook",x:"X",linkedin:"LinkedIn",youtube:"YouTube"};
-
-/** The profiles that may be linked: a known network, on that network's own https address. */
-export function followLinks(profiles:readonly {network:string;url:string}[]):{network:string;label:string;href:string}[] {
-  return profiles.flatMap(({network,url})=>{
-    try {
-      const address=new URL(url);
-      return address.protocol==="https:"&&HOSTS[network]?.includes(address.hostname)?[{network,label:NAMES[network],href:address.href}]:[];
-    } catch { return []; }
-  });
+export async function shareFlow(nav:ShareNavigator,data:{file:File|null;title:string;text:string;url:string}):Promise<ShareOutcome> {
+  if(data.file&&nav.share&&nav.canShare?.({files:[data.file]})){
+    try { await nav.share({files:[data.file],text:`${data.text} ${data.url}`}); return "files"; }
+    catch(error) { if(closed(error))return "aborted"; }
+  }
+  if(nav.share){
+    try { await nav.share({title:data.title,text:data.text,url:data.url}); return "link"; }
+    catch(error) { if(closed(error))return "aborted"; }
+  }
+  return "unsupported";
 }

@@ -75,7 +75,7 @@ supportGap: Разница в поддержке
 share: Поделиться
 copyLink: Копировать ссылку
 linkCopied: Ссылка скопирована
-followUs: Следите за Origin Trophy
+newTab: открывается в новой вкладке
 supportTie: Одинаковая поддержка: выше стоит компания, которая достигла её первой.
 install: Добавить на главный экран
 installDesc: Origin Trophy в вашем телефоне.

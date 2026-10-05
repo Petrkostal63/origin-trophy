@@ -75,7 +75,7 @@ supportGap: Chênh lệch hỗ trợ
 share: Chia sẻ
 copyLink: Sao chép liên kết
 linkCopied: Đã sao chép liên kết
-followUs: Theo dõi Origin Trophy
+newTab: mở trong thẻ mới
 supportTie: Cùng mức hỗ trợ: doanh nghiệp đạt mức đó trước sẽ đứng trên.
 install: Thêm vào màn hình chính
 installDesc: Mang Origin Trophy vào điện thoại.

@@ -75,7 +75,7 @@ supportGap: 支持差额
 share: 分享
 copyLink: 复制链接
 linkCopied: 链接已复制
-followUs: 关注 Origin Trophy
+newTab: 在新标签页中打开
 supportTie: 支持相同：先达到该金额的企业排名更高。
 install: 添加到主屏幕
 installDesc: 将 Origin Trophy 放在您的手机上。

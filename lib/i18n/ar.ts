@@ -75,7 +75,7 @@ supportGap: فرق الدعم
 share: مشاركة
 copyLink: نسخ الرابط
 linkCopied: تم نسخ الرابط
-followUs: تابع Origin Trophy
+newTab: يُفتح في علامة تبويب جديدة
 supportTie: الدعم نفسه: الشركة التي بلغته أولًا تأتي في مرتبة أعلى.
 install: إضافة إلى الشاشة الرئيسية
 installDesc: احتفظ بـ Origin Trophy على هاتفك.

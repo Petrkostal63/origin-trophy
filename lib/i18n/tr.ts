@@ -75,7 +75,7 @@ supportGap: Destek farkı
 share: Paylaş
 copyLink: Bağlantıyı kopyala
 linkCopied: Bağlantı kopyalandı
-followUs: Origin Trophy'yi takip edin
+newTab: yeni sekmede açılır
 supportTie: Aynı destek: ona önce ulaşan şirket üstte yer alır.
 install: Ana ekrana ekle
 installDesc: Origin Trophy telefonunuzda olsun.

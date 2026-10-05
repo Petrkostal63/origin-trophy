@@ -75,7 +75,7 @@ supportGap: সমর্থনের পার্থক্য
 share: শেয়ার করুন
 copyLink: লিংক কপি করুন
 linkCopied: লিংক কপি হয়েছে
-followUs: Origin Trophy-কে ফলো করুন
+newTab: নতুন ট্যাবে খোলে
 supportTie: একই সমর্থন: যে কোম্পানি আগে সেখানে পৌঁছেছে, সে উপরে থাকে।
 install: হোম স্ক্রিনে যোগ করুন
 installDesc: ফোনে Origin Trophy রাখুন।

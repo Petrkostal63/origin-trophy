@@ -75,7 +75,7 @@ supportGap: Selisih dukungan
 share: Bagikan
 copyLink: Salin tautan
 linkCopied: Tautan disalin
-followUs: Ikuti Origin Trophy
+newTab: terbuka di tab baru
 supportTie: Dukungan sama: perusahaan yang lebih dulu mencapainya berada di atas.
 install: Tambahkan ke layar utama
 installDesc: Simpan Origin Trophy di ponsel Anda.

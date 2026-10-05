@@ -75,7 +75,7 @@ supportGap: Verschil in steun
 share: Delen
 copyLink: Link kopiëren
 linkCopied: Link gekopieerd
-followUs: Volg Origin Trophy
+newTab: opent in een nieuw tabblad
 supportTie: Gelijke steun: het bedrijf dat die als eerste bereikte, staat hoger.
 install: Toevoegen aan beginscherm
 installDesc: Houd Origin Trophy op uw telefoon.
