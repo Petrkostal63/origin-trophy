@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { apiPost } from "@/lib/client/api";
 import { PASSWORD_MIN_LENGTH } from "@/lib/client/credentials";
 import { resetCompleteOutcome, resetRequestOutcome } from "@/lib/client/password-reset";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows } from "@/lib/i18n/flows-en";
+import type { ResetCopy } from "@/lib/i18n/reset-copy";
 
 type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string;field?:"email"|"token"|"password";invalidLink?:boolean}
   |{kind:"done"};
@@ -14,7 +15,7 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"error";message:string;field?:"e
  * success message never says whether one has an account; when no mail can be
  * sent at all, that is said instead of promising a link.
  */
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({copy:t=flows}:{copy?:ResetCopy}={}) {
   const [email,setEmail]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
   const emailRef=useRef<HTMLInputElement>(null);
@@ -60,7 +61,7 @@ export function ForgotPasswordForm() {
  * the link and stays editable for a mangled URL. A used, expired or superseded
  * link comes back as one refusal, answered with a way to ask for a new link.
  */
-export function ResetPasswordForm({initialToken}:{initialToken:string}) {
+export function ResetPasswordForm({initialToken,copy:t=flows}:{initialToken:string;copy?:ResetCopy}) {
   const [token,setToken]=useState(initialToken);
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});

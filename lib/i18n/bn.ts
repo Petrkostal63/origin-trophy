@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: আপনি সাইন ইন আছেন, কি�
 flowAuthContinueAccount: আপনার অ্যাকাউন্টে যান
 flowAuthRetryLocaleSave: ভাষা সংরক্ষণের চেষ্টা আবার করুন
 flowAuthServiceUnavailable: সাইন ইন ও নিবন্ধন সাময়িকভাবে অনুপলব্ধ। পরে আবার চেষ্টা করুন।
+flowResetAccount: অ্যাকাউন্ট
+flowResetForgotTitle: আপনার পাসওয়ার্ড রিসেট করুন
+flowResetForgotIntro: যে ইমেল দিয়ে নিবন্ধন করেছেন সেটি লিখুন। সেটি কোনো অ্যাকাউন্টের হলে, আমরা নতুন পাসওয়ার্ড বেছে নেওয়ার লিঙ্ক পাঠাব। লিঙ্কটি একবার কাজ করে এবং এক ঘণ্টা পরে মেয়াদ শেষ হয়।
+flowResetForgotCta: রিসেট লিঙ্ক পাঠান
+flowResetResetRequested: এই ঠিকানাটি কোনো অ্যাকাউন্টের হলে, রিসেট লিঙ্ক পাঠানো হচ্ছে। ইনবক্স দেখুন, সেখানে না পেলে স্প্যাম ফোল্ডার দেখুন।
+flowResetResetTitle: নতুন পাসওয়ার্ড বেছে নিন
+flowResetResetIntro: আপনার অ্যাকাউন্টের জন্য নতুন পাসওয়ার্ড বেছে নিন। পরিবর্তন হলে সব সক্রিয় সেশন থেকে সাইন আউট হবে।
+flowResetResetCodeLabel: রিসেট কোড
+flowResetNewPassword: নতুন পাসওয়ার্ড
+flowResetResetCta: নতুন পাসওয়ার্ড সংরক্ষণ করুন
+flowResetResetDone: আপনার পাসওয়ার্ড পরিবর্তিত হয়েছে এবং সব সেশন থেকে সাইন আউট হয়েছে। নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন।
+flowResetResetInvalid: এই লিঙ্ক আর কাজ করে না: এটি ইতিমধ্যে ব্যবহার করা হয়েছে, মেয়াদ শেষ হয়েছে বা নতুন লিঙ্ক দিয়ে প্রতিস্থাপিত হয়েছে। নতুন লিঙ্ক চান।
+flowResetResetRequestAgain: নতুন লিঙ্ক চান
+flowResetEmail: ইমেইল
+flowResetEmailRequired: আপনার অ্যাকাউন্টের ইমেইল ঠিকানা লিখুন।
+flowResetPasswordTooShort: পাসওয়ার্ডে অন্তত 12 অক্ষর থাকতে হবে।
+flowResetPasswordHint: অন্তত 12 অক্ষর। চিহ্নের চেয়ে দৈর্ঘ্য বেশি গুরুত্বপূর্ণ।
+flowResetSubmitting: কাজ চলছে…
+flowResetSignInCta: সাইন ইন করুন
+flowResetMailDeferred: ইমেইল পাঠানো এখনো চালু হয়নি, তাই এখন কোনো বার্তা পাঠানো যাবে না। এটি পরিকল্পিত কাজ, আপনার ভুল নয়।
+flowResetRateLimited: অনেক বেশি চেষ্টা হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।
+flowResetOffline: সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।
+flowResetGenericFailure: কিছু ভুল হয়েছে। কিছুই সংরক্ষিত হয়নি।
 `);

@@ -131,4 +131,27 @@ flowAuthLocaleSaveFailed: サインイン済みですが、メールの言語を
 flowAuthContinueAccount: アカウントへ進む
 flowAuthRetryLocaleSave: 言語の保存を再試行
 flowAuthServiceUnavailable: サインインと登録は一時的に利用できません。後で再試行してください。
+flowResetAccount: アカウント
+flowResetForgotTitle: パスワードをリセット
+flowResetForgotIntro: 登録に使ったメールアドレスを入力してください。アカウントに紐づく場合、新しいパスワードを設定するリンクを送信します。リンクは一度だけ使え、1時間で期限切れになります。
+flowResetForgotCta: リセットリンクを送信
+flowResetResetRequested: このアドレスがアカウントに紐づく場合、リセットリンクを送信します。受信トレイにない場合は迷惑メールフォルダーも確認してください。
+flowResetResetTitle: 新しいパスワードを設定
+flowResetResetIntro: アカウントの新しいパスワードを設定してください。変更すると、ログイン中のすべてのセッションがログアウトされます。
+flowResetResetCodeLabel: リセットコード
+flowResetNewPassword: 新しいパスワード
+flowResetResetCta: 新しいパスワードを保存
+flowResetResetDone: パスワードが変更され、すべてのセッションがログアウトされました。新しいパスワードでログインしてください。
+flowResetResetInvalid: このリンクは使用できなくなりました。すでに使用された、有効期限が切れた、または新しいリンクに置き換えられたためです。新しいリンクを申請してください。
+flowResetResetRequestAgain: 新しいリンクを申請
+flowResetEmail: メールアドレス
+flowResetEmailRequired: アカウントのメールアドレスを入力してください。
+flowResetPasswordTooShort: パスワードは12文字以上にしてください。
+flowResetPasswordHint: 12文字以上。記号より長さが重要です。
+flowResetSubmitting: 処理中…
+flowResetSignInCta: サインイン
+flowResetMailDeferred: メール送信はまだ有効になっていないため、現在はメッセージを送れません。予定されている作業であり、あなたの操作ミスではありません。
+flowResetRateLimited: 試行回数が多すぎます。少し待ってから再試行してください。
+flowResetOffline: サーバーに接続できませんでした。接続を確認して再試行してください。
+flowResetGenericFailure: 問題が発生しました。何も保存されていません。
 `);
