@@ -4,6 +4,7 @@ import { apiGet, apiPost } from "@/lib/client/api";
 import { reentryCopy } from "@/lib/i18n/reentry";
 import { formatEuro } from "@/lib/money";
 import type { BlockedCompany } from "@/lib/business/reentry";
+import { BLOCKED_PAGE_LIMIT } from "@/lib/business/reentry-limits";
 
 export function ReentryWorkspace({initial,locale}:{initial:BlockedCompany[]|null;locale:string}) {
   const t=reentryCopy(locale);
@@ -38,6 +39,7 @@ export function ReentryWorkspace({initial,locale}:{initial:BlockedCompany[]|null
     <p>{t.scope}</p>
     <button type="button" className="flow-primary" disabled={busy} onClick={()=>void reload()}>{busy?t.loading:t.reload}</button>
     {notice&&<p className={"flow-message "+(notice.error?"flow-error":"flow-success")} role={notice.error?"alert":"status"}>{notice.text}</p>}
+    {companies!==null&&companies.length>=BLOCKED_PAGE_LIMIT&&<p className="flow-note" role="status">{t.truncated.replace("{n}",String(BLOCKED_PAGE_LIMIT))}</p>}
     {companies===null?<p role="status">{t.unavailable}</p>:companies.length===0?<p role="status">{t.empty}</p>
       :companies.map(company=><ReentryCard key={company.disputeOrderId} company={company} locale={locale} busy={busy} onApprove={approve}/>)}
   </section>;

@@ -1889,13 +1889,19 @@ model already carries both participant types and separate ranking universes.
 > disputes accepted not contested; a company that LOST a bank dispute starts no
 > new checkout until an operator approves its re-entry, audited; a company
 > refunded on request may return at any time. The lost dispute is derived from
-> reconciled state (latest payment state "disputed" with no dispute still open,
-> i.e. support record reversed/partially_reversed), never stored. Quote and
+> `payment_events.lost_minor` (disputes LOST as of the latest payment state,
+> written by the reconciler in the same batch as the state; migration 0031),
+> independent of any other dispute still open and of refunds, and back to 0 only
+> if a dispute is won. Review fixes: lost + open now blocks; the approval stores
+> the lost amount it covered, so a further loss on the same order blocks again;
+> the approval lookup is scoped to the company; the operator list route now
+> answers 403 (not 503) to an account without a proved work mailbox; the queue
+> shows a notice when it holds its 200-row limit; HTTP route tests added. Quote and
 > start refuse with `reentry_needs_approval`, and the same rule sits inside the
 > order-creating INSERT so a dispute lost between the quote and the write writes
-> nothing. Migration 0031 adds `company_reentry_approvals` (one row per
-> lost-dispute order); an approval clears that dispute only, a later lost
-> dispute blocks again. Operators (platform role `operator`, verified, enabled,
+> nothing. Migration 0031 adds `payment_events.lost_minor` and
+> `company_reentry_approvals` (one row per order and lost amount covered); an
+> approval clears the amount lost so far only, a later loss blocks again. Operators (platform role `operator`, verified, enabled,
 > not a member of the company - checked inside the writing statement) approve
 > with a required note at `/operator/reentry` (list, approve, loading/error/
 > empty states; English and Czech) via `POST /api/operator/reentry/approve`;

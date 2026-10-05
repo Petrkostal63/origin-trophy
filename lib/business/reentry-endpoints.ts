@@ -15,7 +15,9 @@ export async function handleBlockedCompanies(request:Request,context:AuthContext
   catch(error) { return authorizationResponse(error); }
   try { return authResponse({companies:await new CompanyReentryService(context.db).blocked(account.accountId)},200); }
   catch(error) {
-    return error instanceof Error&&error.message==="Platform access denied"?authError("forbidden",403):authError("unavailable",503);
+    // An account without a proved work mailbox is refused the same way as one without the role.
+    const message=error instanceof Error?error.message:"";
+    return message==="Platform access denied"||message==="Verified work-email identity required"?authError("forbidden",403):authError("unavailable",503);
   }
 }
 

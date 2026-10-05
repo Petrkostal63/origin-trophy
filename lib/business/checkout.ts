@@ -107,28 +107,33 @@ const releasedOrder=(alias:string)=>`((${alias}.provider_closed_at IS NOT NULL
     AND EXISTS (SELECT 1 FROM support_records back_sr WHERE back_sr.order_id=${alias}.id AND back_sr.state='reversed')))`;
 
 /**
- * An entry order whose payment was taken back by a bank dispute that was LOST
- * (founder decision, 2026-10-05: disputes are accepted, not contested). Derived,
- * not stored: the order's latest payment state is "disputed" (reconcile.ts gives
- * that kind to an open or a lost dispute only) while its support record is no
- * longer "disputed" (that state means a dispute still open), so none is open and
- * the money is gone. A dispute that was won gives "reinstated"; a refund on
- * request gives "refunded" - neither matches.
+ * What the bank has taken back from this order in disputes LOST, as of its
+ * latest payment state (payment_events.lost_minor, written by the reconciler in
+ * the same batch as the state). Stored per state rather than inferred from the
+ * support record, so it stays known while a second dispute is still open, after
+ * a later refund, and falls to 0 only if the dispute is reversed (won).
  */
-export const lostDisputeOrder=(alias:string)=>`(EXISTS (SELECT 1 FROM payment_events lost_pe WHERE lost_pe.order_id=${alias}.id
-    AND lost_pe.sequence=(SELECT MAX(last_pe.sequence) FROM payment_events last_pe WHERE last_pe.order_id=${alias}.id)
-    AND lost_pe.kind='disputed')
-  AND EXISTS (SELECT 1 FROM support_records lost_sr WHERE lost_sr.order_id=${alias}.id
-    AND lost_sr.state IN ('reversed','partially_reversed')))`;
+export const lostMinorOf=(alias:string)=>`COALESCE((SELECT lost_pe.lost_minor FROM payment_events lost_pe WHERE lost_pe.order_id=${alias}.id
+    ORDER BY lost_pe.sequence DESC LIMIT 1),0)`;
 
 /**
- * True when the company has a lost dispute that no operator has approved
- * re-entry for. Approval is per dispute order, so a later lost dispute blocks
- * again. Bindings, in order: company, campaign, mode.
+ * An entry order that has lost money to a bank dispute (founder decision,
+ * 2026-10-05: disputes are accepted, not contested). Independent of whether
+ * another dispute on the order is open, and of refunds. A dispute that was won
+ * (reinstated) takes it back to 0 and clears it.
+ */
+export const lostDisputeOrder=(alias:string)=>`(${lostMinorOf(alias)}>0)`;
+
+/**
+ * True when the company has lost dispute money that no operator has approved
+ * re-entry for. An approval covers the lost amount recorded when it was given,
+ * so a further loss on the same order, or on a later order, blocks again.
+ * Bindings, in order: company, campaign, mode.
  */
 export const UNAPPROVED_LOST_DISPUTE=`EXISTS (SELECT 1 FROM payment_orders lost WHERE lost.company_id=? AND lost.campaign_id=?
     AND lost.mode=? AND lost.kind='entry' AND ${lostDisputeOrder("lost")}
-    AND NOT EXISTS (SELECT 1 FROM company_reentry_approvals ap WHERE ap.dispute_order_id=lost.id))`;
+    AND NOT EXISTS (SELECT 1 FROM company_reentry_approvals ap WHERE ap.dispute_order_id=lost.id
+      AND ap.company_id=lost.company_id AND ap.lost_minor>=${lostMinorOf("lost")}))`;
 
 const HELD_ENTRIES=`(SELECT COUNT(*) FROM payment_orders po WHERE po.campaign_id=? AND po.mode=?
   AND po.kind='entry' AND po.expires_at>? AND NOT ${releasedOrder("po")}

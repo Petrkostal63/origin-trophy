@@ -109,7 +109,7 @@ test("0031 applies cleanly on top of 0030 and adds an empty re-entry approvals t
     applyAsD1(sql,readFileSync(`drizzle/${files[at]}`,"utf8"));
     assert.ok(tables().includes("company_reentry_approvals"));
     assert.deepEqual((sql.prepare("PRAGMA table_info(company_reentry_approvals)").all() as {name:string}[]).map(column=>column.name),
-      ["dispute_order_id","company_id","approved_by","approved_at","note"]);
+      ["dispute_order_id","lost_minor","company_id","approved_by","approved_at","note"]);
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM company_reentry_approvals").get() as {n:number}).n,0);
     assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
   } finally {sql.close();}
