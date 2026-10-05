@@ -16,13 +16,13 @@ storyNav: Câu chuyện
 storyTitle: Một thế giới. Một bục vinh quang.
 storyLede: Origin Trophy là một sân khấu thế giới với hai bảng xếp hạng: một cho doanh nghiệp, một cho cá nhân. Mọi thứ bắt đầu bằng mùa tiền giải, nơi sự hỗ trợ quyết định thứ tự, rồi tiếp tục với các trận đấu, nơi chỉ kết quả mới được tính.
 storyPreseasonTitle: Mùa tiền giải
-storyPreseason: Bảng xếp hạng tài trợ đã mở. Một vị trí trên đó có thể được hỗ trợ, và chúng tôi nói rõ: đó là sự hiện diện, không phải đánh giá chất lượng. Chỉ hỗ trợ đã xác nhận mới được tính, và khoản hoàn tiền sẽ trừ lại.
+storyPreseason: Trước hết là giai đoạn tiền mùa giải với bảng xếp hạng tài trợ. Khi bảng mở, một vị trí trên đó có thể được hỗ trợ, và chúng tôi nói rõ: đó là sự hiện diện, không phải đánh giá chất lượng. Chỉ hỗ trợ đã xác nhận mới được tính, và khoản hoàn tiền sẽ trừ lại.
 storyGamesTitle: Origin Games
 storyGames: Sau đó sẽ là các trận đấu. Ở đó, kết quả không thể mua được: chỉ thành tích quyết định. Bảng xếp hạng tài trợ và kết quả thi đấu không bao giờ trộn lẫn.
 storyFoundingTitle: Chương sáng lập
 storyFounding: Mười doanh nghiệp đầu tiên giữ huy hiệu Founding Ten mãi mãi. Huy hiệu ghi nhận thứ tự họ đến, không phải vị trí trên bảng xếp hạng.
-storyRulesTitle: Những quy tắc chúng tôi không bẻ cong
-storyRule1: Thứ tự chỉ theo hỗ trợ đã xác nhận.
+storyRulesTitle: Những quy tắc không có ngoại lệ
+storyRule1: Thứ tự theo hỗ trợ đã xác nhận; nếu bằng nhau, bên đạt mức đó trước sẽ xếp trên.
 storyRule2: Không có doanh nghiệp, con số hay hoạt động bịa đặt.
 storyRule3: Chỉ hiển thị logo đã được duyệt.
 storyRule4: Kết quả thi đấu không thể mua được.

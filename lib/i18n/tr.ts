@@ -16,13 +16,13 @@ storyNav: Hikâye
 storyTitle: Tek dünya. Tek kürsü.
 storyLede: Origin Trophy, iki sıralamalı tek bir dünya sahnesidir: biri şirketler, biri bireyler için. Sıranın destekle belirlendiği bir ön sezonla başlar ve yalnızca sonuçların önemli olduğu oyunlarla devam eder.
 storyPreseasonTitle: Ön sezon
-storyPreseason: Sponsorlu sıralama şimdi açık. Oradaki bir yer desteklenebilir ve bunu açıkça söylüyoruz: bu görünürlüktür, kalite hakkında bir hüküm değil. Yalnızca onaylanmış destek sayılır ve bir iade onu yeniden düşer.
+storyPreseason: Önce sponsorlu sıralamasıyla ön sezon gelir. Sıralama açıldığında oradaki bir yer desteklenebilecek ve bunu açıkça söylüyoruz: bu görünürlüktür, kalite hakkında bir hüküm değil. Yalnızca onaylanmış destek sayılır ve bir iade onu yeniden düşürür.
 storyGamesTitle: Origin Games
 storyGames: Daha sonra oyunlar gelecek. Orada sonuç satın alınamaz: yalnızca performans belirler. Sponsorlu sıralama ile oyunların sonuçları asla karışmaz.
 storyFoundingTitle: Kuruluş bölümü
 storyFounding: İlk on şirket Founding Ten rozetini kalıcı olarak korur. Rozet, sıralamadaki yerlerini değil, geliş sıralarını gösterir.
 storyRulesTitle: Esnetmediğimiz kurallar
-storyRule1: Sıra yalnızca onaylanmış desteğe göre belirlenir.
+storyRule1: Sıra onaylanmış desteğe göre belirlenir; eşitlikte o desteğe önce ulaşan üstte yer alır.
 storyRule2: Uydurma şirket, rakam ya da hareket yok.
 storyRule3: Yalnızca onaylı logolar gösterilir.
 storyRule4: Oyunların sonuçları satın alınamaz.

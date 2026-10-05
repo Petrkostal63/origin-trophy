@@ -16,13 +16,13 @@ storyNav: Kisah
 storyTitle: Satu dunia. Satu podium.
 storyLede: Origin Trophy adalah satu panggung dunia dengan dua peringkat: satu untuk perusahaan, satu untuk individu. Dimulai dengan pra-musim di mana dukungan menentukan urutan, lalu berlanjut ke permainan di mana hanya hasil yang dihitung.
 storyPreseasonTitle: Pra-musim
-storyPreseason: Peringkat bersponsor sudah dibuka. Sebuah tempat di dalamnya bisa didukung, dan kami mengatakannya terus terang: ini visibilitas, bukan penilaian kualitas. Hanya dukungan yang dikonfirmasi yang dihitung, dan pengembalian dana menguranginya lagi.
+storyPreseason: Pertama datang pra-musim dengan peringkat bersponsornya. Setelah dibuka, sebuah tempat di dalamnya bisa didukung, dan kami mengatakannya terus terang: ini visibilitas, bukan penilaian kualitas. Hanya dukungan yang dikonfirmasi yang dihitung, dan pengembalian dana menguranginya lagi.
 storyGamesTitle: Origin Games
 storyGames: Nanti akan hadir permainan. Di sana hasil tidak bisa dibeli: hanya performa yang menentukan. Peringkat bersponsor dan hasil permainan tidak pernah dicampur.
 storyFoundingTitle: Bab pendiri
 storyFounding: Sepuluh perusahaan pertama menyimpan lencana Founding Ten selamanya. Lencana itu menandai urutan kedatangan mereka, bukan tempat mereka di peringkat.
-storyRulesTitle: Aturan yang tidak kami bengkokkan
-storyRule1: Urutan hanya mengikuti dukungan yang dikonfirmasi.
+storyRulesTitle: Aturan tanpa pengecualian
+storyRule1: Urutan mengikuti dukungan yang dikonfirmasi; jika sama, yang lebih dulu mencapainya berada di atas.
 storyRule2: Tidak ada perusahaan, angka, atau aktivitas rekaan.
 storyRule3: Hanya logo yang disetujui yang ditampilkan.
 storyRule4: Hasil permainan tidak bisa dibeli.

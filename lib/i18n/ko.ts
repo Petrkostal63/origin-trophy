@@ -16,13 +16,13 @@ storyNav: 이야기
 storyTitle: 하나의 세계. 하나의 시상대.
 storyLede: Origin Trophy는 기업과 개인을 위한 두 개의 순위가 있는 하나의 세계 무대입니다. 후원이 순서를 정하는 프리시즌으로 시작해, 오직 결과만이 중요한 경기로 이어집니다.
 storyPreseasonTitle: 프리시즌
-storyPreseason: 후원 순위는 지금 열려 있습니다. 순위의 자리는 후원받을 수 있으며, 분명히 말씀드립니다. 이것은 노출이지 품질에 대한 평가가 아닙니다. 확인된 후원만 반영되며, 환불되면 다시 차감됩니다.
+storyPreseason: 먼저 후원 순위가 있는 프리시즌이 시작됩니다. 순위가 열리면 그 자리를 후원할 수 있으며, 분명히 말씀드립니다. 이것은 노출이지 품질에 대한 평가가 아닙니다. 확인된 후원만 반영되며, 환불되면 다시 차감됩니다.
 storyGamesTitle: Origin Games
 storyGames: 이후 경기가 시작됩니다. 그곳에서는 결과를 살 수 없고, 오직 실력만이 결정합니다. 후원 순위와 경기 결과는 절대 섞이지 않습니다.
 storyFoundingTitle: 창립 챕터
 storyFounding: 처음 10개 기업은 Founding Ten 배지를 영구히 간직합니다. 이는 합류한 순서를 나타낼 뿐, 순위의 자리를 뜻하지 않습니다.
 storyRulesTitle: 우리가 굽히지 않는 규칙
-storyRule1: 순서는 확인된 후원만으로 정해집니다.
+storyRule1: 순서는 확인된 후원으로 정해지며, 같을 때는 그 금액에 먼저 도달한 쪽이 위에 섭니다.
 storyRule2: 지어낸 기업, 숫자, 활동은 없습니다.
 storyRule3: 승인된 로고만 표시합니다.
 storyRule4: 경기 결과는 살 수 없습니다.
