@@ -1965,6 +1965,22 @@ model already carries both participant types and separate ranking universes.
 > an operator (founder decision, issue #6), so pay/refund/pay loops cannot be
 > automated by a company.
 
+> **Independent-review corrections (2026-10-05), branch
+> `codex/p05-topup-cap-review-fixes`, stacked on PR #108 exact
+> `40419c185001d133d1b221ae4a831a887c2b8ce8`; acceptance pending.**
+> The winning top-up INSERT checks the rolling count and exception window
+> against SQLite execution-time milliseconds, so an exception that expires
+> while the batch waits cannot authorize another order. Equality is expired;
+> refusal creates no order, terms, top-up audit or provider session.
+> Exception grants skip only an identical canonical audit on replay; a
+> conflicting audit ID or insertion failure rolls back the grant. Concurrent
+> retries preserve one exception and one matching audit, and an existing grant
+> with missing or altered audit fails closed. Regression coverage includes
+> exact expiry, delayed execution with native SQLite time, audit collision,
+> audit failure and concurrent retry. No founder pricing/cap/refund rule,
+> migration, live payment, payout or production deployment is changed.
+>
+
 > **Re-entry after a lost bank dispute (2026-10-05), branch
 > `claude/p05-dispute-reentry`, stacked on `claude/p05-reconcile`, awaiting
 > independent review (money/authorization/migration 0031); no box below is
