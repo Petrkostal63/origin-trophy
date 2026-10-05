@@ -8,7 +8,7 @@ import { CsrfProtection, CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../lib/auth/
 import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { handleCsrfToken, handleSignIn } from "../lib/auth/endpoints.ts";
-import { handleReadPaymentStep, handleStartCheckout } from "../lib/business/endpoints.ts";
+import { handlePreviewTopup, handleReadPaymentStep, handleStartCheckout, handleStartTopup } from "../lib/business/endpoints.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import {
   BusinessOnboardingService, type WorkEmailVerificationRequestIntent,
@@ -372,5 +372,46 @@ test("the checkout route takes money only through the reviewed envelope, for the
     assert.equal((await limited.json() as {error:string}).error,"rate_limited");
     assert.ok(Number(limited.headers.get("Retry-After"))>0);
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get() as {n:number}).n,1,"every other attempt resumed the one order");
+  } finally {sql.close();}
+});
+
+// Top-up (P0.5, test mode): the checkout's envelope, and the same server-side authority.
+test("the top-up routes take the checkout's envelope and refuse a company that holds no confirmed entry; nothing is written",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts,onboarding,submission}=setup(clock);
+  try {
+    const jar=await signIn(context,accounts,sql,clock,"applicant","applicant@personal.test");
+    const companyId=await submitted(sql,onboarding,submission,clock);
+    const calls:string[]=[];
+    const provider={async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const body={companyId,amountMinor:1000,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
+    const build=(path:string,options:{cookies?:Record<string,string>;csrf?:string|null;origin?:string|null;method?:string;body?:object}={})=>{
+      const cookies=options.cookies??{};
+      const headers=new Headers({"Content-Type":"application/json"});
+      const cookieHeader=Object.entries(cookies).map(([k,v])=>`${k}=${v}`).join("; ");
+      if(cookieHeader)headers.set("cookie",cookieHeader);
+      if(options.origin!==null)headers.set("origin",options.origin??ORIGIN);
+      if(options.csrf!==null)headers.set(CSRF_HEADER_NAME,options.csrf??cookies[CSRF_COOKIE_NAME]??"");
+      return new Request(`${ORIGIN}${path}`,{method:options.method??"POST",headers,
+        body:(options.method??"POST")==="GET"?undefined:JSON.stringify(options.body??body)});
+    };
+    const start=(options:Parameters<typeof build>[1],withProvider:typeof provider|null=provider)=>
+      handleStartTopup(withProvider)(build("/api/business/topup",options),context);
+    const preview=(options:Parameters<typeof build>[1])=>handlePreviewTopup(build("/api/business/topup/preview",options),context);
+
+    for(const call of [start,preview]){
+      assert.equal((await call({})).status,403,"no session cookie and no CSRF token");
+      assert.equal((await call({cookies:jar,csrf:"forged"})).status,403);
+      assert.equal((await call({cookies:jar,origin:"https://evil.example"})).status,403);
+      assert.equal((await call({cookies:jar,method:"GET"})).status,405,"a GET is not a way in");
+      // The company is not approved, holds no entry: refused uniformly, whatever the body says.
+      assert.equal((await call({cookies:jar})).status,403);
+      assert.equal((await call({cookies:jar,body:{...body,companyId:"someone-elses"}})).status,403);
+    }
+    const unavailable=await start({cookies:jar},null);
+    assert.equal(unavailable.status,503);
+    assert.equal((await unavailable.json() as {error:string}).error,"checkout_unavailable");
+    assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get() as {n:number}).n,0);
+    assert.equal(calls.length,0);
   } finally {sql.close();}
 });

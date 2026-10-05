@@ -2,7 +2,8 @@ import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { flows as t } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
-import { readBrandAssetFor, readDraftFor, readEntryQuoteFor, readPaymentStepFor } from "@/lib/business/server";
+import { readBrandAssetFor, readDraftFor, readEntryQuoteFor, readPaymentStepFor, readTopupQuoteFor } from "@/lib/business/server";
+import { TopupPanel } from "@/components/topup-panel";
 import { BusinessApplicationForm } from "@/components/business-application-form";
 import { BrandAssetPanel } from "@/components/brand-asset-panel";
 import { PaymentStepPanel, paymentReturnOf } from "@/components/payment-step-panel";
@@ -39,6 +40,11 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
   const quote=draft?.companyId&&payment?.unlocked
     ?await readEntryQuoteFor(viewer.accountId,draft.companyId)
     :null;
+  // The top-up terms are quoted only after an entry is confirmed; the panel
+  // says plainly when there is nothing to add to yet.
+  const topup=draft?.companyId&&payment?.unlocked
+    ?await readTopupQuoteFor(viewer.accountId,draft.companyId)
+    :null;
   const returned=paymentReturnOf((await searchParams).payment);
 
   // A submitted application is no longer a form, so the page stops describing
@@ -62,6 +68,8 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
         the test-mode checkout when the server says it may open, and plainly
         what is still missing when it may not. */}
     <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned}/>
+
+    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
   </main>;

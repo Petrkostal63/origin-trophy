@@ -13,6 +13,7 @@ import { BusinessSubmissionService } from "./submission.ts";
 import { BusinessReviewService } from "./review.ts";
 import { BusinessPaymentStepService } from "./payment-step.ts";
 import { BusinessCheckoutService, type CheckoutProvider, type CheckoutRefusal } from "./checkout.ts";
+import { BusinessTopupService, type TopupRefusal } from "./topup.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
 
 /**
@@ -226,6 +227,72 @@ async function guardedhandleStartCheckout(request:Request,context:AuthContext,pr
 
 export const handleStartCheckout=(provider:CheckoutProvider|null)=>
   mutationHandler((request,context)=>guardedhandleStartCheckout(request,context,provider));
+
+/** How each refusal of a top-up reaches the browser. */
+const topupStatus:Record<TopupRefusal,number>={
+  forbidden:403,invalid_request:400,terms_required:400,terms_version_stale:409,
+  amount_below_minimum:400,amount_too_large:400,no_entry:409,pricing_missing:409,campaign_closed:409,topups_disabled:409,
+  quote_changed:409,provider_unavailable:503,too_many_attempts:429,payment_settling:409,
+};
+
+/**
+ * Starts - or resumes - the company's top-up checkout (P0.5, test mode): the
+ * checkout envelope exactly - POST, Origin, CSRF, a verified account, the same
+ * persistent rate limit, identity from the session alone - and the service
+ * decides who may pay, the amount floor and the daily limit against durable
+ * state. Nothing here credits anything.
+ */
+async function guardedhandleStartTopup(request:Request,context:AuthContext,provider:CheckoutProvider|null):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
+  const { authorization }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"businessCheckout",account.accountId);
+  if(limited)return limited;
+  if(!provider)return authError("checkout_unavailable",503);
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await new BusinessTopupService(context.db).start(account.accountId,
+    {companyId:body.companyId,amountMinor:body.amountMinor,termsAccepted:body.termsAccepted,termsVersion:body.termsVersion},
+    context.now(),provider);
+  if(result.status!=="rejected")
+    return authResponse({status:result.status,orderId:result.orderId,url:result.url},result.status==="created"?201:200);
+  return authResponse({error:result.reason,
+    ...(result.quote?{quote:result.quote}:{}),
+    ...(result.reason==="terms_version_stale"?{termsVersion:BUSINESS_PAYMENT_TERMS_VERSION}:{})},
+    topupStatus[result.reason]);
+}
+
+export const handleStartTopup=(provider:CheckoutProvider|null)=>
+  mutationHandler((request,context)=>guardedhandleStartTopup(request,context,provider));
+
+/**
+ * The provisional rank effect of a proposed top-up. A read with a body, so it
+ * rides the same POST envelope (Origin, CSRF, verified account, rate limit);
+ * it writes nothing and any member of the approved company may ask.
+ */
+async function guardedhandlePreviewTopup(request:Request,context:AuthContext):Promise<Response> {
+  const blocked=await guardMutation(request,context);
+  if(blocked instanceof Response)return blocked;
+  context=blocked;
+  const { authorization }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"businessCheckout",account.accountId);
+  if(limited)return limited;
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await new BusinessTopupService(context.db).preview(account.accountId,
+    {companyId:body.companyId,amountMinor:body.amountMinor},context.now());
+  if(result.status==="ok")return authResponse({status:"ok",effect:result.effect},200);
+  return authResponse({error:result.reason,...(result.quote?{quote:result.quote}:{})},topupStatus[result.reason]);
+}
+
+export const handlePreviewTopup=mutationHandler(guardedhandlePreviewTopup);
 
 async function guardedhandleRequestWorkEmailVerification(request:Request,context:AuthContext):Promise<Response> {
   const blocked=await guardMutation(request,context);

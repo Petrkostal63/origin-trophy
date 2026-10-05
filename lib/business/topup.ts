@@ -1,0 +1,258 @@
+import type { Database } from "../preseason/repository.ts";
+import { PreseasonRepository } from "../preseason/repository.ts";
+import { pricingSchema, provisionalRankEffect, type ProvisionalRankEffect } from "../preseason/rules.ts";
+import { BusinessPaymentStepService, COMPANY_MAY_START_PAYMENT, companyMayStartPaymentBindings } from "./payment-step.ts";
+import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
+import {
+  CHECKOUT_CAMPAIGN, CHECKOUT_DAILY_LIMIT, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_MODE, CHECKOUT_SETTLE_MS,
+  DAILY_LIMITED_KINDS, DAY_MS, loadCheckoutOrder, openCheckoutSession,
+  type CheckoutOrder, type CheckoutProvider, type CheckoutResult,
+} from "./checkout.ts";
+
+/**
+ * P0.5 top-up, test mode: a company that already holds its entry adds more
+ * promotional support.
+ *
+ * It is the entry checkout's sibling and shares its machinery: the same
+ * authority (`COMPANY_MAY_START_PAYMENT`, decided inside the one guarded
+ * statement that writes the order), the same payment terms accepted per order,
+ * the same provider session, the same hold, settling window and
+ * CHECKOUT_DAILY_LIMIT - entry and top-up checkouts share that one daily limit
+ * (the safer default; whether top-ups deserve their own is a founder decision).
+ *
+ * What a top-up order never does: it takes no tier place, and it can never
+ * create or remove the company's Founding place - reconciliation gives and
+ * takes that place only for `kind='entry'` orders. It creates no payment event,
+ * support record, ledger entry or rank credit either: only verified provider
+ * state does, through the same PaymentReconciler, ledger and refund/chargeback
+ * logic as an entry. A refund or lost dispute on a top-up therefore takes back
+ * only that top-up's credit.
+ *
+ * The amount floor is the active pricing version's `minimumTopupMinor`
+ * (admin-configurable, MASTER_PLAN 2.4); its launch value is a founder
+ * decision still to be confirmed. `topupsEnabled=false` turns top-ups off.
+ */
+export const TOPUP_TIER_ID="topup";
+
+export type TopupQuote=
+  |{status:"quotable";pricingVersionId:string;minimumMinor:number;maximumMinor:number;currency:"EUR";
+    /** The company's place on the TEST board today, before any top-up. */
+    standing:{currentSupportMinor:number;currentRank:number|null;boardSize:number;listable:boolean};
+    /** This company's unpaid top-up still holding its hold, to resume rather than duplicate. */
+    pending:{orderId:string;amountMinor:number;expiresAt:number}|null}
+  |{status:"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"}
+  /** A top-up checkout ended unconfirmed; a payment made just before may still be confirmed until `until`. */
+  |{status:"settling";until:number};
+
+export type TopupQuoteResult=
+  |{status:"ok";value:TopupQuote;roleMayPay:boolean}
+  |{status:"rejected";reason:"forbidden"|"invalid_request"};
+
+export type TopupRefusal="forbidden"|"invalid_request"|"terms_required"|"terms_version_stale"|"amount_below_minimum"
+  |"amount_too_large"|"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"|"quote_changed"
+  |"provider_unavailable"|"too_many_attempts"|"payment_settling";
+
+export type TopupPreviewResult=
+  |{status:"ok";effect:ProvisionalRankEffect;quote:Extract<TopupQuote,{status:"quotable"}>}
+  |{status:"rejected";reason:TopupRefusal;quote?:TopupQuote};
+
+export type TopupResult=
+  |Extract<CheckoutResult,{status:"created"|"resumed"}>
+  |{status:"rejected";reason:TopupRefusal;quote?:TopupQuote};
+
+/** An unpaid top-up whose session is still open and unpaid: it holds its company's one open top-up. */
+const OPEN_TOPUP=(alias:string)=>`${alias}.kind='topup' AND ${alias}.expires_at>? AND ${alias}.provider_closed_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM payment_events ope WHERE ope.order_id=${alias}.id)`;
+
+/**
+ * The order, created only when every guard holds at the instant it is written:
+ * the member may pay for this approved company, the pricing version is the
+ * active one, the company holds a founding entry, it has no other open unpaid
+ * top-up and no ended top-up checkout whose payment may still be confirmed, and
+ * it started fewer than CHECKOUT_DAILY_LIMIT checkouts (entry or top-up) today.
+ */
+const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,
+  amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
+  SELECT ?,bp.participant_id,bp.company_id,?,?,'topup',?,?,'EUR',?,?,NULL,?,?
+  FROM business_participants bp
+  WHERE bp.company_id=?
+    AND ${COMPANY_MAY_START_PAYMENT}
+    AND EXISTS (SELECT 1 FROM pricing_versions WHERE id=? AND campaign_id=? AND active=1)
+    AND EXISTS (SELECT 1 FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?)
+    AND NOT EXISTS (SELECT 1 FROM payment_orders held WHERE held.company_id=? AND held.campaign_id=? AND held.mode=?
+      AND ${OPEN_TOPUP("held")})
+    AND NOT EXISTS (SELECT 1 FROM payment_orders settling WHERE settling.company_id=? AND settling.campaign_id=?
+      AND settling.mode=? AND settling.kind='topup' AND settling.provider_checkout_id IS NOT NULL AND settling.provider_closed_at IS NULL
+      AND settling.expires_at>? AND settling.expires_at<=?
+      AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=settling.id))
+    AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
+      AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>?)<?`;
+
+const identifierLike=(value:unknown):value is string=>
+  typeof value==="string"&&value.length>0&&value.length<=100&&/^[A-Za-z0-9_-]+$/.test(value);
+
+export class BusinessTopupService {
+  readonly #db:Database;
+  readonly #newId:()=>string;
+
+  constructor(db:Database,newId:()=>string=()=>crypto.randomUUID()) { this.#db=db; this.#newId=newId; }
+
+  /**
+   * The top-up terms this member's company has now, read through the same gate
+   * as the payment step: a member of an approved company may see them, a Viewer
+   * included; anybody else is refused uniformly.
+   */
+  async quote(accountId:string,companyId:unknown,now:number):Promise<TopupQuoteResult> {
+    const readiness=await new BusinessPaymentStepService(this.#db).readiness(accountId,companyId);
+    if(readiness.status!=="ok")return readiness;
+    if(!readiness.value.unlocked)return {status:"rejected",reason:"forbidden"};
+    return {status:"ok",value:await this.#quote(companyId as string,now),roleMayPay:readiness.value.roleMayPay};
+  }
+
+  async #board() {
+    return new PreseasonRepository(this.#db).board({campaignId:CHECKOUT_CAMPAIGN,mode:CHECKOUT_MODE,currency:"EUR"});
+  }
+
+  async #listable(companyId:string):Promise<boolean> {
+    const row=await this.#db.prepare("SELECT verification,ranking_eligible AS eligible FROM companies WHERE id=?")
+      .bind(companyId).first<{verification:string;eligible:number}>();
+    return row?.verification==="verified"&&Number(row.eligible)===1;
+  }
+
+  async #quote(companyId:string,now:number):Promise<TopupQuote> {
+    const row=await this.#db.prepare(`SELECT id,config_json AS config FROM pricing_versions
+      WHERE campaign_id=? AND active=1`).bind(CHECKOUT_CAMPAIGN).first<{id:string;config:string}>();
+    // Unlike the entry, a top-up never stores pricing: the company's own entry did.
+    if(!row)return {status:"pricing_missing"};
+    let pricing;
+    try { pricing=pricingSchema.parse(JSON.parse(row.config)); } catch { return {status:"pricing_missing"}; }
+    const entered=await this.#db.prepare("SELECT 1 AS found FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?")
+      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first();
+    if(!entered)return {status:"no_entry"};
+    if(!pricing.topupsEnabled)return {status:"topups_disabled"};
+    if(now<pricing.startsAt||(pricing.endsAt!==null&&now>=pricing.endsAt))return {status:"campaign_closed"};
+    const settling=await this.#db.prepare(`SELECT MAX(expires_at) AS expiresAt FROM payment_orders po
+      WHERE po.company_id=? AND po.campaign_id=? AND po.mode=? AND po.kind='topup' AND po.provider_checkout_id IS NOT NULL
+      AND po.provider_closed_at IS NULL AND po.expires_at<=? AND po.expires_at>?
+      AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=po.id)`)
+      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,now-CHECKOUT_SETTLE_MS).first<{expiresAt:number|null}>();
+    if(settling?.expiresAt)return {status:"settling",until:settling.expiresAt+CHECKOUT_SETTLE_MS};
+    const pending=await this.#db.prepare(`SELECT id AS orderId,amount_minor AS amountMinor,expires_at AS expiresAt
+      FROM payment_orders po WHERE po.company_id=? AND po.campaign_id=? AND po.mode=? AND ${OPEN_TOPUP("po")}
+      ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now)
+      .first<{orderId:string;amountMinor:number;expiresAt:number}>();
+    const listable=await this.#listable(companyId);
+    const effect=provisionalRankEffect(await this.#board(),companyId,pricing.minimumTopupMinor,now,listable);
+    return {status:"quotable",pricingVersionId:row.id,minimumMinor:pricing.minimumTopupMinor,maximumMinor:CHECKOUT_MAX_MINOR,currency:"EUR",
+      standing:{currentSupportMinor:effect.currentSupportMinor,currentRank:effect.currentRank,boardSize:effect.boardSize,listable},
+      pending:pending??null};
+  }
+
+  /**
+   * Current support, the proposed top-up and its PROVISIONAL rank effect, all
+   * computed here from persisted state - the browser sends only an amount.
+   * Readable by any member of the approved company, a Viewer included; it
+   * writes nothing.
+   */
+  async preview(accountId:string,input:{companyId:unknown;amountMinor:unknown},now:number):Promise<TopupPreviewResult> {
+    if(!identifierLike(input.companyId))return {status:"rejected",reason:"invalid_request"};
+    const read=await this.quote(accountId,input.companyId,now);
+    if(read.status!=="ok")return {status:"rejected",reason:read.reason};
+    const quote=read.value;
+    if(quote.status==="settling")return {status:"rejected",reason:"payment_settling",quote};
+    if(quote.status!=="quotable")return {status:"rejected",reason:quote.status};
+    const amount=input.amountMinor;
+    if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
+    if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
+    if(amount>quote.maximumMinor)return {status:"rejected",reason:"amount_too_large",quote};
+    const effect=provisionalRankEffect(await this.#board(),input.companyId,amount,now,quote.standing.listable);
+    return {status:"ok",effect,quote};
+  }
+
+  /**
+   * Starts - or resumes - the company's top-up checkout. The terms must be
+   * accepted, literally, in their current version; the amount must be a whole
+   * number of cents from the pricing's top-up minimum up to the provider's
+   * limit. An open unpaid top-up is resumed, not repeated.
+   */
+  async start(accountId:string,input:{companyId:unknown;amountMinor:unknown;termsAccepted:unknown;termsVersion:unknown},
+    now:number,provider:CheckoutProvider):Promise<TopupResult> {
+    if(!identifierLike(input.companyId))return {status:"rejected",reason:"invalid_request"};
+    if(input.termsAccepted!==true)return {status:"rejected",reason:"terms_required"};
+    if(input.termsVersion!==BUSINESS_PAYMENT_TERMS_VERSION)return {status:"rejected",reason:"terms_version_stale"};
+    const companyId=input.companyId;
+    const read=await this.quote(accountId,companyId,now);
+    if(read.status!=="ok")return {status:"rejected",reason:read.reason};
+    // A Viewer may read the terms; only an Owner or Admin may pay, or resume a payment.
+    if(!read.roleMayPay)return {status:"rejected",reason:"forbidden"};
+    const quote=read.value;
+    if(quote.status==="settling")return {status:"rejected",reason:"payment_settling",quote};
+    if(quote.status!=="quotable")return {status:"rejected",reason:quote.status};
+    if(quote.pending){
+      const order=await loadCheckoutOrder(this.#db,quote.pending.orderId,"topup");
+      if(!order)return {status:"rejected",reason:"forbidden"};
+      return this.#session(order,provider,"resumed",now);
+    }
+    const amount=input.amountMinor;
+    if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
+    if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
+    if(amount>quote.maximumMinor)return {status:"rejected",reason:"amount_too_large",quote};
+    if(await this.#startedToday(companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+
+    const order:CheckoutOrder={id:this.#newId(),companyId,amountMinor:amount,currency:"EUR",
+      pricingVersionId:quote.pricingVersionId,pricingTierId:TOPUP_TIER_ID,kind:"topup",expiresAt:now+CHECKOUT_HOLD_MS};
+    const orderExists="EXISTS (SELECT 1 FROM payment_orders WHERE id=?)";
+    await this.#db.batch([
+      this.#db.prepare(INSERT_TOPUP).bind(
+        order.id,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,amount,amount,order.pricingVersionId,order.pricingTierId,now,order.expiresAt,
+        companyId,
+        ...companyMayStartPaymentBindings(accountId,companyId),
+        order.pricingVersionId,CHECKOUT_CAMPAIGN,
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,now,
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT),
+      this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
+        SELECT ?,?,?,?,? WHERE ${orderExists}`)
+        .bind(order.id,accountId,companyId,BUSINESS_PAYMENT_TERMS_VERSION,now,order.id),
+      this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'payment.topup_started',?,?,? WHERE ${orderExists}`)
+        .bind(this.#newId(),accountId,companyId,JSON.stringify({orderId:order.id,kind:"topup",amountMinor:amount,currency:"EUR",
+          pricingVersionId:order.pricingVersionId,mode:CHECKOUT_MODE,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION}),now,order.id),
+    ]);
+    if(!await loadCheckoutOrder(this.#db,order.id,"topup")){
+      // Refused inside the batch: something changed between the read and the
+      // write. A fresh quote says what; only a refusal of the member reads as forbidden.
+      const again=await this.quote(accountId,companyId,now);
+      if(again.status!=="ok")return {status:"rejected",reason:again.reason};
+      if(!again.roleMayPay)return {status:"rejected",reason:"forbidden"};
+      const fresh=again.value;
+      if(fresh.status==="settling")return {status:"rejected",reason:"payment_settling",quote:fresh};
+      if(fresh.status!=="quotable")return {status:"rejected",reason:fresh.status};
+      // Another tab or member started this company's top-up first: continue that one.
+      if(fresh.pending){
+        const pending=await loadCheckoutOrder(this.#db,fresh.pending.orderId,"topup");
+        if(pending)return this.#session(pending,provider,"resumed",now);
+      }
+      if(await this.#startedToday(companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+      return {status:"rejected",reason:"quote_changed",quote:fresh};
+    }
+    return this.#session(order,provider,"created",now);
+  }
+
+  async #startedToday(companyId:string,now:number):Promise<number> {
+    const row=await this.#db.prepare(`SELECT COUNT(*) AS n FROM payment_orders WHERE company_id=? AND campaign_id=? AND mode=?
+      AND kind IN ${DAILY_LIMITED_KINDS} AND created_at>?`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS).first<{n:number}>();
+    return Number(row?.n??0);
+  }
+
+  async #session(order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<TopupResult> {
+    const result=await openCheckoutSession(this.#db,order,provider,status,now);
+    if(result.status==="rejected"){
+      const {reason}=result;
+      if(reason!=="provider_unavailable")throw new Error("Unexpected checkout refusal");
+      return {status:"rejected",reason};
+    }
+    return result;
+  }
+}

@@ -79,6 +79,32 @@ export function calculateBoard(companies:Company[],orders:Order[],events:Payment
     .sort((a,b)=>b.supportMinor-a.supportMinor||a.attainedAt-b.attainedAt||a.id.localeCompare(b.id))
     .map((c,i)=>({...c,rank:i+1}));
 }
+/**
+ * What a proposed top-up would change on the board as it stands, assuming it
+ * were confirmed at `now`. PROVISIONAL: it is computed from the confirmed
+ * eligible support of the other companies today, and the real position is set
+ * only by confirmed support at the moment of confirmation - others may add or
+ * lose support before then. Commercial visibility, not a quality or
+ * competitive result.
+ *
+ * Tie rule as in calculateBoard: at an equal total, the company whose total
+ * was confirmed earlier stays ahead, so a top-up that only equals another
+ * company's total does not pass it. A company that cannot be listed (not
+ * verified or not ranking-eligible) has no position before or after.
+ */
+export type ProvisionalRankEffect={listable:boolean;amountMinor:number;currentSupportMinor:number;projectedSupportMinor:number;
+  currentRank:number|null;projectedRank:number|null;boardSize:number};
+export function provisionalRankEffect(board:BoardRow[],companyId:string,amountMinor:number,now:number,listable:boolean):ProvisionalRankEffect {
+  if(!Number.isSafeInteger(amountMinor)||amountMinor<=0) throw new Error("Invalid top-up amount");
+  const own=board.find(row=>row.id===companyId);
+  const current=own?.supportMinor??0, projected=current+amountMinor;
+  if(!Number.isSafeInteger(projected)) throw new Error("Invalid projected support");
+  const others=board.filter(row=>row.id!==companyId);
+  const ahead=others.filter(row=>row.supportMinor>projected||(row.supportMinor===projected&&row.attainedAt<=now)).length;
+  return {listable,amountMinor,currentSupportMinor:current,projectedSupportMinor:projected,
+    currentRank:listable&&own?own.rank:null,projectedRank:listable?ahead+1:null,
+    boardSize:others.length+(listable?1:0)};
+}
 export function podiumChanged(before:BoardRow[],after:BoardRow[]) {
   return before.slice(0,3).map(c=>c.id).join("|")!==after.slice(0,3).map(c=>c.id).join("|");
 }

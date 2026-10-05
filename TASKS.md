@@ -1881,6 +1881,41 @@ model already carries both participant types and separate ranking universes.
 > order is released from the checkout hold at once. Re-entry after a lost
 > dispute needing operator approval (founder, 2026-10-05) lands separately
 > on `claude/p05-dispute-reentry`.
+>
+> **Top-ups, test mode (2026-10-05), branch `claude/p05-topups`, stacked on
+> `claude/p05-reconcile`, awaiting independent review; no box below is checked
+> by it.** A company that holds its confirmed founding entry adds promotional
+> support: the same Owner/Admin authority decided inside the one guarded
+> statement that writes the order (`lib/business/topup.ts`), the same payment
+> terms accepted per order, the same Stripe test session, hold and settling
+> window, and the same verified webhook -> `PaymentReconciler` -> ledger path
+> (order kind `topup`; the column's CHECK already allowed it, so there is no
+> migration). Before paying, the server shows current confirmed support, the
+> company's position on the test board, the proposed amount and its
+> PROVISIONAL position if confirmed (`provisionalRankEffect`; an equal total
+> does not pass a company that confirmed it earlier), labelled as commercial
+> visibility and as set only by confirmed support. Rank changes only when the
+> reconciler books confirmed support; a refund or lost dispute on a top-up
+> takes back only that top-up's credit, and a top-up order can neither create
+> nor remove the founding place (reconciliation touches it for `entry` orders
+> only). One open unpaid top-up per company (a duplicate submit resumes it);
+> top-ups and entry checkouts SHARE the three-per-company-per-day limit (the
+> safer default). The top-up floor is the active pricing version's
+> `minimumTopupMinor` (launch pricing: EUR 1.00) and `topupsEnabled` switches
+> top-ups off. UI: a top-up section under the payment step on
+> `/join/business`, English like the rest of the checkout copy. Not yet:
+> the operator view (P0.7), rank-change events (P0.6), live mode.
+>
+> Founder decisions needed for top-ups: (1) the minimum top-up (EUR 1.00 is a
+> code default in `launchPricing`, not a founder-approved figure) and whether
+> there is a maximum or a per-day/per-period amount limit (MASTER_PLAN lists
+> "top-up/support limits" as undecided; only the provider's single-payment
+> ceiling applies now); (2) whether top-ups should have their own daily
+> checkout limit instead of sharing the entry's three; (3) what happens to a
+> company's top-up credit when its entry is later removed (full refund or lost
+> dispute removes the founding place; top-up credit currently stays on the
+> ledger and the board - say if it should not); (4) whether a rapid-top-up
+> abuse rule is wanted before launch (MASTER_PLAN "suspicious rapid top-ups").
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.

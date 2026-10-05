@@ -44,12 +44,18 @@ export const CHECKOUT_MIN_SESSION_MS=31*60*1000;
  * Until it does, or this passes, a second entry would be a second charge.
  */
 export const CHECKOUT_SETTLE_MS=60*60*1000;
-/** Entry checkouts one company may start in a day: each holds a place others cannot take while it is open. */
+/**
+ * Checkouts one company may start in a day, entry and top-up together: the two
+ * share one limit (the safer default - a top-up never widens what a company may
+ * open). Each entry checkout also holds a place others cannot take while open.
+ */
 export const CHECKOUT_DAILY_LIMIT=3;
-const DAY_MS=24*60*60*1000;
+export const DAY_MS=24*60*60*1000;
+/** The order kinds that count toward CHECKOUT_DAILY_LIMIT. */
+export const DAILY_LIMITED_KINDS="('entry','topup')";
 
 export type CheckoutOrder={id:string;companyId:string;amountMinor:number;currency:"EUR";
-  pricingVersionId:string;pricingTierId:string;kind:"entry";expiresAt:number};
+  pricingVersionId:string;pricingTierId:string;kind:"entry"|"topup";expiresAt:number};
 /** Creates (or, for the same order, returns again) the provider's checkout session. */
 export type CheckoutProvider={create(order:CheckoutOrder):Promise<{id:string;url:string}>};
 
@@ -96,7 +102,7 @@ const CONFIRMED_ENTRIES="(SELECT COUNT(*) FROM founding_entries WHERE campaign_i
  * decides release: a later rule (a lost dispute needing operator approval
  * before re-entry) belongs here.
  */
-const releasedOrder=(alias:string)=>`((${alias}.provider_closed_at IS NOT NULL
+export const releasedOrder=(alias:string)=>`((${alias}.provider_closed_at IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM payment_events closed_pe WHERE closed_pe.order_id=${alias}.id))
   OR (EXISTS (SELECT 1 FROM payment_events back_pe WHERE back_pe.order_id=${alias}.id
       AND back_pe.sequence=(SELECT MAX(last_pe.sequence) FROM payment_events last_pe WHERE last_pe.order_id=${alias}.id)
@@ -112,7 +118,7 @@ const HELD_ENTRIES=`(SELECT COUNT(*) FROM payment_orders po WHERE po.campaign_id
  * the member may pay for this approved company, the pricing version is the
  * active one, the company has no confirmed entry, no unpaid entry still
  * holding a place and no ended checkout whose payment may still be confirmed,
- * it started fewer than CHECKOUT_DAILY_LIMIT entry checkouts in the last day,
+ * it started fewer than CHECKOUT_DAILY_LIMIT checkouts (entry or top-up) in the last day,
  * and - for a bounded tier - the places confirmed or held are still fewer than
  * the tier's last one.
  */
@@ -132,7 +138,7 @@ const INSERT_ORDER=`INSERT INTO payment_orders(id,participant_id,company_id,camp
       AND settling.expires_at>?
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=settling.id))
     AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
-      AND recent.mode=? AND recent.kind='entry' AND recent.created_at>?)<?
+      AND recent.mode=? AND recent.kind IN ('entry','topup') AND recent.created_at>?)<?
     AND (? IS NULL OR ${CONFIRMED_ENTRIES}+${HELD_ENTRIES}<?)`;
 
 const identifierLike=(value:unknown):value is string=>
@@ -291,52 +297,64 @@ export class BusinessCheckoutService {
 
   async #startedToday(companyId:string,now:number):Promise<number> {
     const row=await this.#db.prepare(`SELECT COUNT(*) AS n FROM payment_orders WHERE company_id=? AND campaign_id=? AND mode=?
-      AND kind='entry' AND created_at>?`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS).first<{n:number}>();
+      AND kind IN ${DAILY_LIMITED_KINDS} AND created_at>?`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS).first<{n:number}>();
     return Number(row?.n??0);
   }
 
-  async #order(orderId:string):Promise<CheckoutOrder|null> {
-    const row=await this.#db.prepare(`SELECT id,company_id AS companyId,amount_minor AS amountMinor,currency,
-      pricing_version_id AS pricingVersionId,pricing_tier_id AS pricingTierId,kind,expires_at AS expiresAt
-      FROM payment_orders WHERE id=? AND kind='entry' AND mode=?`).bind(orderId,CHECKOUT_MODE)
-      .first<CheckoutOrder>();
-    return row&&row.currency==="EUR"?row:null;
+  #order(orderId:string):Promise<CheckoutOrder|null> { return loadCheckoutOrder(this.#db,orderId,"entry"); }
+
+  #session(order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<CheckoutResult> {
+    return openCheckoutSession(this.#db,order,provider,status,now);
   }
+}
+
+/** One order of this kind in test mode, or null. Shared by entry and top-up checkouts. */
+export async function loadCheckoutOrder(db:Database,orderId:string,kind:"entry"|"topup"):Promise<CheckoutOrder|null> {
+  const row=await db.prepare(`SELECT id,company_id AS companyId,amount_minor AS amountMinor,currency,
+    pricing_version_id AS pricingVersionId,pricing_tier_id AS pricingTierId,kind,expires_at AS expiresAt
+    FROM payment_orders WHERE id=? AND kind=? AND mode=?`).bind(orderId,kind,CHECKOUT_MODE)
+    .first<CheckoutOrder>();
+  return row&&row.currency==="EUR"?row:null;
+}
 
   /**
    * Asks the provider for the order's checkout session and records its id once.
    * A provider failure leaves the order to expire and its place to free; trying
    * again resumes the same order.
    */
-  async #session(order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<CheckoutResult> {
-    const before=await this.#db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
-      .bind(order.id).first<{checkout:string|null}>();
-    let target=order;
-    // The provider opens a session for at least 30 minutes. A first session
-    // asked for late in the hold - after a failed attempt - first extends the
-    // hold to cover it, so a session that can be paid always holds its place.
-    if(!before?.checkout&&order.expiresAt-now<CHECKOUT_MIN_SESSION_MS){
-      const expiresAt=now+CHECKOUT_HOLD_MS;
-      await this.#db.prepare("UPDATE payment_orders SET expires_at=? WHERE id=? AND provider_checkout_id IS NULL AND expires_at>?")
-        .bind(expiresAt,order.id,now).all();
-      const extended=await this.#order(order.id);
-      if(extended?.expiresAt!==expiresAt)return {status:"rejected",reason:"provider_unavailable"};
-      target=extended;
-    }
-    let session:{id:string;url:string};
-    try { session=await provider.create(target); }
-    catch(error) {
-      // The provider's own error code, for operators: never the request or a secret.
-      const {type,code,statusCode}=(error??{}) as {type?:unknown;code?:unknown;statusCode?:unknown};
-      console.error("checkout_provider_failed",JSON.stringify({type,code,statusCode}));
-      return {status:"rejected",reason:"provider_unavailable"};
-    }
-    await this.#db.prepare(`UPDATE payment_orders SET provider_checkout_id=?
-      WHERE id=? AND provider_checkout_id IS NULL`).bind(session.id,order.id).all();
-    const stored=await this.#db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
-      .bind(order.id).first<{checkout:string|null}>();
-    // One order, one provider session: anything else is refused rather than followed.
-    if(stored?.checkout!==session.id)return {status:"rejected",reason:"provider_unavailable"};
-    return {status,orderId:order.id,url:session.url};
+/**
+ * Asks the provider for the order's checkout session and records its id once.
+ * A provider failure leaves the order to expire and its hold to free; trying
+ * again resumes the same order.
+ */
+export async function openCheckoutSession(db:Database,order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<CheckoutResult> {
+  const before=await db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
+    .bind(order.id).first<{checkout:string|null}>();
+  let target=order;
+  // The provider opens a session for at least 30 minutes. A first session
+  // asked for late in the hold - after a failed attempt - first extends the
+  // hold to cover it, so a session that can be paid always holds its place.
+  if(!before?.checkout&&order.expiresAt-now<CHECKOUT_MIN_SESSION_MS){
+    const expiresAt=now+CHECKOUT_HOLD_MS;
+    await db.prepare("UPDATE payment_orders SET expires_at=? WHERE id=? AND provider_checkout_id IS NULL AND expires_at>?")
+      .bind(expiresAt,order.id,now).all();
+    const extended=await loadCheckoutOrder(db,order.id,order.kind);
+    if(extended?.expiresAt!==expiresAt)return {status:"rejected",reason:"provider_unavailable"};
+    target=extended;
   }
+  let session:{id:string;url:string};
+  try { session=await provider.create(target); }
+  catch(error) {
+    // The provider's own error code, for operators: never the request or a secret.
+    const {type,code,statusCode}=(error??{}) as {type?:unknown;code?:unknown;statusCode?:unknown};
+    console.error("checkout_provider_failed",JSON.stringify({type,code,statusCode}));
+    return {status:"rejected",reason:"provider_unavailable"};
+  }
+  await db.prepare(`UPDATE payment_orders SET provider_checkout_id=?
+    WHERE id=? AND provider_checkout_id IS NULL`).bind(session.id,order.id).all();
+  const stored=await db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
+    .bind(order.id).first<{checkout:string|null}>();
+  // One order, one provider session: anything else is refused rather than followed.
+  if(stored?.checkout!==session.id)return {status:"rejected",reason:"provider_unavailable"};
+  return {status,orderId:order.id,url:session.url};
 }

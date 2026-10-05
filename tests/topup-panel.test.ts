@@ -1,0 +1,95 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+import esbuild from "esbuild";
+import { flows as t } from "../lib/i18n/flows-en.ts";
+import { PAYMENT_PLATFORM_GAPS, type PaymentStepView } from "../lib/business/payment-step.ts";
+
+/**
+ * The top-up section renders a decision the server made: the form only for a
+ * payer on an open step with a provider and quoted terms; honest text for every
+ * other state, including "the server did not answer". Bundled with esbuild like
+ * tests/payment-step-panel.test.ts, so the real component is rendered.
+ */
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+
+async function loadPanel() {
+  const built=await esbuild.build({
+    entryPoints:[path.join(root,"components/topup-panel.tsx")],
+    bundle:true, write:false, format:"esm", platform:"node", target:"es2022",
+    jsx:"automatic", tsconfig:path.join(root,"tsconfig.json"),
+    external:["react","react-dom","react-dom/server"],
+  });
+  const tmp=path.join(root,`.topup-panel-test-${process.pid}-${Date.now()}.mjs`);
+  fs.writeFileSync(tmp,built.outputFiles[0].text);
+  try { return await import(pathToFileURL(tmp).href); }
+  finally { fs.unlinkSync(tmp); }
+}
+
+const unlocked:PaymentStepView={companyId:"company-1",unlocked:true,blockers:[],role:"owner",roleMayPay:true,
+  checkoutAvailable:true,platformGaps:PAYMENT_PLATFORM_GAPS};
+const quote={status:"quotable",pricingVersionId:"preseason-eur-v1",minimumMinor:100,maximumMinor:99_999_999,currency:"EUR",
+  standing:{currentSupportMinor:2500,currentRank:2,boardSize:3,listable:true},pending:null};
+const esc=(value:string):string=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#x27;");
+
+async function show(props:Record<string,unknown>):Promise<string> {
+  const {TopupPanel}=await loadPanel();
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  return renderToStaticMarkup(React.createElement(TopupPanel,{companyId:"company-1",payment:unlocked,quote,...props}));
+}
+
+test("the top-up form shows current support and position and the commercial meaning; it appears only for a payer",async()=>{
+  const html=await show({});
+  assert.match(html,/class="checkout-form"/);
+  assert.match(html,/€25\.00/,"current support");
+  assert.match(html,/#2/,"current position");
+  assert.match(html,/€1\.00/,"the minimum");
+  assert.ok(html.includes(esc(t.topupIntro)),"commercial visibility, not quality or achievement");
+  assert.match(t.topupIntro,/not a quality rating/);
+  assert.ok(html.includes(esc(t.topupPay)));
+  for(const [name,props] of [
+    ["viewer",{payment:{...unlocked,role:"viewer",roleMayPay:false}}],
+    ["no provider",{payment:{...unlocked,checkoutAvailable:false}}],
+    ["locked",{payment:{...unlocked,unlocked:false}}],
+    ["no quote",{quote:null}],
+    ["no entry",{quote:{status:"no_entry"}}],
+    ["switched off",{quote:{status:"topups_disabled"}}],
+    ["closed",{quote:{status:"campaign_closed"}}],
+    ["settling",{quote:{status:"settling",until:1_800_000_000_000}}],
+  ] as [string,Record<string,unknown>][])
+    assert.doesNotMatch(await show(props),/class="checkout-form"/,name);
+});
+
+test("every other state is said plainly, and the server's silence is not reported as 'no entry'",async()=>{
+  assert.ok((await show({quote:null})).includes(esc(t.topupUnavailable)));
+  assert.doesNotMatch(await show({quote:null}),new RegExp(esc(t.topupNoEntry).slice(0,30)));
+  assert.ok((await show({quote:{status:"no_entry"}})).includes(esc(t.topupNoEntry)));
+  assert.ok((await show({quote:{status:"topups_disabled"}})).includes(esc(t.topupDisabled)));
+  assert.ok((await show({quote:{status:"campaign_closed"}})).includes(esc(t.topupClosed)));
+  assert.ok((await show({quote:{status:"settling",until:1_800_000_000_000}})).includes(esc(t.topupSettling)));
+  assert.ok((await show({payment:{...unlocked,role:"viewer",roleMayPay:false}})).includes(esc(t.topupViewerOnly)));
+  // Nothing at all before the step is open or before a company exists.
+  assert.equal(await show({payment:{...unlocked,unlocked:false}}),"");
+  assert.equal(await show({companyId:null}),"");
+});
+
+test("coming back from the provider is never a confirmation, and only when a top-up of this company is known",async()=>{
+  const open={...quote,pending:{orderId:"order-1",amountMinor:1000,expiresAt:1_800_000_000_000}};
+  const back=await show({returned:"processing",quote:open});
+  assert.ok(back.includes(esc(t.topupProcessing)));
+  assert.ok(back.includes(esc(t.topupResumeCta)),"the open top-up is resumed, not repeated");
+  assert.match(back,/€10\.00/);
+  assert.doesNotMatch(await show({returned:"processing"}),new RegExp(esc(t.topupProcessing).slice(0,30)),"no top-up known: the address proves nothing");
+  assert.ok((await show({returned:"cancelled",quote:open})).includes(esc(t.topupCancelled)));
+});
+
+test("the provisional label and the not-listed refusal are part of the copy",()=>{
+  assert.match(t.topupProvisional,/^Provisional/);
+  assert.match(t.topupProvisional,/only once the payment is confirmed/);
+  assert.match(t.topupNotListed,/no position is shown/);
+  assert.match(t.topupIntro,/none of those can be bought/);
+});
