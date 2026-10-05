@@ -1910,6 +1910,17 @@ model already carries both participant types and separate ranking universes.
 > as the rest of the checkout is. Not yet: a link to the page from /admin or
 > the review workspace, an operator view of payment history (P0.7), a note to
 > the company when it is approved.
+>
+> Approval semantics: an approval covers the lost amount at approval time. A
+> dispute won and then lost again at the same amount stays approved; a larger
+> cumulative loss blocks again. The operator queue shows the cumulative lost
+> amount.
+>
+> **Pre-live blocker (before any live mode):** migration 0031 gave existing
+> `payment_events` rows `lost_minor=0`, so a company whose dispute was lost
+> before 0031 is not blocked until its order is next reconciled. Before live
+> mode, force a reconcile (or run a one-off backfill) of every order with a lost
+> dispute so `lost_minor` is populated.
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.

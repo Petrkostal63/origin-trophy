@@ -418,6 +418,39 @@ test("a refund replacing part of a dispute, and a dispute lost, are new states t
   } finally {sql.close();}
 });
 
+test("an open dispute moving to lost at the same reversed amount adds exactly one event and moves no money; replaying it writes nothing",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme");
+    const o=await order("acme",2500);
+    const stripe=provider(); const fetch=(x:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(x);
+    const reconciler=new PaymentReconciler(db,newId);
+    stripe.set(o,paid(o,2500,{disputes:[{status:"open",amountMinor:2500}]}));
+    assert.equal(await reconciler.reconcile(input("evt_open",o),fetch),"applied");
+    const sums=()=>({
+      ledger:rows(sql,"SELECT category,direction,SUM(amount_minor) AS total FROM commercial_ledger_entries GROUP BY category,direction ORDER BY category,direction"),
+      support:rows(sql,"SELECT order_id,state FROM support_records ORDER BY order_id"),
+      founding:rows(sql,"SELECT * FROM founding_entries ORDER BY order_id"),
+    });
+    const events=()=>count(sql,"payment_events");
+    const before=sums(); const eventsBefore=events(); const reversed=latest(sql,o).reversed_minor;
+    stripe.set(o,paid(o,2500,{disputes:[{status:"lost",amountMinor:2500}]}));
+    assert.equal(await reconciler.reconcile(input("evt_lost",o),fetch),"applied");
+    assert.equal(events(),eventsBefore+1,"exactly one new payment event");
+    assert.equal(latest(sql,o).reversed_minor,reversed,"the reversed amount did not move");
+    assert.equal(rows(sql,"SELECT lost_minor FROM payment_events WHERE order_id=? ORDER BY sequence DESC LIMIT 1",o)[0].lost_minor,2500);
+    assert.deepEqual(sums().ledger,before.ledger);
+    // Not money: losing the dispute is what releases the place and reverses the record.
+    assert.deepEqual(before.support.map(r=>r.state),["disputed"]);
+    assert.deepEqual(sums().support.map(r=>r.state),["reversed"]);
+    assert.equal(before.founding.length,1);
+    assert.equal(sums().founding.length,0,"the lost dispute takes the Founding place back");
+    const after=snapshot(sql);
+    assert.equal(await reconciler.reconcile(input("evt_lost",o),fetch),"duplicate");
+    assert.deepEqual(snapshot(sql),after,"the replay writes nothing");
+  } finally {sql.close();}
+});
+
 test("only rank-support orders are reconciled; a payment link's typed reference names no order; a permanent refusal goes to an operator",async()=>{
   const {sql,db,company,order}=setup();
   try {

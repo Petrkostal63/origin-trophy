@@ -111,6 +111,29 @@ test("a lost dispute blocks a new checkout - quote and start - with its own reas
   } finally {sql.close();}
 });
 
+test("a pre-0031 lost dispute (lost_minor 0) blocks only once its order is reconciled again, and reconciling changes no money",async()=>{
+  const {sql,company,lostDispute,settle,checkout,start}=setup();
+  try {
+    company("acme");
+    const id=await lostDispute("acme");
+    // Simulate rows written before migration 0031: the column defaulted to 0.
+    sql.prepare("UPDATE payment_events SET lost_minor=0 WHERE order_id=?").run(id);
+    const money=()=>({
+      ledger:rows(sql,"SELECT category,direction,SUM(amount_minor) AS total FROM commercial_ledger_entries WHERE order_id=? GROUP BY category,direction ORDER BY category,direction",id),
+      support:rows(sql,"SELECT state FROM support_records WHERE order_id=?",id),
+      founding:rows(sql,"SELECT COUNT(*) AS n FROM founding_entries"),
+    });
+    const before=money();
+    const quote=await checkout.quote("owner-acme","acme",NOW+60_000);
+    assert.notDeepEqual(quote.status==="ok"&&quote.value,{status:"reentry_needs_approval"},"not yet blocked: the lost amount was never recorded");
+    // The provider still reports the lost dispute; the next reconcile records it.
+    assert.equal(await settle(id,{disputes:[{status:"lost",amountMinor:2500}]}),"applied");
+    assert.equal(rows(sql,"SELECT lost_minor FROM payment_events WHERE order_id=? ORDER BY sequence DESC LIMIT 1",id)[0].lost_minor,2500);
+    assert.deepEqual(money(),before,"ledger sums, support state and founding places are unchanged");
+    assert.equal(refusal(await start("acme",NOW+60_000)),"reentry_needs_approval");
+  } finally {sql.close();}
+});
+
 test("the block is enforced inside the order statement: a dispute lost between the quote and the write writes nothing",async()=>{
   const {sql,db,company,order,settle,provider}=(()=>{const s=setup();return {...s,provider:{async create(o:{id:string}) {return {id:`cs_test_${o.id}`,url:`https://x.test/${o.id}`};}} as CheckoutProvider};})();
   try {
