@@ -954,5 +954,8 @@ html[dir="rtl"] :is(.story-hero h1,.story-number,.story-chapters h2,.story-rules
   .story-rules { padding:22px; }
   .story-doors .world-doors { grid-template-columns:1fr; }
 }
-.hero-motto { color:inherit; text-decoration:none; }
-.hero-motto:hover,.hero-motto:focus-visible { color:var(--gold); }
+/* The motto is a link to the story but keeps the bar's small tracked type:
+   .hero-bottom a would otherwise make it larger, brighter and untracked. A
+   faint underline says it is a link; it turns gold on hover and focus. */
+.hero-bottom .hero-motto { color:inherit; font-size:inherit; letter-spacing:inherit; text-decoration:underline; text-decoration-thickness:1px; text-decoration-color:#ffffff38; text-underline-offset:.4em; transition:color .2s, text-decoration-color .2s; }
+.hero-bottom .hero-motto:hover,.hero-bottom .hero-motto:focus-visible { color:var(--gold); text-decoration-color:currentColor; }
