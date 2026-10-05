@@ -220,7 +220,7 @@ html[dir="rtl"] .share-bar-main { letter-spacing:0; }
 .badge-offer summary { cursor:pointer; color:#e9dcbc; font-size:.9rem; font-weight:600; }
 .badge-offer[open] summary { margin-bottom:12px; }
 .badge-offer p { max-width:62ch; margin:0 0 14px; color:#a3a4af; font-size:.85rem; line-height:1.6; }
-.badge-offer img { display:block; width:auto; height:64px; max-width:100%; margin:0 0 14px; }
+.badge-offer img { display:block; width:auto; height:80px; max-width:100%; margin:0 0 14px; }
 .badge-offer textarea { display:block; box-sizing:border-box; width:100%; padding:10px 12px; border:1px solid #ffffff28; border-radius:8px; background:#09090d; color:#c9cbd6; font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; resize:vertical; }
 .badge-offer button { margin-top:10px; padding:9px 16px; border:1px solid #d2b97680; border-radius:999px; background:transparent; color:#f1e6c6; font:inherit; font-size:.8rem; cursor:pointer; }
 .badge-offer button:hover,.badge-offer button:focus-visible { border-color:var(--gold); background:#d2b9761a; }

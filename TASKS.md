@@ -1628,8 +1628,10 @@ model already carries both participant types and separate ranking universes.
   is one world ranking: "World number one is still free." or "World number one is
   taken. For how long?"; nothing is claimed when the board is unavailable. The
   visitor's country (from `cf-ipcountry`, read for the response and never
-  stored) is only a heading above the vision; no claim names it or depends on
-  it, since there is no country ranking (independent review of #37). The
+  stored) is only a heading above the vision; no claim in the vision names it
+  or depends on it (independent review of #37). Since #100 the countries page
+  (a view of the one world board by country) also uses it, to say when that
+  country has no company on the board yet. The
   founder's first sketch started the visitor at 215th place, which would have
   invented 214 competitors on an empty board. Second round (founder: "the number
   of all people in the world counting down, to first place with YOU"): the big
@@ -2208,9 +2210,13 @@ model already carries both participant types and separate ranking universes.
 > company yet is told so plainly (from this request’s country only, never
 > stored). A company profile shows its place in its country and in its sector,
 > its neighbours on the board with the difference in confirmed support to the
-> one above (facts, never a promise of what a payment would change), and its
-> website as a `rel="sponsored"` link (http(s) only). Draft copy in 18
-> languages; en/cs final.
+> one above (facts, never a promise of what a payment would change; a tie is
+> explained by the tie-break). The company's website is not shown: the public
+> profile does not render it (`tests/public-company-logo.test.ts`). Sectors are
+> grouped by a folded key (case, spacing, NFC), and the board's filter matches
+> it. The visitor's country is used for a second purpose - the countries page
+> says plainly when it has no company on the board yet - which the privacy
+> note (P0.11) must name. Draft copy in 18 languages; en/cs final.
 
 ## P0.10 — PWA and mobile
 
@@ -2238,6 +2244,11 @@ model already carries both participant types and separate ranking universes.
 > phones.
 
 ## P0.11 — Business legal/trust/customer-support surfaces
+
+> Privacy note to include: the visitor's country from `cf-ipcountry` is read
+> per request and never stored; it is used for the first-visit vision's heading
+> and, on the countries page, to say when that country has no company on the
+> board yet (#100).
 
 - [ ] Complete editable Terms page for counsel review.
 - [ ] Complete Privacy page.

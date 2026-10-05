@@ -1,11 +1,13 @@
 /**
- * The visitor's country, as far as the request itself tells us, for two
- * pictures only. On a first visit, the vision shows the country's name as a
- * quiet heading. And when the visitor types their own company's name to
- * preview it, the map puts a pin over their country under that name
- * (components/name-preview.tsx, components/perk-art.tsx). Neither makes a
- * claim about that country, because there is no country ranking - the board is
- * one world ranking.
+ * The visitor's country, as far as the request itself tells us, for three
+ * uses. On a first visit, the vision shows the country's name as a quiet
+ * heading. When the visitor types their own company's name to preview it, the
+ * map puts a pin over their country under that name
+ * (components/name-preview.tsx, components/perk-art.tsx). And the countries
+ * page (a view of the one world board by country) says plainly that the
+ * country has no company on the board yet, only when that is true of the
+ * board. None claims a standing for the country: there is no country ranking -
+ * the board is one world ranking.
  *
  * Cloudflare derives a two-letter country code from the connecting IP and sends
  * it as `cf-ipcountry`. Nothing here stores it, sets a cookie with it or builds a

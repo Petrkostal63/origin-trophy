@@ -14,6 +14,7 @@ import { ShareBar } from "@/components/share-bar";
 import { BadgeOffer } from "@/components/badge-offer";
 import type { Metadata } from "next";
 import { companiesMetadata } from "@/lib/i18n/metadata";
+import { badgeName } from "@/lib/site-badge";
 export const dynamic="force-dynamic";
 /** A company's page previews as that company on the companies' board, with its sponsored position. */
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata> {
@@ -42,13 +43,13 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
     <ul className="profile-standing">
       <li><SiteLink href={`/rankings?country=${encodeURIComponent(company.country)}`}><span>{t.countryPosition}</span><strong>#{number.format(around.countryPlace)}</strong><small><bdi>{country}</bdi> · {t.companyCount}: {number.format(around.countryCount)}</small></SiteLink></li>
       <li><SiteLink href={`/rankings?sector=${encodeURIComponent(company.sector)}`}><span>{t.sectorPosition}</span><strong>#{number.format(around.sectorPlace)}</strong><small><bdi>{company.sector}</bdi> · {t.companyCount}: {number.format(around.sectorCount)}</small></SiteLink></li>
-      {around.above&&<li><SiteLink href={`/companies/${encodeURIComponent(around.above.slug)}`}><span>{t.placeAbove}</span><strong>#{number.format(around.above.rank)} <bdi translate="no">{around.above.name}</bdi></strong>{around.gapMinor!==null&&<small>{t.supportGap}: <bdi>{euro(around.gapMinor,locale)}</bdi></small>}</SiteLink></li>}
+      {around.above&&<li><SiteLink href={`/companies/${encodeURIComponent(around.above.slug)}`}><span>{t.placeAbove}</span><strong>#{number.format(around.above.rank)} <bdi translate="no">{around.above.name}</bdi></strong>{around.gapMinor===0?<small>{t.supportTie}</small>:around.gapMinor!==null&&<small>{t.supportGap}: <bdi>{euro(around.gapMinor,locale)}</bdi></small>}</SiteLink></li>}
       {around.below&&<li><SiteLink href={`/companies/${encodeURIComponent(around.below.slug)}`}><span>{t.placeBelow}</span><strong>#{number.format(around.below.rank)} <bdi translate="no">{around.below.name}</bdi></strong></SiteLink></li>}
     </ul>
     <p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p>{/* Shared by the visitor, with the card image where the device allows it;
         the text says what the place is: a sponsored position. */}
-    <ShareBar path={`/companies/${encodeURIComponent(company.slug)}`} card={`/api/share/${encodeURIComponent(company.slug)}`} text={`${company.name} · ${t.position} #${company.rank} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied}}/>
+    <ShareBar path={`/companies/${encodeURIComponent(company.slug)}`} card={`/api/share/${encodeURIComponent(company.slug)}`} text={`${company.name} · ${t.position} #${company.rank} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied,newTab:t.newTab}}/>
     {/* The company's badge for its own website: its sponsored position, kept current. */}
-    <BadgeOffer slug={company.slug} locale={locale} copy={{title:t.badgeTitle,help:t.badgeHelp,copy:t.badgeCopy,copied:t.badgeCopied,alt:`Origin Trophy — ${t.position} #${company.rank}`}}/>
+    <BadgeOffer slug={company.slug} locale={locale} copy={{title:t.badgeTitle,help:t.badgeHelp,copy:t.badgeCopy,copied:t.badgeCopied,alt:`Origin Trophy — ${badgeName(company.name)} — ${t.position}`}}/>
     <ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;
 }

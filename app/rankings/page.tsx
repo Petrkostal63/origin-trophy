@@ -9,6 +9,7 @@ import { visitorCountry } from "@/lib/i18n/visitor-country";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { companiesMetadata } from "@/lib/i18n/metadata";
+import { sectorKey } from "@/lib/preseason/standings";
 export const dynamic="force-dynamic";
 export async function generateMetadata():Promise<Metadata> {
   const {t}=await getLanguage();
@@ -16,7 +17,7 @@ export async function generateMetadata():Promise<Metadata> {
 }
 export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string;sector?:string}>}) {
   const [board,places,tiers,filters,{t,locale},requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),entryTiers(),searchParams,getLanguage(),headers()]);
-  const rows=board.rows.filter(c=>(!filters.country||c.country===filters.country)&&(!filters.sector||c.sector===filters.sector));
+  const rows=board.rows.filter(c=>(!filters.country||c.country===filters.country)&&(!filters.sector||sectorKey(c.sector)===sectorKey(filters.sector)));
   const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
   // What the promises' pictures need to draw a name the visitor previews: the

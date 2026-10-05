@@ -78,9 +78,9 @@ countriesDesc: Ülkelere göre onaylanmış sponsorlu görünürlüğü keşfedi
 sectorsDesc: Sektörlere göre onaylanmış sponsorlu görünürlüğü keşfedin.
 leads: Lider
 yourCountry: Ülkeniz
-countryEmpty: {country}: sıralamada henüz hiçbir şirket yok. Katılan ilk şirket ülkesinin lideri olacak.
+countryEmpty: {country}: sıralamada henüz hiçbir şirket yok. Oradan sıralamaya giren ilk şirket ülkesinin lideri olacak.
 noCountries: Sıralamada henüz hiçbir ülke yok.
-noSectors: Sıralamada henüz hiçbir sektör yok. Katılan ilk şirket sektörünün lideri olacak.
+noSectors: Sıralamada henüz hiçbir sektör yok. Sıralamaya giren ilk şirket sektörünün lideri olacak.
 countryPosition: Kendi ülkesinde
 sectorPosition: Kendi sektöründe
 placeAbove: Bir sıra yukarıda
@@ -93,7 +93,8 @@ badgeTitle: Şirket web sitesi için rozet
 badgeHelp: Şirket, sponsorlu konumunu kendi web sitesinde gösterebilir. Rozet buraya geri bağlanır ve kendiliğinden güncellenir.
 badgeCopy: Kodu kopyala
 badgeCopied: Kod kopyalandı
-followUs: Origin Trophy'yi takip edin
+newTab: yeni sekmede açılır
+supportTie: Aynı destek: ona önce ulaşan şirket üstte yer alır.
 install: Ana ekrana ekle
 installDesc: Origin Trophy telefonunuzda olsun.
 ios: Safari’de Paylaş’ı açın, ardından Ana Ekrana Ekle’yi seçin.

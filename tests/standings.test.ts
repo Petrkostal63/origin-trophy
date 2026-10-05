@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { standings, surroundings } from "../lib/preseason/standings.ts";
+import { missingCountry, sectorKey, standings, surroundings } from "../lib/preseason/standings.ts";
 import { catalogs } from "../lib/i18n/catalogs.ts";
 import type { BoardRow } from "../lib/preseason/rules.ts";
 
@@ -45,14 +45,44 @@ test("a company's surroundings: its place in country and sector, its neighbours 
 test("countries and sectors read the board through the standings, and invite honestly when a place is empty",()=>{
   const countries=read("app/countries/page.tsx"), sectors=read("app/sectors/page.tsx");
   assert.match(countries,/standings\(board\.rows,row=>row\.country\)/);
-  assert.match(sectors,/standings\(board\.rows,row=>row\.sector\)/);
+  assert.match(sectors,/standings\(board\.rows,row=>sectorKey\(row\.sector\),row=>row\.sector\.trim\(\)\)/);
+  assert.match(read("app/rankings/page.tsx"),/sectorKey\(c\.sector\)===sectorKey\(filters\.sector\)/,"the board's filter matches the grouping");
   assert.match(countries,/regionName\(code,locale\)\?\?code/,"countries are named in the visitor's language");
   assert.match(countries,/t\.countryEmpty\.replace\("\{country\}",missing\)/);
   for(const page of [countries,sectors])assert.match(page,/board\.state==="unavailable"\?<SponsoredBoard/);
   for(const [locale,t] of Object.entries(catalogs)){
-    for(const key of ["leads","yourCountry","countryEmpty","noCountries","noSectors","countryPosition","sectorPosition","placeAbove","placeBelow","supportGap"] as const)
+    for(const key of ["leads","yourCountry","countryEmpty","noCountries","noSectors","countryPosition","sectorPosition","placeAbove","placeBelow","supportGap","supportTie"] as const)
       assert.ok(t[key]?.trim(),`${locale}.${key}`);
     assert.ok(t.countryEmpty.includes("{country}"),`${locale}: the country is named`);
   }
-  assert.equal(catalogs.cs.countryEmpty,"{country} zatím na žebříčku nemá žádnou firmu. První, která se zapojí, povede svou zemi.");
+  assert.equal(catalogs.cs.countryEmpty,"{country} zatím na žebříčku nemá žádnou firmu. První firma odtud, která se na žebříček dostane, povede svou zemi.");
+  // Applying does not put anybody on the board: the copy says "listed", never "join".
+  assert.doesNotMatch(catalogs.en.countryEmpty+catalogs.en.noSectors,/join/i);
+});
+
+test("one sector written three ways is one group, shown as most of its companies wrote it",()=>{
+  assert.equal(sectorKey("  Steel  Works "),"steel works");
+  assert.equal(sectorKey("Ste\u0301el"),sectorKey("Stéel"),"composed and decomposed accents are one key");
+  const rows=[row(1,"a","CZ","Steel",50_00),row(2,"b","CZ","steel",40_00),row(3,"c","DE"," Steel ",30_00),row(4,"d","DE","Wood",20_00)];
+  const sectors=standings(rows,company=>sectorKey(company.sector),company=>company.sector.trim());
+  assert.deepEqual(sectors.map(item=>[item.key,item.label,item.count,item.supportMinor,item.leader.id]),
+    [["steel","Steel",3,120_00,"a"],["wood","Wood",1,20_00,"d"]]);
+  // A company that typed its sector in lower case still learns its real place in it.
+  const place=surroundings(rows,rows[1]);
+  assert.equal(place.sectorPlace,2); assert.equal(place.sectorCount,3);
+});
+
+test("the countries page names the visitor's country only when it has no company on the board",()=>{
+  const items=standings(board,company=>company.country);
+  assert.equal(missingCountry(items,"SK"),"SK");
+  assert.equal(missingCountry(items,"CZ"),null,"a country on the board is not called empty");
+  assert.equal(missingCountry(items,null),null,"no readable country, nothing said");
+  assert.equal(missingCountry([],"CZ"),"CZ");
+});
+
+test("a tie is explained by the tie-break, never shown as a difference of nothing; the list keeps its semantics",()=>{
+  const profile=read("app/companies/[slug]/page.tsx");
+  assert.match(profile,/around\.gapMinor===0\?<small>\{t\.supportTie\}<\/small>/);
+  assert.match(catalogs.en.supportTie,/reached it first/);
+  assert.match(read("components/standings-view.tsx"),/<ol className="standings-list" role="list">/);
 });
