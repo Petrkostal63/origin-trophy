@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import type Stripe from "stripe";
-import { BusinessCheckoutService, type CheckoutProvider } from "../lib/business/checkout.ts";
+import { BusinessCheckoutService, CHECKOUT_HOLD_MS, type CheckoutProvider } from "../lib/business/checkout.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import { PaymentReconciler, ReconcileError, type ProviderPayment, type ReconcileOrder } from "../lib/preseason/reconcile.ts";
 import { PreseasonRepository, type Database, type Statement } from "../lib/preseason/repository.ts";
@@ -102,7 +102,7 @@ function provider() {
   };
 }
 const paid=(orderId:string,amount:number,more:Partial<ProviderPayment>={}):ProviderPayment=>
-  ({orderId,companyId:null,checkoutId:`cs_test_${orderId}`,currency:"EUR",receivedMinor:amount,refundedMinor:0,disputes:[],paidAt:NOW+1000,...more});
+  ({orderId,companyId:null,checkoutId:`cs_test_${orderId}`,currency:"EUR",receivedMinor:amount,refundedMinor:0,disputes:[],paidAt:NOW+1000,closed:false,...more});
 const input=(providerEventId:string,orderId:string)=>({providerEventId,orderId,mode:"test" as const,observedAt:NOW+2000,now:NOW+3000});
 
 const rows=(sql:DatabaseSync,query:string,...values:SQLInputValue[])=>sql.prepare(query).all(...values).map(row=>({...row}));
@@ -153,7 +153,7 @@ test("a verified payment is confirmed once: its state, support, ledger, Founding
   } finally {sql.close();}
 });
 
-test("refunds and disputes take the credit back, a won dispute returns it, and the Founding place is kept",async()=>{
+test("refunds and disputes take the credit back, a won dispute returns it, and a full refund removes the Founding place",async()=>{
   const {sql,db,company,order,repository}=setup();
   try {
     company("acme");
@@ -184,13 +184,14 @@ test("refunds and disputes take the credit back, a won dispute returns it, and t
     assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:1500,refund:1000,chargeback:0});
     assert.equal(supportState(),"partially_reversed");
     assert.deepEqual(await testBoard(repository),[{id:"acme",rank:1,support:1500}]);
-    // Refunded in full: off the board. The Founding place, once given, is kept.
+    // Refunded in full: off the board, and out of the founding order as if it never joined.
     stripe.set(id,paid(id,2500,{refundedMinor:2500,disputes:[{status:"won",amountMinor:1500}]}));
     assert.equal(await reconciler.reconcile(input("evt_full",id),fetch),"applied");
     assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:0,refund:2500,chargeback:0});
     assert.equal(supportState(),"reversed");
     assert.deepEqual(await testBoard(repository),[]);
-    assert.deepEqual(rows(sql,"SELECT ordinal,founding_ten FROM founding_entries"),[{ordinal:1,founding_ten:1}]);
+    assert.deepEqual(rows(sql,"SELECT ordinal,founding_ten FROM founding_entries"),[]);
+    assert.equal(count(sql,"audit_events WHERE action='founding.removed'"),1,"the removal is audited; the payment stays in the ledger");
     assert.equal(count(sql,"participant_events WHERE kind='support_reversed'"),3,"each time more was taken back");
     // A lost dispute keeps the money away for good.
     company("beta");
@@ -198,7 +199,7 @@ test("refunds and disputes take the credit back, a won dispute returns it, and t
     stripe.set(lost,paid(lost,2500,{disputes:[{status:"lost",amountMinor:2500}]}));
     assert.equal(await reconciler.reconcile(input("evt_lost",lost),fetch),"applied");
     assert.deepEqual(ledger(sql,lost),{gross_support:2500,eligible_rank_credit:0,refund:0,chargeback:2500});
-    assert.equal(count(sql,"founding_entries WHERE company_id='beta'"),1,"money received gives the Founding place, whenever that state is first read");
+    assert.equal(count(sql,"founding_entries WHERE company_id='beta'"),0,"money taken back for good gives no Founding place, whenever it is first read");
   } finally {sql.close();}
 });
 
@@ -229,7 +230,7 @@ test("events that arrive out of order or at the same time converge on the provid
     assert.deepEqual(rows(sql,"SELECT sequence,kind,confirmed_minor,reversed_minor FROM payment_events WHERE order_id=?",b),
       [{sequence:1,kind:"refunded",confirmed_minor:2500,reversed_minor:2500}]);
     assert.deepEqual(ledger(sql,b),{gross_support:2500,eligible_rank_credit:0,refund:2500,chargeback:0});
-    assert.equal(count(sql,"founding_entries WHERE company_id='beta'"),1,"one Founding place, from the refunded state that landed");
+    assert.equal(count(sql,"founding_entries WHERE company_id='beta'"),0,"a refunded entry holds no Founding place");
   } finally {sql.close();}
 });
 
@@ -248,6 +249,13 @@ test("the first ten entries confirmed are the Founding Ten, in the order they we
       Array.from({length:11},(_,i)=>({company_id:`c${i+1}`,ordinal:i+1,founding_ten:i<10?1:0})));
     assert.equal(await repository.foundingTenTaken({campaignId:"preseason",mode:"test"}),10);
     assert.equal(await repository.foundingTenTaken({campaignId:"preseason",mode:"live"}),0);
+    // A full refund removes its company as if it never joined; the next entry moves into the Founding Ten.
+    const third=rows(sql,"SELECT order_id FROM founding_entries WHERE company_id='c3'")[0].order_id as string;
+    stripe.set(third,paid(third,10000,{paidAt:NOW+3,refundedMinor:10000}));
+    assert.equal(await reconciler.reconcile(input("evt_refund_3",third),fetch),"applied");
+    assert.deepEqual(rows(sql,"SELECT company_id,founding_ten FROM founding_entries WHERE company_id IN ('c3','c10','c11') ORDER BY ordinal"),
+      [{company_id:"c10",founding_ten:1},{company_id:"c11",founding_ten:1}]);
+    assert.equal(await repository.foundingTenTaken({campaignId:"preseason",mode:"test"}),10);
   } finally {sql.close();}
 });
 
@@ -439,6 +447,24 @@ test("only rank-support orders are reconciled; a payment link's typed reference 
     await assert.rejects(reconcileTestEvent(db,failing(500),event("evt_500"),NOW,newId));
     assert.deepEqual(rows(sql,"SELECT provider_event_id,state FROM webhook_inbox ORDER BY provider_event_id"),
       [{provider_event_id:"evt_404",state:"failed"},{provider_event_id:"evt_500",state:"pending"}]);
+    assert.equal(count(sql,"payment_events"),0);
+  } finally {sql.close();}
+});
+
+test("Stripe's word that an unpaid checkout closed releases its company at once",async()=>{
+  const {db,company,order,sql}=setup();
+  try {
+    company("acme");
+    const o=await order("acme",2500);
+    const stripe=provider(); const fetch=(x:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(x);
+    const checkout=new BusinessCheckoutService(db,newId);
+    const later=NOW+CHECKOUT_HOLD_MS+1;
+    const before=await checkout.quote("owner-acme","acme",later);
+    assert.equal(before.status==="ok"&&before.value.status,"settling","a payment made at the last moment may still be confirmed");
+    stripe.set(o,paid(o,0,{paidAt:null,closed:true}));
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_expired",o),fetch),"unpaid");
+    const after=await checkout.quote("owner-acme","acme",later);
+    assert.equal(after.status==="ok"&&after.value.status,"quotable","closed and unpaid: nothing left to wait for");
     assert.equal(count(sql,"payment_events"),0);
   } finally {sql.close();}
 });

@@ -1862,7 +1862,9 @@ model already carries both participant types and separate ranking universes.
 > event): one cumulative payment state per change, and in the same batch the
 > support record (source self), ledger entries that converge gross support,
 > eligible rank credit, refunds and chargebacks on that state, the company's
-> founding ordinal (Founding Ten up to the badge limit, kept after a refund),
+> founding place (Founding Ten up to the badge limit; a full refund or a lost
+> dispute removes it as if the company never joined - founder's rule,
+> 2026-10-05 - while the ledger keeps the payment and the refund),
 > and support_confirmed / support_reversed / founder_joined events. Refunds and
 > open or lost disputes take rank credit back; a won dispute returns it. The
 > same event twice, events out of order and two at once all converge on the

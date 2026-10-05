@@ -114,7 +114,7 @@ export async function testPayment(stripe:StripeReader,checkoutId:string):Promise
   return {orderId,companyId:session.metadata?.company_id??null,checkoutId:session.id,currency:(session.currency??"").toUpperCase(),
     receivedMinor:paid?intent.amount_received:0,refundedMinor:charge?.amount_refunded??0,
     disputes:disputes.map(dispute=>({status:disputeStatus(dispute.status),amountMinor:dispute.amount})),
-    paidAt:paid&&charge?charge.created*1000:null};
+    paidAt:paid&&charge?charge.created*1000:null,closed:session.status==="expired"};
 }
 
 export type TestEventOutcome=ReconcileOutcome|"ignored"|"failed";

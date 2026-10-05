@@ -658,6 +658,8 @@ export const paymentOrders=sqliteTable("payment_orders",{
   supportMinor:integer("support_minor").notNull(), currency:text("currency").notNull(),
   pricingVersionId:text("pricing_version_id").notNull().references(()=>pricingVersions.id),
   pricingTierId:text("pricing_tier_id").notNull(), providerCheckoutId:text("provider_checkout_id"),
+  // When the provider closed this order's unpaid checkout (0030).
+  providerClosedAt:integer("provider_closed_at"),
   createdAt:integer("created_at").notNull(), expiresAt:integer("expires_at").notNull(),
 },t=>[uniqueIndex("orders_checkout").on(t.providerCheckoutId),index("orders_company").on(t.companyId),
   index("orders_participant").on(t.participantId),

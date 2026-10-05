@@ -25,6 +25,8 @@ export type ProviderPayment={
   disputes:{status:"inquiry"|"open"|"won"|"lost";amountMinor:number}[];
   /** When the payment succeeded (ms); null while unpaid. */
   paidAt:number|null;
+  /** The provider closed the checkout: it can no longer be paid. */
+  closed:boolean;
 };
 export type PaymentState={kind:PaymentEvent["kind"];confirmedMinor:number;reversedMinor:number};
 export type ReconcileOrder=Order&{participantId:string;providerCheckoutId:string|null;pricingConfig:string;payerAccountId:string|null};
@@ -160,6 +162,10 @@ export class PaymentReconciler {
       const next=state?consequences(order,state,payment):null;
       const same=state!==null&&next!==null&&previous!==null&&previous.confirmedMinor===state.confirmedMinor&&previous.reversedMinor===state.reversedMinor
         &&support?.state===next.supportState&&(Object.keys(NATURAL) as Category[]).every(category=>booked[category]===next.targets[category]);
+      // An unpaid checkout the provider has closed releases its company at
+      // once, instead of after the settling hour (lib/business/checkout.ts).
+      if(!state&&payment.closed)await this.db.prepare(`UPDATE payment_orders SET provider_closed_at=?
+        WHERE id=? AND provider_checkout_id=? AND provider_closed_at IS NULL`).bind(input.now,order.id,payment.checkoutId).all();
       if(!state||same){
         // Nothing to write - true only if nothing landed while the provider was asked.
         const latest=await this.db.prepare(LATEST).bind(order.id).first<{sequence:number}>();
@@ -244,23 +250,40 @@ export class PaymentReconciler {
       statements.push(participantEvent("support_confirmed",`support_confirmed:${order.id}`,{orderId:order.id,amountMinor:state.confirmedMinor}));
     if(state.reversedMinor>(previous?.reversedMinor??0))
       statements.push(participantEvent("support_reversed",`support_reversed:${event.id}`,{orderId:order.id,kind:state.kind,reversedMinor:state.reversedMinor}));
-    // The company's founding place: the next ordinal of its campaign and mode,
-    // given the first time money is received for its entry - whenever that
-    // state is first read, so the answer does not depend on event timing - and
-    // kept after a refund until the founder rules otherwise (#6). The Founding
-    // Ten are the first ordinals up to the pricing's badge limit.
-    if(order.kind==="entry"&&order.companyId&&state.confirmedMinor>0){
-      const limit=pricingSchema.parse(JSON.parse(order.pricingConfig)).foundingBadgeLimit;
+    // The company's founding place (founder's rule, 2026-10-05). It is given
+    // when money is received for the entry and not all of it has been taken
+    // back for good, and removed when it has - refunded in full, or a dispute
+    // lost - as if the company never joined: the places after it move up, and
+    // the company may enter again. An open dispute leaves the place until it is
+    // decided. The Founding Ten are the first entries in confirmation order, up
+    // to the pricing's badge limit. The payment and its refund stay in the
+    // ledger, as accounts must; nothing public shows them.
+    const lost=payment.disputes.filter(d=>d.status==="lost").reduce((sum,d)=>sum+d.amountMinor,0);
+    const standing=state.confirmedMinor>0&&Math.min(state.confirmedMinor,refund+lost)<state.confirmedMinor;
+    const limit=pricingSchema.parse(JSON.parse(order.pricingConfig)).foundingBadgeLimit;
+    const reflag=()=>db.prepare(`UPDATE founding_entries SET founding_ten=CASE WHEN (SELECT COUNT(*) FROM founding_entries earlier
+      WHERE earlier.campaign_id=founding_entries.campaign_id AND earlier.mode=founding_entries.mode AND earlier.ordinal<founding_entries.ordinal)<?
+      THEN 1 ELSE 0 END WHERE campaign_id=? AND mode=?`).bind(limit,order.campaignId,order.mode);
+    if(order.kind==="entry"&&order.companyId&&!standing)statements.push(
+      db.prepare(`INSERT INTO audit_events (id, actor_id, action, target_id, details_json, created_at)
+        SELECT ?, NULL, 'founding.removed', f.company_id, json_object('orderId', f.order_id, 'ordinal', f.ordinal, 'foundingTen', f.founding_ten,
+          'paymentEventId', ?), ? FROM founding_entries f WHERE f.company_id=? AND f.campaign_id=? AND f.mode=? AND f.order_id=?`)
+        .bind(`founding-removed:${event.id}`,event.id,input.now,order.companyId,order.campaignId,order.mode,order.id),
+      db.prepare("DELETE FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=? AND order_id=?")
+        .bind(order.companyId,order.campaignId,order.mode,order.id),
+      reflag());
+    if(order.kind==="entry"&&order.companyId&&standing){
       statements.push(db.prepare(`INSERT INTO founding_entries (company_id, campaign_id, mode, ordinal, confirmed_at, order_id, founding_ten)
-        SELECT ?, ?, ?, next, ?, ?, next <= ? FROM (SELECT COALESCE(MAX(ordinal), 0) + 1 AS next FROM founding_entries WHERE campaign_id=? AND mode=?)
+        SELECT ?, ?, ?, next, ?, ?, (SELECT COUNT(*) FROM founding_entries WHERE campaign_id=? AND mode=?) < ?
+        FROM (SELECT COALESCE(MAX(ordinal), 0) + 1 AS next FROM founding_entries WHERE campaign_id=? AND mode=?)
         WHERE NOT EXISTS (SELECT 1 FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?)`)
-        .bind(order.companyId,order.campaignId,order.mode,event.occurredAt,order.id,limit,order.campaignId,order.mode,
+        .bind(order.companyId,order.campaignId,order.mode,event.occurredAt,order.id,order.campaignId,order.mode,limit,order.campaignId,order.mode,
           order.companyId,order.campaignId,order.mode),
       db.prepare(`INSERT OR IGNORE INTO participant_events (id, participant_id, universe_id, kind, deduplication_key, payload_json, occurred_at, created_at)
         SELECT ?, ?, ${universe}, 'founder_joined', ?, json_object('orderId', f.order_id, 'ordinal', f.ordinal, 'foundingTen', f.founding_ten), ?, ?
         FROM founding_entries f WHERE f.company_id=? AND f.campaign_id=? AND f.mode=? AND f.order_id=?`)
         .bind(this.newId(),order.participantId,order.participantId,order.campaignId,order.mode,order.currency,
-          `founder_joined:${order.companyId}:${order.campaignId}:${order.mode}`,event.occurredAt,input.now,
+          `founder_joined:${order.id}`,event.occurredAt,input.now,
           order.companyId,order.campaignId,order.mode,order.id));
     }
     return statements;

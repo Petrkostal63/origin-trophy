@@ -105,7 +105,8 @@ const INSERT_ORDER=`INSERT INTO payment_orders(id,participant_id,company_id,camp
       AND held.mode=? AND held.kind='entry' AND held.expires_at>?
       AND NOT EXISTS (SELECT 1 FROM founding_entries fe WHERE fe.order_id=held.id))
     AND NOT EXISTS (SELECT 1 FROM payment_orders settling WHERE settling.company_id=? AND settling.campaign_id=?
-      AND settling.mode=? AND settling.kind='entry' AND settling.provider_checkout_id IS NOT NULL AND settling.expires_at>?
+      AND settling.mode=? AND settling.kind='entry' AND settling.provider_checkout_id IS NOT NULL AND settling.provider_closed_at IS NULL
+      AND settling.expires_at>?
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=settling.id))
     AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
       AND recent.mode=? AND recent.kind='entry' AND recent.created_at>?)<?
@@ -150,6 +151,7 @@ export class BusinessCheckoutService {
     // payment may still be confirmed, so nothing new starts until it settles.
     const settling=await this.#db.prepare(`SELECT MAX(expires_at) AS expiresAt FROM payment_orders po
       WHERE po.company_id=? AND po.campaign_id=? AND po.mode=? AND po.kind='entry' AND po.provider_checkout_id IS NOT NULL
+      AND po.provider_closed_at IS NULL
       AND po.expires_at<=? AND po.expires_at>?
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=po.id)`)
       .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,now-CHECKOUT_SETTLE_MS).first<{expiresAt:number|null}>();
