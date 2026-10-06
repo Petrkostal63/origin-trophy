@@ -2038,6 +2038,11 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.13 — Security, reliability and launch QA
 
+> **Current audit integration — 2026-10-06:** the narrow corrections below have independently passed review at their original exact heads: PR #114 `337fe4b8386338c970ede4813d0a47d0d7c6ca4f`, PR #115 `9066a35a729ee2181d0a0a2a0c26e1c76c300e9f`, PR #118 `ca24d7391d76f1d77adc72884d4097c759756ba6`, PR #120 `1ed3b3e07dceb45b7093eb7076417bbc3b2ac032`. Actual CI executed test/check/lint/build successfully at each SHA. Earlier pending-review notes in this section are historical provenance superseded for these individual corrections. `codex/p013-audit-fix-integration` combines only those changes on accepted main `cdfeb29904a1456ff5eb8d3a7060a07e8e5da191`. Overlapping fixture clock setup is installed once, preserving dynamic overrides and native-clock regressions; both audit notes are retained. The combined exact HEAD still requires its own full gates, CI and independent integration review. Founder alone merges. No deployment or launch checklist completion is claimed.
+>
+> Preview testing remains gated separately: accepted payment-stack integration, preview-only deployment/resource verification, Stripe-test webhook Access exception, and founder-confirmed inbox/payment/browser smoke. Operator eligibility has migrated-SQLite/source-level D1 evidence; the attempted native Miniflare smoke did not complete and is not claimed as passing. Auth-mail checks protect the final pre-sender checkpoint, not an external request already in flight. Preserve the separate P0.4 mailbox scope and no live payments/payouts.
+
+
 > **Atomic token-expiry correction (2026-10-06), codex/p013-token-expiry,
 > pending independent review and CI; no launch item is marked complete.**
 > Reset, generic email verification and Business work-email verification share
