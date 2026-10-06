@@ -9,7 +9,7 @@ import {
   verifyPassword, type StoredCredential,
 } from "./password.ts";
 import {
-  AuthTokenService, CONSUMABLE_GUARD, EMAIL_VERIFICATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS,
+  AuthTokenService, EMAIL_VERIFICATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS,
   type TokenPurpose,
 } from "./tokens.ts";
 import type { SecretProtector } from "./secret-protector.ts";
@@ -454,16 +454,15 @@ export class AccountService {
     const inspected=await this.tokens.inspect(token,"email_verification",now);
     if(!inspected)return {status:"rejected"};
     const {tokenId,accountId}=inspected;
-    // Account-enabled state is inside CONSUMABLE_GUARD, evaluated within the
+    // Account-enabled state is inside the consumption permit, evaluated within the
     // transaction, rather than read beforehand. A pre-check would leave a window
     // in which the account is disabled after the check and the verification
     // still commits.
-    const guard=this.tokens.guardBindings(tokenId,accountId,"email_verification",now);
-    const applied=await this.tokens.consumeWith(tokenId,accountId,"email_verification",now,[
+    const applied=await this.tokens.consumeWith(tokenId,accountId,"email_verification",now,({clause:consumable,bindings:guard})=>[
       this.db.prepare(`UPDATE accounts SET email_verified_at=COALESCE(email_verified_at,?)
-        WHERE id=? AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+        WHERE id=? AND ${consumable}`).bind(now,accountId,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-        SELECT ?,?,'account.email_verified',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        SELECT ?,?,'account.email_verified',?,?,? WHERE ${consumable}`)
         .bind(`email-verified:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
     ]);
     return applied?{status:"verified"}:{status:"rejected"};
@@ -751,31 +750,30 @@ export class AccountService {
     const inspected=await this.tokens.inspect(token,"password_reset",now);
     if(!inspected)return {status:"rejected"};
     if(!passwordSchema.safeParse(newPassword).success)return {status:"rejected"};
-    // Account-enabled state lives in CONSUMABLE_GUARD and in the consumption
+    // Account-enabled state lives in the consumption permit and in the consumption
     // itself, so an account disabled between inspection and the transaction
     // fails the whole batch rather than resetting a disabled account's password.
     const {tokenId,accountId}=inspected;
     const credential=await hashPassword(newPassword,this.iterations);
-    const guard=this.tokens.guardBindings(tokenId,accountId,"password_reset",now);
-    const applied=await this.tokens.consumeWith(tokenId,accountId,"password_reset",now,[
+    const applied=await this.tokens.consumeWith(tokenId,accountId,"password_reset",now,({clause:consumable,bindings:guard})=>[
       this.db.prepare(`UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=?
-        WHERE account_id=? AND ${CONSUMABLE_GUARD}`)
+        WHERE account_id=? AND ${consumable}`)
         .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,accountId,...guard),
       this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
-        WHERE account_id=? AND revoked_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,...guard),
+        WHERE account_id=? AND revoked_at IS NULL AND ${consumable}`).bind(now,accountId,...guard),
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
-        AND id<>? AND consumed_at IS NULL AND ${CONSUMABLE_GUARD}`).bind(now,accountId,tokenId,...guard),
+        AND id<>? AND consumed_at IS NULL AND ${consumable}`).bind(now,accountId,tokenId,...guard),
       // Those superseded tokens may still have pending mail queued. Cancelling
       // their outbox rows in this same transaction keeps the two in step, so a
       // dead message never survives as pending waiting for the worker to notice.
       this.db.prepare(`UPDATE auth_mail_outbox SET state='cancelled',updated_at=?
-        WHERE account_id=? AND purpose='password_reset' AND state='pending' AND token_id<>? AND ${CONSUMABLE_GUARD}`)
+        WHERE account_id=? AND purpose='password_reset' AND state='pending' AND token_id<>? AND ${consumable}`)
         .bind(now,accountId,tokenId,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-        SELECT ?,?,'account.password_reset_completed',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        SELECT ?,?,'account.password_reset_completed',?,?,? WHERE ${consumable}`)
         .bind(`reset-completed:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-        SELECT ?,?,'account.sessions_revoked',?,?,? WHERE ${CONSUMABLE_GUARD}`)
+        SELECT ?,?,'account.sessions_revoked',?,?,? WHERE ${consumable}`)
         .bind(`reset-sessions:${tokenId}`,accountId,accountId,JSON.stringify({reason:"password_changed"}),now,...guard),
     ]);
     return applied?{status:"reset"}:{status:"rejected"};
