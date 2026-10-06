@@ -638,3 +638,203 @@ test("an order whose money was all taken back is released inside its hold; a par
     assert.equal(disputed?.status==="quotable"&&disputed.pending?.orderId,open,"open dispute: still held");
   } finally {sql.close();}
 });
+
+/** Full rows also detect unwanted audit and update timestamp changes. */
+const storedRows=(sql:DatabaseSync)=>Object.fromEntries(CREDIT_TABLES.map(table=>[table,rows(sql,`SELECT * FROM ${table} ORDER BY rowid`)]));
+
+test("a committed stale reading followed by a failed postcommit fetch converges on same-event replay",async()=>{
+  const {sql,db,company,order,repository}=setup();
+  try {
+    company("acme"); const id=await order("acme",2500);
+    const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+    stripe.set(id,paid(id,2500,{refundedMinor:1000}));
+    await new PaymentReconciler(db,newId).reconcile(input("evt_canonical_refund",id),fetch);
+    assert.deepEqual(await testBoard(repository),[{id:"acme",rank:1,support:1500}]);
+    // An injected conditional failure, not evidence of a real Stripe incident.
+    let reads=0; const failure=new Error("injected postcommit provider failure");
+    await assert.rejects(new PaymentReconciler(db,newId).reconcile(input("evt_stale",id),async o=>{
+      if(++reads===1)return {...paid(id,2500),companyId:o.companyId};
+      throw failure;
+    }),error=>error===failure);
+    assert.equal(reads,2);
+    assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:2500,refund:0,chargeback:0});
+    assert.deepEqual(latest(sql,id),{sequence:2,kind:"reinstated",confirmed_minor:2500,reversed_minor:0});
+    const original=rows(sql,"SELECT * FROM payment_events WHERE provider_event_id='evt_stale'");
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_stale",id),fetch),"applied");
+    assert.deepEqual(latest(sql,id),{sequence:3,kind:"refunded",confirmed_minor:2500,reversed_minor:1000});
+    assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:1500,refund:1000,chargeback:0});
+    assert.deepEqual(await testBoard(repository),[{id:"acme",rank:1,support:1500}]);
+    assert.deepEqual(rows(sql,"SELECT * FROM payment_events WHERE provider_event_id='evt_stale'"),original);
+    assert.deepEqual(rows(sql,"SELECT provider_event_id FROM payment_events ORDER BY sequence"),[
+      {provider_event_id:"evt_canonical_refund"},{provider_event_id:"evt_stale"},{provider_event_id:"evt_stale#2"}]);
+    assert.deepEqual(rows(sql,"SELECT state,universe_id FROM support_records"),[{state:"partially_reversed",universe_id:"business-preseason-test"}]);
+    assert.equal(count(sql,"founding_entries"),1);
+    assert.equal(count(sql,"audit_events WHERE action='payment.state'"),3);
+    assert.equal(count(sql,"participant_events WHERE kind='support_confirmed'"),1);
+    assert.equal(count(sql,"participant_events WHERE kind='founder_joined'"),1);
+    assert.equal(count(sql,"support_records WHERE universe_id LIKE 'person-%'"),0);
+    assert.equal(count(sql,"participant_events WHERE universe_id LIKE 'person-%'"),0);
+    assert.deepEqual(await repository.board({campaignId:"preseason",mode:"live",currency:"EUR"}),[]);
+    const after=storedRows(sql); let replayReads=0;
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_stale",id),async o=>{replayReads++;return fetch(o);}),"duplicate");
+    assert.equal(replayReads,1,"even an unchanged replay asks the provider");
+    assert.deepEqual(storedRows(sql),after,"no booking, audit, event or timestamp changes");
+  } finally {sql.close();}
+});
+
+test("a replay's provider failure stays retryable before and after a correction commits",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme"); const id=await order("acme",2500);
+    const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+    stripe.set(id,paid(id,2500));
+    await new PaymentReconciler(db,newId).reconcile(input("evt_retry",id),fetch);
+    stripe.set(id,paid(id,2500,{refundedMinor:1000}));
+    const before=storedRows(sql); const failure=new Error("injected retry provider outage"); let failedReads=0;
+    for(let attempt=0;attempt<2;attempt++)
+      await assert.rejects(new PaymentReconciler(db,newId).reconcile(input("evt_retry",id),async()=>{failedReads++;throw failure;}),error=>error===failure);
+    assert.equal(failedReads,2);
+    assert.deepEqual(storedRows(sql),before);
+    let reads=0;
+    await assert.rejects(new PaymentReconciler(db,newId).reconcile(input("evt_retry",id),async o=>{
+      if(++reads===1)return fetch(o);
+      throw failure;
+    }),error=>error===failure);
+    assert.equal(reads,2);
+    assert.deepEqual(rows(sql,"SELECT provider_event_id FROM payment_events ORDER BY sequence"),[
+      {provider_event_id:"evt_retry"},{provider_event_id:"evt_retry#2"}]);
+    const correction=rows(sql,"SELECT * FROM payment_events WHERE provider_event_id='evt_retry#2'");
+    stripe.set(id,paid(id,2500,{refundedMinor:1500}));
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_retry",id),fetch),"applied");
+    assert.deepEqual(rows(sql,"SELECT provider_event_id FROM payment_events ORDER BY sequence"),[
+      {provider_event_id:"evt_retry"},{provider_event_id:"evt_retry#2"},{provider_event_id:"evt_retry#3"}]);
+    assert.deepEqual(rows(sql,"SELECT * FROM payment_events WHERE provider_event_id='evt_retry#2'"),correction);
+    assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:1000,refund:1500,chargeback:0});
+    const after=storedRows(sql);
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_retry",id),fetch),"duplicate");
+    assert.deepEqual(storedRows(sql),after);
+  } finally {sql.close();}
+});
+
+test("replay corrections race safely with the same event and a distinct event",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    for(const sameEvent of [true,false]){
+      const companyId=sameEvent?"acme":"beta";
+      company(companyId); const id=await order(companyId,2500);
+      const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+      const eventId=`evt_race_${companyId}`;
+      stripe.set(id,paid(id,2500));
+      await new PaymentReconciler(db,newId).reconcile(input(eventId,id),fetch);
+      stripe.set(id,paid(id,2500,{refundedMinor:1000}));
+      const held=heldAtTransaction(db);
+      const replay=new PaymentReconciler(held.db,newId).reconcile(input(eventId,id),fetch);
+      await held.reached;
+      stripe.set(id,paid(id,2500,{refundedMinor:1500}));
+      assert.equal(await new PaymentReconciler(db,newId).reconcile(input(sameEvent?eventId:"evt_other",id),fetch),"applied");
+      const before=storedRows(sql);
+      held.release();
+      assert.equal(await replay,"duplicate","the losing transaction refetches and makes no extra correction");
+      assert.deepEqual(storedRows(sql),before,"the losing batch rolled back completely");
+      assert.deepEqual(latest(sql,id),{sequence:2,kind:"refunded",confirmed_minor:2500,reversed_minor:1500});
+      assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:1000,refund:1500,chargeback:0});
+      assert.deepEqual(rows(sql,"SELECT provider_event_id FROM payment_events WHERE order_id=? ORDER BY sequence",id),[
+        {provider_event_id:eventId},{provider_event_id:sameEvent?`${eventId}#2`:"evt_other"}]);
+    }
+  } finally {sql.close();}
+});
+
+test("a replay after existing #2 preserves that row and applies full-refund and reinstatement rules",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme"); const first=await order("acme",2500);
+    const stripe=provider(); const fetch=(o:ReconcileOrder&{providerCheckoutId:string})=>stripe.fetch(o);
+    stripe.set(first,paid(first,2500,{refundedMinor:1000})); let reads=0;
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_lineage",first),async o=>{
+      if(++reads===1)return {...paid(first,2500),companyId:o.companyId};
+      return fetch(o);
+    }),"applied");
+    const correction=rows(sql,"SELECT * FROM payment_events WHERE provider_event_id='evt_lineage#2'");
+    assert.equal(correction.length,1,"the existing in-invocation #2 format is retained");
+    stripe.set(first,paid(first,2500,{refundedMinor:2500}));
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_lineage",first),fetch),"applied");
+    assert.equal(count(sql,"founding_entries"),0);
+    assert.equal(count(sql,"audit_events WHERE action='founding.removed'"),1);
+    assert.deepEqual(ledger(sql,first),{gross_support:2500,eligible_rank_credit:0,refund:2500,chargeback:0});
+    const second=await order("acme",3000);
+    stripe.set(second,paid(second,3000));
+    await new PaymentReconciler(db,newId).reconcile(input("evt_second",second),fetch);
+    stripe.set(first,paid(first,2500));
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_lineage",first),fetch),"applied");
+    assert.deepEqual(rows(sql,"SELECT order_id FROM founding_entries"),[{order_id:second}],"the replacement entry keeps its one place");
+    assert.equal(count(sql,"audit_events WHERE action='founding.reinstate_skipped'"),1);
+    assert.deepEqual(rows(sql,"SELECT * FROM payment_events WHERE provider_event_id='evt_lineage#2'"),correction);
+    assert.deepEqual(rows(sql,"SELECT provider_event_id FROM payment_events WHERE order_id=? ORDER BY sequence",first),[
+      {provider_event_id:"evt_lineage"},{provider_event_id:"evt_lineage#2"},{provider_event_id:"evt_lineage#3"},{provider_event_id:"evt_lineage#4"}]);
+    assert.deepEqual(ledger(sql,first),{gross_support:2500,eligible_rank_credit:2500,refund:0,chargeback:0});
+    const after=storedRows(sql);
+    assert.equal(await new PaymentReconciler(db,newId).reconcile(input("evt_lineage",first),fetch),"duplicate");
+    assert.deepEqual(storedRows(sql),after);
+  } finally {sql.close();}
+});
+
+test("replay still validates company isolation and integer money before any correction",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme"); company("beta"); const id=await order("acme",2500);
+    const stripe=provider(); stripe.set(id,paid(id,2500));
+    await new PaymentReconciler(db,newId).reconcile(input("evt_validate",id),o=>stripe.fetch(o));
+    const before=storedRows(sql);
+    for(const [payment,reason] of [
+      [paid(id,2500,{companyId:"beta"}),"provider_mismatch"],
+      [paid(id,2500,{companyId:"acme",refundedMinor:0.5}),"money_mismatch"],
+    ] as const){
+      await assert.rejects(new PaymentReconciler(db,newId).reconcile(input("evt_validate",id),async()=>payment),
+        error=>error instanceof ReconcileError&&error.reason===reason);
+      assert.deepEqual(storedRows(sql),before);
+    }
+  } finally {sql.close();}
+});
+
+test("the webhook inbox stays pending through postcommit and replay provider failures, then marks convergence",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme"); const id=await order("acme",2500);
+    const canonical=provider(); canonical.set(id,paid(id,2500,{refundedMinor:1000}));
+    await new PaymentReconciler(db,newId).reconcile(input("evt_inbox_refund",id),o=>canonical.fetch(o));
+    const session=(refund:number)=>({id:`cs_test_${id}`,object:"checkout.session",livemode:false,currency:"eur",
+      metadata:{order_id:id,company_id:"acme"},client_reference_id:id,payment_intent:{id:"pi_retry",object:"payment_intent",livemode:false,
+        status:"succeeded",amount_received:2500,metadata:{order_id:id},latest_charge:{id:"ch_retry",object:"charge",amount_refunded:refund,created:1_800_000_001}}});
+    let reads=0; let phase:"initial"|"outage"|"fresh"="initial";
+    const failure=Object.assign(new Error("injected provider failure"),{statusCode:500,type:"StripeAPIError"});
+    const stripe:StripeReader={
+      checkout:{sessions:{async retrieve(){
+        reads++;
+        if(phase==="outage"||(phase==="initial"&&reads>1))throw failure;
+        return session(phase==="fresh"?1000:0) as unknown as Stripe.Checkout.Session;
+      }}},
+      paymentIntents:{async retrieve(){throw new Error("expanded intent expected");}},
+      disputes:{async list(){return {data:[]};}},
+    };
+    const event={id:"evt_inbox_retry",object:"event",type:"checkout.session.completed",created:1_800_000_002,livemode:false,
+      data:{object:{id:`cs_test_${id}`,object:"checkout.session",metadata:{order_id:id}}}} as unknown as Stripe.Event;
+    const deliver=async()=>{await recordWebhook(db,event);return reconcileTestEvent(db,stripe,event,NOW,newId);};
+    await assert.rejects(deliver(),error=>error===failure);
+    assert.equal(reads,2);
+    assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:2500,refund:0,chargeback:0});
+    assert.deepEqual(rows(sql,"SELECT state FROM webhook_inbox"),[{state:"pending"}]);
+    const before=storedRows(sql);
+    phase="outage";
+    await assert.rejects(deliver(),error=>error===failure);
+    assert.deepEqual(rows(sql,"SELECT state FROM webhook_inbox"),[{state:"pending"}]);
+    assert.deepEqual(storedRows(sql),before);
+    phase="fresh";
+    assert.equal(await deliver(),"applied");
+    assert.deepEqual(ledger(sql,id),{gross_support:2500,eligible_rank_credit:1500,refund:1000,chargeback:0});
+    assert.deepEqual(rows(sql,"SELECT state FROM webhook_inbox"),[{state:"processed"}]);
+    assert.equal(count(sql,"audit_events WHERE action='payment.reconcile_failed'"),0,"transient failures are not operator refusals");
+    const after=storedRows(sql);
+    assert.equal(await deliver(),"duplicate");
+    assert.deepEqual(storedRows(sql),after);
+  } finally {sql.close();}
+});
