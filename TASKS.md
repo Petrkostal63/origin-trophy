@@ -2038,6 +2038,18 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.13 — Security, reliability and launch QA
 
+> **Generic verification boundary correction (2026-10-06),
+> codex/p013-verification-boundary, pending independent review and CI.**
+> Consumption now uses a persistent client-scoped 10/hour budget (the existing
+> reset-completion and work-verification budget), with generic 429 on exhaustion
+> and 503 on limiter outage before token lookup. CSRF/method/origin guards stay
+> ahead of it. The actual bearer-query verification page exports no-referrer
+> metadata. Regressions cover the real handler, counter exhaustion, outage,
+> forged identity/forwarded-IP headers, CSRF/origin failures and bundled page
+> metadata. This branch is independent of the atomic-expiry correction;
+> no provider, schema, design/CSS, deployment or launch-completion change.
+
+
 - [ ] Full server-side authorization review.
 - [ ] CSRF protection where applicable.
 - [ ] Sensitive-write rate limits.
