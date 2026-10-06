@@ -89,7 +89,11 @@ export function calculateBoard(companies:Company[],orders:Order[],events:Payment
     const value=eligibleSupport(o,e),delta=value-(balances.get(o.id)??0);
     balances.set(o.id,value);
     const total=totals.get(o.companyId)??{value:0,time:0};
-    if(delta!==0) {total.value+=delta;total.time=e.occurredAt;}
+    // A delayed state for another order cannot make the aggregate predate a
+    // change already applied to it. Keep recorded/sequence replay order, but
+    // carry its causal time forward; stale and zero-delta states do not attain
+    // a new total. Refunds/reinstatements still attain their changed total anew.
+    if(delta!==0) {total.value+=delta;total.time=Math.max(total.time,e.occurredAt);}
     if(!Number.isSafeInteger(total.value)||total.value<0)throw new Error("Invalid aggregate support");
     totals.set(o.companyId,total);
   }
