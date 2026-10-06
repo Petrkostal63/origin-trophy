@@ -1,3 +1,6 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
+import {SessionService} from "../lib/auth/session.ts";
+import {mutationDatabase,MutationPermissionError} from "../lib/auth/mutation-database.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -450,5 +453,195 @@ test("a closed order still counts toward the three checkouts a day",async()=>{
     }
     assert.deepEqual(await start(),{status:"rejected",reason:"too_many_attempts"});
     assert.equal(count(sql,"payment_orders"),3);
+  } finally {sql.close();}
+});
+
+/** Interleave a competing write at one specific read/mutation boundary. */
+function interleaveCheckout(db:Database,match:(query:string)=>boolean,action:()=>void,after=false):Database {
+  const inner=new WeakMap<Statement,{statement:Statement;query:string}>();
+  let fired=false;
+  const run=(queries:string[])=>{
+    if(!fired&&queries.some(match)){fired=true;action();}
+  };
+  const wrap=(statement:Statement,query:string):Statement=>{
+    const outer:Statement={
+      bind(...values:unknown[]){return wrap(statement.bind(...values),query);},
+      async first<T>(){
+        if(!after)run([query]);
+        const result=await statement.first<T>();
+        if(after)run([query]);
+        return result;
+      },
+      async all<T>(){
+        if(!after)run([query]);
+        const result=await statement.all<T>();
+        if(after)run([query]);
+        return result;
+      },
+    };
+    inner.set(outer,{statement,query});
+    return outer;
+  };
+  return {
+    prepare:query=>wrap(db.prepare(query),query),
+    async batch<T>(statements:Statement[]){
+      const prepared=statements.map(statement=>{
+        const value=inner.get(statement);
+        if(!value)throw new Error("Foreign checkout test statement");
+        return value;
+      });
+      if(!after)run(prepared.map(value=>value.query));
+      const results=await db.batch<T>(prepared.map(value=>value.statement));
+      if(after)run(prepared.map(value=>value.query));
+      return results;
+    },
+  };
+}
+
+const checkoutRevocations:Record<string,(sql:DatabaseSync)=>void>={
+  demotion:sql=>sql.exec("UPDATE memberships SET role='viewer' WHERE account_id='owner-acme'"),
+  membership:sql=>sql.exec("DELETE FROM memberships WHERE account_id='owner-acme'"),
+  claim:sql=>sql.exec("DELETE FROM business_work_email_claims WHERE account_id='owner-acme'"),
+  disabled:sql=>sql.exec("UPDATE accounts SET disabled_at=1 WHERE id='owner-acme'"),
+  lifecycle:sql=>sql.exec("UPDATE accounts SET lifecycle_state='self_deactivated',disabled_at=1 WHERE id='owner-acme'"),
+  application:sql=>sql.exec("UPDATE applications SET state='rejected' WHERE company_id='acme'"),
+  verification:sql=>sql.exec("UPDATE companies SET verification='suspended' WHERE id='acme'"),
+  participant:sql=>sql.exec("UPDATE participants SET lifecycle_state='suspended' WHERE id='acme'"),
+  moderation:sql=>sql.exec("UPDATE participants SET moderation_state='blocked' WHERE id='acme'"),
+};
+const checkoutSnapshot=(sql:DatabaseSync)=>({
+  orders:sql.prepare("SELECT * FROM payment_orders").all(),
+  terms:sql.prepare("SELECT * FROM payment_terms_acceptances").all(),
+  audits:sql.prepare("SELECT * FROM audit_events").all(),
+});
+const orderRead=(query:string)=>query.includes("FROM payment_orders WHERE id=? AND kind=? AND mode=?");
+const holdWrite=(query:string)=>query.startsWith("UPDATE payment_orders SET expires_at=?");
+
+for(const [change,revoke] of Object.entries(checkoutRevocations)){
+  for(const boundary of ["order-read","hold-write","existing-session"] as const){
+    test(`entry resume refuses ${change} at ${boundary} without extending, opening or returning checkout`,async()=>{
+      const {sql,db,company,checkout}=setup();
+      try {
+        company("acme");
+        await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,
+          fakeProvider(boundary!=="existing-session").provider);
+        const before=checkoutSnapshot(sql);
+        const raced=interleaveCheckout(db,boundary==="hold-write"?holdWrite:orderRead,()=>revoke(sql),
+          boundary!=="hold-write");
+        const {provider,calls}=fakeProvider();
+        const result=await new BusinessCheckoutService(raced,newId).start("owner-acme",
+          {companyId:"acme",amountMinor:2500,...terms},NOW+10*60*1000,provider);
+        assert.deepEqual(result,{status:"rejected",reason:"forbidden"});
+        assert.equal(calls.length,0);
+        assert.deepEqual(checkoutSnapshot(sql),before);
+        for(const table of CREDIT_TABLES)assert.equal(count(sql,table),0);
+      } finally {sql.close();}
+    });
+  }
+
+  for(const existing of [false,true]){
+    test(`entry resume with ${existing?"existing":"new"} session refuses ${change} after provider handoff`,async()=>{
+      const {sql,db,company,checkout}=setup();
+      try {
+        company("acme");
+        await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(!existing).provider);
+        const before=checkoutSnapshot(sql);
+        let release!:(session:{id:string;url:string})=>void;
+        let reached!:()=>void;
+        const waiting=new Promise<void>(resolve=>{reached=resolve;});
+        const pending=new Promise<{id:string;url:string}>(resolve=>{release=resolve;});
+        let requested:CheckoutOrder|null=null;
+        const result=new BusinessCheckoutService(db,newId).start("owner-acme",
+          {companyId:"acme",amountMinor:2500,...terms},NOW+1000,{async create(order){
+            requested=order;reached();return pending;
+          }});
+        await waiting;
+        revoke(sql);
+        assert.ok(requested);
+        const request=requested as CheckoutOrder;
+        release({id:`cs_test_${request.id}`,url:`https://checkout.stripe.test/c/${request.id}`});
+        assert.deepEqual(await result,{status:"rejected",reason:"forbidden"});
+        assert.deepEqual(checkoutSnapshot(sql),before,"an already started provider call is not claimed to be cancelled");
+      } finally {sql.close();}
+    });
+  }
+}
+
+test("entry resume checks authority again after an authorized hold extension and before provider work",async()=>{
+  const {sql,db,company,checkout}=setup();
+  try {
+    company("acme");
+    await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(true).provider);
+    const raced=interleaveCheckout(db,holdWrite,()=>checkoutRevocations.claim(sql),true);
+    const {provider,calls}=fakeProvider();
+    assert.deepEqual(await new BusinessCheckoutService(raced,newId).start("owner-acme",
+      {companyId:"acme",amountMinor:2500,...terms},NOW+10*60*1000,provider),{status:"rejected",reason:"forbidden"});
+    assert.equal(calls.length,0);
+    const order=sql.prepare("SELECT expires_at,provider_checkout_id FROM payment_orders").get()!;
+    assert.equal(order.expires_at,NOW+10*60*1000+CHECKOUT_HOLD_MS,"extension committed while still authorized");
+    assert.equal(order.provider_checkout_id,null);
+  } finally {sql.close();}
+});
+
+for(const state of ["revoked","expired","guest"] as const){
+  for(const boundary of ["first-check","pre-provider","provider-return"] as const){
+    test(`entry resume session ${state} at ${boundary} is refused by mutationDatabase`,async()=>{
+      const {sql,db,company,checkout}=setup();
+      try {
+        company("acme");
+        const existing=boundary==="first-check";
+        await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(!existing).provider);
+        const before=checkoutSnapshot(sql);
+        const at=NOW+10*60*1000;
+        installDatabaseClock(sql,()=>at);
+        const session=await new SessionService(db).create("owner-acme",NOW);
+        const revoke=()=>{
+          if(state==="revoked")sql.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason='signed_out' WHERE id=?").run(at,session.sessionId);
+          if(state==="expired")sql.prepare("UPDATE auth_sessions SET expires_at=? WHERE id=?").run(at,session.sessionId);
+          if(state==="guest")sql.exec("UPDATE accounts SET platform_role='guest' WHERE id='owner-acme'");
+        };
+        const raced=boundary==="provider-return"?db:interleaveCheckout(db,
+          boundary==="first-check"?orderRead:holdWrite,revoke,true);
+        const guarded=mutationDatabase(raced,{sessionId:session.sessionId,accountId:"owner-acme",
+          email:"owner-acme@p.test",expiresAt:session.expiresAt,platformRole:"user"});
+        let calls=0;
+        const provider:CheckoutProvider={async create(order){
+          calls++;
+          if(boundary==="provider-return")revoke();
+          return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
+        }};
+        await assert.rejects(new BusinessCheckoutService(guarded,newId).start("owner-acme",
+          {companyId:"acme",amountMinor:2500,...terms},at,provider),MutationPermissionError);
+        assert.equal(calls,boundary==="provider-return"?1:0);
+        if(boundary==="first-check")assert.deepEqual(checkoutSnapshot(sql),before);
+        assert.equal(sql.prepare("SELECT provider_checkout_id FROM payment_orders").get()?.provider_checkout_id,
+          existing?before.orders[0].provider_checkout_id:null);
+        assert.equal(count(sql,"mutation_authorization_guards"),0);
+      } finally {sql.close();}
+    });
+  }
+}
+
+test("an authorized current Admin resumes the same entry and provider session without duplicating terms or audit",async()=>{
+  const {sql,company,checkout}=setup();
+  try {
+    company("acme");
+    const first=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(true).provider);
+    assert.deepEqual(first,{status:"rejected",reason:"provider_unavailable"});
+    const {provider,calls}=fakeProvider();
+    const resumed=await checkout.start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+10*60*1000,provider);
+    assert.equal(resumed.status,"resumed");
+    const before=checkoutSnapshot(sql);
+    assert.deepEqual(await checkout.start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},
+      NOW+10*60*1000+1000,provider),resumed);
+    assert.equal(calls.length,2);
+    assert.deepEqual(calls[0],calls[1],"canonical hold and provider idempotency input stay stable");
+    assert.deepEqual(checkoutSnapshot(sql),before);
+    assert.equal(count(sql,"payment_orders"),1);
+    assert.equal(count(sql,"payment_terms_acceptances"),1);
+    const conflicting:CheckoutProvider={async create(){return {id:"cs_test_other",url:"https://checkout.stripe.test/c/other"};}};
+    assert.deepEqual(await checkout.start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},
+      NOW+10*60*1000+2000,conflicting),{status:"rejected",reason:"provider_unavailable"});
+    assert.deepEqual(checkoutSnapshot(sql),before);
   } finally {sql.close();}
 });
