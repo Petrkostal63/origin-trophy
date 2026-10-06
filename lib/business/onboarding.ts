@@ -34,7 +34,7 @@ const trimmed=(min:number,max:number)=>z.string().trim().min(min).max(max);
 const websiteSchema=z.string().transform(normalizeWebsiteInput).pipe(z.string().max(200).refine(value=>{
   try {
     const url=new URL(value);
-    return (url.protocol==="https:"||url.protocol==="http:")&&url.hostname.includes(".");
+    return (url.protocol==="https:"||url.protocol==="http:")&&url.hostname.includes(".")&&!url.username&&!url.password;
   } catch { return false; }
 },"Website must be a full http(s) address"));
 
