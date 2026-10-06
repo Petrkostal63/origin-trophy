@@ -121,7 +121,7 @@ export class PaymentReconciler {
   /**
    * Brings one order up to what the provider holds now, because of the
    * verified event `providerEventId`. "duplicate": that event was applied
-   * already. "unchanged": nothing moved since the last state. "unpaid":
+   * already and a fresh provider reading agrees with the stored consequences. "unchanged": nothing moved since the last state. "unpaid":
    * nothing received. A ReconcileError leaves the order to an operator; any
    * other error is transient and the event should be delivered again.
    *
@@ -132,7 +132,9 @@ export class PaymentReconciler {
    * the provider answered, and if it moved the reading starts over. And a
    * writer reads the provider once more after its own write, writing again
    * until what it reads is what is stored: an older reading that lands after
-   * a newer one is corrected by the writer that landed it.
+   * a newer one is corrected by the writer that landed it. A committed event
+   * is not a convergence marker: if the postcommit fetch fails, a replay must
+   * still read the provider and resume corrections from the persisted rounds.
    */
   async reconcile(input:{providerEventId:string;orderId:string;mode:"test"|"live";observedAt:number;now:number;
     /** The session the event itself is about, when it is a session event. */
@@ -150,8 +152,21 @@ export class PaymentReconciler {
       // it, because the session's metadata must name this order.
       const checkoutId=input.checkoutId??order.providerCheckoutId;
       if(!checkoutId)throw new ReconcileError("no_checkout");
-      if(written===0&&await this.db.prepare("SELECT 1 AS seen FROM payment_events WHERE provider_event_id=?").bind(input.providerEventId).first())
-        return "duplicate";
+      // Keep the original event and the existing #2, #3, ... lineage. Rounds
+      // come from committed rows, so a fresh invocation cannot reuse a prior
+      // correction id. The unique event id and order sequence arbitrate races.
+      const prefix=`${input.providerEventId}#`;
+      const events=(await this.db.prepare(`SELECT provider_event_id AS id FROM payment_events
+        WHERE provider_event_id=? OR (order_id=? AND substr(provider_event_id,1,?)=?)`)
+        .bind(input.providerEventId,order.id,prefix.length,prefix).all<{id:string}>()).results;
+      const replay=events.some(event=>event.id===input.providerEventId);
+      let round=replay?1:0;
+      for(const event of events){
+        const suffix=event.id.slice(prefix.length);
+        const value=Number(suffix);
+        if(event.id.startsWith(prefix)&&/^[1-9]\d*$/.test(suffix)&&Number.isSafeInteger(value)&&value>=2)
+          round=Math.max(round,value);
+      }
       const previous=await this.db.prepare(LATEST).bind(order.id).first<PaymentState&{sequence:number;occurredAt:number;lostMinor:number}>();
       const booked=await this.booked(order.id);
       const support=await this.db.prepare("SELECT state FROM support_records WHERE order_id=?").bind(order.id).first<{state:string}>();
@@ -176,11 +191,11 @@ export class PaymentReconciler {
         // Nothing to write - true only if nothing landed while the provider was asked.
         const latest=await this.db.prepare(LATEST).bind(order.id).first<{sequence:number}>();
         if((latest?.sequence??0)!==(previous?.sequence??0))continue;
-        return written>0?"applied":state?"unchanged":"unpaid";
+        return written>0?"applied":replay?"duplicate":state?"unchanged":"unpaid";
       }
       try {
-        // A correction after this event's own write is recorded under the event's id and its round.
-        const providerEventId=written===0?input.providerEventId:`${input.providerEventId}#${written+1}`;
+        // Corrections continue the committed lineage, including on a replay.
+        const providerEventId=round===0?input.providerEventId:`${input.providerEventId}#${round+1}`;
         await this.db.batch(await this.writes(order,previous,booked,state,payment,{...input,providerEventId}));
         written++;
       } catch(error) {
