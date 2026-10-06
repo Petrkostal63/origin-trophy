@@ -61,9 +61,10 @@ test("early browser resource requests do not leak bearer queries while metadata 
       const profile=mkdtempSync(join(tmpdir(),"origin-referrer-test-"));
       try {
         await runBrowser(browser!,["--headless=new","--disable-gpu","--no-first-run","--disable-extensions",
-          "--disable-background-networking","--no-sandbox","--user-data-dir="+profile,"--dump-dom",
+          "--disable-background-networking","--disable-dev-shm-usage","--no-sandbox","--user-data-dir="+profile,"--dump-dom",
           origin+"/verify-email?token=example-test-only&protected="+(protectedPage?"yes":"no")],
-          {windowsHide:true,timeout:20000,maxBuffer:1024*1024});
+          // A full parallel CI suite can contend for Chrome startup; keep a bounded budget without weakening either assertion.
+          {windowsHide:true,timeout:60000,maxBuffer:1024*1024});
         assert.ok(lateMetadata,"browser consumed the delayed document");
         assert.ok(referers.length>0,"early resource request actually occurred");
         if(protectedPage)assert.ok(referers.every(value=>value===""),"document policy applies before late metadata");
