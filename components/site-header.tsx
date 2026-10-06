@@ -1,13 +1,12 @@
 import { SiteLink } from "@/components/site-link";
 import { getLanguage } from "@/lib/i18n/server";
-import { flows } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 import { LanguagePicker } from "./language-picker";
 import { SignOutButton } from "./sign-out-button";
 import { InterfaceSound } from "./interface-sound";
 import { experienceLabels } from "@/lib/i18n/experience";
 export async function SiteHeader() {
-  const [{locale,t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const [{locale,t,f:flows},viewer]=await Promise.all([getLanguage(),readViewer()]);
   const sound=experienceLabels(locale);
   return <header className="site-header">
     <SiteLink href="/" className="brand" aria-label="Origin Trophy"><span className="brand-mark" aria-hidden="true"/><span className="brand-signature" translate="no">Origin Trophy</span></SiteLink>
@@ -16,7 +15,7 @@ export async function SiteHeader() {
         was `t.rankings`, which named one of its destinations and told a
         screen-reader user this was a rankings menu. A correct name would have to
         be a new catalogue key in all twenty languages, and a wrong name is worse
-        than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
+        than none. */}
     <div className="header-controls"><nav>
       <SiteLink href="/rankings">{t.rankings}</SiteLink><SiteLink href="/people">{t.peopleNav}</SiteLink><SiteLink href="/countries">{t.countries}</SiteLink><SiteLink href="/sectors">{t.sectors}</SiteLink><SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>
     </nav>
@@ -28,7 +27,7 @@ export async function SiteHeader() {
             <span className="account-chip-label">{flows.account}</span>
             <span className="account-chip-email">{viewer.email}</span>
             {!viewer.emailVerified&&<span className="account-chip-flag">{flows.accountNotVerified}</span>}
-          </SiteLink><SignOutButton className="header-signout"/></>
+          </SiteLink><SignOutButton className="header-signout" messages={flows}/></>
         :<><SiteLink href="/sign-in" className="header-signin">{sound.signIn}</SiteLink>
           <SiteLink href="/sign-up" className="header-register">{sound.register}</SiteLink></>}
     </div>

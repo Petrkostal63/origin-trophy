@@ -163,7 +163,7 @@ test("invalid values are refused by name and nothing is written",async()=>{
   const {sql,onboarding}=await setup();
   try {
     for(const [field,value] of [["country","Czechia"],["domain","not a domain"],
-      ["website","acme-works.test"],["legalName","x"],["workEmail","nope"]] as const)
+      ["website","ftp://acme-works.test"],["legalName","x"],["workEmail","nope"]] as const)
       assert.deepEqual(await onboarding.save("account-1",{[field]:value},null,2_000),
         {status:"rejected",reason:"invalid_field",field},`${field} must be refused`);
     assert.deepEqual(await onboarding.save("account-1",{invented:"x"},null,2_000),

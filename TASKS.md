@@ -883,12 +883,12 @@ operator overrides in P0.7. Do not widen this exception.
 > staging-only test mechanism is provided. **A production verification bypass
 > must not be added.**
 >
-> **Deferred localisation:** the new account and onboarding screens are English
-> only. The twenty-language catalogue is enforced key-for-key by a test, and the
-> ~50 new strings would have meant inventing ~950 translations including the
-> representative attestation, with no native reviewer. They live in
-> `lib/i18n/flows-en.ts`, outside that enforced contract, so the public marketing
-> surface keeps its full localisation.
+> **Localisation (updated 2026-10-06):** this slice shipped the account and
+> onboarding screens English-only. They are now localised in all twenty languages
+> by the flows catalogue slice recorded under "Resume point — Flows localisation"
+> at the end of this file. The versioned legal wording (participation terms and
+> the logo permission statement) is still English only and is still not
+> translated by a catalogue edit.
 >
 > **P0.3 roles slice (Owner/Admin/Viewer consolidation), independently accepted
 > at exact code HEAD `62288a9db01213626636314767a9947573564d50` on
@@ -1511,11 +1511,11 @@ operator overrides in P0.7. Do not widen this exception.
 > `disabled` and the click guard, for the reason `canSubmitDraft` exists.
 >
 > **Known limits, written down rather than implied.** The document is English
-> only, deliberately, for the reason the rest of the onboarding flow copy is:
-> the twenty-language catalogue is enforced key-for-key and inventing nineteen
-> translations of conditions people are asked to ACCEPT, with no native
-> reviewer, would be worse than one honest language - localisation of the flow
-> copy stays tracked as deferred work. The client holds the version as a
+> only, deliberately: inventing nineteen translations of conditions people are
+> asked to ACCEPT, with no counsel-reviewed text and no native reviewer, would be
+> worse than one honest language. (The copy AROUND it - the labels, the link, the
+> acceptance prompts - is now localised; the statement and summary points are
+> rendered verbatim and marked `lang="en"`.) The client holds the version as a
 > compile-time constant, so a version change takes effect for open pages on the
 > next deployment and any older page is refused rather than silently recorded.
 > There is still no reviewer UI, no checkout, and no ownership transfer, and
@@ -3112,3 +3112,61 @@ safeguards. Local gates passed: targeted 48/48, full 777/777, check, lint
 (0 errors/3 existing warnings), build and diff-check. Exact-source independent
 review remains pending; parent owns push, actual CI and deployment. No production
 activation or deployed screenshot acceptance is claimed.
+
+## Resume point — Flows localisation (2026-10-06, pending independent review)
+
+Branch `claude/localize-flows`. Reported by the founder: switching the site to
+Czech left every account/onboarding form in English.
+
+**Done (code, tests and gates; not yet independently reviewed or merged):**
+
+- [x] Per-language catalogues for all account and Business onboarding copy:
+  `lib/i18n/flows-<locale>.ts` for the 19 non-English languages, `flows-en.ts`
+  stays the typed source (232 keys), `lib/i18n/flows.ts` gathers them as
+  `flowCatalogs` / `flowsFor(locale)` (English for any unknown locale),
+  `parseFlows` in `lib/i18n/parse.ts` refuses a missing, duplicate, unknown or
+  empty key at import time, and `getLanguage()` now also returns `f`, the
+  visitor's flows catalogue.
+- [x] Every importer uses the visitor's language: server pages read `f` from
+  `getLanguage()`; client components take a `messages` prop (default English, so
+  no existing caller changed) - the browser never receives all twenty languages.
+  `credentialProblem` / `authErrorMessage` take an optional catalogue. Covered:
+  sign-up, sign-in, forgot/reset password, verify e-mail, account, join,
+  join/business (+ verify), site header sign-out, auth form, password forms, token
+  consumer, verify panel, application form, logo panel, payment step panel.
+  Strings that were hard-coded English in `AuthForm` and the raw field keys in the
+  "still needed" line are now catalogue copy / on-screen labels. There is no
+  `checkout-form` component in the repository yet and `/review` does not use this
+  catalogue, so neither needed changing.
+- [x] Application form: format placeholders (`example.com`,
+  `https://www.example.com`, `name@example.com`, `CZ`) and hints; domain and
+  website tidied on blur and when saved, on the client and - authoritatively - on
+  the server (`lib/business/input-normalization.ts`, applied by the draft schemas
+  before the unchanged strict rules); a confirmed work e-mail is not asked for
+  again; editing a confirmed domain/work e-mail disables submit and sending until
+  saved and confirmed again; field-specific refusal messages.
+- [x] Tests: `tests/flows-i18n.test.ts` (completeness for 20 languages,
+  placeholder/number/URL/product-name parity, not-English and script checks,
+  rendered Czech/English pages), `tests/business-input-normalization.test.ts`,
+  `tests/business-application-form-interactive.test.ts`. Two existing tests that
+  asserted "a bare domain is a refused website" now assert the new behaviour
+  (completed to `https://`), and two source-shape assertions follow the pages.
+
+**Honest limits - not claimed done:**
+
+- [ ] The 19 translations were written without a native reviewer. Czech was
+  written with the most care (informal "ty", gender-neutral where possible);
+  the rest are competent but unreviewed. The legal-adjacent strings (attestation,
+  terms prompts, payment/refund disclosures, logo and role copy) should get a
+  native/legal read before launch.
+- [ ] Versioned legal wording stays English: `BUSINESS_PARTICIPATION_TERMS`
+  (statement, summary, document) and the logo permission statement/disclosure,
+  each recorded against a version. Translating them needs counsel-reviewed text
+  and a new version, not a catalogue edit. They render verbatim, `lang="en"`.
+- [ ] Mail templates, the review workspace and the policy pages are outside this
+  slice (they have their own catalogues).
+- Review required before merge: authorization/verification/claim flows and the
+  server-side normalisation of the claim identity (a domain pasted as a full
+  address must not roll the claim generation when it is the same domain).
+- Gates on this branch: `npm run check`, `npm run lint` (0 errors, 3 existing
+  warnings), `npm test` and `npm run build` pass.

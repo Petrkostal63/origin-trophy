@@ -86,8 +86,8 @@ test("the reset form arrives with the code from the link, editable, and a new-pa
 test("the pages exist where the reset mail and sign-in point, and the reset page sends no Referer",()=>{
   const reset=fs.readFileSync(path.join(root,"app/reset-password/page.tsx"),"utf8");
   assert.match(reset,/referrer:"no-referrer"/);
-  assert.match(reset,/<ResetPasswordForm initialToken=\{token\}\/>/);
-  assert.match(fs.readFileSync(path.join(root,"app/forgot-password/page.tsx"),"utf8"),/<ForgotPasswordForm\/>/);
+  assert.match(reset,/<ResetPasswordForm initialToken=\{token\} messages=\{t\}\/>/);
+  assert.match(fs.readFileSync(path.join(root,"app/forgot-password/page.tsx"),"utf8"),/<ForgotPasswordForm messages=\{t\}\/>/);
   assert.match(fs.readFileSync(path.join(root,"app/sign-in/page.tsx"),"utf8"),/<SiteLink href="\/forgot-password">\{t\.forgotPassword\}<\/SiteLink>/);
 });
 

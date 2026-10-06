@@ -1,6 +1,6 @@
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { getLanguage } from "@/lib/i18n/server";
 import { readViewer } from "@/lib/auth/viewer";
 import { readBrandAssetFor, readDraftFor, readPaymentStepFor } from "@/lib/business/server";
 import { BusinessApplicationForm } from "@/components/business-application-form";
@@ -17,7 +17,7 @@ export const dynamic="force-dynamic";
  * instead of showing a form whose every save would be refused.
  */
 export default async function BusinessApplicationPage() {
-  const viewer=await readViewer();
+  const [viewer,{f:t}]=await Promise.all([readViewer(),getLanguage()]);
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
   const draft=await readDraftFor(viewer.accountId);
@@ -48,15 +48,15 @@ export default async function BusinessApplicationPage() {
     <p className="flow-intro">{lead}</p>
     {draft&&!submitted&&<p className="flow-message flow-success" role="status">{t.resumed}</p>}
 
-    <BusinessApplicationForm initialDraft={draft}/>
+    <BusinessApplicationForm initialDraft={draft} messages={t}/>
 
-    <BrandAssetPanel companyId={draft?.companyId??null} initial={brand}/>
+    <BrandAssetPanel companyId={draft?.companyId??null} initial={brand} messages={t}/>
 
     {/* The payment step, reported from the server's own unlock decision. There
         is still no checkout in it: what this closes is the boundary, not P0.5,
         and the panel says exactly what is still missing rather than offering a
         control that would do nothing. */}
-    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment}/>
+    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} messages={t}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
   </main>;

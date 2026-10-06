@@ -1,4 +1,4 @@
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 import type { PaymentStepBlocker, PaymentPlatformGap, PaymentStepView } from "@/lib/business/payment-step";
 
 /**
@@ -24,19 +24,19 @@ import type { PaymentStepBlocker, PaymentPlatformGap, PaymentStepView } from "@/
  * And it distinguishes a fourth thing from all of them: not knowing. See
  * `paymentPanelState`.
  */
-const blockerMessages:Record<PaymentStepBlocker,string>={
+const blockerMessages=(t:FlowMessages):Record<PaymentStepBlocker,string>=>({
   application_missing:t.paymentBlockerApplicationMissing,
   application_not_accepted:t.paymentBlockerNotAccepted,
   company_not_verified:t.paymentBlockerCompanyNotVerified,
   participant_missing:t.paymentBlockerParticipantMissing,
   participant_not_business:t.paymentBlockerNotBusiness,
   participant_not_active:t.paymentBlockerParticipantNotActive,
-};
+});
 
-const gapMessages:Record<PaymentPlatformGap,string>={
+const gapMessages=(t:FlowMessages):Record<PaymentPlatformGap,string>=>({
   checkout_not_implemented:t.paymentGapCheckout,
   payment_terms_not_recorded:t.paymentGapTerms,
-};
+});
 
 /**
  * Which of three genuinely different situations the panel is in.
@@ -71,8 +71,9 @@ export function paymentPanelState(companyId:string|null,payment:PaymentStepView|
   return {kind:"resolved",payment};
 }
 
-export function PaymentStepPanel({companyId,payment}:
-  {companyId:string|null;payment:PaymentStepView|null}) {
+export function PaymentStepPanel({companyId,payment,messages=flows}:
+  {companyId:string|null;payment:PaymentStepView|null;messages?:FlowMessages}) {
+  const t=messages;
   const state=paymentPanelState(companyId,payment);
 
   // No company record yet, so no step belongs to anything.
@@ -103,7 +104,7 @@ export function PaymentStepPanel({companyId,payment}:
             fails closed, so the fallback line exists for exactly that case. */}
         {blockers.length===0
           ?<li>{t.paymentBlockerUnknown}</li>
-          :blockers.map(blocker=><li key={blocker}>{blockerMessages[blocker]}</li>)}
+          :blockers.map(blocker=><li key={blocker}>{blockerMessages(t)[blocker]}</li>)}
       </ul>
     </>}
 
@@ -112,7 +113,7 @@ export function PaymentStepPanel({companyId,payment}:
         pay. */}
     <h3 className="flow-subhead">{t.paymentGapsTitle}</h3>
     <ul className="flow-list">
-      {platformGaps.map(gap=><li key={gap}>{gapMessages[gap]}</li>)}
+      {platformGaps.map(gap=><li key={gap}>{gapMessages(t)[gap]}</li>)}
     </ul>
     <p className="flow-note">{t.paymentNoAmount}</p>
     {/* A role is necessary, never sufficient. The Owner/Admin line is split by

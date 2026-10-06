@@ -1,0 +1,235 @@
+import { parseFlows } from "./parse.ts";
+export const flowsJa=parseFlows("ja",`
+signIn: ログイン
+signUp: アカウント作成
+signOut: ログアウト
+account: アカウント
+register: 登録
+email: メールアドレス
+password: パスワード
+signInTitle: Origin Trophy にログイン
+signInIntro: 登録時のメールアドレスとパスワードを使用してください。
+signUpTitle: Origin Trophy のアカウントを作成
+signUpIntro: ログイン用のメールアドレスは個人のものでも構いません。会社の業務用メールアドレスは別に、後ほど企業申請の中で確認します。
+passwordHint: 12 文字以上。記号よりも長さが重要です。
+submitting: 処理中…
+retry: 再試行
+signInCta: ログイン
+signUpCta: アカウント作成
+haveAccount: すでにアカウントをお持ちですか？
+noAccount: まだアカウントをお持ちではありませんか？
+signUpAccepted: 受信トレイをご確認ください。このアドレスが未登録の場合は、確認メールをお送りしています。
+signUpNeutral: アドレスが登録済みかどうかにかかわらず同じ応答を返すため、このページからアカウントの有無を知ることはできません。
+signedOut: ログアウトしました。
+invalidCredentials: そのメールアドレスとパスワードの組み合わせは受け付けられませんでした。
+secondFactor: 認証コード
+secondFactorHint: 認証アプリに表示される 6 桁のコードです。
+secondFactorWanted: 認証アプリの認証コードを入力してください。
+emailRequired: アカウントのメールアドレスを入力してください。
+passwordRequired: パスワードを入力してください。
+passwordTooShort: パスワードは 12 文字以上にしてください。
+credentialsRejected: そのメールアドレスまたはパスワードは受け付けられませんでした。有効なメールアドレスと、12 文字以上のパスワードを使用してください。
+genericFailure: 問題が発生しました。何も保存されていません。
+rateLimited: 試行回数が多すぎます。しばらく待ってからもう一度お試しください。
+offline: サーバーに接続できませんでした。接続を確認して、もう一度お試しください。
+verifyEmailTitle: メールアドレスを確認
+verifyEmailIntro: お送りした確認リンクを開いてください。メールに記載のコードをここに貼り付けることもできます。
+verifyEmailCta: メールアドレスを確認
+verifyEmailDone: アカウントのメールアドレスが確認されました。
+verifyEmailFailed: この確認リンクは無効か、期限切れか、すでに使用されています。
+verifyEmailResend: 確認メールを再送
+verifyEmailPending: アカウントのメールアドレスはまだ確認されていません。
+verifyEmailVerified: アカウントのメールアドレス確認済み
+tokenLabel: 確認コード
+forgotPassword: パスワードをお忘れですか？
+forgotTitle: パスワードのリセット
+forgotIntro: 登録時のメールアドレスを入力してください。アカウントに紐づいている場合、新しいパスワードを設定するためのリンクをお送りします。リンクは一度だけ使え、1 時間で期限が切れます。
+forgotCta: リセットリンクを送信
+resetRequested: そのアドレスがアカウントに紐づいている場合、リセットリンクをお送りしています。受信トレイを、見つからなければ迷惑メールフォルダーをご確認ください。
+resetTitle: 新しいパスワードの設定
+resetIntro: アカウントの新しいパスワードを設定してください。変更すると、ログイン中のすべてのセッションがログアウトされます。
+resetCodeLabel: リセットコード
+newPassword: 新しいパスワード
+resetCta: 新しいパスワードを保存
+resetDone: パスワードを変更し、すべてのセッションをログアウトしました。新しいパスワードでログインしてください。
+resetInvalid: このリンクはもう使えません。使用済み、期限切れ、またはより新しいリンクに置き換えられています。新しいリンクをリクエストしてください。
+resetRequestAgain: 新しいリンクをリクエスト
+mailDeferred: メール送信がまだ有効になっていないため、現在メッセージを送信できません。これは予定された作業であり、お客様側のエラーではありません。
+accountTitle: あなたのアカウント
+accountEmail: アカウントのメールアドレス
+accountWorkEmail: 企業の業務用メールアドレス
+accountNotVerified: 未確認
+accountVerified: 確認済み
+joinTitleNew: Origin Trophy に参加
+joinIntroNew: 2 つの参加者の世界は、別々に順位付けされ、決して混ざりません。
+joinBusiness: 企業
+joinBusinessDesc: 会社、ブランド、組織向け。現在開いているのはこちらの道です。
+joinBusinessCta: 企業申請を開始
+joinBusinessResume: 企業申請を再開
+joinPeople: 個人
+joinPeopleDesc: 個人、クリエイター、アスリート、著名人向け。近日公開：個人向けのオンボーディングはまだ開始されておらず、ここではまだ何も始められません。
+joinPeopleBadge: 近日公開
+joinSignInFirst: 企業申請を始めるにはログインしてください。
+joinVerifyFirst: 企業申請を始める前に、アカウントのメールアドレスを確認してください。
+joinBusinessChanges: 審査チームから依頼された変更を完了する
+joinBusinessView: 提出済みの企業申請を表示
+joinChangesNote: この申請を先に進めるには、審査チームから依頼された変更が必要です。
+joinSubmittedNote: この申請は提出済みです。開いて現在の状況を確認してください。
+applicationTitle: 企業申請
+applicationIntro: 入力に合わせて保存されます。このページを閉じて、後で戻ることができます。
+legalName: 会社の正式名称
+legalNameHint: 登記されているとおりに入力してください。
+registrationNumber: 会社の登録番号
+registrationNumberHint: 会社が登録されている識別番号を、登記簿に記載されているとおりに入力してください。
+displayName: 公開表示名
+displayNameHint: ランキングでの会社の表示名です。
+domain: 会社の公式ドメイン
+domainHint: ドメインのみ（例：example.com）。完全なアドレスを貼り付けた場合は、https://、www.、パスを自動的に取り除きます。
+workEmail: そのドメインの業務用メールアドレス
+workEmailHint: 上記のドメインのメールボックスである必要があります。ログイン用のメールアドレスとは別です。
+country: 主たる国
+countryHint: 2 文字の国コード（例：CZ）。
+sector: 業種
+website: ウェブサイト
+websiteHint: 完全なアドレス（例：https://www.example.com）。https:// がない場合は自動的に補います。
+summary: 公開用の短い説明
+summaryHint: 任意。承認後、公開プロフィールに表示されます。
+attestation: 私はこの会社を代表する権限を有しており、上記の内容は正確です。
+attestationRecorded: 代表者の表明を記録しました
+attestationNeedsDetails: これを確認する前に、必須の会社情報を入力してください。
+attestationWithdrawn: 表明の対象だった内容が変更されたため、表明は取り下げられました。もう一度確認してください。
+saveDraft: 下書きを保存
+saved: 下書きを保存しました
+savedAt: 最終保存
+resumed: 保存済みの申請を再開しました。
+conflict: この申請は別の場所で変更されました。再度保存する前に、再読み込みして最新版を取得してください。
+reload: 再読み込み
+missing: 未入力の項目：
+fieldInvalid: この項目を確認してください。
+claimTitle: 会社の業務用メールアドレスを確認
+claimIntro: 企業としての資格は、会社のドメインのメールボックスを読めることの証明に基づきます。ログイン用のメールアドレスでは不十分で、それを確認しても会社が確認されたことにはなりません。
+claimSend: 業務用メールアドレスに確認メールを送信
+claimSent: 業務用メールアドレス宛ての確認メールを送信待ちにしました。
+claimPending: 確認待ち
+claimVerified: 業務用メールアドレス確認済み
+claimUnverified: 未確認
+claimManual: 手動審査を依頼済み
+claimNeedsEmail: 先に会社のドメインと、そのドメインの業務用メールアドレスを入力してください。
+claimVerifyTitle: 会社の業務用メールアドレスを確認
+claimVerifyCta: 業務用メールアドレスを確認
+claimVerifyDone: 会社の業務用メールアドレスが確認されました。
+claimVerifyFailed: この確認リンクは無効か、期限切れか、すでに使用されています。申請ページから新しいリンクをリクエストしてください。
+manualTitle: 自動の方法を使えませんか？
+manualIntro: 申請したドメインで確認メールを受け取れない会社もあります。たとえば、誰も読まない共有メールボックス、外部からのメールを受け付けないドメイン、別のドメインを使う従業員などです。状況をご説明いただければ、審査チームが確認します。これは依頼であり承認ではなく、それだけでは何も付与されません。
+manualReason: 自動確認が使えない理由
+manualCta: 手動審査を依頼
+manualDone: 手動審査を依頼しました。審査チームから連絡します。
+manualTooShort: 状況を 20 文字以上で説明してください。
+submitTitle: 審査のために提出
+termsTitle: 企業参加条件
+termsLead: 申請を提出するには、現行の企業参加条件への同意が必要です。この同意は、代表者の表明やロゴに関する確認とは別のものです。
+termsReadLink: 企業参加条件を読む（新しいタブで開きます）
+termsVersionLabel: バージョン
+termsRequired: 提出する前に、企業参加条件を読んで同意してください。
+submitNeedsTerms: 提出する前に、企業参加条件に同意してください。
+submitTermsStale: このページを開いている間に企業参加条件が変更されました。ページを再読み込みし、現行版を読んで同意してから提出してください。
+submitIntro: 提出すると、この申請が審査チームに送られます。会社の記録が作成され、あなたがそのオーナーとなり、確認済みの業務用メールアドレスがこの会社に対するあなたの証明として記録されます。
+submitCta: 申請を提出
+submitDone: 申請を提出しました。審査チームが確認します。
+submitBlocked: 提出する前に、申請を完成させ、業務用メールアドレスを確認してください。
+submitIncomplete: 必須の情報がまだ足りません。
+submitNeedsAttestation: 提出する前に、代表者の表明を確認してください。
+submitNeedsWorkEmail: 提出する前に、会社の業務用メールアドレスを確認してください。
+submitDomainTaken: このドメインにはすでに別の会社が登録されています。その会社があなたの会社である場合は、サポートにお問い合わせください。
+submitNameTaken: その公開表示名はすでに使用されています。別の名前を選んでください。
+changesTitle: 審査チームから変更の依頼があります
+changesLead: 審査チームがこの申請を確認し、先に進める前に変更を依頼しました。
+changesNotesLabel: 審査チームからの依頼内容
+changesWhatNow: 以下の内容を修正し、申請を審査に差し戻してください。この申請が開いている間は何も公開されません。
+changesLockedFields: 会社の記録が作成された後は、会社のドメインと確認済みの業務用メールアドレスは固定されます。そのため、以下に表示されますが編集できません。それ以外をすべて修正して差し戻してください。
+fieldLocked: 提出後は固定され、編集できません。
+claimLocked: 申請の提出後は、会社のドメインと業務用メールアドレスを変更できません。
+resubmitCta: 審査に差し戻す
+resubmitDone: 審査に差し戻しました。
+submittedTitle: 審査のために提出済み
+submittedLead: この申請は提出済みで、審査を待っています。
+submittedIntro: この申請は提出済みで、ここではもう編集できません。次の対応は審査チームが決定します。変更を依頼された場合は、このページが依頼内容とともに再び開き、修正して差し戻すことができます。
+submittedCompany: 会社の記録
+alreadySubmitted: この申請はすでに提出済みのため、ここではもう変更できません。
+brandTitle: 会社のロゴ
+brandIntro: ランキングに表示するロゴをアップロードしてください。審査チームが確認してから公開され、承認されるまで公開の場には一切表示されません。
+brandNotYetTitle: 会社のロゴ
+brandNotYet: ロゴは会社の記録に属するため、この項目は申請の提出後に開きます。
+brandNone: ロゴはまだ提出されていません。
+brandStatePending: 審査待ち
+brandStateApproved: 承認済み
+brandStateRejected: 不承認
+brandStateSuperseded: 置き換え済み
+brandPendingNote: このロゴは審査チームの確認待ちです。待機中は公開されません。
+brandApprovedNote: このロゴは承認済みで、Origin Trophy の公開ページに表示される場合があります。
+brandRejectedNote: 審査チームはこのロゴを承認しませんでした。コメントを読んでから、差し替えをアップロードしてください。
+brandRejectedLabel: 審査チームのコメント
+brandLivePrefix: 現在公開中：
+brandReplacingNote: この差し替えの審査中も、公開中のロゴは表示され続けます。
+brandChoose: 画像ファイルを選択
+brandLimits: PNG、JPEG、または WebP。256 KB まで、各辺 64 〜 4096 ピクセル。
+brandSelected: 選択中：
+brandPermissionLabel: あなたの確認
+brandPermissionRequired: アップロードする前に表明を確認してください。
+brandSubmitCta: ロゴを審査に提出
+brandReplaceCta: 差し替えて審査に提出
+brandSubmitted: ロゴを提出しました。審査チームが確認します。
+brandPreviewAlt: この会社に提出されたロゴ
+brandNoFile: 先に画像ファイルを選択してください。
+brandTooLarge: このファイルは 256 KB を超えています。小さいサイズで書き出して、もう一度お試しください。
+brandUnsupported: このファイルは PNG、JPEG、WebP のいずれの画像でもありません。SVG ファイルは受け付けていません。
+brandMalformed: このファイルを画像として読み取れませんでした。
+brandTooSmall: この画像は一辺が 64 ピクセル未満です。
+brandTooManyPixels: この画像は一辺が 4096 ピクセルを超えています。
+brandStale: このページは古くなっています。再読み込みして、アップロードする前に表明をもう一度読んでください。
+brandConflict: この会社のロゴは別の場所で変更されました。再度アップロードする前に再読み込みしてください。
+brandStorageDown: ロゴの保存領域は現在利用できません。何も保存されていません。しばらくしてからもう一度お試しください。
+paymentTitle: 支払いステップ
+paymentJoinNote: 支払いはまだ開始されていません。承認された企業は申請ページで支払いステップが解除されますが、チェックアウトは未構築で、支払い・返金・キャンセルの条件も確定していないため、支払いを開始することはできず、このサイトがカード情報を収集することもありません。
+paymentNotYet: 支払いステップは会社の記録に属するため、申請が提出され、審査チームが承認した後に開きます。
+paymentStateUnavailable: 利用不可
+paymentUnavailable: この会社の支払いステップを今は読み取れませんでした。そのため、このページでは、開いているかどうか、あと何が必要か、あなたのロールで何ができるかをお伝えできません。何も変更、注文、請求されていません。ページを再読み込みしてください。失敗が続く場合はサポートにお問い合わせください。
+paymentStateLocked: ロック中
+paymentStateUnlocked: ロック解除済み
+paymentLockedIntro: 審査チームが申請を承認すると、ここで企業の参加費の支払いを行います。まだ開始されていません。
+paymentUnlockedIntro: 審査チームがこの企業を承認したため、この会社の支払いステップはロック解除されています。
+paymentLockedWhy: まだ必要なこと
+paymentBlockerApplicationMissing: この会社には申請の記録がありません。サポートにお問い合わせください。
+paymentBlockerNotAccepted: 審査チームはまだこの申請を承認していません。
+paymentBlockerCompanyNotVerified: この会社は確認済みの状態ではありません。
+paymentBlockerParticipantMissing: この会社には参加者の記録がありません。サポートにお問い合わせください。
+paymentBlockerNotBusiness: この会社の参加者の記録は、企業の参加者ではありません。
+paymentBlockerParticipantNotActive: この会社の参加者の記録は、有効かつ確認済みではありません。
+paymentBlockerUnknown: サーバーはこの会社の支払いステップをロック解除していません。
+paymentGapsTitle: まだ支払いを完了できない理由
+paymentGapCheckout: チェックアウトはまだ構築されていません。支払いを開始することはできず、どこでもカード情報は収集されず、このページで代金を受け取ることもありません。
+paymentGapTerms: 支払い・返金・キャンセルの条件はまだ確定していません。Origin Trophy は、それらが定まり、あなたが同意するまで、企業に課金しません。
+paymentNoAmount: ここでは意図的に価格を表示していません。参加ティアはチェックアウトの構築時にサーバーが算出するため、それ以前に金額を示しても拘束力を持たないからです。
+paymentRoleReadOnly: この会社でのあなたのロールは閲覧者で、読み取り専用です。支払いの開始はオーナーまたは管理者に限られる予定ですが、それだけでも十分ではありません。この会社のステップが審査チームの承認でロック解除され、かつこちら側で支払いが開始されている必要があります。
+paymentRoleMayPayLocked: この会社でのあなたのロールはオーナーまたは管理者で、支払いに必要となるロールです。ただし、それだけでは何もロック解除されません。審査チームが承認するまでこの会社のステップは閉じており、それまではどのロールに対しても閉じています。支払いはこちら側でも開始されている必要がありますが、まだ開始されていません。
+paymentRoleMayPayUnlocked: この会社でのあなたのロールはオーナーまたは管理者で、支払いに必要となるロールです。それでも支払いができるとは限りません。会社の承認は条件の一つにすぎず、上に挙げた条件はこちら側のもので、まだ満たされていません。
+paymentNothingCreated: 何も注文、請求、確保されておらず、このページはランキング上の順位を作成したり約束したりしていません。
+unauthorized: この操作にはログインが必要です。
+emailUnverifiedGate: 先にアカウントのメールアドレスを確認してください。
+languageSaveFailed: ログインしましたが、メールの言語を保存できませんでした。もう一度お試しいただくか、
+languageSaveContinue: アカウントに進んでください
+languageSaveRetryCta: 言語の保存を再試行
+stateDraft: 未提出
+stateSubmitted: 審査待ち
+stateUnderReview: 審査中
+stateChangesRequested: 変更依頼あり
+stateAccepted: 承認済み
+stateRejected: 不承認
+fieldInvalidDomain: 会社のドメインのみを入力してください（例：example.com）。
+fieldInvalidWebsite: 完全なウェブアドレスを入力してください（例：https://www.example.com）。
+claimAlreadyVerified: このドメインの業務用メールアドレスはすでに確認済みです。もう一度確認する必要はありません。
+claimVerifiedField: 確認済みです。変更すると、業務用メールアドレスをもう一度確認する必要があります。
+claimEditedReverify: 確認後に会社のドメインまたは業務用メールアドレスが変更されました。下書きを保存し、提出する前に業務用メールアドレスをもう一度確認してください。
+claimEditedSaveFirst: 先に下書きを保存してください。確認メールは保存済みの業務用メールアドレスに送信されます。
+submitNeedsReverify: 確認後に会社のドメインまたは業務用メールアドレスが変更されました。提出する前に業務用メールアドレスをもう一度確認してください。
+`);

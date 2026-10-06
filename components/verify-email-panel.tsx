@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 
 type State={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}|{kind:"error";message:string};
 
@@ -14,7 +14,8 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}|{kind:
  * rather than as a failure the person could fix by trying again. Sending mail is
  * P0.4 work; this control is honest about that instead of pretending.
  */
-export function VerifyEmailPanel() {
+export function VerifyEmailPanel({messages=flows}:{messages?:FlowMessages}) {
+  const t=messages;
   const [state,setState]=useState<State>({kind:"idle"});
   const working=state.kind==="working";
 

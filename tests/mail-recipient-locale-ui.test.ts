@@ -66,7 +66,9 @@ test("the real sign-in form syncs selected locale under the new session before n
   await signIn([accepted,{ok:true,status:200,data:{status:"updated",locale:"ja"}}]);
   assert.deepEqual(posts.map(post=>post.path),["/api/auth/sign-in","/api/account/locale"]);
   assert.deepEqual(posts[1].payload,{locale:"ja"});assert.equal(forgotten,1);assert.deepEqual(navigated,["/account"]);
-  assert.match(readFileSync("app/sign-in/page.tsx","utf8"),/locale=\{\(await getLanguage\(\)\)\.locale\}/);
+  const page=readFileSync("app/sign-in/page.tsx","utf8");
+  assert.match(page,/const \{locale,f:t\}=await getLanguage\(\)/);
+  assert.match(page,/<AuthForm mode="sign-in" locale=\{locale\} messages=\{t\}\/>/);
 });
 
 test("failed sign-in never syncs; a locale-save failure stays honest and retries without another sign-in",async()=>{
