@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  BusinessCheckoutService, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_SETTLE_MS, type CheckoutOrder, type CheckoutProvider,
+  BusinessCheckoutService, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_SETTLE_MS, loadCheckoutOrder, openCheckoutSession,
+  type CheckoutOrder, type CheckoutProvider,
 } from "../lib/business/checkout.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import { launchPricing } from "../lib/preseason/rules.ts";
@@ -73,8 +74,10 @@ const NOW=1_800_000_000_000;
 let ids=0;
 const newId=()=>`id-${++ids}`;
 
-function setup() {
+function setup(databaseNow:(()=>number)|null=()=>NOW) {
   const sql=migratedDatabase();
+  // Fixture time is explicit; native-clock regressions opt out.
+  if(databaseNow)installDatabaseClock(sql,databaseNow);
   const db=adapter(sql);
   /** An approved, verified Business with an owner, an admin and a viewer, each with the company's claim. */
   const company=(id:string,approved=true)=>{
@@ -379,6 +382,7 @@ test("a first session asked for late in the hold extends the hold, because a ses
     assert.deepEqual(await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},clock,failing),
       {status:"rejected",reason:"provider_unavailable"});
     clock=NOW+10*60*1000;
+    installDatabaseClock(sql,()=>clock);
     const retry=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},clock,strict);
     assert.equal(retry.status,"resumed");
     assert.equal(asked.length,1);
@@ -645,3 +649,250 @@ test("an authorized current Admin resumes the same entry and provider session wi
     assert.deepEqual(checkoutSnapshot(sql),before);
   } finally {sql.close();}
 });
+
+const authorityWrite=(query:string)=>query.startsWith("UPDATE payment_orders SET expires_at=expires_at");
+const providerWrite=(query:string)=>query.startsWith("UPDATE payment_orders SET provider_checkout_id=COALESCE");
+
+for(const existing of [false,true]){
+  for(const boundary of ["order-read","hold-write","pre-provider","provider-return"] as const){
+    if(existing&&boundary==="hold-write")continue;
+    for(const offset of [-1,0,1]){
+      test("entry "+(existing?"existing":"new")+" session SQL hold expiry "+offset+"ms at "+boundary,async()=>{
+        let clock=NOW;
+        const {sql,db,company,checkout}=setup(()=>clock);
+        try {
+          company("acme");
+          await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(!existing).provider);
+          const before=checkoutSnapshot(sql);
+          const at=boundary==="hold-write"?NOW+10*60*1000:NOW+1000;
+          let checks=0;
+          const match=boundary==="order-read"?orderRead:boundary==="hold-write"?holdWrite:
+            boundary==="provider-return"?providerWrite:(query:string)=>authorityWrite(query)&&++checks===2;
+          const raced=interleaveCheckout(db,match,()=>{clock=NOW+CHECKOUT_HOLD_MS+offset;},boundary==="order-read");
+          const {provider,calls}=fakeProvider();
+          const result=await new BusinessCheckoutService(raced,newId).start("owner-acme",
+            {companyId:"acme",amountMinor:2500,...terms},at,provider);
+          if(offset<0){
+            assert.equal(result.status,"resumed","one millisecond before expiry remains authorized");
+            assert.equal(calls.length,1);
+            assert.equal(calls[0].id,before.orders[0].id);
+            assert.equal(calls[0].expiresAt,boundary==="hold-write"?at+CHECKOUT_HOLD_MS:NOW+CHECKOUT_HOLD_MS);
+          } else {
+            assert.deepEqual(result,{status:"rejected",reason:"forbidden"});
+            assert.equal(calls.length,boundary==="provider-return"?1:0);
+            assert.deepEqual(checkoutSnapshot(sql),before,"expired authority cannot extend or persist/return a provider response");
+          }
+          assert.equal(count(sql,"payment_orders"),1);
+          assert.equal(count(sql,"payment_terms_acceptances"),1);
+          for(const table of CREDIT_TABLES)assert.equal(count(sql,table),0);
+        } finally {sql.close();}
+      });
+    }
+  }
+}
+
+for(const boundary of ["pre-provider","provider-return"] as const){
+  test("an extended hold expiring at "+boundary+" is refused at its winning checkpoint",async()=>{
+    let clock=NOW;
+    const {sql,db,company,checkout}=setup(()=>clock);
+    try {
+      company("acme");
+      await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(true).provider);
+      const at=NOW+10*60*1000;
+      let afterExtension:ReturnType<typeof checkoutSnapshot>|undefined;
+      const extended=interleaveCheckout(db,holdWrite,()=>{
+        afterExtension=checkoutSnapshot(sql);
+        if(boundary==="pre-provider")clock=at+CHECKOUT_HOLD_MS;
+      },true);
+      const raced=boundary==="provider-return"?interleaveCheckout(extended,providerWrite,()=>{clock=at+CHECKOUT_HOLD_MS;}):extended;
+      const {provider,calls}=fakeProvider();
+      assert.deepEqual(await new BusinessCheckoutService(raced,newId).start("owner-acme",
+        {companyId:"acme",amountMinor:2500,...terms},at,provider),{status:"rejected",reason:"forbidden"});
+      assert.ok(afterExtension);
+      assert.equal(afterExtension.orders[0].expires_at,at+CHECKOUT_HOLD_MS,"extension won while the original hold was live");
+      assert.deepEqual(checkoutSnapshot(sql),afterExtension);
+      assert.equal(calls.length,boundary==="provider-return"?1:0);
+    } finally {sql.close();}
+  });
+}
+
+for(const offset of [-1,0,1]){
+  test("entry hold also respects caller time at expiry "+offset+"ms when SQL time is earlier",async()=>{
+    const {sql,db,company,checkout}=setup();
+    try {
+      company("acme");
+      await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider().provider);
+      const before=checkoutSnapshot(sql);
+      const order=await loadCheckoutOrder(db,String(before.orders[0].id),"entry");
+      assert.ok(order);
+      const {provider,calls}=fakeProvider();
+      const result=await openCheckoutSession(db,order,provider,"resumed",order.expiresAt+offset,"owner-acme");
+      if(offset<0){assert.equal(result.status,"resumed");assert.equal(calls.length,1);}
+      else{assert.deepEqual(result,{status:"rejected",reason:"forbidden"});assert.equal(calls.length,0);}
+      assert.deepEqual(checkoutSnapshot(sql),before);
+    } finally {sql.close();}
+  });
+}
+
+test("native SQL clock refuses a hold that expires while its submitted authorization is queued",async()=>{
+  const {sql,db,company,checkout}=setup(null);
+  try {
+    company("acme");
+    const at=Date.now();
+    await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},at,fakeProvider(true).provider);
+    const expiry=Date.now()+1000;
+    sql.prepare("UPDATE payment_orders SET expires_at=?").run(expiry);
+    const before=checkoutSnapshot(sql);
+    let submittedWhileLive=false;
+    const inner=new WeakMap<Statement,Statement>();
+    const wrap=(statement:Statement,query:string):Statement=>{
+      const delay=async()=>{
+        if(authorityWrite(query)){
+          submittedWhileLive=Date.now()<expiry;
+          await new Promise(resolve=>setTimeout(resolve,Math.max(0,expiry-Date.now()+25)));
+          assert.ok(Date.now()>=expiry);
+        }
+      };
+      const outer:Statement={
+        bind(...values:unknown[]){return wrap(statement.bind(...values),query);},
+        async first<T>(){await delay();return statement.first<T>();},
+        async all<T>(){await delay();return statement.all<T>();},
+      };
+      inner.set(outer,statement);return outer;
+    };
+    const delayed:Database={
+      prepare:query=>wrap(db.prepare(query),query),
+      batch:<T>(statements:Statement[])=>db.batch<T>(statements.map(statement=>inner.get(statement)!)),
+    };
+    const {provider,calls}=fakeProvider();
+    assert.deepEqual(await new BusinessCheckoutService(delayed,newId).start("owner-acme",
+      {companyId:"acme",amountMinor:2500,...terms},at,provider),{status:"rejected",reason:"forbidden"});
+    assert.ok(submittedWhileLive);
+    assert.equal(calls.length,0);
+    assert.deepEqual(checkoutSnapshot(sql),before);
+  } finally {sql.close();}
+});
+
+/** Historical company entry independent of the pending order being resumed. */
+function historicalDispute(sql:DatabaseSync,change:"new-loss"|"increased-loss"|"approval-revoked"):()=>void {
+  sql.prepare("INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,"+
+    "currency,pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at) "+
+    "SELECT 'historical',participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,"+
+    "pricing_version_id,pricing_tier_id,'cs_test_historical',?,? FROM payment_orders LIMIT 1")
+    .run(NOW-CHECKOUT_HOLD_MS-CHECKOUT_SETTLE_MS-1,NOW-CHECKOUT_SETTLE_MS-1);
+  const event=(sequence:number,lost:number)=>sql.prepare("INSERT INTO payment_events(id,provider_event_id,order_id,sequence,"+
+    "kind,confirmed_minor,reversed_minor,lost_minor,occurred_at,recorded_at,payload_hash) "+
+    "VALUES (?,?,'historical',?,'disputed',2500,?,?,?,?,'test')")
+    .run("historical-"+sequence,"event-"+sequence,sequence,lost,lost,NOW,NOW);
+  event(1,change==="new-loss"?0:100);
+  if(change!=="new-loss")sql.prepare("INSERT INTO company_reentry_approvals "+
+    "(dispute_order_id,lost_minor,company_id,approved_by,approved_at,note) "+
+    "VALUES ('historical',100,'acme','admin-acme',?,'Test historical approval')").run(NOW);
+  return ()=>{
+    if(change==="approval-revoked")sql.exec("DELETE FROM company_reentry_approvals WHERE dispute_order_id='historical'");
+    else event(2,change==="new-loss"?100:101);
+  };
+}
+
+for(const change of ["new-loss","increased-loss","approval-revoked"] as const){
+  for(const existing of [false,true]){
+    for(const boundary of ["order-read","hold-write","pre-provider","provider-return"] as const){
+      if(existing&&boundary==="hold-write")continue;
+      test("company-wide "+change+" at "+boundary+" refuses "+(existing?"existing":"new")+" entry session",async()=>{
+        const {sql,db,company,checkout}=setup();
+        try {
+          company("acme");
+          await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(!existing).provider);
+          const revoke=historicalDispute(sql,change);
+          const before=checkoutSnapshot(sql);
+          let afterExtension:ReturnType<typeof checkoutSnapshot>|undefined;
+          let checks=0;
+          const match=boundary==="order-read"?orderRead:boundary==="hold-write"?holdWrite:
+            boundary==="provider-return"?providerWrite:(query:string)=>authorityWrite(query)&&++checks===2;
+          const raced=interleaveCheckout(db,match,()=>{
+            if(boundary==="pre-provider")afterExtension=checkoutSnapshot(sql);
+            revoke();
+          },boundary==="order-read");
+          const {provider,calls}=fakeProvider();
+          assert.deepEqual(await new BusinessCheckoutService(raced,newId).start("owner-acme",
+            {companyId:"acme",amountMinor:2500,...terms},
+            boundary==="hold-write"||boundary==="pre-provider"?NOW+10*60*1000:NOW+1000,provider),
+            {status:"rejected",reason:"reentry_needs_approval"});
+          assert.equal(calls.length,boundary==="provider-return"?1:0);
+          assert.deepEqual(checkoutSnapshot(sql),afterExtension??before);
+          assert.equal(count(sql,"payment_orders"),2,"no duplicate pending entry");
+          assert.equal(count(sql,"payment_terms_acceptances"),1);
+          for(const table of CREDIT_TABLES.filter(table=>table!=="payment_events"))assert.equal(count(sql,table),0);
+        } finally {sql.close();}
+      });
+    }
+  }
+}
+
+test("a valid company-wide historical approval permits resume; lost caller standing still refuses uniformly",async()=>{
+  const {sql,db,company,checkout}=setup();
+  try {
+    company("acme");
+    await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(true).provider);
+    const revoke=historicalDispute(sql,"approval-revoked");
+    const {provider,calls}=fakeProvider();
+    const resumed=await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+1000,provider);
+    assert.equal(resumed.status,"resumed");
+    const before=checkoutSnapshot(sql);
+    const raced=interleaveCheckout(db,orderRead,()=>{revoke();checkoutRevocations.membership(sql);},true);
+    assert.deepEqual(await new BusinessCheckoutService(raced,newId).start("owner-acme",
+      {companyId:"acme",amountMinor:2500,...terms},NOW+1000,provider),{status:"rejected",reason:"forbidden"});
+    assert.equal(calls.length,1);
+    assert.deepEqual(checkoutSnapshot(sql),before);
+  } finally {sql.close();}
+});
+
+test("a competing valid hold extension wins CAS and becomes the provider's canonical expiry",async()=>{
+  let clock=NOW;
+  const {sql,db,company,checkout}=setup(()=>clock);
+  try {
+    company("acme");
+    await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(true).provider);
+    clock=NOW+10*60*1000;
+    const winner=clock+CHECKOUT_HOLD_MS+1000;
+    const raced=interleaveCheckout(db,holdWrite,()=>{sql.prepare("UPDATE payment_orders SET expires_at=?").run(winner);});
+    const {provider,calls}=fakeProvider();
+    const result=await new BusinessCheckoutService(raced,newId).start("owner-acme",
+      {companyId:"acme",amountMinor:2500,...terms},clock,provider);
+    assert.equal(result.status,"resumed");
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].expiresAt,winner,"the losing CAS reloads the winning hold");
+    assert.equal(sql.prepare("SELECT expires_at FROM payment_orders").get()?.expires_at,winner);
+    assert.equal(count(sql,"payment_terms_acceptances"),1);
+  } finally {sql.close();}
+});
+
+for(const conflicting of [false,true]){
+  test("concurrent provider response "+(conflicting?"conflict refuses":"replay resumes")+" and preserves the canonical session",async()=>{
+    const {sql,company,checkout}=setup();
+    try {
+      company("acme");
+      await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW,fakeProvider(true).provider);
+      let reached!:()=>void;
+      let release!:(session:{id:string;url:string})=>void;
+      const waiting=new Promise<void>(resolve=>{reached=resolve;});
+      const response=new Promise<{id:string;url:string}>(resolve=>{release=resolve;});
+      let asked:CheckoutOrder|undefined;
+      const slow=checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+1000,
+        {async create(order){asked=order;reached();return response;}});
+      await waiting;
+      const fast=await checkout.start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+1000,fakeProvider().provider);
+      assert.equal(fast.status,"resumed");
+      assert.ok(asked);
+      const before=checkoutSnapshot(sql);
+      release({id:conflicting?"cs_test_conflicting":"cs_test_"+asked.id,
+        url:conflicting?"https://checkout.stripe.test/conflict":"https://checkout.stripe.test/c/"+asked.id});
+      const result=await slow;
+      if(conflicting)assert.deepEqual(result,{status:"rejected",reason:"provider_unavailable"});
+      else assert.deepEqual(result,fast);
+      assert.deepEqual(checkoutSnapshot(sql),before);
+      assert.equal(count(sql,"payment_orders"),1);
+      assert.equal(count(sql,"payment_terms_acceptances"),1);
+    } finally {sql.close();}
+  });
+}

@@ -390,10 +390,24 @@ export async function openCheckoutSession(db:Database,order:CheckoutOrder,provid
   // Top-up callers retain their separate service contract.
   const entry=order.kind==="entry";
   if(entry&&!accountId)return {status:"rejected",reason:"forbidden"};
+  // SQLite evaluates both now calls together at execution, after queue delays.
+  // Neither an expired database hold nor a later caller clock may win.
   const authority=`id=? AND company_id=? AND campaign_id=? AND mode=? AND kind='entry' AND currency='EUR'
-    AND expires_at>? AND NOT ${releasedOrder("payment_orders")} AND ${COMPANY_MAY_START_PAYMENT}`;
+    AND expires_at>? AND expires_at>(CAST(strftime('%s','now') AS INTEGER)*1000
+      + CAST(substr(strftime('%f','now'),4,3) AS INTEGER))
+    AND NOT ${releasedOrder("payment_orders")} AND ${COMPANY_MAY_START_PAYMENT}
+    AND NOT ${UNAPPROVED_LOST_DISPUTE}`;
   const authorityBindings=()=>[order.id,order.companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
-    ...companyMayStartPaymentBindings(accountId!,order.companyId)];
+    ...companyMayStartPaymentBindings(accountId!,order.companyId),
+    order.companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE];
+  // Preserve the company-wide refusal only for a caller with current standing.
+  const refused=async():Promise<CheckoutResult>=>{
+    const row=await db.prepare(`SELECT CASE WHEN ${COMPANY_MAY_START_PAYMENT}
+      AND ${UNAPPROVED_LOST_DISPUTE} THEN 'reentry_needs_approval' ELSE 'forbidden' END AS reason`)
+      .bind(...companyMayStartPaymentBindings(accountId!,order.companyId),
+        order.companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{reason:CheckoutRefusal}>();
+    return {status:"rejected",reason:row?.reason??"forbidden"};
+  };
   // This winning mutation also makes mutationDatabase revalidate the original
   // session, even when an existing provider session needs no changed values.
   const authorize=()=>db.prepare(`UPDATE payment_orders SET expires_at=expires_at WHERE ${authority}
@@ -401,7 +415,7 @@ export async function openCheckoutSession(db:Database,order:CheckoutOrder,provid
     .bind(...authorityBindings()).first<{checkout:string|null;expiresAt:number}>();
   const before:{checkout:string|null;expiresAt?:number}|null=entry?await authorize():await db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
     .bind(order.id).first<{checkout:string|null}>();
-  if(entry&&!before)return {status:"rejected",reason:"forbidden"};
+  if(entry&&!before)return refused();
   let target=entry&&before?.expiresAt!==undefined?{...order,expiresAt:before.expiresAt}:order;
   // A late first session extends its hold only while the caller still has
   // authority. Compare the old expiry so competing resumes reload one winner.
@@ -424,7 +438,7 @@ export async function openCheckoutSession(db:Database,order:CheckoutOrder,provid
     // the winning hold. A network handoff cannot be revoked atomically once
     // started, so a later revocation also refuses persistence and URL return.
     const permitted=await authorize();
-    if(!permitted)return {status:"rejected",reason:"forbidden"};
+    if(!permitted)return refused();
     target={...order,expiresAt:permitted.expiresAt};
   }
   let session:{id:string;url:string};
@@ -442,7 +456,7 @@ export async function openCheckoutSession(db:Database,order:CheckoutOrder,provid
     stored=await db.prepare(`UPDATE payment_orders SET provider_checkout_id=COALESCE(provider_checkout_id,?)
       WHERE ${authority} RETURNING provider_checkout_id AS checkout`)
       .bind(session.id,...authorityBindings()).first<{checkout:string|null}>();
-    if(!stored)return {status:"rejected",reason:"forbidden"};
+    if(!stored)return refused();
   } else {
     await db.prepare(`UPDATE payment_orders SET provider_checkout_id=?
       WHERE id=? AND provider_checkout_id IS NULL`).bind(session.id,order.id).all();
