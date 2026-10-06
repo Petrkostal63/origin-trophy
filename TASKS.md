@@ -2100,6 +2100,8 @@ model already carries both participant types and separate ranking universes.
 > the limit, and a smoke run against the deployed preview: behaviour that
 > happens to work locally proves nothing about the edge.**
 
+> Oct 6 independent review found page metadata can arrive after early asset requests. The follow-up applies document-response Referrer-Policy: no-referrer to all existing bearer-query verification/reset/work-email pages via next.config. A real headless browser with streamed late metadata reproduces the leak in a negative control and verifies the response header prevents it. Earlier metadata-only protection claims are superseded by this execution evidence. Re-review and new exact-HEAD CI remain required; no merge/deployment.
+
 ## P0.14 — Production cutover
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.
