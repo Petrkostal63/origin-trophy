@@ -2038,6 +2038,20 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.13 — Security, reliability and launch QA
 
+> **Atomic token-expiry correction (2026-10-06), codex/p013-token-expiry,
+> pending independent review and CI; no launch item is marked complete.**
+> Reset, generic email verification and Business work-email verification share
+> one random transaction permit, won only while the token is single-use/open,
+> its account enabled and its expiry strictly after millisecond SQLite execution
+> time. Every dependent mutation and final consumption require that same permit;
+> expiry cannot split a transaction into partial effects. Successful transactions
+> remove the ephemeral permit; failures roll it back. Existing mutation guard
+> table is reused, with no migration, secret or provider change. Boundary/native
+> delay/concurrent replay/disablement/audit rollback regressions cover the fix;
+> legacy synthetic-epoch fixtures explicitly install a test-only SQL clock.
+> Preview deployment and inbox verification remain separate gates.
+
+
 - [ ] Full server-side authorization review.
 - [ ] CSRF protection where applicable.
 - [ ] Sensitive-write rate limits.

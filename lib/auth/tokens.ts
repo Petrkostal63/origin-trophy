@@ -42,17 +42,16 @@ export function parseToken(value:unknown):{id:string;secret:string}|null {
   return {id,secret};
 }
 
-/**
- * The single invariant every consumption shares: the token is open and unexpired
- * AND its account is still enabled. Both halves belong in one guard, because
- * checking the account before the transaction leaves a window in which it is
- * disabled after the check and the operation still commits. Evaluated inside the
- * caller's transaction on every dependent statement, so either all of them apply
- * or none do.
- */
-export const CONSUMABLE_GUARD=`EXISTS (SELECT 1 FROM auth_tokens t
+/** One random transaction permit; no secret or durable authentication credential. */
+export type TokenConsumptionGuard={clause:string;bindings:unknown[]};
+
+/** Millisecond execution time, evaluated by SQLite after any queued wait. */
+const DATABASE_NOW_MS="(CAST(strftime('%s','now') AS INTEGER)*1000 + CAST(substr(strftime('%f','now'),4,3) AS INTEGER))";
+
+/** Account/token facts remain protected on every dependent statement. */
+const OPEN_ACCOUNT_TOKEN=`EXISTS (SELECT 1 FROM auth_tokens t
   JOIN accounts a ON a.id=t.account_id
-  WHERE t.id=? AND t.account_id=? AND t.purpose=? AND t.consumed_at IS NULL AND t.expires_at>?
+  WHERE t.id=? AND t.account_id=? AND t.purpose=? AND t.consumed_at IS NULL
     AND a.disabled_at IS NULL)`;
 
 export class AuthTokenService {
@@ -151,31 +150,35 @@ export class AuthTokenService {
   }
 
   /**
-   * Runs `dependents` and the consumption as one transaction. Every dependent
-   * statement must carry CONSUMABLE_GUARD with the same bindings, so if the
-   * token was consumed concurrently the whole batch degrades to a no-op and this
-   * returns false. Consumption is last: once consumed_at is set the guard is
-   * false, so nothing after it in the batch may assume the token is still open.
+   * The first statement wins a transaction-local permit only while the token is
+   * unconsumed, its account enabled, and its expiry strictly after DATABASE time.
+   * Every dependent write and final consumption require that exact random permit.
+   * This one expiry decision cannot change halfway through the batch and leave
+   * partial effects. A replay cannot reuse another attempt's permit.
+   *
+   * Reuses the existing ephemeral mutation guard table; successful batches remove
+   * the permit and failed batches roll it back. No migration or secret is needed.
    */
-  async consumeWith(tokenId:string,accountId:string,purpose:TokenPurpose,now:number,dependents:Statement[]):Promise<boolean> {
+  async consumeWith(tokenId:string,accountId:string,purpose:TokenPurpose,now:number,
+    dependents:(guard:TokenConsumptionGuard)=>Statement[]):Promise<boolean> {
     identifier.parse(tokenId);identifier.parse(accountId);
+    if(!Number.isSafeInteger(now)||now<0)throw new Error("Invalid token window");
+    const permitId=crypto.randomUUID();
+    const clause=`(${OPEN_ACCOUNT_TOKEN} AND EXISTS
+      (SELECT 1 FROM mutation_authorization_guards WHERE id=? AND allowed=1))`;
+    const bindings=[tokenId,accountId,purpose,permitId];
     const results=await this.db.batch<{id:string}>([
-      ...dependents,
-      // Carries the same account-enabled condition as CONSUMABLE_GUARD, so the
-      // consumption cannot succeed under an invariant the dependents were denied.
-      this.db.prepare(`UPDATE auth_tokens SET consumed_at=?
-        WHERE id=? AND account_id=? AND purpose=? AND consumed_at IS NULL AND expires_at>?
-          AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=auth_tokens.account_id AND a.disabled_at IS NULL)
-        RETURNING id`)
-        .bind(now,tokenId,accountId,purpose,now),
+      this.db.prepare(`INSERT INTO mutation_authorization_guards(id,allowed)
+        SELECT ?,1 WHERE EXISTS (SELECT 1 FROM auth_tokens t JOIN accounts a ON a.id=t.account_id
+          WHERE t.id=? AND t.account_id=? AND t.purpose=? AND t.consumed_at IS NULL
+            AND t.expires_at>${DATABASE_NOW_MS} AND a.disabled_at IS NULL)`)
+        .bind(permitId,tokenId,accountId,purpose),
+      ...dependents({clause,bindings}),
+      this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE id=? AND ${clause} RETURNING id`)
+        .bind(now,tokenId,...bindings),
+      this.db.prepare("DELETE FROM mutation_authorization_guards WHERE id=?").bind(permitId),
     ]);
-    return (results.at(-1)?.results.length??0)===1;
-  }
-
-
-  /** Guard bindings, in the order CONSUMABLE_GUARD expects them. */
-  guardBindings(tokenId:string,accountId:string,purpose:TokenPurpose,now:number):unknown[] {
-    return [tokenId,accountId,purpose,now];
+    return (results.at(-2)?.results.length??0)===1;
   }
 
   /** Invalidates outstanding tokens of one purpose, e.g. after a successful reset. */
