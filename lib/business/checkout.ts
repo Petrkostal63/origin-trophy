@@ -293,7 +293,7 @@ export class BusinessCheckoutService {
     if(quote.pending){
       const order=await this.#order(quote.pending.orderId);
       if(!order)return {status:"rejected",reason:"forbidden"};
-      return this.#session(order,provider,"resumed",now);
+      return this.#session(accountId,order,provider,"resumed",now);
     }
     const amount=input.amountMinor;
     if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
@@ -350,18 +350,18 @@ export class BusinessCheckoutService {
       // Another tab or member started this company's checkout first: continue that one.
       if(fresh.pending){
         const pending=await this.#order(fresh.pending.orderId);
-        if(pending)return this.#session(pending,provider,"resumed",now);
+        if(pending)return this.#session(accountId,pending,provider,"resumed",now);
       }
       if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
       return {status:"rejected",reason:"quote_changed",quote:fresh};
     }
-    return this.#session(order,provider,"created",now);
+    return this.#session(accountId,order,provider,"created",now);
   }
 
   #order(orderId:string):Promise<CheckoutOrder|null> { return loadCheckoutOrder(this.#db,orderId,"entry"); }
 
-  #session(order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<CheckoutResult> {
-    return openCheckoutSession(this.#db,order,provider,status,now);
+  #session(accountId:string,order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<CheckoutResult> {
+    return openCheckoutSession(this.#db,order,provider,status,now,accountId);
   }
 }
 
@@ -384,20 +384,48 @@ export async function loadCheckoutOrder(db:Database,orderId:string,kind:"entry"|
  * A provider failure leaves the order to expire and its hold to free; trying
  * again resumes the same order.
  */
-export async function openCheckoutSession(db:Database,order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<CheckoutResult> {
-  const before=await db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
+export async function openCheckoutSession(db:Database,order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number,
+  accountId?:string):Promise<CheckoutResult> {
+  // Entry resumes must name the authenticated caller, not the original payer.
+  // Top-up callers retain their separate service contract.
+  const entry=order.kind==="entry";
+  if(entry&&!accountId)return {status:"rejected",reason:"forbidden"};
+  const authority=`id=? AND company_id=? AND campaign_id=? AND mode=? AND kind='entry' AND currency='EUR'
+    AND expires_at>? AND NOT ${releasedOrder("payment_orders")} AND ${COMPANY_MAY_START_PAYMENT}`;
+  const authorityBindings=()=>[order.id,order.companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
+    ...companyMayStartPaymentBindings(accountId!,order.companyId)];
+  // This winning mutation also makes mutationDatabase revalidate the original
+  // session, even when an existing provider session needs no changed values.
+  const authorize=()=>db.prepare(`UPDATE payment_orders SET expires_at=expires_at WHERE ${authority}
+    RETURNING provider_checkout_id AS checkout,expires_at AS expiresAt`)
+    .bind(...authorityBindings()).first<{checkout:string|null;expiresAt:number}>();
+  const before:{checkout:string|null;expiresAt?:number}|null=entry?await authorize():await db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
     .bind(order.id).first<{checkout:string|null}>();
-  let target=order;
-  // The provider opens a session for at least 30 minutes. A first session
-  // asked for late in the hold - after a failed attempt - first extends the
-  // hold to cover it, so a session that can be paid always holds its place.
-  if(!before?.checkout&&order.expiresAt-now<CHECKOUT_MIN_SESSION_MS){
+  if(entry&&!before)return {status:"rejected",reason:"forbidden"};
+  let target=entry&&before?.expiresAt!==undefined?{...order,expiresAt:before.expiresAt}:order;
+  // A late first session extends its hold only while the caller still has
+  // authority. Compare the old expiry so competing resumes reload one winner.
+  if(!before?.checkout&&target.expiresAt-now<CHECKOUT_MIN_SESSION_MS){
     const expiresAt=now+CHECKOUT_HOLD_MS;
-    await db.prepare("UPDATE payment_orders SET expires_at=? WHERE id=? AND provider_checkout_id IS NULL AND expires_at>?")
-      .bind(expiresAt,order.id,now).all();
-    const extended=await loadCheckoutOrder(db,order.id,order.kind);
-    if(extended?.expiresAt!==expiresAt)return {status:"rejected",reason:"provider_unavailable"};
-    target=extended;
+    if(entry){
+      await db.prepare(`UPDATE payment_orders SET expires_at=? WHERE ${authority}
+        AND provider_checkout_id IS NULL AND expires_at=?`)
+        .bind(expiresAt,...authorityBindings(),target.expiresAt).all();
+    } else {
+      await db.prepare("UPDATE payment_orders SET expires_at=? WHERE id=? AND provider_checkout_id IS NULL AND expires_at>?")
+        .bind(expiresAt,order.id,now).all();
+      const extended=await loadCheckoutOrder(db,order.id,order.kind);
+      if(extended?.expiresAt!==expiresAt)return {status:"rejected",reason:"provider_unavailable"};
+      target=extended;
+    }
+  }
+  if(entry){
+    // Last authority/session checkpoint before starting external work; reload
+    // the winning hold. A network handoff cannot be revoked atomically once
+    // started, so a later revocation also refuses persistence and URL return.
+    const permitted=await authorize();
+    if(!permitted)return {status:"rejected",reason:"forbidden"};
+    target={...order,expiresAt:permitted.expiresAt};
   }
   let session:{id:string;url:string};
   try { session=await provider.create(target); }
@@ -407,10 +435,20 @@ export async function openCheckoutSession(db:Database,order:CheckoutOrder,provid
     console.error("checkout_provider_failed",JSON.stringify({type,code,statusCode}));
     return {status:"rejected",reason:"provider_unavailable"};
   }
-  await db.prepare(`UPDATE payment_orders SET provider_checkout_id=?
-    WHERE id=? AND provider_checkout_id IS NULL`).bind(session.id,order.id).all();
-  const stored=await db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
-    .bind(order.id).first<{checkout:string|null}>();
+  let stored:{checkout:string|null}|null;
+  if(entry){
+    // Re-evaluate authority and the session in the write that records the
+    // response. COALESCE preserves the canonical session on concurrent replay.
+    stored=await db.prepare(`UPDATE payment_orders SET provider_checkout_id=COALESCE(provider_checkout_id,?)
+      WHERE ${authority} RETURNING provider_checkout_id AS checkout`)
+      .bind(session.id,...authorityBindings()).first<{checkout:string|null}>();
+    if(!stored)return {status:"rejected",reason:"forbidden"};
+  } else {
+    await db.prepare(`UPDATE payment_orders SET provider_checkout_id=?
+      WHERE id=? AND provider_checkout_id IS NULL`).bind(session.id,order.id).all();
+    stored=await db.prepare("SELECT provider_checkout_id AS checkout FROM payment_orders WHERE id=?")
+      .bind(order.id).first<{checkout:string|null}>();
+  }
   // One order, one provider session: anything else is refused rather than followed.
   if(stored?.checkout!==session.id)return {status:"rejected",reason:"provider_unavailable"};
   return {status,orderId:order.id,url:session.url};
