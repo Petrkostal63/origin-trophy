@@ -139,4 +139,6 @@ export const AUTH_RATE_RULES={
   // many of these in a sitting, so the budget is wide; it exists to bound a
   // stuck client, not to pace an operator.
   businessReview:{limit:120,windowMs:60*60*1000},
+  // Anonymous bearer-token consumption uses the same budget as reset completion.
+  verificationConsume:{limit:10,windowMs:60*60*1000},
 } as const satisfies Record<string,RateLimitRule>;
