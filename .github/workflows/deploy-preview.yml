@@ -16,13 +16,17 @@ name: Preview (founder-only workers.dev)
 # edit, Queues edit on the founder's account), and the repository variables
 # CLOUDFLARE_ACCOUNT_ID and PREVIEW_IS_LIVE_PHASE. The founder sets them; nobody
 # else does.
+#
+# Not solved here: separately named preview resources. Until they exist, the
+# preview and production phases are mutually exclusive by founder decision
+# (PREVIEW_IS_LIVE_PHASE / CLOUDFLARE_DEPLOY_ENABLED) and by the shared
+# concurrency group below.
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch, tag or commit to build
+        description: diagnose = any branch/SHA; deploy = the exact 40-character commit SHA that was independently reviewed
         required: true
-        default: preview/integration
       action:
         description: diagnose = read-only report; deploy = gates, migrate, mail Worker, app
         required: true
@@ -33,8 +37,10 @@ on:
 permissions:
   contents: read
 
+# The production workflow uses the same group: while the two phases share
+# Worker and queue names, they never deploy at the same time.
 concurrency:
-  group: preview-cloudflare
+  group: deploy-cloudflare-production
   cancel-in-progress: false
 
 jobs:
@@ -43,11 +49,22 @@ jobs:
     if: vars.PREVIEW_IS_LIVE_PHASE == 'true' && vars.CLOUDFLARE_DEPLOY_ENABLED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The founder adds a required reviewer to this environment in GitHub
+    # settings (Environments > preview), so every run waits for approval.
     environment: preview
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: "false"
     steps:
+      - name: Deploy only an exact, immutable commit
+        if: inputs.action == 'deploy'
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if ! printf '%s' "$REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "deploy requires the full 40-character SHA of the reviewed commit, got: $REF"; exit 1
+          fi
+
       - name: Check out the requested ref
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
