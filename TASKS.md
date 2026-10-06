@@ -2088,6 +2088,8 @@ model already carries both participant types and separate ranking universes.
 > the limit, and a smoke run against the deployed preview: behaviour that
 > happens to work locally proves nothing about the edge.**
 
+> Pending Oct 6 audit correction, codex/p04-auth-mail-handoff: auth mail revalidates the current pending outbox, purpose/account/request-bound token, enabled active account, generic verification state and authoritative SQL expiry after asynchronous envelope opening, before the sender handoff. Immutable sealed payload and provider idempotency keys remain unchanged. Native-clock and lifecycle-race tests supplement explicit clocks for historical fixtures. Independent exact-HEAD review, real CI, private deployment and actual inbox proof remain required; no P0.4/P0.13 checklist is marked complete. No credentials/provider configuration or production change.
+
 ## P0.14 — Production cutover
 
 External founder/provider tasks may block only final production enablement, not safe implementation above.

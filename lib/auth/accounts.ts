@@ -636,28 +636,38 @@ export class AccountService {
     const delay=delays.length===1?"?":
       `CASE ${delays.slice(0,-1).map((_,i)=>`WHEN o.attempts<=${i+1} THEN ?`).join(" ")} ELSE ? END`;
     const backoff=delays.length===0?"":` AND (o.last_error_at IS NULL OR o.last_error_at<=?-(${delay}))`;
-    // The lifecycle facts are read with the row, because a pending outbox entry
-    // is only worth sending while its backing token is still live. A token
-    // consumed by a newer reset, revoked by a password change, or belonging to a
-    // now-disabled account, would otherwise still be emailed as a working link.
+    // Select immutable envelopes first. Decryption is asynchronous; lifecycle
+    // and token facts are revalidated after it completes.
     const rows=await this.db.prepare(`SELECT o.id,o.request_id AS requestId,o.delivery_key AS deliveryKey,
       o.envelope_version AS version,o.envelope_key_id AS keyId,o.envelope_nonce AS nonce,
-      o.envelope_ciphertext AS ciphertext,
-      o.purpose AS outboxPurpose,o.locale,
-      t.id AS tokenPresent,t.purpose,t.consumed_at AS consumedAt,t.expires_at AS tokenExpiresAt,
-      a.disabled_at AS disabledAt,a.email_verified_at AS emailVerifiedAt
+      o.envelope_ciphertext AS ciphertext,o.purpose AS outboxPurpose,o.locale
       FROM auth_mail_outbox o
-      LEFT JOIN auth_tokens t ON t.id=o.token_id
-      LEFT JOIN accounts a ON a.id=o.account_id
       WHERE o.state='pending'${backoff} ORDER BY o.created_at LIMIT ?`)
       .bind(...(delays.length===0?[]:[now,...delays]),limit)
       .all<{id:string;requestId:string;deliveryKey:string;version:string;keyId:string;nonce:string;ciphertext:string;
-        outboxPurpose:string;locale:string;tokenPresent:string|null;purpose:string|null;consumedAt:number|null;
-        tokenExpiresAt:number|null;disabledAt:number|null;emailVerifiedAt:number|null}>();
+        outboxPurpose:string;locale:string}>();
     let delivered=0,failed=0,expired=0,cancelled=0;
     for(const row of rows.results) {
       const opened=await protector.open(
         {version:row.version,keyId:row.keyId,nonce:row.nonce,ciphertext:row.ciphertext},row.requestId);
+      // Last local checkpoint before external handoff. Network work already
+      // started cannot be atomically recalled.
+      const current=await this.db.prepare(`SELECT o.purpose AS outboxPurpose,o.recipient_email AS recipientEmail,
+        t.id AS tokenPresent,t.purpose,t.consumed_at AS consumedAt,t.expires_at AS tokenExpiresAt,
+        a.id AS accountPresent,a.disabled_at AS disabledAt,a.lifecycle_state AS lifecycle,
+        a.email_verified_at AS emailVerifiedAt,
+        (CAST(strftime('%s','now') AS INTEGER)*1000
+          + CAST(substr(strftime('%f','now'),4,3) AS INTEGER)) AS executionTime
+        FROM auth_mail_outbox o
+        LEFT JOIN auth_tokens t ON t.id=o.token_id AND t.account_id=o.account_id AND t.request_id=o.request_id
+        LEFT JOIN accounts a ON a.id=o.account_id
+        WHERE o.id=? AND o.request_id=? AND o.state='pending' AND o.envelope_ciphertext=?`)
+        .bind(row.id,row.requestId,row.ciphertext)
+        .first<{outboxPurpose:string;recipientEmail:string;tokenPresent:string|null;purpose:string|null;
+          consumedAt:number|null;tokenExpiresAt:number|null;accountPresent:string|null;disabledAt:number|null;
+          lifecycle:string|null;emailVerifiedAt:number|null;executionTime:number}>();
+      if(!current)continue;
+      const handoffNow=Math.max(now,current.executionTime);
       const payload=opened===null?null:readSealedPayload(opened);
       if(!payload) {
         // Unreadable or structurally invalid envelope: a wrong or rotated key, a
@@ -667,7 +677,7 @@ export class AccountService {
         // because a single malformed row must not crash the whole drain.
         failed++;
         await this.db.prepare("UPDATE auth_mail_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=? AND state='pending'")
-          .bind(now,now,row.id).all();
+          .bind(handoffNow,handoffNow,row.id).all();
         continue;
       }
       // Superseded or revoked, rather than merely old: the credential this row
@@ -676,7 +686,7 @@ export class AccountService {
       // Verification adds one condition the reset stream does not have: an
       // account verified by some other route in the meantime no longer needs
       // this mail, so the row is superseded rather than sent.
-      const alreadyVerified=row.outboxPurpose==="email_verification"&&row.emailVerifiedAt!==null;
+      const alreadyVerified=row.outboxPurpose==="email_verification"&&current.emailVerifiedAt!==null;
       // Work-email claim mail needs no third supersede condition of its own. Its
       // draft owns the claim, and every way that claim can become stale - the
       // work address being changed, the claim being verified by another token,
@@ -686,22 +696,23 @@ export class AccountService {
       // auth drain to read a Business table.
       const known=row.outboxPurpose==="password_reset"||row.outboxPurpose==="email_verification"
         ||row.outboxPurpose==="work_email_verification";
-      if(!known||!row.tokenPresent||row.purpose!==row.outboxPurpose||row.consumedAt!==null
-        ||row.disabledAt!==null||alreadyVerified) {
+      if(!known||!current.tokenPresent||current.purpose!==row.outboxPurpose||current.consumedAt!==null
+        ||!current.accountPresent||current.disabledAt!==null||current.lifecycle!=="active"||alreadyVerified
+        ||current.outboxPurpose!==row.outboxPurpose||payload.email!==current.recipientEmail) {
         cancelled++;
         await this.db.prepare("UPDATE auth_mail_outbox SET state='cancelled',updated_at=? WHERE id=? AND state='pending'")
-          .bind(now,row.id).all();
+          .bind(handoffNow,row.id).all();
         continue;
       }
       // The stored token is authoritative for expiry; the sealed copy is only
       // what the envelope claimed when it was written.
-      if(row.tokenExpiresAt===null||row.tokenExpiresAt<=now||payload.expiresAt<=now) {
+      if(current.tokenExpiresAt===null||current.tokenExpiresAt<=handoffNow||payload.expiresAt<=handoffNow) {
         // The credential in this envelope is already dead. Sending it would mail
         // a link that cannot work, so the row goes terminal as 'expired' rather
         // than looking like a provider failure that deserves another attempt.
         expired++;
         await this.db.prepare("UPDATE auth_mail_outbox SET state='expired',updated_at=? WHERE id=? AND state='pending'")
-          .bind(now,row.id).all();
+          .bind(handoffNow,row.id).all();
         continue;
       }
       try {
@@ -710,7 +721,7 @@ export class AccountService {
           token:payload.token,expiresAt:payload.expiresAt,locale:row.locale});
         await this.db.prepare(`UPDATE auth_mail_outbox SET state='delivered',delivered_at=?,
           provider_message_id=?,template_version=?,updated_at=? WHERE id=? AND state='pending'`)
-          .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();
+          .bind(handoffNow,accepted.providerMessageId,accepted.templateVersion??null,handoffNow,row.id).all();
         delivered++;
       } catch(error) {
         failed++;
@@ -719,7 +730,7 @@ export class AccountService {
         // retried under the same delivery key.
         const terminal=error instanceof PermanentMailRejection;
         await this.db.prepare(`UPDATE auth_mail_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?${
-          terminal?",state='failed'":""} WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
+          terminal?",state='failed'":""} WHERE id=? AND state='pending'`).bind(handoffNow,handoffNow,row.id).all();
       }
     }
     return {delivered,failed,expired,cancelled};

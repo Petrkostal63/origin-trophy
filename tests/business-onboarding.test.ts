@@ -1,3 +1,4 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -13,7 +14,9 @@ import {
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
 function migratedDatabase() {
-  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  const sql=new DatabaseSync(":memory:");
+  // Historical fixture epochs use an explicit SQL clock. Native-clock handoff tests do not.
+  installDatabaseClock(sql,()=>1000);sql.exec("PRAGMA foreign_keys=ON");
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
