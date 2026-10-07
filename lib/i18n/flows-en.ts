@@ -1,16 +1,9 @@
 /**
- * Copy for the account and Business onboarding screens.
- *
- * English only, deliberately and temporarily. The twenty-language catalogue in
- * this folder is enforced key-for-key by a test, so adding these ~50 strings
- * would mean inventing ~950 translations - including the representative
- * attestation and the disclosure copy - with no native reviewer. Fabricated
- * legal wording in nineteen languages is a worse outcome than an English-only
- * flow, so the public marketing surface keeps its full localisation and this
- * flow is tracked as deferred localisation work.
- *
- * Keeping it in its own module rather than in `en.ts` is what stops it from
- * silently becoming a hole in that enforced contract.
+ * English compatibility copy for account and Business screens.
+ * Sign-in/sign-up now use auth-copy.ts and appended flowAuth catalog keys.
+ * Reset, verification, Business, terms and account screens remain English here;
+ * their separate localization slices do not translate legal acceptance text.
+ * Existing values and unmigrated callers remain unchanged.
  */
 import type { ApplicationState } from "../preseason/authorization.ts";
 import type { BusinessJoinStep } from "../business/onboarding.ts";
