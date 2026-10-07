@@ -35,6 +35,28 @@ export const launchPricing: Pricing = {
 export const BUSINESS_TOPUP_MINIMUM_MINOR=1000;
 /** The business top-up floor under a pricing version: the version's own minimum, but never below the business minimum. */
 export const businessTopupMinimumMinor=(pricing:Pricing):number=>Math.max(pricing.minimumTopupMinor,BUSINESS_TOPUP_MINIMUM_MINOR);
+export type EntryTier={from:number;through:number|null;minimumMinor:number;badge:boolean};
+/**
+ * A pricing's tiers as ordinal ranges for display: each tier runs from the
+ * entry after the previous bound to its own bound (the last is open) - the
+ * same ordinals `quoteEntry` uses. A tier carries the Founding Ten badge only
+ * when every entry in it is within the badge limit, so a tier that runs past
+ * the limit, or never ends, never promises the badge to entries that will not
+ * get it.
+ */
+export function tiersOf(pricing:Pick<Pricing,"foundingBadgeLimit"|"tiers">):EntryTier[] {
+  let from=1;
+  return pricing.tiers.map(tier=>{
+    const badge=tier.throughOrdinal!==null&&tier.throughOrdinal<=pricing.foundingBadgeLimit;
+    const row={from,through:tier.throughOrdinal,minimumMinor:tier.minimumMinor,badge};
+    from=(tier.throughOrdinal??from)+1;
+    return row;
+  });
+}
+/** Whether a pricing's campaign takes entries at `now` - the window `quoteEntry` enforces. */
+export function campaignOpen(pricing:Pick<Pricing,"startsAt"|"endsAt">,now:number):boolean {
+  return now>=pricing.startsAt&&(pricing.endsAt===null||now<pricing.endsAt);
+}
 export function quoteEntry(config:unknown, paidCompanyCount:number, now:number) {
   const c=pricingSchema.parse(config);
   if(!Number.isSafeInteger(paidCompanyCount)||paidCompanyCount<0) throw new Error("Invalid company count");

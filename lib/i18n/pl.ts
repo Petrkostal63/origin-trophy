@@ -6,14 +6,28 @@ countries: Kraje
 sectors: Branże
 entry: Firmy założycielskie
 chapter: ROZDZIAŁ ZAŁOŻYCIELSKI
-titleA: Twoje miejsce na
+titleA: Twoja firma na
 titleB: światowej scenie.
-hero: Świat cię zauważy. Pytanie tylko, czy przed twoją konkurencją. Najpierw ranking według płatnego wsparcia, później rywalizacja, w której decydują umiejętności.
+hero: Świat zauważy twoją firmę. Pytanie tylko, czy przed twoją konkurencją. Najpierw ranking według płatnego wsparcia, później rywalizacja, w której decydują umiejętności.
 discover: Chcę się pokazać
 preparing: Startujemy wkrótce. Wielkie rzeczy nie dzieją się od razu.
-ambition: WYBRANI NIELICZNI. JEDNO PODIUM.
+ambition: JEDEN ŚWIAT. JEDNO PODIUM.
+storyNav: Historia
+storyTitle: Jeden świat. Jedno podium.
+storyLede: Origin Trophy to jedna światowa scena z dwoma rankingami: dla firm i dla osób. Zaczyna się od przedsezonu, w którym kolejność ustala wsparcie, i trwa dalej w grach, w których liczą się tylko wyniki.
+storyPreseasonTitle: Przedsezon
+storyPreseason: Najpierw przychodzi przedsezon ze sponsorowanym rankingiem. Gdy ruszy, miejsce w nim będzie można wesprzeć, a my mówimy to otwarcie: to widoczność, a nie ocena jakości. Liczy się tylko potwierdzone wsparcie, a zwrot płatności je odejmuje.
+storyGamesTitle: Origin Games
+storyGames: Później przyjdą gry. Tam wyniku nie da się kupić: rozstrzyga wyłącznie rywalizacja. Sponsorowany ranking i wyniki gier nigdy się nie mieszają.
+storyFoundingTitle: Rozdział założycielski
+storyFounding: Pierwszych dziesięć firm zachowa odznakę Founding Ten na zawsze. Oznacza kolejność, w jakiej przyszły, nigdy miejsce w rankingu.
+storyRulesTitle: Zasady, których nie naginamy
+storyRule1: Kolejność wynika z potwierdzonego wsparcia; przy remisie wyżej jest ten, kto osiągnął je pierwszy.
+storyRule2: Żadnych wymyślonych firm, liczb ani aktywności.
+storyRule3: Pokazujemy tylko zatwierdzone logo.
+storyRule4: Wyników gier nie da się kupić.
 explore: Zobacz podium
-board: Sponsorowany ranking założycieli
+board: Sponsorowany ranking firm założycielskich
 boardDesc: Globalna widoczność według potwierdzonego kwalifikowanego wsparcia promocyjnego.
 all: Wszystkie firmy
 empty: Podium jest puste. Na razie.
@@ -62,6 +76,25 @@ download: Pobierz kartę sponsorowanej widoczności
 verified: Zweryfikowana firma
 countriesDesc: Poznaj potwierdzoną sponsorowaną widoczność według kraju.
 sectorsDesc: Poznaj potwierdzoną sponsorowaną widoczność według branży.
+leads: Na czele
+yourCountry: Twój kraj
+countryEmpty: {country} nie ma jeszcze żadnej firmy w rankingu. Pierwsza firma stamtąd, która się w nim znajdzie, poprowadzi swój kraj.
+noCountries: W rankingu nie ma jeszcze żadnego kraju.
+noSectors: W rankingu nie ma jeszcze żadnej branży. Pierwsza firma, która się w nim znajdzie, poprowadzi swoją branżę.
+countryPosition: W swoim kraju
+sectorPosition: W swojej branży
+placeAbove: O miejsce wyżej
+placeBelow: O miejsce niżej
+supportGap: Różnica wsparcia
+share: Udostępnij
+copyLink: Kopiuj link
+linkCopied: Skopiowano link
+badgeTitle: Odznaka na stronę firmy
+badgeHelp: Firma może pokazać swoją sponsorowaną pozycję na własnej stronie. Odznaka prowadzi z powrotem tutaj i sama się aktualizuje.
+badgeCopy: Kopiuj kod
+badgeCopied: Skopiowano kod
+newTab: otwiera się w nowej karcie
+supportTie: Takie samo wsparcie: wyżej jest firma, która osiągnęła je pierwsza.
 install: Dodaj do ekranu głównego
 installDesc: Miej Origin Trophy w telefonie.
 ios: W Safari otwórz Udostępnij, a następnie Dodaj do ekranu początkowego.
@@ -76,6 +109,12 @@ choosePerson: Osoba
 choosePersonDesc: Ktoś, kto chce być widoczny
 chooseLater: Tylko zerkam
 peopleNav: Osoby
+peopleTitleA: Twoje miejsce na
+peopleTitleB: światowej scenie.
+businessNav: Firmy
+siteDescription: Sponsorowany światowy ranking firm i osób. Jeden świat. Jedno podium.
+arrivalDesc: Kolejność wyznacza potwierdzone płatne wsparcie. Firmy i osoby mają osobne rankingi.
+iAmCompany: Jestem tu w imieniu firmy
 peopleHero: Większość tylko patrzy. Ty nie. Ranking osób według płatnego wsparcia, oddzielony od firm.
 peopleBoard: Sponsorowany ranking osób
 peopleEmpty: Miejsce numer jeden jest wolne. O dziwo.
@@ -96,5 +135,87 @@ previewPrompt: Spróbuj: wpisz nazwę swojej firmy.
 previewPlaceholder: Nazwa firmy
 previewNote: Tylko podgląd na twoim ekranie. Niczego nie zapisujemy ani nie publikujemy.
 previewTag: PODGLĄD
+previewYourCompany: Twoja firma
+previewClear: Wyczyść nazwę
+previewTryIt: Spróbuj z nazwą swojej firmy
+previewShownHere: Z nazwą twojej firmy, tylko na twoim ekranie.
 foundingOpen: Wolne miejsca Founding Ten
+rankHero: Miejsce, w którym widzi cię świat.
+foundingHall: Dziesięć miejsc dla pierwszych. Każde zachowuje na zawsze odznakę Founding Ten: wyróżnia kolejność wejścia, nigdy pozycję w rankingu.
+perksTitle: Co daje ci miejsce w rankingu
+perk1: W światowym rankingu
+perk1Desc: Nazwa twojej firmy w publicznym rankingu, który każdy może otworzyć z dowolnego miejsca. Pierwsza trójka stoi na podium.
+perk2: Własna strona firmy
+perk2Desc: Logo, opis, kraj i branża na własnej stronie, oznaczonej jako firma zweryfikowana przez platformę.
+perk3: Pierwszy u siebie
+perk3Desc: Ranking można przeglądać także według krajów i branż. Bycie pierwszą firmą ze swojego kraju lub branży zaczyna się tutaj.
+perk4: Karta do udostępnienia
+perk4Desc: Gotowa grafika twojej pozycji na LinkedIn, stronę lub do komunikatu prasowego. Jednym kliknięciem.
+perk5: Odznaka Founding Ten
+perk5Desc: Pierwsze dziesięć płacących firm zachowuje ją na zawsze. Należy do tych, którzy przyszli pierwsi, nie do tych, którzy płacą najwięcej.
+perk6: W 20 językach
+perk6Desc: Origin Trophy mówi 20 językami, więc twoją firmę mogą znaleźć ludzie na całym świecie.
+tiersTitle: Im wcześniej, tym lepiej
+tierRange: Firmy od {from} do {through}
+tierOpen: Od firmy {from}
+tierFrom: od {price}
+tierBadge: + odznaka Founding Ten na zawsze
+tierNote: Planowane minimalne kwoty wejścia. Minimum daje wejście, nie pozycję: kolejność wynika z łącznego potwierdzonego kwalifikowanego wsparcia. Ostateczne warunki i obowiązujący cennik zobaczysz przed płatnością.
+flowAuthSignIn: Zaloguj się
+flowAuthSignUp: Utwórz konto
+flowAuthRegister: Zarejestruj się
+flowAuthEmail: Email
+flowAuthPassword: Hasło
+flowAuthSignInTitle: Zaloguj się do Origin Trophy
+flowAuthSignInIntro: Użyj emaila i hasła podanych przy rejestracji.
+flowAuthSignUpTitle: Utwórz konto Origin Trophy
+flowAuthSignUpIntro: Email logowania może być prywatny. Oddzielny firmowy email potwierdzisz później, podczas zgłoszenia firmy.
+flowAuthPasswordHint: Co najmniej 12 znaków. Długość jest ważniejsza niż symbole.
+flowAuthSubmitting: Przetwarzanie…
+flowAuthSignInCta: Zaloguj się
+flowAuthSignUpCta: Utwórz konto
+flowAuthHaveAccount: Masz już konto?
+flowAuthNoAccount: Nie masz jeszcze konta?
+flowAuthSignUpAccepted: Sprawdź skrzynkę odbiorczą. Jeśli ten adres nie jest jeszcze zarejestrowany, potwierdzenie jest w drodze.
+flowAuthSignUpNeutral: Odpowiadamy tak samo niezależnie od tego, czy adres jest już zarejestrowany. Ta strona nie pozwala ustalić, kto ma konto.
+flowAuthInvalidCredentials: Ta kombinacja emaila i hasła nie została zaakceptowana.
+flowAuthSecondFactor: Kod weryfikacyjny
+flowAuthSecondFactorHint: Sześciocyfrowy kod z aplikacji uwierzytelniającej.
+flowAuthSecondFactorWanted: Wpisz kod weryfikacyjny z aplikacji uwierzytelniającej.
+flowAuthEmailRequired: Wpisz adres email swojego konta.
+flowAuthPasswordRequired: Wpisz hasło.
+flowAuthPasswordTooShort: Hasło musi mieć co najmniej 12 znaków.
+flowAuthCredentialsRejected: Ten email lub hasło nie zostały zaakceptowane. Użyj prawidłowego adresu email i hasła o długości co najmniej 12 znaków.
+flowAuthGenericFailure: Coś poszło nie tak. Nic nie zapisano.
+flowAuthRateLimited: Za dużo prób. Poczekaj chwilę i spróbuj ponownie.
+flowAuthOffline: Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.
+flowAuthForgotPassword: Nie pamiętasz hasła?
+flowAuthMailDeferred: Wysyłanie emaili nie jest jeszcze włączone, więc obecnie nie można wysłać wiadomości. To zaplanowana praca, nie Twój błąd.
+flowAuthLocaleSaveFailed: Jesteś zalogowany, ale nie udało się zapisać języka emaili.
+flowAuthContinueAccount: przejdź do swojego konta
+flowAuthRetryLocaleSave: Ponów zapis języka
+flowAuthServiceUnavailable: Logowanie i rejestracja są tymczasowo niedostępne. Spróbuj później.
+flowResetAccount: Konto
+flowResetForgotTitle: Zresetuj hasło
+flowResetForgotIntro: Wpisz adres email użyty przy rejestracji. Jeśli należy do konta, wyślemy link do wybrania nowego hasła. Link działa raz i wygasa po godzinie.
+flowResetForgotCta: Wyślij link do resetowania
+flowResetResetRequested: Jeśli ten adres należy do konta, link do resetowania jest w drodze. Sprawdź skrzynkę odbiorczą, a jeśli go tam nie ma, folder spam.
+flowResetResetTitle: Wybierz nowe hasło
+flowResetResetIntro: Wybierz nowe hasło do swojego konta. Po jego zmianie wszystkie zalogowane sesje zostaną wylogowane.
+flowResetResetCodeLabel: Kod resetowania
+flowResetNewPassword: Nowe hasło
+flowResetResetCta: Zapisz nowe hasło
+flowResetResetDone: Hasło zostało zmienione i wszystkie sesje zostały wylogowane. Zaloguj się nowym hasłem.
+flowResetResetInvalid: Ten link już nie działa: został użyty, wygasł lub został zastąpiony nowszym linkiem. Poproś o nowy.
+flowResetResetRequestAgain: Poproś o nowy link
+flowResetEmail: Email
+flowResetEmailRequired: Wpisz adres email swojego konta.
+flowResetPasswordTooShort: Hasło musi mieć co najmniej 12 znaków.
+flowResetPasswordHint: Co najmniej 12 znaków. Długość jest ważniejsza niż symbole.
+flowResetSubmitting: Przetwarzanie…
+flowResetSignInCta: Zaloguj się
+flowResetMailDeferred: Wysyłanie emaili nie jest jeszcze włączone, więc obecnie nie można wysłać wiadomości. To zaplanowana praca, nie Twój błąd.
+flowResetRateLimited: Za dużo prób. Poczekaj chwilę i spróbuj ponownie.
+flowResetOffline: Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.
+flowResetGenericFailure: Coś poszło nie tak. Nic nie zapisano.
 `);
