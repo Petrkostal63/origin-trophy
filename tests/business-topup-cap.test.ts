@@ -132,7 +132,7 @@ function setup({nativeClock=false}={}) {
 }
 
 test("three confirmed top-ups, then the fourth is refused topup_daily_cap in quote, start and preview with nothing written; the rolling window frees it; the entry is unaffected",async()=>{
-  const {sql,topup,entry,entered,confirmedTopup,body,start,left}=setup();
+  const {sql,clock,topup,entry,entered,confirmedTopup,body,start,left}=setup();
   try {
     await entered("acme");
     assert.equal(await left(59_000),3);
@@ -155,6 +155,8 @@ test("three confirmed top-ups, then the fourth is refused topup_daily_cap in quo
     sql.exec("PRAGMA foreign_keys=OFF");
     sql.prepare("DELETE FROM founding_entries WHERE company_id='acme'").run();
     sql.exec("PRAGMA foreign_keys=ON");
+    // The independent entry assertion uses its own earlier snapshot consistently.
+    clock.value=NOW+70_000;
     const reentry=await entry.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+70_000,provider);
     assert.notEqual(reentry.status,"rejected","three top-ups never block an entry checkout (the entry statement has no top-up cap)");
   } finally {sql.close();}

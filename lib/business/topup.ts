@@ -6,7 +6,7 @@ import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
 import { TOPUP_UNDER_CAP, topupCapStanding, topupUnderCapBindings } from "./topup-cap.ts";
 import {
   CHECKOUT_CAMPAIGN, CHECKOUT_DAILY_LIMIT, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_MODE, CHECKOUT_SETTLE_MS,
-  DAILY_LIMITED_KINDS, DAY_MS, UNPAID_ATTEMPT, loadCheckoutOrder, openCheckoutSession, unpaidAttemptsToday,
+  DAILY_LIMITED_KINDS, DAY_MS, UNPAID_ATTEMPT, UNAPPROVED_LOST_DISPUTE, OPEN_DISPUTE, loadCheckoutOrder, openCheckoutSession, unpaidAttemptsToday,
   type CheckoutOrder, type CheckoutProvider, type CheckoutResult,
 } from "./checkout.ts";
 
@@ -37,6 +37,7 @@ import {
  * is shown only for a company that is listable by that rule.
  */
 export const TOPUP_TIER_ID="topup";
+export { OPEN_DISPUTE } from "./checkout.ts";
 
 export type TopupQuote=
   |{status:"quotable";pricingVersionId:string;minimumMinor:number;maximumMinor:number;currency:"EUR";
@@ -49,6 +50,8 @@ export type TopupQuote=
   |{status:"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"}
   /** A dispute is open on one of this company's payments; no top-up starts until it is decided. */
   |{status:"dispute_open"}
+  /** Any entry or top-up lost dispute requires a company-wide operator approval. */
+  |{status:"reentry_needs_approval"}
   /** The company already holds its cap of top-ups for the last 24 hours (see topup-cap.ts); a new one starts only when one ages out or an operator grants an exception. */
   |{status:"topup_daily_cap";cap:number;used:number}
   /** A top-up checkout ended unconfirmed; a payment made just before may still be confirmed until `until`. */
@@ -60,7 +63,7 @@ export type TopupQuoteResult=
 
 export type TopupRefusal="forbidden"|"invalid_request"|"terms_required"|"terms_version_stale"|"amount_below_minimum"
   |"amount_too_large"|"no_entry"|"pricing_missing"|"campaign_closed"|"topups_disabled"|"quote_changed"
-  |"provider_unavailable"|"too_many_attempts"|"payment_settling"|"dispute_open"|"topup_daily_cap";
+  |"provider_unavailable"|"too_many_attempts"|"payment_settling"|"dispute_open"|"topup_daily_cap"|"reentry_needs_approval";
 
 export type TopupPreviewResult=
   |{status:"ok";effect:ProvisionalRankEffect;quote:Extract<TopupQuote,{status:"quotable"}>}
@@ -70,16 +73,6 @@ export type TopupPreviewResult=
 export type TopupResult=
   |(Extract<CheckoutResult,{status:"created"|"resumed"}>&{amountMinor:number})
   |{status:"rejected";reason:TopupRefusal;quote?:TopupQuote};
-
-/**
- * True while any dispute is open on any of the company's payments (entry or
- * top-up) - founder decision 2026-10-05, issue #6: no top-up while one is.
- * Read from the support record, which the reconciler sets to 'disputed' exactly
- * while a dispute is open and moves off it when the dispute is decided, in the
- * same batch as the payment state. Bindings, in order: company, campaign, mode.
- */
-export const OPEN_DISPUTE=`EXISTS (SELECT 1 FROM payment_orders dpo JOIN support_records dsr ON dsr.order_id=dpo.id
-    WHERE dpo.company_id=? AND dpo.campaign_id=? AND dpo.mode=? AND dsr.state='disputed')`;
 
 /** An unpaid top-up whose session is still open and unpaid: it holds its company's one open top-up. */
 const OPEN_TOPUP=(alias:string)=>`${alias}.kind='topup' AND ${alias}.expires_at>? AND ${alias}.provider_closed_at IS NULL
@@ -103,7 +96,7 @@ const OPEN_TOPUP=(alias:string)=>`${alias}.kind='topup' AND ${alias}.expires_at>
  * company, campaign, mode, now-settle, now (settling top-up) | company,
  * campaign, mode, now-day, daily limit (unpaid attempts) | topupUnderCapBindings:
  * company, campaign, mode, company (execution-time top-up
- * cap) | company, campaign, mode (open dispute).
+ * cap) | company, campaign, mode (open dispute) | company, campaign, mode (lost dispute).
  */
 const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,
   amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
@@ -122,7 +115,8 @@ const INSERT_TOPUP=`INSERT INTO payment_orders(id,participant_id,company_id,camp
     AND (SELECT COUNT(*) FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
       AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>? AND ${UNPAID_ATTEMPT("recent")})<?
     AND ${TOPUP_UNDER_CAP}
-    AND NOT ${OPEN_DISPUTE}`;
+    AND NOT ${OPEN_DISPUTE}
+    AND NOT ${UNAPPROVED_LOST_DISPUTE}`;
 
 const identifierLike=(value:unknown):value is string=>
   typeof value==="string"&&value.length>0&&value.length<=100&&/^[A-Za-z0-9_-]+$/.test(value);
@@ -164,6 +158,9 @@ export class BusinessTopupService {
     if(!row)return {status:"pricing_missing"};
     let pricing;
     try { pricing=pricingSchema.parse(JSON.parse(row.config)); } catch { return {status:"pricing_missing"}; }
+    const blocked=await this.#db.prepare(`SELECT ${UNAPPROVED_LOST_DISPUTE} AS blocked`)
+      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{blocked:number}>();
+    if(blocked?.blocked)return {status:"reentry_needs_approval"};
     const entered=await this.#db.prepare("SELECT 1 AS found FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?")
       .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first();
     if(!entered)return {status:"no_entry"};
@@ -243,7 +240,7 @@ export class BusinessTopupService {
       if(quote.pending.amountMinor!==amount)return {status:"rejected",reason:"quote_changed",quote};
       const order=await loadCheckoutOrder(this.#db,quote.pending.orderId,"topup");
       if(!order)return {status:"rejected",reason:"forbidden"};
-      return this.#session(order,provider,"resumed",now);
+      return this.#session(accountId,order,provider,"resumed",now);
     }
     if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
     if(amount>quote.maximumMinor)return {status:"rejected",reason:"amount_too_large",quote};
@@ -263,6 +260,7 @@ export class BusinessTopupService {
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,now,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
         ...topupUnderCapBindings(companyId),
+        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
         companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE),
       this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
         SELECT ?,?,?,?,? WHERE ${orderExists}`)
@@ -294,21 +292,17 @@ export class BusinessTopupService {
       if(fresh.pending){
         if(fresh.pending.amountMinor!==amount)return {status:"rejected",reason:"quote_changed",quote:fresh};
         const pending=await loadCheckoutOrder(this.#db,fresh.pending.orderId,"topup");
-        if(pending)return this.#session(pending,provider,"resumed",now);
+        if(pending)return this.#session(accountId,pending,provider,"resumed",now);
       }
       if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
       return {status:"rejected",reason:"quote_changed",quote:fresh};
     }
-    return this.#session(order,provider,"created",now);
+    return this.#session(accountId,order,provider,"created",now);
   }
 
-  async #session(order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<TopupResult> {
-    const result=await openCheckoutSession(this.#db,order,provider,status,now);
-    if(result.status==="rejected"){
-      const {reason}=result;
-      if(reason!=="provider_unavailable")throw new Error("Unexpected checkout refusal");
-      return {status:"rejected",reason};
-    }
+  async #session(accountId:string,order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<TopupResult> {
+    const result=await openCheckoutSession(this.#db,order,provider,status,now,accountId);
+    if(result.status==="rejected")return result;
     return {...result,amountMinor:order.amountMinor};
   }
 }

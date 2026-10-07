@@ -532,3 +532,29 @@ test("top-up start at the daily cap answers HTTP 409 topup_daily_cap, writes not
     assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE kind='topup'").get() as {n:number}).n,3);
   } finally {sql.close();}
 });
+
+test("lost top-up dispute returns HTTP 409 approval-required on start and preview without another checkout",async()=>{
+  const clock={value:10_000};
+  const {sql,context,accounts}=setup(clock);
+  try{
+    const jar=await signIn(context,accounts,sql,clock,"owner-a","owner-a@personal.test");
+    approvedCompany(sql,"acme","owner-a",true);
+    sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
+      pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
+      VALUES ('lost-topup','acme','acme','preseason','test','topup',1000,1000,'EUR','preseason-eur-v1','topup','cs_lost_topup',1,3600000)`).run();
+    sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,lost_minor,
+      occurred_at,recorded_at,payload_hash) VALUES ('lost-event','evt_lost','lost-topup',1,'confirmed',1000,1000,1000,1,1,'h')`).run();
+    let calls=0;
+    const provider={async create(order:{id:string}){calls++;return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`};}};
+    const before=sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get();
+    const body={companyId:"acme",amountMinor:1000,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
+    const started=await handleStartTopup(provider)(await request("/api/business/topup",{body,cookies:jar}),context);
+    assert.equal(started.status,409);
+    assert.equal((await started.json() as {error:string}).error,"reentry_needs_approval");
+    const preview=await handlePreviewTopup(await request("/api/business/topup/preview",{body,cookies:jar}),context);
+    assert.equal(preview.status,409);
+    assert.equal((await preview.json() as {error:string}).error,"reentry_needs_approval");
+    assert.deepEqual(sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get(),before);
+    assert.equal(calls,0);
+  }finally{sql.close();}
+});

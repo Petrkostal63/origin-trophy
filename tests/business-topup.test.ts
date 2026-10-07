@@ -1,9 +1,12 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
+import {SessionService} from "../lib/auth/session.ts";
+import {mutationDatabase,MutationPermissionError} from "../lib/auth/mutation-database.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  BusinessCheckoutService, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_SETTLE_MS, type CheckoutOrder, type CheckoutProvider,
+  BusinessCheckoutService, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_SETTLE_MS, loadCheckoutOrder, openCheckoutSession, type CheckoutOrder, type CheckoutProvider,
 } from "../lib/business/checkout.ts";
 import { BusinessTopupService } from "../lib/business/topup.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
@@ -91,8 +94,10 @@ function ledger(sql:DatabaseSync,orderId:string) {
   return net;
 }
 
-function setup() {
+function setup({nativeClock=false}={}) {
   const sql=migratedDatabase();
+  const clock={value:NOW};
+  if(!nativeClock)installDatabaseClock(sql,()=>clock.value);
   const db=adapter(sql);
   const stripe=stripeStandIn();
   const reconciler=new PaymentReconciler(db,newId);
@@ -138,7 +143,7 @@ function setup() {
   };
   const board=async()=>(await new PreseasonRepository(db).board({campaignId:"preseason",mode:"test",currency:"EUR"}))
     .map(row=>({id:row.id,rank:row.rank,support:row.supportMinor}));
-  return {sql,db,company,entry,topup,stripe,reconciler,fetch,entered,confirmedTopup,board};
+  return {sql,db,clock,company,entry,topup,stripe,reconciler,fetch,entered,confirmedTopup,board};
 }
 
 test("the pure provisional effect: ties go to the earlier total, an unlisted company has no position",()=>{
@@ -775,4 +780,365 @@ test("the dispute rule sits inside the top-up statement: a dispute opened betwee
     assert.equal(result.status==="rejected"&&result.reason,"dispute_open");
     assert.equal(count(sql,"payment_orders WHERE kind='topup'"),0);
   } finally {sql.close();}
+});
+
+
+/** Pause at the actual SQL execution boundary, including mutationDatabase batches. */
+function interleaveHandoff(db:Database,match:(query:string)=>boolean,action:()=>void|Promise<void>,after=false):Database {
+  const inner=new WeakMap<Statement,{statement:Statement;query:string}>();
+  let fired=false;
+  const run=async(queries:string[])=>{if(!fired&&queries.some(match)){fired=true;await action();}};
+  const wrap=(statement:Statement,query:string):Statement=>{
+    const outer:Statement={
+      bind(...values:unknown[]){return wrap(statement.bind(...values),query);},
+      async first<T>(){if(!after)await run([query]);const row=await statement.first<T>();if(after)await run([query]);return row;},
+      async all<T>(){if(!after)await run([query]);const rows=await statement.all<T>();if(after)await run([query]);return rows;},
+    };
+    inner.set(outer,{statement,query});return outer;
+  };
+  return {prepare:query=>wrap(db.prepare(query),query),async batch<T>(statements:Statement[]){
+    const prepared=statements.map(statement=>{const value=inner.get(statement);if(!value)throw new Error("Foreign statement");return value;});
+    if(!after)await run(prepared.map(value=>value.query));
+    const result=await db.batch<T>(prepared.map(value=>value.statement));
+    if(after)await run(prepared.map(value=>value.query));return result;
+  }};
+}
+const topupOrderRead=(query:string)=>query.includes("FROM payment_orders WHERE id=? AND kind=? AND mode=?");
+const topupHoldWrite=(query:string)=>query.startsWith("UPDATE payment_orders SET expires_at=?");
+const handoffAuthority=(query:string)=>query.startsWith("UPDATE payment_orders SET expires_at=expires_at");
+const handoffProviderWrite=(query:string)=>query.startsWith("UPDATE payment_orders SET provider_checkout_id=");
+const handoffSnapshot=(sql:DatabaseSync)=>({
+  orders:rows(sql,"SELECT * FROM payment_orders"),
+  terms:rows(sql,"SELECT * FROM payment_terms_acceptances"),
+  audits:rows(sql,"SELECT * FROM audit_events"),
+});
+const topupBody={companyId:"acme",amountMinor:1000,...terms};
+const topupRevocations:Record<string,(sql:DatabaseSync)=>void>={
+  demotion:sql=>sql.exec("UPDATE memberships SET role='viewer' WHERE account_id='owner-acme'"),
+  membership:sql=>sql.exec("DELETE FROM memberships WHERE account_id='owner-acme'"),
+  claim:sql=>sql.exec("DELETE FROM business_work_email_claims WHERE account_id='owner-acme'"),
+  disabled:sql=>sql.exec("UPDATE accounts SET disabled_at=1 WHERE id='owner-acme'"),
+  lifecycle:sql=>sql.exec("UPDATE accounts SET lifecycle_state='self_deactivated',disabled_at=1 WHERE id='owner-acme'"),
+  company:sql=>sql.exec("UPDATE companies SET verification='suspended' WHERE id='acme'"),
+  application:sql=>sql.exec("UPDATE applications SET state='rejected' WHERE company_id='acme'"),
+  participant:sql=>sql.exec("UPDATE participants SET lifecycle_state='suspended' WHERE id='acme'"),
+  moderation:sql=>sql.exec("UPDATE participants SET moderation_state='blocked' WHERE id='acme'"),
+  participantType:sql=>sql.exec("UPDATE participants SET type='person' WHERE id='acme'"),
+  founding:sql=>sql.exec("DELETE FROM founding_entries WHERE company_id='acme'"),
+};
+function handoffBoundary(boundary:"order-read"|"hold-write"|"pre-provider"|"provider-return"){
+  let checks=0;
+  return boundary==="order-read"?topupOrderRead:boundary==="hold-write"?topupHoldWrite:
+    boundary==="provider-return"?handoffProviderWrite:(query:string)=>handoffAuthority(query)&&++checks===2;
+}
+for(const [change,revoke] of Object.entries(topupRevocations)){
+  for(const existing of [false,true]){
+    for(const boundary of ["order-read","hold-write","pre-provider","provider-return"] as const){
+      if(existing&&boundary==="hold-write")continue;
+      test("topup "+change+" at "+boundary+" refuses "+(existing?"existing":"new")+" provider session",async()=>{
+        const {sql,db,topup,entered}=setup();
+        try {
+          await entered("acme",2500);
+          await topup.start("owner-acme",topupBody,NOW,fakeProvider(!existing).provider);
+          let afterChange:ReturnType<typeof handoffSnapshot>|undefined;
+          const raced=interleaveHandoff(db,handoffBoundary(boundary),()=>{revoke(sql);afterChange=handoffSnapshot(sql);},boundary==="order-read");
+          const {provider,calls}=fakeProvider();
+          assert.deepEqual(await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,
+            boundary==="hold-write"||boundary==="pre-provider"?NOW+10*60*1000:NOW+1000,provider),
+            {status:"rejected",reason:"forbidden"});
+          assert.ok(afterChange);
+          assert.equal(calls.length,boundary==="provider-return"?1:0);
+          assert.deepEqual(handoffSnapshot(sql),afterChange);
+          assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1);
+        }finally{sql.close();}
+      });
+    }
+  }
+}
+
+for(const existing of [false,true])for(const boundary of ["order-read","hold-write","pre-provider","provider-return"] as const){
+  if(existing&&boundary==="hold-write")continue;
+  for(const offset of [-1,0,1]){
+    test("topup SQL expiry "+offset+"ms at "+boundary+" with "+(existing?"existing":"new")+" session",async()=>{
+      const {sql,db,clock,topup,entered}=setup();
+      try{
+        await entered("acme",2500);
+        await topup.start("owner-acme",topupBody,NOW,fakeProvider(!existing).provider);
+        const before=handoffSnapshot(sql);
+        const at=boundary==="hold-write"?NOW+10*60*1000:NOW+1000;
+        const raced=interleaveHandoff(db,handoffBoundary(boundary),()=>{clock.value=NOW+CHECKOUT_HOLD_MS+offset;},boundary==="order-read");
+        const {provider,calls}=fakeProvider();
+        const result=await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,at,provider);
+        if(offset<0){
+          assert.equal(result.status,"resumed");assert.equal(calls.length,1);
+          assert.equal(calls[0].expiresAt,boundary==="hold-write"?at+CHECKOUT_HOLD_MS:NOW+CHECKOUT_HOLD_MS);
+        }else{
+          assert.deepEqual(result,{status:"rejected",reason:"forbidden"});
+          assert.equal(calls.length,boundary==="provider-return"?1:0);
+          assert.deepEqual(handoffSnapshot(sql),before);
+        }
+      }finally{sql.close();}
+    });
+  }
+}
+for(const offset of [-1,0,1])test("topup also respects caller expiry "+offset+"ms with an earlier SQL clock",async()=>{
+  const {sql,db,topup,entered}=setup();
+  try{
+    await entered("acme",2500);
+    const first=await topup.start("owner-acme",topupBody,NOW,fakeProvider().provider);
+    assert.equal(first.status,"created");if(first.status!=="created")throw new Error("Expected order");
+    const order=await loadCheckoutOrder(db,first.orderId,"topup");assert.ok(order);
+    const before=handoffSnapshot(sql),{provider,calls}=fakeProvider();
+    const result=await openCheckoutSession(db,order,provider,"resumed",order.expiresAt+offset,"owner-acme");
+    if(offset<0){assert.equal(result.status,"resumed");assert.equal(calls.length,1);}
+    else{assert.deepEqual(result,{status:"rejected",reason:"forbidden"});assert.equal(calls.length,0);}
+    assert.deepEqual(handoffSnapshot(sql),before);
+  }finally{sql.close();}
+});
+for(const boundary of ["pre-provider","provider-return"] as const)test("extended topup hold expiry at "+boundary+" refuses provider response",async()=>{
+  const {sql,db,clock,topup,entered}=setup();
+  try{
+    await entered("acme",2500);
+    await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
+    const at=NOW+10*60*1000;
+    let extended:ReturnType<typeof handoffSnapshot>|undefined;
+    const raced=interleaveHandoff(db,handoffBoundary(boundary),()=>{extended=handoffSnapshot(sql);clock.value=at+CHECKOUT_HOLD_MS;});
+    const {provider,calls}=fakeProvider();
+    assert.deepEqual(await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,at,provider),{status:"rejected",reason:"forbidden"});
+    assert.ok(extended);
+    assert.equal(extended.orders.find(order=>order.kind==="topup")?.expires_at,at+CHECKOUT_HOLD_MS);
+    assert.deepEqual(handoffSnapshot(sql),extended);
+    assert.equal(calls.length,boundary==="provider-return"?1:0);
+  }finally{sql.close();}
+});
+
+for(const state of ["revoked","expired","guest","disabled"] as const)for(const existing of [false,true]){
+  for(const boundary of ["order-read","hold-write","pre-provider","provider-return"] as const){
+    if(existing&&boundary==="hold-write")continue;
+    test("topup original session "+state+" at "+boundary+" refuses "+(existing?"existing":"new")+" checkout",async()=>{
+      const {sql,db,clock,topup,entered}=setup();
+      try{
+        await entered("acme",2500);
+        await topup.start("owner-acme",topupBody,NOW,fakeProvider(!existing).provider);
+        clock.value=NOW+1000;
+        const session=await new SessionService(db).create("owner-acme",NOW);
+        // A second live session must not lend authority to the original request.
+        await new SessionService(db).create("owner-acme",NOW+1);
+        let afterChange:ReturnType<typeof handoffSnapshot>|undefined;
+        const raced=interleaveHandoff(db,handoffBoundary(boundary),()=>{
+          if(state==="revoked")sql.prepare("UPDATE auth_sessions SET revoked_at=1,revoked_reason='signed_out' WHERE id=?").run(session.sessionId);
+          if(state==="expired")sql.prepare("UPDATE auth_sessions SET expires_at=? WHERE id=?").run(clock.value,session.sessionId);
+          if(state==="guest")sql.exec("UPDATE accounts SET platform_role='guest' WHERE id='owner-acme'");
+          if(state==="disabled")sql.exec("UPDATE accounts SET disabled_at=1 WHERE id='owner-acme'");
+          afterChange=handoffSnapshot(sql);
+        },boundary==="order-read");
+        const guarded=mutationDatabase(raced,{sessionId:session.sessionId,accountId:"owner-acme",
+          email:"owner-acme@p.test",expiresAt:session.expiresAt,platformRole:"user"});
+        const {provider,calls}=fakeProvider();
+        await assert.rejects(new BusinessTopupService(guarded,newId).start("owner-acme",topupBody,
+          boundary==="hold-write"||boundary==="pre-provider"?NOW+10*60*1000:NOW+1000,provider),MutationPermissionError);
+        assert.ok(afterChange);
+        assert.equal(calls.length,boundary==="provider-return"?1:0);
+        assert.deepEqual(handoffSnapshot(sql),afterChange);
+        assert.equal(count(sql,"mutation_authorization_guards"),0);
+      }finally{sql.close();}
+    });
+  }
+}
+
+/** SQL-only historical payment states keep handoff races independent of reconciliation. */
+function historicalTopupLoss(sql:DatabaseSync,kind:"entry"|"topup",change:"new-loss"|"increased-loss"|"approval-revoked"):()=>void {
+  sql.prepare("INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,"+
+    "currency,pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at) "+
+    "SELECT 'historical',participant_id,company_id,campaign_id,mode,?,amount_minor,support_minor,currency,"+
+    "pricing_version_id,pricing_tier_id,'cs_test_historical',?,? FROM payment_orders WHERE kind='topup' LIMIT 1")
+    .run(kind,NOW-CHECKOUT_HOLD_MS-CHECKOUT_SETTLE_MS-1,NOW-CHECKOUT_SETTLE_MS-1);
+  const event=(sequence:number,lost:number)=>sql.prepare("INSERT INTO payment_events(id,provider_event_id,order_id,sequence,"+
+    "kind,confirmed_minor,reversed_minor,lost_minor,occurred_at,recorded_at,payload_hash) "+
+    "VALUES (?,?,'historical',?,'disputed',1000,?,?,?,?,'test')")
+    .run("historical-"+sequence,"historical-event-"+sequence,sequence,lost,lost,NOW,NOW);
+  event(1,change==="new-loss"?0:100);
+  if(change!=="new-loss")sql.prepare("INSERT INTO company_reentry_approvals "+
+    "(dispute_order_id,lost_minor,company_id,approved_by,approved_at,note) "+
+    "VALUES ('historical',100,'acme','admin-acme',?,'Historical test approval')").run(NOW);
+  return ()=>{
+    if(change==="approval-revoked")sql.exec("DELETE FROM company_reentry_approvals WHERE dispute_order_id='historical'");
+    else event(2,change==="new-loss"?100:101);
+  };
+}
+for(const kind of ["entry","topup"] as const)for(const change of ["new-loss","increased-loss","approval-revoked"] as const){
+  for(const existing of [false,true])for(const boundary of ["order-read","hold-write","pre-provider","provider-return"] as const){
+    if(existing&&boundary==="hold-write")continue;
+    test("company-wide lost "+kind+" "+change+" at "+boundary+" blocks "+(existing?"existing":"new")+" topup",async()=>{
+      const {sql,db,topup,entered}=setup();
+      try{
+        await entered("acme",2500);
+        await topup.start("owner-acme",topupBody,NOW,fakeProvider(!existing).provider);
+        const revoke=historicalTopupLoss(sql,kind,change);
+        let afterChange:ReturnType<typeof handoffSnapshot>|undefined;
+        const raced=interleaveHandoff(db,handoffBoundary(boundary),()=>{revoke();afterChange=handoffSnapshot(sql);},boundary==="order-read");
+        const {provider,calls}=fakeProvider();
+        assert.deepEqual(await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,
+          boundary==="hold-write"||boundary==="pre-provider"?NOW+10*60*1000:NOW+1000,provider),
+          {status:"rejected",reason:"reentry_needs_approval"});
+        assert.ok(afterChange);assert.deepEqual(handoffSnapshot(sql),afterChange);
+        assert.equal(calls.length,boundary==="provider-return"?1:0);
+      }finally{sql.close();}
+    });
+  }
+}
+
+test("a reconciled lost topup blocks quote, preview, new topup INSERT and new entry; valid approval lifts only its loss",async()=>{
+  const {sql,db,topup,entry,entered,confirmedTopup,stripe,reconciler,fetch}=setup();
+  try{
+    await entered("acme",2500);
+    const lost=await confirmedTopup("acme",1000,60_000);
+    const {provider,calls}=fakeProvider();
+    const raced=interleaveHandoff(db,query=>query.startsWith("INSERT INTO payment_orders"),async()=>{
+      stripe.set(lost,paid(lost,1000,{disputes:[{status:"lost",amountMinor:1000}]}));
+      await reconciler.reconcile(input("evt_topup_loss",lost,70_000),fetch);
+    });
+    const result=await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,NOW+70_000,provider);
+    assert.deepEqual(result,{status:"rejected",reason:"reentry_needs_approval"});
+    assert.equal(calls.length,0);assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1);
+    assert.deepEqual(await topup.quote("owner-acme","acme",NOW+80_000),{status:"ok",value:{status:"reentry_needs_approval"},roleMayPay:true});
+    assert.deepEqual(await topup.preview("owner-acme",topupBody,NOW+80_000),{status:"rejected",reason:"reentry_needs_approval"});
+    assert.deepEqual(await topup.start("owner-acme",topupBody,NOW+80_000,provider),{status:"rejected",reason:"reentry_needs_approval"});
+    sql.prepare("INSERT INTO company_reentry_approvals(dispute_order_id,lost_minor,company_id,approved_by,approved_at,note) VALUES (?,1000,'acme','admin-acme',?,'Test approval')")
+      .run(lost,NOW+81_000);
+    assert.equal((await topup.start("admin-acme",topupBody,NOW+82_000,provider)).status,"created");
+    sql.exec("DELETE FROM company_reentry_approvals; DELETE FROM founding_entries WHERE company_id='acme'");
+    assert.deepEqual(await entry.start("owner-acme",{...topupBody,amountMinor:2500},NOW+83_000,provider),
+      {status:"rejected",reason:"reentry_needs_approval"});
+  }finally{sql.close();}
+});
+
+for(const boundary of ["pre-provider","provider-return"] as const)test("an open company dispute at "+boundary+" refuses a pending topup",async()=>{
+  const {sql,db,topup,entered}=setup();
+  try{
+    await entered("acme",2500);
+    await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
+    let afterChange:ReturnType<typeof handoffSnapshot>|undefined;
+    const raced=interleaveHandoff(db,handoffBoundary(boundary),()=>{
+      sql.exec("UPDATE support_records SET state='disputed' WHERE order_id IN (SELECT id FROM payment_orders WHERE company_id='acme')");
+      afterChange=handoffSnapshot(sql);
+    });
+    const {provider,calls}=fakeProvider();
+    assert.deepEqual(await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,NOW+1000,provider),
+      {status:"rejected",reason:"dispute_open"});
+    assert.deepEqual(handoffSnapshot(sql),afterChange);assert.equal(calls.length,boundary==="provider-return"?1:0);
+  }finally{sql.close();}
+});
+
+test("native SQLite expiry refuses a topup whose submitted authorization is queued while still live",async()=>{
+  const {sql,db,topup,entered}=setup({nativeClock:true});
+  try{
+    await entered("acme",2500);
+    const at=Date.now();
+    await topup.start("owner-acme",topupBody,at,fakeProvider(true).provider);
+    const expiry=Date.now()+1000;
+    sql.prepare("UPDATE payment_orders SET expires_at=? WHERE kind='topup'").run(expiry);
+    const before=handoffSnapshot(sql);
+    let submittedWhileLive=false;
+    const raced=interleaveHandoff(db,handoffAuthority,async()=>{
+      submittedWhileLive=Date.now()<expiry;
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,expiry-Date.now()+25)));
+      assert.ok(Date.now()>=expiry);
+    });
+    const {provider,calls}=fakeProvider();
+    assert.deepEqual(await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,at,provider),
+      {status:"rejected",reason:"forbidden"});
+    assert.ok(submittedWhileLive);assert.equal(calls.length,0);assert.deepEqual(handoffSnapshot(sql),before);
+  }finally{sql.close();}
+});
+
+test("current Admin and original session may resume a late topup with one hold, terms and audit; a competing CAS is reloaded",async()=>{
+  const {sql,db,clock,topup,entered}=setup();
+  try{
+    await entered("acme",2500);
+    await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
+    const session=await new SessionService(db).create("admin-acme",NOW);
+    clock.value=NOW+10*60*1000;
+    const winningExpiry=clock.value+CHECKOUT_HOLD_MS+1000;
+    const raced=interleaveHandoff(db,topupHoldWrite,()=>{sql.prepare("UPDATE payment_orders SET expires_at=? WHERE kind='topup'").run(winningExpiry);});
+    const guarded=mutationDatabase(raced,{sessionId:session.sessionId,accountId:"admin-acme",email:"admin-acme@p.test",expiresAt:session.expiresAt,platformRole:"user"});
+    const {provider,calls}=fakeProvider();
+    const result=await new BusinessTopupService(guarded,newId).start("admin-acme",topupBody,clock.value,provider);
+    assert.equal(result.status,"resumed");assert.equal(calls[0].expiresAt,winningExpiry);
+    const before=handoffSnapshot(sql);
+    assert.deepEqual(await new BusinessTopupService(guarded,newId).start("admin-acme",topupBody,clock.value+1,provider),result);
+    assert.deepEqual(calls[0],calls[1]);assert.deepEqual(handoffSnapshot(sql),before);
+    assert.equal(count(sql,"payment_terms_acceptances"),2);assert.equal(count(sql,"audit_events WHERE action='payment.topup_started'"),1);
+    assert.equal(count(sql,"mutation_authorization_guards"),0);
+  }finally{sql.close();}
+});
+for(const conflicting of [false,true])test("concurrent topup provider "+(conflicting?"conflict":"replay")+" retains canonical session",async()=>{
+  const {sql,topup,entered}=setup();
+  try{
+    await entered("acme",2500);
+    await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
+    let reached!:()=>void,release!:(session:{id:string;url:string})=>void,asked:CheckoutOrder|undefined;
+    const waiting=new Promise<void>(resolve=>{reached=resolve;}),response=new Promise<{id:string;url:string}>(resolve=>{release=resolve;});
+    const slow=topup.start("owner-acme",topupBody,NOW+1000,{async create(order){asked=order;reached();return response;}});
+    await waiting;
+    const fast=await topup.start("admin-acme",topupBody,NOW+1000,fakeProvider().provider);assert.equal(fast.status,"resumed");assert.ok(asked);
+    const before=handoffSnapshot(sql);
+    release({id:conflicting?"cs_test_conflicting":"cs_test_"+asked.id,url:conflicting?"https://checkout.stripe.test/conflict":"https://checkout.stripe.test/c/"+asked.id});
+    const result=await slow;
+    if(conflicting)assert.deepEqual(result,{status:"rejected",reason:"provider_unavailable"});else assert.deepEqual(result,fast);
+    assert.deepEqual(handoffSnapshot(sql),before);assert.equal(count(sql,"payment_orders WHERE kind='topup'"),1);
+  }finally{sql.close();}
+});
+
+
+for(const change of ["closed","confirmed"] as const)for(const existing of [false,true]){
+  test("topup "+change+" during provider work refuses "+(existing?"existing":"new")+" canonical URL",async()=>{
+    const {sql,db,topup,entered}=setup();
+    try{
+      await entered("acme",2500);
+      await topup.start("owner-acme",topupBody,NOW,fakeProvider(!existing).provider);
+      let afterChange:ReturnType<typeof handoffSnapshot>|undefined;
+      const raced=interleaveHandoff(db,handoffProviderWrite,()=>{
+        const order=rows(sql,"SELECT id FROM payment_orders WHERE kind='topup'")[0].id;
+        if(change==="closed")sql.prepare("UPDATE payment_orders SET provider_closed_at=? WHERE id=?").run(NOW+1000,order);
+        else sql.prepare("INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,occurred_at,recorded_at,payload_hash) VALUES ('during','during',?,1,'confirmed',1000,0,?,?,'test')")
+          .run(order,NOW+1000,NOW+1000);
+        afterChange=handoffSnapshot(sql);
+      });
+      const {provider,calls}=fakeProvider();
+      assert.deepEqual(await new BusinessTopupService(raced,newId).start("owner-acme",topupBody,NOW+1000,provider),
+        {status:"rejected",reason:"forbidden"});
+      assert.equal(calls.length,1);assert.deepEqual(handoffSnapshot(sql),afterChange);
+    }finally{sql.close();}
+  });
+}
+test("a still-live first topup session requested late extends exactly once and keeps its canonical identity",async()=>{
+  const {sql,clock,topup,entered}=setup();
+  try{
+    await entered("acme",2500);
+    await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
+    clock.value=NOW+10*60*1000;
+    const asked:CheckoutOrder[]=[];
+    const provider:CheckoutProvider={async create(order){
+      asked.push(order);assert.ok(order.expiresAt-clock.value>=30*60*1000);
+      return {id:"cs_test_"+order.id,url:"https://checkout.stripe.test/c/"+order.id};
+    }};
+    const resumed=await topup.start("admin-acme",topupBody,clock.value,provider);
+    assert.equal(resumed.status,"resumed");assert.equal(asked[0].expiresAt,clock.value+CHECKOUT_HOLD_MS);
+    const before=handoffSnapshot(sql);
+    assert.deepEqual(await topup.start("admin-acme",topupBody,clock.value+1,provider),resumed);
+    assert.deepEqual(asked[0],asked[1]);assert.deepEqual(handoffSnapshot(sql),before);
+  }finally{sql.close();}
+});
+test("direct topup handoff requires the current caller instead of using the order's original payer",async()=>{
+  const {sql,db,topup,entered}=setup();
+  try{
+    await entered("acme",2500);
+    await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
+    const id=String(rows(sql,"SELECT id FROM payment_orders WHERE kind='topup'")[0].id);
+    const order=await loadCheckoutOrder(db,id,"topup");assert.ok(order);
+    const {provider,calls}=fakeProvider(),before=handoffSnapshot(sql);
+    assert.deepEqual(await openCheckoutSession(db,order,provider,"resumed",NOW+1000),{status:"rejected",reason:"forbidden"});
+    assert.equal(calls.length,0);assert.deepEqual(handoffSnapshot(sql),before);
+  }finally{sql.close();}
 });

@@ -8,6 +8,9 @@ import { BLOCKED_PAGE_LIMIT } from "../lib/business/reentry-limits.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import { PaymentReconciler, type ProviderPayment, type ReconcileOrder } from "../lib/preseason/reconcile.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
+import {mutationDatabase,MutationPermissionError} from "../lib/auth/mutation-database.ts";
+import type {SessionIdentity} from "../lib/auth/session.ts";
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 
 /**
  * Founder decision, 2026-10-05: a company that LOST a bank dispute cannot start
@@ -403,4 +406,241 @@ test("the queue lists at most its page limit, oldest first, and the limit is wha
     assert.equal(BLOCKED_PAGE_LIMIT,200);
     assert.match(await (await import("node:fs/promises")).readFile("components/reentry-workspace.tsx","utf8"),/companies\.length>=BLOCKED_PAGE_LIMIT/);
   } finally {sql.close();}
+});
+
+const approvalState=(sql:DatabaseSync)=>({
+  approvals:rows(sql,"SELECT * FROM company_reentry_approvals ORDER BY dispute_order_id,lost_minor"),
+  audits:rows(sql,"SELECT * FROM audit_events ORDER BY id"),
+  permits:rows(sql,"SELECT * FROM mutation_authorization_guards ORDER BY id"),
+});
+
+/** Queue a call after all its prechecks, immediately before its atomic batch. */
+function heldApproval(db:Database){
+  let release=()=>{};let arrived=()=>{};
+  const gate=new Promise<void>(settle=>{release=settle;});
+  const reached=new Promise<void>(settle=>{arrived=settle;});
+  const held:Database={prepare:query=>db.prepare(query),async batch<T>(statements:Statement[]){arrived();await gate;return db.batch<T>(statements);}};
+  return {db:held,release,reached};
+}
+
+/** Explicit order fixture copied from the real checkout; all provider changes still use the reconciler. */
+function copyOrder(sql:DatabaseSync,from:string,id:string,kind="topup",mode="test",campaign="preseason"){
+  sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
+    pricing_version_id,pricing_tier_id,provider_checkout_id,created_at,expires_at)
+    SELECT ?,participant_id,company_id,?,?,?,amount_minor,support_minor,currency,pricing_version_id,pricing_tier_id,?,created_at,expires_at
+    FROM payment_orders WHERE id=?`).run(id,campaign,mode,kind,`cs_test_${id}`,from);
+}
+
+function originalSession(sql:DatabaseSync,accountId:string):SessionIdentity{
+  installDatabaseClock(sql,()=>NOW);
+  sql.prepare(`INSERT INTO auth_sessions(id,token_hash,account_id,created_at,expires_at,last_seen_at)
+    VALUES ('original-reentry','fixture-original',?,?,?,?)`).run(accountId,NOW-1000,NOW+120_000,NOW-1000);
+  return {sessionId:"original-reentry",accountId,email:`${accountId}@p.test`,expiresAt:NOW+120_000,platformRole:"user"};
+}
+
+test("a lost top-up appears in the company-wide queue and receives its own audited approval",async()=>{
+  const {sql,db,company,operator,order,settle,approve,service}=setup();
+  try{
+    company("acme");operator("op");
+    const entry=await order("acme");await settle(entry,{});
+    copyOrder(sql,entry,"topup-lost");
+    await settle("topup-lost",{});await settle("topup-lost",{disputes:[{status:"lost",amountMinor:700}]});
+    assert.deepEqual((await service.blocked("op")).map(row=>({order:row.disputeOrderId,amount:row.amountMinor})),[{order:"topup-lost",amount:700}]);
+    const money=()=>({ledger:rows(sql,"SELECT * FROM commercial_ledger_entries ORDER BY id"),founding:rows(sql,"SELECT * FROM founding_entries"),
+      support:rows(sql,"SELECT * FROM support_records ORDER BY id")});
+    const before=money();
+    assert.deepEqual(await approve("op","acme","topup-lost"),{status:"approved",disputeOrderId:"topup-lost"});
+    assert.deepEqual(await service.blocked("op"),[]);
+    assert.deepEqual(money(),before,"approval grants no money, support or founding place");
+    assert.deepEqual(rows(sql,"SELECT company_id,lost_minor FROM company_reentry_approvals"),[{company_id:"acme",lost_minor:700}]);
+    assert.deepEqual(await new CompanyReentryService(db).approve("op","acme","topup-lost","Replay",NOW+20_000),
+      {status:"already_approved",disputeOrderId:"topup-lost"});
+    assert.equal(rows(sql,"SELECT * FROM mutation_authorization_guards").length,0);
+  }finally{sql.close();}
+});
+
+test("the re-entry queue and approval reject other company, campaign, mode and non-support order kinds",async()=>{
+  const {sql,company,operator,order,approve,service}=setup();
+  try{
+    company("acme");company("other");operator("op");
+    const source=await order("acme");
+    for(const [id,kind,mode,campaign] of [
+      ["foreign-live","topup","live","preseason"],["foreign-campaign","entry","test","another-campaign"],
+      ["ad-order","advertising","test","preseason"],["games-order","games","test","preseason"],
+    ]){
+      copyOrder(sql,source,id,kind,mode,campaign);
+      sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,
+        occurred_at,recorded_at,payload_hash,lost_minor) VALUES (?,?,?,1,'disputed',2500,700,1,1,'fixture',700)`)
+        .run(`event-${id}`,`provider-${id}`,id);
+      const before=approvalState(sql);
+      assert.deepEqual(await approve("op","acme",id),{status:"rejected",reason:"not_found"});
+      assert.deepEqual(approvalState(sql),before);
+    }
+    assert.deepEqual(await service.blocked("op"),[]);
+    assert.deepEqual(await approve("op","other",source),{status:"rejected",reason:"not_found"});
+  }finally{sql.close();}
+});
+
+test("an unrelated deterministic audit-ID collision rolls the new approval and all permits back",async()=>{
+  const {sql,company,operator,lostDispute,approve}=setup();
+  try{
+    company("acme");operator("op");const id=await lostDispute("acme");
+    sql.prepare("INSERT INTO audit_events(id,action,target_id,details_json,created_at) VALUES (?,'unrelated','acme','{}',1)")
+      .run(`reentry-approved:${id}:2500`);
+    const before=approvalState(sql);
+    await assert.rejects(approve("op","acme",id),/UNIQUE constraint failed: audit_events.id/);
+    assert.deepEqual(approvalState(sql),before);
+  }finally{sql.close();}
+});
+
+for(const failure of ["abort","ignore"] as const)test(`an audit ${failure} cannot commit an unaudited approval`,async()=>{
+  const {sql,company,operator,lostDispute,approve}=setup();
+  try{
+    company("acme");operator("op");const id=await lostDispute("acme");
+    sql.exec(`CREATE TEMP TRIGGER fail_reentry_audit BEFORE INSERT ON audit_events WHEN NEW.action='company.reentry_approved'
+      BEGIN SELECT RAISE(${failure==="abort"?"ABORT,'injected audit failure'":"IGNORE"}); END`);
+    const before=approvalState(sql);
+    await assert.rejects(approve("op","acme",id),failure==="abort"?/injected audit failure/:/NOT NULL constraint failed: mutation_authorization_guards.id/);
+    assert.deepEqual(approvalState(sql),before);
+  }finally{sql.close();}
+});
+
+for(const corrupt of ["missing","actor","action","target","details","timestamp"] as const)
+  test(`an already-approved replay fails closed with a ${corrupt} canonical audit`,async()=>{
+    const {sql,company,operator,lostDispute,approve}=setup();
+    try{
+      company("acme");operator("op");operator("op2");const id=await lostDispute("acme");
+      await approve("op","acme",id);
+      const auditId=`reentry-approved:${id}:2500`;
+      if(corrupt==="missing")sql.prepare("DELETE FROM audit_events WHERE id=?").run(auditId);
+      if(corrupt==="actor")sql.prepare("UPDATE audit_events SET actor_id='op2' WHERE id=?").run(auditId);
+      if(corrupt==="action")sql.prepare("UPDATE audit_events SET action='unrelated' WHERE id=?").run(auditId);
+      if(corrupt==="target")sql.prepare("UPDATE audit_events SET target_id='different-company' WHERE id=?").run(auditId);
+      if(corrupt==="details")sql.prepare("UPDATE audit_events SET details_json='{}' WHERE id=?").run(auditId);
+      if(corrupt==="timestamp")sql.prepare("UPDATE audit_events SET created_at=1 WHERE id=?").run(auditId);
+      const before=approvalState(sql);
+      await assert.rejects(approve("op2","acme",id,"Changed caller note",NOW+20_000),/NOT NULL constraint failed: mutation_authorization_guards.id/);
+      assert.deepEqual(approvalState(sql),before,"replay neither blesses nor repairs an invalid prior pair");
+    }finally{sql.close();}
+  });
+
+test("concurrent retries retain the winning approver and its matching complete audit",async()=>{
+  const {sql,db,company,operator,lostDispute,approve}=setup();
+  try{
+    company("acme");operator("op");operator("op2");const id=await lostDispute("acme");
+    const held=heldApproval(db);
+    const losing=new CompanyReentryService(held.db).approve("op","acme",id,"Losing note",NOW+20_000);
+    await held.reached;
+    assert.deepEqual(await approve("op2","acme",id,"Winning note",NOW+10_000),{status:"approved",disputeOrderId:id});
+    const before=approvalState(sql);
+    held.release();
+    assert.deepEqual(await losing,{status:"already_approved",disputeOrderId:id});
+    assert.deepEqual(approvalState(sql),before);
+    assert.equal(before.approvals[0].approved_by,"op2");
+    const audit=before.audits.find(row=>row.id===`reentry-approved:${id}:2500`)!;
+    assert.equal(audit.actor_id,"op2");assert.equal(audit.created_at,NOW+10_000);
+    assert.deepEqual(JSON.parse(String(audit.details_json)),{disputeOrderId:id,lostMinor:2500,note:"Winning note"});
+  }finally{sql.close();}
+});
+
+test("a replay queued before a larger top-up loss cannot bless the old coverage; a fresh approval covers the new amount",async()=>{
+  const {sql,db,company,operator,order,settle,approve,service}=setup();
+  try{
+    company("acme");operator("op");const entry=await order("acme");await settle(entry,{});
+    copyOrder(sql,entry,"topup-growing");await settle("topup-growing",{disputes:[{status:"lost",amountMinor:700}]});
+    await approve("op","acme","topup-growing");
+    const held=heldApproval(db);
+    const replay=new CompanyReentryService(held.db).approve("op","acme","topup-growing","Stale replay",NOW+20_000);
+    await held.reached;
+    await settle("topup-growing",{disputes:[{status:"lost",amountMinor:1500}]});
+    const before=approvalState(sql);held.release();
+    assert.deepEqual(await replay,{status:"rejected",reason:"not_found"});
+    assert.deepEqual(approvalState(sql),before);
+    assert.deepEqual((await service.blocked("op")).map(row=>({order:row.disputeOrderId,amount:row.amountMinor})),[{order:"topup-growing",amount:1500}]);
+    assert.deepEqual(await approve("op","acme","topup-growing","Larger loss reviewed",NOW+30_000),{status:"approved",disputeOrderId:"topup-growing"});
+    assert.deepEqual(rows(sql,"SELECT lost_minor FROM company_reentry_approvals ORDER BY lost_minor"),[{lost_minor:700},{lost_minor:1500}]);
+    assert.deepEqual(await service.blocked("op"),[]);
+  }finally{sql.close();}
+});
+
+for(const replay of [false,true])for(const revoked of ["role","disabled","work-proof","membership"] as const)
+  test(`${replay?"replay":"fresh approval"} rechecks operator ${revoked} at the batch boundary without dependent writes`,async()=>{
+    const {sql,db,company,operator,lostDispute,approve}=setup();
+    try{
+      company("acme");operator("op");const id=await lostDispute("acme");
+      if(replay)await approve("op","acme",id);
+      const held=heldApproval(db);
+      const request=new CompanyReentryService(held.db).approve("op","acme",id,"Delayed request",NOW+20_000);
+      await held.reached;
+      if(revoked==="role")sql.exec("DELETE FROM platform_roles WHERE account_id='op' AND role='operator'");
+      if(revoked==="disabled")sql.prepare("UPDATE accounts SET disabled_at=? WHERE id='op'").run(NOW);
+      if(revoked==="work-proof")sql.exec("UPDATE accounts SET work_email_verified_at=NULL WHERE id='op'");
+      if(revoked==="membership")sql.exec("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES ('acme','op','admin',1)");
+      const before=approvalState(sql);held.release();
+      assert.deepEqual(await request,{status:"rejected",reason:revoked==="membership"?"own_company":"forbidden"});
+      assert.deepEqual(approvalState(sql),before);
+    }finally{sql.close();}
+  });
+
+for(const replay of [false,true])test(`${replay?"already-approved replay":"fresh approval"} uses the original mutation-context session even when a replacement is valid`,async()=>{
+  const {sql,db,company,operator,lostDispute,approve}=setup();
+  try{
+    company("acme");operator("op");const id=await lostDispute("acme");
+    if(replay)await approve("op","acme",id);
+    const identity=originalSession(sql,"op");const held=heldApproval(db);
+    const request=new CompanyReentryService(mutationDatabase(held.db,identity)).approve("op","acme",id,"Delayed request",NOW+20_000);
+    await held.reached;
+    sql.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason='rotated' WHERE id='original-reentry'").run(NOW);
+    sql.prepare(`INSERT INTO auth_sessions(id,token_hash,account_id,created_at,expires_at,last_seen_at)
+      VALUES ('replacement-reentry','fixture-replacement','op',?,?,?)`).run(NOW,NOW+120_000,NOW);
+    const before=approvalState(sql);held.release();
+    await assert.rejects(request,MutationPermissionError);
+    assert.equal(rows(sql,"SELECT revoked_at FROM auth_sessions WHERE id='replacement-reentry'")[0].revoked_at,null);
+    assert.deepEqual(approvalState(sql),before);
+  }finally{sql.close();}
+});
+
+for(const scope of ["mode","campaign","kind"] as const)test(`winning approval rechecks ${scope} after its precheck`,async()=>{
+  const {sql,db,company,operator,lostDispute}=setup();
+  try{
+    company("acme");operator("op");const id=await lostDispute("acme");const held=heldApproval(db);
+    const request=new CompanyReentryService(held.db).approve("op","acme",id,"Delayed request",NOW+20_000);
+    await held.reached;
+    if(scope==="mode")sql.prepare("UPDATE payment_orders SET mode='live' WHERE id=?").run(id);
+    if(scope==="campaign")sql.prepare("UPDATE payment_orders SET campaign_id='another-campaign' WHERE id=?").run(id);
+    if(scope==="kind")sql.prepare("UPDATE payment_orders SET kind='advertising' WHERE id=?").run(id);
+    const before=approvalState(sql);held.release();
+    assert.deepEqual(await request,{status:"rejected",reason:"not_found"});
+    assert.deepEqual(approvalState(sql),before);
+  }finally{sql.close();}
+});
+
+test("a valid original mutation context approves and replays the canonical pair without retaining permits",async()=>{
+  const {sql,db,company,operator,lostDispute}=setup();
+  try{
+    company("acme");operator("op");const id=await lostDispute("acme");const identity=originalSession(sql,"op");
+    const service=new CompanyReentryService(mutationDatabase(db,identity));
+    assert.deepEqual(await service.approve("op","acme",id,"Canonical note",NOW+10_000),{status:"approved",disputeOrderId:id});
+    const before=approvalState(sql);
+    assert.deepEqual(await service.approve("op","acme",id,"Replay note",NOW+20_000),{status:"already_approved",disputeOrderId:id});
+    assert.deepEqual(approvalState(sql),before);
+    assert.deepEqual(before.permits,[]);
+    assert.equal(before.approvals[0].note,"Canonical note");
+  }finally{sql.close();}
+});
+
+for(const failure of ["collision","missing"] as const)test(`a ${failure} audit in a valid mutation context fails atomically without being relabelled as session denial`,async()=>{
+  const {sql,db,company,operator,lostDispute,approve}=setup();
+  try{
+    company("acme");operator("op");const id=await lostDispute("acme");const auditId=`reentry-approved:${id}:2500`;
+    if(failure==="missing"){
+      await approve("op","acme",id);
+      sql.prepare("DELETE FROM audit_events WHERE id=?").run(auditId);
+    }else sql.prepare("INSERT INTO audit_events(id,action,target_id,details_json,created_at) VALUES (?,'unrelated','acme','{}',1)").run(auditId);
+    const identity=originalSession(sql,"op");const before=approvalState(sql);
+    await assert.rejects(new CompanyReentryService(mutationDatabase(db,identity)).approve("op","acme",id,"Reviewed",NOW+20_000),
+      error=>error instanceof Error&&!(error instanceof MutationPermissionError)&&
+        (failure==="collision"?/UNIQUE constraint failed: audit_events.id/:/NOT NULL constraint failed: mutation_authorization_guards.id/).test(error.message));
+    assert.deepEqual(approvalState(sql),before);
+  }finally{sql.close();}
 });

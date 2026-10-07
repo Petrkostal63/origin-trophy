@@ -1839,6 +1839,9 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
+> **Payment-line audit corrections — 2026-10-07, codex/p05-preview-integrity:** full main-to-top-ups review found top-up authority/SQL-expiry, lost-top-up-dispute scope and re-entry audit replay gaps. This branch integrates pinned narrow corrections #113 (2aa4d6e), #116 (3083ad3), #117 (63fbf96) and #119 (9739bd1), then repairs those remaining findings. Entry/top-up handoffs now carry current authenticated account, company/participant standing and original-session guards at hold extension, pre-provider and canonical response checkpoints, with strict execution-clock expiry. Company-wide lost entry/top-up disputes require an audited operator approval. Approval/replay requires the canonical complete audit pair in the same guarded batch; conflicting or missing evidence fails closed. The HTTP top-up boundary returns 409 approval-required. Historical cap tests align their explicit SQL clock; native delayed-expiry regressions stay unmocked. Worker targeted tests:351/351; re-entry service/HTTP:49/49; payment HTTP:9/9. Full combined gates, actual CI and non-author exact-HEAD re-review remain required. No schema change, live money/payout, product pricing change, remote operation or deployment is claimed by these local repairs. Founder authorization controls final merge; production remains outside this task.
+
+
 > **Checkout, test mode (2026-10-05), branch `claude/p05-checkout`, awaiting
 > independent review; no box below is checked by it.** Server-side entry
 > quote from the active pricing version (MASTER_PLAN 2.4's launch pricing,
