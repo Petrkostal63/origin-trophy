@@ -178,3 +178,16 @@ test("the panel says how many top-ups are left today; at the cap it explains the
   const {refusalView}=await loadModule("components/topup-form.tsx");
   assert.equal(refusalView("topup_daily_cap",{status:"topup_daily_cap",cap:3,used:3},"50").message,t.topupErrorDailyCap);
 });
+
+test("approval-required top-up explains the bank-dispute block without a payment form or promotional invitation",async()=>{
+  const blocked={status:"reentry_needs_approval"};
+  const html=await show({quote:blocked});
+  assert.ok(html.includes(esc(t.checkoutErrorReentry)));
+  assert.doesNotMatch(html,/class="checkout-form"/);
+  assert.doesNotMatch(html,new RegExp(esc(t.topupIntro).slice(0,30)));
+  const {refusalView}=await loadModule("components/topup-form.tsx");
+  const refused=refusalView("reentry_needs_approval",blocked,"50");
+  assert.equal(refused.message,t.checkoutErrorReentry);
+  assert.equal(refused.quote,null);
+  assert.equal(refused.amount,"50");
+});
