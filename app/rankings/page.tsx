@@ -15,8 +15,11 @@ export async function generateMetadata():Promise<Metadata> {
   const {t}=await getLanguage();
   return companiesMetadata(t,t.boardDesc);
 }
-export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string;sector?:string}>}) {
-  const [board,places,tiers,filters,{t,locale},requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),entryTiers(),searchParams,getLanguage(),headers()]);
+/** Query parameters may repeat; use the first value, just like URLSearchParams.get. */
+const firstQueryValue=(value:unknown):string|undefined=>typeof value==="string"?value:Array.isArray(value)&&typeof value[0]==="string"?value[0]:undefined;
+export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string|string[];sector?:string|string[]}>}) {
+  const [board,places,tiers,query,{t,locale},requestHeaders]=await Promise.all([publicBoard(),foundingPlaces(),entryTiers(),searchParams,getLanguage(),headers()]);
+  const filters={country:firstQueryValue(query.country),sector:firstQueryValue(query.sector)};
   const rows=board.rows.filter(c=>(!filters.country||c.country===filters.country)&&(!filters.sector||sectorKey(c.sector)===sectorKey(filters.sector)));
   const experience=experienceLabels(locale);
   const place=(step:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(step);
