@@ -2223,6 +2223,36 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.13 — Security, reliability and launch QA
 
+> **Current audit integration — 2026-10-06:** the narrow corrections below have independently passed review at their original exact heads: PR #114 `337fe4b8386338c970ede4813d0a47d0d7c6ca4f`, PR #115 `9066a35a729ee2181d0a0a2a0c26e1c76c300e9f`, PR #118 `ca24d7391d76f1d77adc72884d4097c759756ba6`, PR #120 `1ed3b3e07dceb45b7093eb7076417bbc3b2ac032`. Actual CI executed test/check/lint/build successfully at each SHA. Earlier pending-review notes in this section are historical provenance superseded for these individual corrections. `codex/p013-audit-fix-integration` combines only those changes on accepted main `cdfeb29904a1456ff5eb8d3a7060a07e8e5da191`. Overlapping fixture clock setup is installed once, preserving dynamic overrides and native-clock regressions; both audit notes are retained. The combined exact HEAD still requires its own full gates, CI and independent integration review. Founder alone merges. No deployment or launch checklist completion is claimed.
+>
+> Preview testing remains gated separately: accepted payment-stack integration, preview-only deployment/resource verification, Stripe-test webhook Access exception, and founder-confirmed inbox/payment/browser smoke. Operator eligibility has migrated-SQLite/source-level D1 evidence; the attempted native Miniflare smoke did not complete and is not claimed as passing. Auth-mail checks protect the final pre-sender checkpoint, not an external request already in flight. Preserve the separate P0.4 mailbox scope and no live payments/payouts.
+
+
+> **Atomic token-expiry correction (2026-10-06), codex/p013-token-expiry,
+> pending independent review and CI; no launch item is marked complete.**
+> Reset, generic email verification and Business work-email verification share
+> one random transaction permit, won only while the token is single-use/open,
+> its account enabled and its expiry strictly after millisecond SQLite execution
+> time. Every dependent mutation and final consumption require that same permit;
+> expiry cannot split a transaction into partial effects. Successful transactions
+> remove the ephemeral permit; failures roll it back. Existing mutation guard
+> table is reused, with no migration, secret or provider change. Boundary/native
+> delay/concurrent replay/disablement/audit rollback regressions cover the fix;
+> legacy synthetic-epoch fixtures explicitly install a test-only SQL clock.
+> Preview deployment and inbox verification remain separate gates.
+
+> **Generic verification boundary correction (2026-10-06),
+> codex/p013-verification-boundary, pending independent review and CI.**
+> Consumption now uses a persistent client-scoped 10/hour budget (the existing
+> reset-completion and work-verification budget), with generic 429 on exhaustion
+> and 503 on limiter outage before token lookup. CSRF/method/origin guards stay
+> ahead of it. The actual bearer-query verification page exports no-referrer
+> metadata. Regressions cover the real handler, counter exhaustion, outage,
+> forged identity/forwarded-IP headers, CSRF/origin failures and bundled page
+> metadata. This branch is independent of the atomic-expiry correction;
+> no provider, schema, design/CSS, deployment or launch-completion change.
+
+
 - [ ] Full server-side authorization review.
 - [ ] CSRF protection where applicable.
 - [ ] Sensitive-write rate limits.
@@ -2272,6 +2302,10 @@ model already carries both participant types and separate ranking universes.
 > **Any future assumption about a platform capability needs a test that asserts
 > the limit, and a smoke run against the deployed preview: behaviour that
 > happens to work locally proves nothing about the edge.**
+
+> Oct 6 independent review found page metadata can arrive after early asset requests. The follow-up applies document-response Referrer-Policy: no-referrer to all existing bearer-query verification/reset/work-email pages via next.config. A real headless browser with streamed late metadata reproduces the leak in a negative control and verifies the response header prevents it. Earlier metadata-only protection claims are superseded by this execution evidence. Re-review and new exact-HEAD CI remain required; no merge/deployment.
+
+> Pending Oct 6 audit correction, codex/p04-auth-mail-handoff: auth mail revalidates the current pending outbox, purpose/account/request-bound token, enabled active account, generic verification state and authoritative SQL expiry after asynchronous envelope opening, before the sender handoff. Immutable sealed payload and provider idempotency keys remain unchanged. Native-clock and lifecycle-race tests supplement explicit clocks for historical fixtures. Independent exact-HEAD review, real CI, private deployment and actual inbox proof remain required; no P0.4/P0.13 checklist is marked complete. No credentials/provider configuration or production change.
 
 ## P0.14 — Production cutover
 

@@ -1,3 +1,4 @@
+import {installDatabaseClock} from './helpers/database-clock.ts';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -33,6 +34,8 @@ import { launchPricing } from "../lib/preseason/rules.ts";
  */
 function migratedDatabase() {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  // Default synthetic fixture epoch; explicit race clocks override this, and native expiry tests install no override.
+  installDatabaseClock(sql,()=>1_000);
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;

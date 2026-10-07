@@ -144,6 +144,8 @@ async function guardedhandleVerifyEmail(request:Request,context:AuthContext):Pro
   const blocked=await guardMutation(request,context);
   if(blocked instanceof Response)return blocked;
   context=blocked;
+  const limited=await guardRate(context,"verificationConsume",clientIdentity(request));
+  if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
   const { accounts }=services(context);
