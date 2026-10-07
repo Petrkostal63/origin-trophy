@@ -264,6 +264,9 @@ test("one company's website can never leak onto another's row, including on the 
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
         .run(`order-${companyId}`,companyId,companyId,"preseason","live","entry",2500,2500,"EUR",
           launchPricing.id,"founding-ten",1,1_000_000);
+      // The board lists only companies holding a live founding entry.
+      sql.prepare("INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten) VALUES (?,?,?,?,?,?,1)")
+        .run(companyId,"preseason","live",companyId===companyA?1:2,1,`order-${companyId}`);
     }
     const repo=new PreseasonRepository(db);
     await repo.appendVerifiedPaymentState({id:"event-a",providerEventId:"provider-a",

@@ -1839,6 +1839,191 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 
+> **Payment-line audit corrections — 2026-10-07, codex/p05-preview-integrity:** full main-to-top-ups review found top-up authority/SQL-expiry, lost-top-up-dispute scope and re-entry audit replay gaps. This branch integrates pinned narrow corrections #113 (2aa4d6e), #116 (3083ad3), #117 (63fbf96) and #119 (9739bd1), then repairs those remaining findings. Entry/top-up handoffs now carry current authenticated account, company/participant standing and original-session guards at hold extension, pre-provider and canonical response checkpoints, with strict execution-clock expiry. Company-wide lost entry/top-up disputes require an audited operator approval. Approval/replay requires the canonical complete audit pair in the same guarded batch; conflicting or missing evidence fails closed. The HTTP top-up boundary returns 409 approval-required. Historical cap tests align their explicit SQL clock; native delayed-expiry regressions stay unmocked. Worker targeted tests:351/351; re-entry service/HTTP:49/49; payment HTTP:9/9. Full combined gates, actual CI and non-author exact-HEAD re-review remain required. No schema change, live money/payout, product pricing change, remote operation or deployment is claimed by these local repairs. Founder authorization controls final merge; production remains outside this task.
+
+
+> **Checkout, test mode (2026-10-05), branch `claude/p05-checkout`, awaiting
+> independent review; no box below is checked by it.** Server-side entry
+> quote from the active pricing version (MASTER_PLAN 2.4's launch pricing,
+> stored and audited by the first order while none is active), the minimum and the sponsored-ranking rule shown before
+> paying, payment terms (a DRAFT for legal review) accepted and recorded per
+> order, one guarded batch for order + terms + audit (who may pay and the
+> tier's capacity decided inside it; unpaid orders hold their place for 35
+> minutes and are resumed; a company whose checkout ended with a session open
+> starts no other for an hour, in case its payment is still being confirmed;
+> three entry checkouts per company per day), a Stripe test Checkout session
+> (at least 30 minutes, extending a hold asked for late), and the return
+> states on the company's page (a return confirms nothing). Not yet:
+> reconciliation of verified provider state into payment events, the support
+> ledger, the Founding Ten ordinal and the board; top-ups; live mode (needs
+> the founder's Stripe account, final terms and explicit activation).
+>
+> **Reconciliation, test mode (2026-10-05), branch `claude/p05-reconcile`,
+> stacked on `claude/p05-checkout`, awaiting independent review; no box below
+> is checked by it.** A verified, recorded Stripe test event brings the order
+> it names up to what Stripe holds now (read back from Stripe, never from the
+> event): one cumulative payment state per change, and in the same batch the
+> support record (source self), ledger entries that converge gross support,
+> eligible rank credit, refunds and chargebacks on that state, the company's
+> founding place (Founding Ten up to the badge limit; a full refund or a lost
+> dispute removes it as if the company never joined - founder's rule,
+> 2026-10-05 - while the ledger keeps the payment and the refund),
+> and support_confirmed / support_reversed / founder_joined events. Refunds and
+> open or lost disputes take rank credit back; a won dispute returns it. The
+> same event twice, events out of order and two at once all converge on the
+> latest state; a disagreeing provider state credits nothing and is audited
+> for an operator. Test payments never reach the live board. Not yet: a
+> scheduled sweep, the operator view (P0.7), rank-change events (P0.6),
+> top-ups, live mode.
+>
+> One founding place per company: the first live paid order holds it. A
+> second paid order of the same company, or a fully refunded order that is
+> reinstated after another order took the place, still counts as support
+> (real money, real rank credit) but gets no second place; the skip is
+> audited as `founding.reinstate_skipped`. A fully refunded or lost-dispute
+> order is released from the checkout hold at once. Re-entry after a lost
+> dispute needing operator approval (founder, 2026-10-05) lands separately
+> on `claude/p05-dispute-reentry`.
+>
+> **Top-ups, test mode (2026-10-05), branch `claude/p05-topups`, stacked on
+> `claude/p05-reconcile`, awaiting independent review; no box below is checked
+> by it.** A company that holds its confirmed founding entry adds promotional
+> support: the same Owner/Admin authority decided inside the one guarded
+> statement that writes the order (`lib/business/topup.ts`), the same payment
+> terms accepted per order, the same Stripe test session, hold and settling
+> window, and the same verified webhook -> `PaymentReconciler` -> ledger path
+> (order kind `topup`; the column's CHECK already allowed it, so there is no
+> migration). Before paying, the server shows current confirmed support, the
+> company's position on the test board, the proposed amount and its
+> PROVISIONAL position if confirmed (`provisionalRankEffect`; an equal total
+> does not pass a company that confirmed it earlier), labelled as commercial
+> visibility and as set only by confirmed support. Rank changes only when the
+> reconciler books confirmed support; a refund or lost dispute on a top-up
+> takes back only that top-up's credit, and a top-up order can neither create
+> nor remove the founding place (reconciliation touches it for `entry` orders
+> only). One open unpaid top-up per company (a duplicate submit of the SAME amount resumes it and the response carries `amountMinor`; a DIFFERENT amount is refused `quote_changed` with the pending amount in the quote, and the form flips to that amount so continuing is explicit);
+> top-ups and entry checkouts SHARE the daily limit of three unpaid attempts
+> (see the founder decisions applied below). `topupsEnabled` switches
+> top-ups off. UI: a top-up section under the payment step on
+> `/join/business`, English like the rest of the checkout copy. Not yet:
+> the operator view (P0.7), rank-change events (P0.6), live mode.
+>
+> **Founder decisions applied (issue #6, 2026-10-05), same branch, re-stacked on
+> the lost-dispute re-entry block (PR #107); still awaiting independent review:**
+> (1) The Sponsored Founding Board lists only companies holding a LIVE founding
+> entry (`calculateBoard` takes the set of founding-entry companies, loaded by
+> `PreseasonRepository.board`, the only board loader). A company whose entry was
+> removed (full refund or lost dispute) is not listed even while top-up credit
+> remains; the ledger is unchanged, and a new entry brings the listing back with
+> that credit. `provisionalRankEffect`'s `listable` follows the same rule.
+> (2) The daily limit counts ATTEMPTS, not money: only entry and top-up orders
+> without confirmed money count toward the three per company per day.
+> "Successful" = the order has a `payment_events` row with `confirmed_minor>0`
+> (cumulative and never deleted, so a paid order later refunded or lost still
+> counts as successful). Evaluated inside both `INSERT_ORDER` and `INSERT_TOPUP`
+> (race-safe) and in the pre-checks (`unpaidAttemptsToday`).
+> (3) No top-up while any dispute is open on any of the company's payments:
+> refusal `dispute_open` in the quote, `start`, `preview` and inside
+> `INSERT_TOPUP` (an open dispute is `support_records.state='disputed'`); UI text
+> in `flows-en.ts` and the form. (4) Business top-up minimum EUR 10.00
+> (`BUSINESS_TOPUP_MINIMUM_MINOR`, founder-approved 2026-10-05); a stored pricing
+> version cannot lower it, EUR 1.00 stays the individuals' minimum. (5) Top-up
+> form presets 25 / 50 / 100 / 250 EUR plus a custom field; 50 is highlighted
+> and preselected; presets under the server minimum are dropped; the server
+> still validates. Still open founder questions: a maximum or per-period top-up
+> amount limit (only the provider's single-payment ceiling applies) and a
+> rapid-top-up abuse rule (MASTER_PLAN "suspicious rapid top-ups").
+>
+> **Daily cap on top-ups (founder decision, issue #6, 2026-10-05), same branch,
+> awaiting independent review (money/authorization/migration 0032); no box
+> below is checked by it.** This replaces the earlier "accepted risk pending a
+> founder decision" about card testing through repeated SUCCESSFUL top-ups: a
+> company may have at most 3 top-ups per rolling 24 hours, separate from and in
+> addition to the 3 UNPAID attempts a day (entry and top-up together). The entry
+> checkout is not subject to it. "Counted" is defined in
+> `lib/business/topup-cap.ts`: a `kind='topup'` order of the company, campaign and
+> mode, created in the last 24h (`created_at>now-24h`), that is CONFIRMED (a
+> `payment_events` row with `confirmed_minor>0`, as `UNPAID_ATTEMPT`; a paid
+> order later refunded or lost still counts) or IN FLIGHT (no confirmed money
+> yet, `provider_closed_at IS NULL`, `expires_at>now-CHECKOUT_SETTLE_MS` and
+> either still open or with a provider session that may be paid late) - so
+> three in flight cannot exceed the cap, and an order that ended unpaid gives its
+> place back. Refusal: `topup_daily_cap`, HTTP 409, with a message that explains
+> the cap and that the company can contact support for an exception; enforced
+> inside `INSERT_TOPUP` (one statement, race-safe) and in the quote, start and
+> preview. An open top-up can still be resumed with none left. Exception
+> (migration `0032_company_topup_cap_exceptions.sql`): an operator, after
+> talking with the company, grants a cap of 4 to 20 for 1 to 168 hours
+> (`/operator/topup-caps`, Czech and English; lists companies at or one below
+> the cap or holding an exception), server-side authorized with the re-entry
+> operator rule (platform operator with a proved work mailbox, not a member of
+> the company), a required note, the exception and its audit row
+> (`company.topup_cap_exception_granted`) in one batch, idempotent on the
+> request key. The effective cap is max(3, cap of an exception active now:
+> `starts_at<=now<ends_at`); an exception only raises the cap and ends by
+> expiring. UI: the top-up panel shows "N top-ups left today" and the cap message
+> (English, `flows-en.ts`). Still open: provider risk control (Stripe Radar) is
+> a separate decision before live mode.
+> Note on abuse: refund cycling is not self-service: refunds are issued only on request by
+> an operator (founder decision, issue #6), so pay/refund/pay loops cannot be
+> automated by a company.
+
+> **Independent-review corrections (2026-10-05), branch
+> `codex/p05-topup-cap-review-fixes`, stacked on PR #108 exact
+> `40419c185001d133d1b221ae4a831a887c2b8ce8`; acceptance pending.**
+> The winning top-up INSERT checks the rolling count and exception window
+> against SQLite execution-time milliseconds, so an exception that expires
+> while the batch waits cannot authorize another order. Equality is expired;
+> refusal creates no order, terms, top-up audit or provider session.
+> Exception grants skip only an identical canonical audit on replay; a
+> conflicting audit ID or insertion failure rolls back the grant. Concurrent
+> retries preserve one exception and one matching audit, and an existing grant
+> with missing or altered audit fails closed. Regression coverage includes
+> exact expiry, delayed execution with native SQLite time, audit collision,
+> audit failure and concurrent retry. No founder pricing/cap/refund rule,
+> migration, live payment, payout or production deployment is changed.
+>
+
+> **Re-entry after a lost bank dispute (2026-10-05), branch
+> `claude/p05-dispute-reentry`, stacked on `claude/p05-reconcile`, awaiting
+> independent review (money/authorization/migration 0031); no box below is
+> checked by it.** Founder decision (issue #6): refunds only on request,
+> disputes accepted not contested; a company that LOST a bank dispute starts no
+> new checkout until an operator approves its re-entry, audited; a company
+> refunded on request may return at any time. The lost dispute is derived from
+> `payment_events.lost_minor` (disputes LOST as of the latest payment state,
+> written by the reconciler in the same batch as the state; migration 0031),
+> independent of any other dispute still open and of refunds, and back to 0 only
+> if a dispute is won. Review fixes: lost + open now blocks; the approval stores
+> the lost amount it covered, so a further loss on the same order blocks again;
+> the approval lookup is scoped to the company; the operator list route now
+> answers 403 (not 503) to an account without a proved work mailbox; the queue
+> shows a notice when it holds its 200-row limit; HTTP route tests added. Quote and
+> start refuse with `reentry_needs_approval`, and the same rule sits inside the
+> order-creating INSERT so a dispute lost between the quote and the write writes
+> nothing. Migration 0031 adds `payment_events.lost_minor` and
+> `company_reentry_approvals` (one row per order and lost amount covered); an
+> approval clears the amount lost so far only, a later loss blocks again. Operators (platform role `operator`, verified, enabled,
+> not a member of the company - checked inside the writing statement) approve
+> with a required note at `/operator/reentry` (list, approve, loading/error/
+> empty states; English and Czech) via `POST /api/operator/reentry/approve`;
+> the approval and its `company.reentry_approved` audit row are one idempotent
+> batch that keeps the first approver. Checkout refusal text is English only,
+> as the rest of the checkout is. Not yet: a link to the page from /admin or
+> the review workspace, an operator view of payment history (P0.7), a note to
+> the company when it is approved.
+>
+> Approval semantics: an approval covers the lost amount at approval time. A
+> dispute won and then lost again at the same amount stays approved; a larger
+> cumulative loss blocks again. The operator queue shows the cumulative lost
+> amount.
+>
+> **Pre-live blocker (before any live mode):** migration 0031 gave existing
+> `payment_events` rows `lost_minor=0`, so a company whose dispute was lost
+> before 0031 is not blocked until its order is next reconciled. Before live
+> mode, force a reconcile (or run a one-off backfill) of every order with a lost
+> dispute so `lost_minor` is populated.
+
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [ ] Calculate configured Business entry tier server-side.
 - [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
@@ -2038,7 +2223,10 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.13 — Security, reliability and launch QA
 
-> **Current audit integration — 2026-10-06:** the narrow corrections below have independently passed review at their original exact heads: PR #114 `337fe4b8386338c970ede4813d0a47d0d7c6ca4f`, PR #115 `9066a35a729ee2181d0a0a2a0c26e1c76c300e9f`, PR #118 `ca24d7391d76f1d77adc72884d4097c759756ba6`, PR #120 `1ed3b3e07dceb45b7093eb7076417bbc3b2ac032`. Actual CI executed test/check/lint/build successfully at each SHA. Earlier pending-review notes in this section are historical provenance superseded for these individual corrections. `codex/p013-audit-fix-integration` combines only those changes on accepted main `cdfeb29904a1456ff5eb8d3a7060a07e8e5da191`. Overlapping fixture clock setup is installed once, preserving dynamic overrides and native-clock regressions; both audit notes are retained. The combined exact HEAD still requires its own full gates, CI and independent integration review. Founder alone merges. No deployment or launch checklist completion is claimed.
+> **Recovery preparation — 2026-10-07 (pending review):** codex/p013-recovery-rehearsal adds docs/PREVIEW_RECOVERY.md and an isolated migrated-SQLite snapshot/restore exercise. It preserves all tables/schema and demonstrates post-bookmark security/delivery state loss. The runbook requires exact preview target/version evidence, complete write/consumer freeze and audited security/provider reconciliation; no remote restore, automatic export, maintenance tooling, deployment or launch acceptance is implemented. Backup/restore and rollback checklist items stay unchecked until native preview evidence and independent acceptance exist.
+
+
+> **Current audit integration — 2026-10-06:** the narrow corrections below have independently passed review at their original exact heads: PR #114 `337fe4b8386338c970ede4813d0a47d0d7c6ca4f`, PR #115 `9066a35a729ee2181d0a0a2a0c26e1c76c300e9f`, PR #118 `ca24d7391d76f1d77adc72884d4097c759756ba6`, PR #120 `1ed3b3e07dceb45b7093eb7076417bbc3b2ac032`. Actual CI executed test/check/lint/build successfully at each SHA. Earlier pending-review notes in this section are historical provenance superseded for these individual corrections. `codex/p013-audit-fix-integration` combines only those changes on accepted main `cdfeb29904a1456ff5eb8d3a7060a07e8e5da191`. Overlapping fixture clock setup is installed once, preserving dynamic overrides and native-clock regressions; both audit notes are retained. The combined PR #122 subsequently passed non-author exact-HEAD review and actual CI 37487855048 (840/840 tests, check/lint/build), and founder explicitly authorized merge of c93770d8f84e9f7f2d96b37ab599c72184e06ae1. It is now accepted main 0a985c1f9b9c8072dd4a3938d5a88a6adb20c7ca with an identical source tree. Later main/PR123 CI runs failed before jobs (startup_failure/BuildFailed); these are not successful CI or code-test failures. No deployment or launch checklist completion is claimed.
 >
 > Preview testing remains gated separately: accepted payment-stack integration, preview-only deployment/resource verification, Stripe-test webhook Access exception, and founder-confirmed inbox/payment/browser smoke. Operator eligibility has migrated-SQLite/source-level D1 evidence; the attempted native Miniflare smoke did not complete and is not claimed as passing. Auth-mail checks protect the final pre-sender checkpoint, not an external request already in flight. Preserve the separate P0.4 mailbox scope and no live payments/payouts.
 

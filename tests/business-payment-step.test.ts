@@ -4,7 +4,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import {
   BusinessPaymentStepService, COMPANY_MAY_START_PAYMENT, PAYMENT_CHECKOUT_AVAILABLE,
-  PAYMENT_PLATFORM_GAPS, PAYMENT_STEP_UNLOCKED, companyMayStartPaymentBindings,
+  PAYMENT_STEP_UNLOCKED, companyMayStartPaymentBindings,
   paymentStepBlockers, paymentStepUnlockedBindings,
 } from "../lib/business/payment-step.ts";
 import {
@@ -407,7 +407,7 @@ test("reading the payment step creates no order, support, credit, badge or event
 });
 
 // 9
-test("the checkout gaps stay declared while no checkout exists",async()=>{
+test("our side's limits stay declared beside an open step: test payments only, draft terms, and the provider",async()=>{
   const fixture=setup();
   try {
     approve(fixture.sql,"acme");
@@ -416,14 +416,21 @@ test("the checkout gaps stay declared while no checkout exists",async()=>{
     // cannot be completed - the two are separate facts and the approved case is
     // exactly where hiding ours would mislead.
     assert.equal(value.unlocked,true);
+    // Without the provider's credentials no checkout can open here, and the
+    // response says so first.
     assert.equal(value.checkoutAvailable,false);
-    assert.equal(PAYMENT_CHECKOUT_AVAILABLE,false);
     assert.deepEqual([...value.platformGaps],
-      ["checkout_not_implemented","payment_terms_not_recorded"]);
-    // The two travel together: a checkout that becomes available while its gap
-    // is still declared, or the reverse, is a screen that contradicts itself.
-    assert.equal(PAYMENT_CHECKOUT_AVAILABLE,
-      !PAYMENT_PLATFORM_GAPS.includes("checkout_not_implemented"));
+      ["provider_not_configured","live_payments_not_enabled","payment_terms_draft"]);
+    // With them, the checkout can open - and our remaining limits are still listed.
+    const configured=await fixture.payment.readiness("owner-acme","acme",true);
+    assert.equal(configured.status,"ok");
+    if(configured.status!=="ok")throw new Error("unreachable");
+    assert.equal(configured.value.checkoutAvailable,true);
+    assert.deepEqual([...configured.value.platformGaps],["live_payments_not_enabled","payment_terms_draft"]);
+    assert.equal(PAYMENT_CHECKOUT_AVAILABLE,true);
+    // A shut step stays shut whatever the provider: configuration opens nothing by itself.
+    const shut=await fixture.payment.readiness("owner-rival","rival",true);
+    assert.equal(shut.status==="ok"&&shut.value.unlocked,false);
   } finally {fixture.sql.close();}
 });
 
