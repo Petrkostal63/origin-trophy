@@ -303,10 +303,14 @@ added in the domain phase, together with the domain itself.
 
 ### If the gate check fails
 
-Take the address down first, investigate second: `npm run cf:deploy` redeploys
-the production phase, which has no workers.dev address. Then check the Access
-setting from step 3 (all Workers, **All traffic**, a founder-only policy) and run
-the check again before redeploying the preview.
+Stop the preview rollout and record the failed paths/statuses without tokens.
+Do not run a production deployment as a preview recovery shortcut: the phases
+share Worker and queue identities, so that command may affect production.
+The founder must restore the intended Access policy before testing continues.
+Keep all writes and consumers quiescent if protection cannot be established;
+see [Preview recovery and release evidence](PREVIEW_RECOVERY.md) for the freeze
+and exact-version recovery requirements. Retest the private gate before any
+approved preview rollout.
 
 Seen on the first preview deploy (2026-09-24): run immediately after
 `cf:preview:deploy`, the check failed on `/` and `/api/auth/csrf` with a 404 whose
@@ -384,10 +388,11 @@ phase is deployed.
   same run stay applied, and the previous Worker version keeps serving. Before
   running again, check that the running code tolerates the migrations that did
   apply, then fix forward in a pull request.
-- **Bad code:** `npx wrangler rollback --name origin-trophy` returns to the
-  previous Worker version, and `npx wrangler rollback --name origin-trophy-mail`
-  does the same for the mail Worker.
-  It restores code only and does not undo migrations.
+- **Bad code:** select a specific accepted preview application/mail version
+  pair after checking its live routing, database/queue bindings and compatibility
+  with the applied schema. Do not blindly choose the previous version: it may
+  belong to the other phase. Follow [Preview recovery](PREVIEW_RECOVERY.md).
+  Code rollback does not undo migrations or restore external provider state.
 - **Mail misbehaves:** switch mail off in the same order as above. First deploy
   the application from a commit with mail switched off: that removes its queue
   bindings, so no new intent is written. Then deploy the mail Worker from that

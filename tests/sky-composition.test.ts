@@ -116,3 +116,18 @@ test("centred on a tall screen: the Earth in the middle, the Moon above it, seen
     assert.ok(Math.hypot(...sub(shared.position,view.position))<1e-9,`${when}: centring moved the camera`);
   }
 });
+
+test("aimed at the Earth, the framing does not follow the Moon: the Earth keeps its place and size",()=>{
+  // Beside copy the hero aims at the Earth (lib/sky/scene.ts), so the copy can
+  // be measured clear of it once for every day.
+  for(const halfFov of [19*DEG,17*DEG,15*DEG]){
+    let distance:number|undefined;
+    for(const day of days){
+      const sky=skyAt(day);
+      const view=framedView(sky.moon.direction,sky.sun.direction,halfFov,4.6,undefined,true);
+      assert.ok(angleBetween(sub(view.target,view.position),sub([0,0,0],view.position))<1e-9,"aimed at the Earth");
+      if(distance===undefined)distance=view.distance;
+      else assert.ok(Math.abs(view.distance-distance)<1e-9,`the same distance on ${new Date(day).toISOString()}`);
+    }
+  }
+});

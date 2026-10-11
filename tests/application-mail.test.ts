@@ -1,3 +1,4 @@
+import {installDatabaseClock} from './helpers/database-clock.ts';
 import type { ApplicationMailSender } from "../lib/email/application-mail.ts";
 import { SqlMailRequestStore } from "../lib/email/provider-requests.ts";
 import { renderMail as renderLegacyMail } from "../lib/email/legacy-v1/templates.ts";
@@ -35,6 +36,8 @@ import type { Database, Statement } from "../lib/preseason/repository.ts";
  */
 function migratedDatabase() {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  // Default synthetic fixture epoch; explicit race clocks override this, and native expiry tests install no override.
+  installDatabaseClock(sql,()=>1_000);
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;

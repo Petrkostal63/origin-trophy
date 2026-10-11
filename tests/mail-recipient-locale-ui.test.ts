@@ -1,6 +1,6 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { writeFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
@@ -66,9 +66,7 @@ test("the real sign-in form syncs selected locale under the new session before n
   await signIn([accepted,{ok:true,status:200,data:{status:"updated",locale:"ja"}}]);
   assert.deepEqual(posts.map(post=>post.path),["/api/auth/sign-in","/api/account/locale"]);
   assert.deepEqual(posts[1].payload,{locale:"ja"});assert.equal(forgotten,1);assert.deepEqual(navigated,["/account"]);
-  const page=readFileSync("app/sign-in/page.tsx","utf8");
-  assert.match(page,/const \{locale,f:t\}=await getLanguage\(\)/);
-  assert.match(page,/<AuthForm mode="sign-in" locale=\{locale\} messages=\{t\}\/>/);
+  // Actual server locale/copy propagation is covered by auth-flow-locales SSR tests.
 });
 
 test("failed sign-in never syncs; a locale-save failure stays honest and retries without another sign-in",async()=>{

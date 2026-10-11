@@ -82,14 +82,46 @@ test("the preview draws the visitor's own name on the first place, marked as a p
   assert.deepEqual(drawnText(markup),["02","01","03","Pekárna U Nováků","NÁHLED"]);
   // The first place's reserved mark gives way to the plate; the others stay.
   assert.equal(markup.match(/class="empty-podium-seat/g)?.length,2);
-  // A long name is set narrower to fit, never cut short.
+  // A long name sets on two lines, whole, and narrower where it must - never cut short.
   const long=await renderWith({locale:"en",claimant:"International Consolidated Holdings",tag:"PREVIEW"});
-  assert.ok(drawnText(long).includes("International Consolidated Holdings"));
+  assert.deepEqual(drawnText(long).slice(3,5),["International","Consolidated Holdings"]);
   assert.match(long,/textLength="/);
 });
 
+/** The plate's width and every line's fitted length, from the drawn markup. */
+function plateOf(markup:string) {
+  const width=Number(markup.match(/<rect x="[^"]*" y="[^"]*" width="([^"]*)" height="62" fill="#16140f"/)?.[1]);
+  const lengths=[...markup.matchAll(/class="empty-podium-claimant-name"[^>]*textLength="([^"]*)"/g)].map(match=>Number(match[1]));
+  return {width,lengths};
+}
+
+test("a name in any script, or a row of capitals, is fitted inside its plate rather than spilling past it",async()=>{
+  for(const claimant of ["株式会社トヨタ自動車","株式会社トヨタ自動車工業株式会社","삼성전자주식회사 서울본사","MMMMMMMMMMMMM","WWW INTERNATIONAL HOLDINGS GROUP","Supercalifragilisticexpialidocious1234"]){
+    const markup=await renderWith({locale:"en",claimant,tag:"PREVIEW"});
+    const {width,lengths}=plateOf(markup);
+    assert.ok(width>=62&&width<=228,`${claimant}: plate ${width}`);
+    assert.ok(lengths.length>0,`${claimant} is fitted`);
+    for(const length of lengths)assert.ok(length<=width-24,`${claimant}: ${length} within ${width}`);
+  }
+});
+
+test("a typed name is set in one face: the wordmark's Bodoni for Latin-1 letters, one serif otherwise",async()=>{
+  const plain=await renderWith({locale:"cs",claimant:"Kovárna Novák",tag:"NÁHLED"});
+  assert.match(plain,/class="empty-podium-claimant-name" data-face="mark"/);
+  for(const claimant of ["Česká spořitelna","Łódź Studio","İş Bankası","株式会社"])
+    assert.match(await renderWith({locale:"cs",claimant,tag:"NÁHLED"}),/class="empty-podium-claimant-name" data-face="serif"/,claimant);
+});
+
 test("the preview keeps the name on the visitor's screen: nothing stores or sends it",()=>{
-  const source=fs.readFileSync(path.join(root,"components/podium-preview.tsx"),"utf8");
-  assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon|XMLHttpRequest|WebSocket|"use server"/);
-  assert.match(source,/useState\(""\)/,"the name lives in component state");
+  // Every module the typed name passes through.
+  for(const file of ["components/podium-preview.tsx","components/name-preview.tsx","components/perk-art.tsx","lib/preview-name.ts"]){
+    const source=fs.readFileSync(path.join(root,file),"utf8");
+    assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon|XMLHttpRequest|WebSocket|"use server"|history\.|location\.(href|search|hash)\s*=/,file);
+  }
+  // It lives in one variable of the tab's memory, and the field shows it.
+  const store=fs.readFileSync(path.join(root,"lib/preview-name.ts"),"utf8");
+  assert.match(store,/^let current="";$/m);
+  assert.equal(store.match(/current=/g)?.length,2,"set once at load, and only by setPreviewName");
+  const field=fs.readFileSync(path.join(root,"components/podium-preview.tsx"),"utf8");
+  assert.match(field,/setPreviewName\(next\)/);
 });

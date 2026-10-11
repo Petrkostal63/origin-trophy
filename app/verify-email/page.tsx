@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import { TokenConsumer } from "@/components/token-consumer";
 import { getLanguage } from "@/lib/i18n/server";
 export const dynamic="force-dynamic";
+
+// The query carries a bearer token: never send this URL as a Referer.
+export const metadata:Metadata={referrer:"no-referrer"};
 
 /**
  * Consuming a generic account-email confirmation. Unauthenticated on purpose,

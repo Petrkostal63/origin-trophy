@@ -6,14 +6,28 @@ countries: Negara
 sectors: Sektor
 entry: Perusahaan pendiri
 chapter: BAB PENDIRIAN
-titleA: Tempat Anda di
+titleA: Perusahaan Anda di
 titleB: panggung dunia.
-hero: Dunia akan memperhatikan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
+hero: Dunia akan memperhatikan perusahaan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
 discover: Saya ingin terlihat
 preparing: Segera diluncurkan. Hal besar butuh waktu.
-ambition: SEGELINTIR NAMA. SATU PODIUM.
+ambition: SATU DUNIA. SATU PODIUM.
+storyNav: Kisah
+storyTitle: Satu dunia. Satu podium.
+storyLede: Origin Trophy adalah satu panggung dunia dengan dua peringkat: satu untuk perusahaan, satu untuk individu. Dimulai dengan pra-musim di mana dukungan menentukan urutan, lalu berlanjut ke permainan di mana hanya hasil yang dihitung.
+storyPreseasonTitle: Pra-musim
+storyPreseason: Pertama datang pra-musim dengan peringkat bersponsornya. Setelah dibuka, sebuah tempat di dalamnya bisa didukung, dan kami mengatakannya terus terang: ini visibilitas, bukan penilaian kualitas. Hanya dukungan yang dikonfirmasi yang dihitung, dan pengembalian dana menguranginya lagi.
+storyGamesTitle: Origin Games
+storyGames: Nanti akan hadir permainan. Di sana hasil tidak bisa dibeli: hanya performa yang menentukan. Peringkat bersponsor dan hasil permainan tidak pernah dicampur.
+storyFoundingTitle: Bab pendiri
+storyFounding: Sepuluh perusahaan pertama menyimpan lencana Founding Ten selamanya. Lencana itu menandai urutan kedatangan mereka, bukan tempat mereka di peringkat.
+storyRulesTitle: Aturan tanpa pengecualian
+storyRule1: Urutan mengikuti dukungan yang dikonfirmasi; jika sama, yang lebih dulu mencapainya berada di atas.
+storyRule2: Tidak ada perusahaan, angka, atau aktivitas rekaan.
+storyRule3: Hanya logo yang disetujui yang ditampilkan.
+storyRule4: Hasil permainan tidak bisa dibeli.
 explore: Lihat podium
-board: Peringkat Pendiri Bersponsor
+board: Peringkat Bersponsor Perusahaan Pendiri
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
 all: Semua perusahaan
 empty: Podium masih kosong. Untuk saat ini.
@@ -62,6 +76,25 @@ download: Unduh kartu visibilitas bersponsor
 verified: Perusahaan terverifikasi
 countriesDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut negara.
 sectorsDesc: Jelajahi visibilitas bersponsor terkonfirmasi menurut sektor.
+leads: Memimpin
+yourCountry: Negara Anda
+countryEmpty: {country} belum memiliki perusahaan di peringkat. Perusahaan pertama dari sana yang masuk peringkat akan memimpin negaranya.
+noCountries: Belum ada negara di peringkat.
+noSectors: Belum ada sektor di peringkat. Perusahaan pertama yang masuk peringkat akan memimpin sektornya.
+countryPosition: Di negaranya
+sectorPosition: Di sektornya
+placeAbove: Satu peringkat di atas
+placeBelow: Satu peringkat di bawah
+supportGap: Selisih dukungan
+share: Bagikan
+copyLink: Salin tautan
+linkCopied: Tautan disalin
+badgeTitle: Lencana untuk situs perusahaan
+badgeHelp: Perusahaan dapat menampilkan posisi bersponsornya di situsnya sendiri. Lencana menautkan kembali ke sini dan diperbarui sendiri.
+badgeCopy: Salin kode
+badgeCopied: Kode disalin
+newTab: terbuka di tab baru
+supportTie: Dukungan sama: perusahaan yang lebih dulu mencapainya berada di atas.
 install: Tambahkan ke layar utama
 installDesc: Simpan Origin Trophy di ponsel Anda.
 ios: Di Safari, buka Bagikan, lalu pilih Tambahkan ke Layar Utama.
@@ -76,6 +109,12 @@ choosePerson: Individu
 choosePersonDesc: Seseorang yang ingin terlihat
 chooseLater: Hanya mengintip
 peopleNav: Individu
+peopleTitleA: Tempat Anda di
+peopleTitleB: panggung dunia.
+businessNav: Perusahaan
+siteDescription: Peringkat dunia bersponsor untuk perusahaan dan individu. Satu dunia. Satu podium.
+arrivalDesc: Urutan mengikuti dukungan berbayar yang dikonfirmasi. Perusahaan dan individu masing-masing punya peringkat sendiri.
+iAmCompany: Saya di sini mewakili perusahaan
 peopleHero: Kebanyakan orang hanya menonton. Anda tidak. Peringkat individu berdasarkan dukungan berbayar, terpisah dari perusahaan.
 peopleBoard: Peringkat bersponsor individu
 peopleEmpty: Tempat nomor satu masih kosong. Mengejutkan.
@@ -96,5 +135,87 @@ previewPrompt: Coba: ketik nama perusahaan Anda.
 previewPlaceholder: Nama perusahaan
 previewNote: Hanya pratinjau di layar Anda. Tidak ada yang disimpan atau dipublikasikan.
 previewTag: PRATINJAU
+previewYourCompany: Perusahaan Anda
+previewClear: Hapus nama
+previewTryIt: Coba dengan nama perusahaan Anda
+previewShownHere: Ditampilkan dengan nama perusahaan Anda, hanya di layar Anda.
 foundingOpen: Tempat Founding Ten yang tersisa
+rankHero: Tempat dunia melihat Anda.
+foundingHall: Sepuluh tempat untuk yang pertama. Masing-masing menyimpan lencana Founding Ten selamanya: lencana ini menghargai urutan bergabung, bukan posisi di peringkat.
+perksTitle: Apa yang Anda dapat dari tempat di peringkat
+perk1: Di peringkat dunia
+perk1Desc: Nama perusahaan Anda di peringkat publik yang dapat dibuka siapa saja, di mana saja. Tiga teratas berdiri di podium.
+perk2: Halaman perusahaan sendiri
+perk2Desc: Logo, deskripsi, negara, dan sektor di halaman Anda sendiri, ditandai sebagai perusahaan yang diverifikasi platform.
+perk3: Pertama di negeri sendiri
+perk3Desc: Peringkat juga dapat dilihat per negara dan per sektor. Menjadi perusahaan pertama dari negara atau sektor Anda dimulai di sini.
+perk4: Kartu untuk dibagikan
+perk4Desc: Gambar siap pakai posisi Anda untuk LinkedIn, situs web, atau siaran pers. Sekali klik.
+perk5: Lencana Founding Ten
+perk5Desc: Sepuluh perusahaan pertama yang membayar menyimpannya selamanya. Lencana ini milik yang datang pertama, bukan yang membayar paling banyak.
+perk6: Dalam 20 bahasa
+perk6Desc: Origin Trophy berbicara dalam 20 bahasa, sehingga orang di seluruh dunia dapat menemukan perusahaan Anda.
+tiersTitle: Lebih awal, lebih baik
+tierRange: Perusahaan ke-{from} sampai ke-{through}
+tierOpen: Mulai perusahaan ke-{from}
+tierFrom: mulai {price}
+tierBadge: + lencana Founding Ten selamanya
+tierNote: Jumlah masuk minimum yang direncanakan. Minimum memberi Anda tempat masuk, bukan posisi: urutan mengikuti total dukungan memenuhi syarat yang telah dikonfirmasi. Anda akan melihat ketentuan akhir dan daftar harga yang berlaku sebelum membayar.
+flowAuthSignIn: Masuk
+flowAuthSignUp: Buat akun
+flowAuthRegister: Daftar
+flowAuthEmail: Email
+flowAuthPassword: Kata sandi
+flowAuthSignInTitle: Masuk ke Origin Trophy
+flowAuthSignInIntro: Gunakan email dan kata sandi yang digunakan saat mendaftar.
+flowAuthSignUpTitle: Buat akun Origin Trophy Anda
+flowAuthSignUpIntro: Email masuk boleh berupa alamat pribadi. Anda akan mengonfirmasi email kerja perusahaan yang terpisah nanti saat pengajuan perusahaan.
+flowAuthPasswordHint: Minimal 12 karakter. Panjang lebih penting daripada simbol.
+flowAuthSubmitting: Sedang diproses…
+flowAuthSignInCta: Masuk
+flowAuthSignUpCta: Buat akun
+flowAuthHaveAccount: Sudah punya akun?
+flowAuthNoAccount: Belum punya akun?
+flowAuthSignUpAccepted: Periksa kotak masuk. Jika alamat itu belum terdaftar, konfirmasi sedang dikirim.
+flowAuthSignUpNeutral: Kami memberi jawaban yang sama apakah alamat sudah terdaftar atau belum, sehingga halaman ini tidak dapat dipakai untuk mengetahui siapa yang memiliki akun.
+flowAuthInvalidCredentials: Kombinasi email dan kata sandi itu tidak diterima.
+flowAuthSecondFactor: Kode verifikasi
+flowAuthSecondFactorHint: Kode enam digit dari aplikasi autentikator Anda.
+flowAuthSecondFactorWanted: Masukkan kode verifikasi dari aplikasi autentikator Anda.
+flowAuthEmailRequired: Masukkan alamat email akun Anda.
+flowAuthPasswordRequired: Masukkan kata sandi Anda.
+flowAuthPasswordTooShort: Kata sandi harus memiliki minimal 12 karakter.
+flowAuthCredentialsRejected: Alamat email atau kata sandi itu tidak diterima. Gunakan alamat email yang valid dan kata sandi minimal 12 karakter.
+flowAuthGenericFailure: Terjadi kesalahan. Tidak ada yang disimpan.
+flowAuthRateLimited: Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.
+flowAuthOffline: Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.
+flowAuthForgotPassword: Lupa kata sandi?
+flowAuthMailDeferred: Pengiriman email belum diaktifkan, jadi pesan belum dapat dikirim saat ini. Ini pekerjaan yang direncanakan, bukan kesalahan Anda.
+flowAuthLocaleSaveFailed: Anda sudah masuk, tetapi bahasa email tidak dapat disimpan.
+flowAuthContinueAccount: lanjut ke akun Anda
+flowAuthRetryLocaleSave: Coba simpan bahasa lagi
+flowAuthServiceUnavailable: Proses masuk dan pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
+flowResetAccount: Akun
+flowResetForgotTitle: Atur ulang kata sandi
+flowResetForgotIntro: Masukkan email yang digunakan saat mendaftar. Jika email tersebut terhubung ke akun, kami mengirim tautan untuk memilih kata sandi baru. Tautan hanya dapat digunakan sekali dan kedaluwarsa dalam satu jam.
+flowResetForgotCta: Kirim tautan pengaturan ulang
+flowResetResetRequested: Jika alamat ini terhubung ke akun, tautan pengaturan ulang sedang dikirim. Periksa kotak masuk dan, jika tidak ada, folder spam.
+flowResetResetTitle: Pilih kata sandi baru
+flowResetResetIntro: Pilih kata sandi baru untuk akun Anda. Saat diubah, semua sesi yang sedang masuk akan dikeluarkan.
+flowResetResetCodeLabel: Kode pengaturan ulang
+flowResetNewPassword: Kata sandi baru
+flowResetResetCta: Simpan kata sandi baru
+flowResetResetDone: Kata sandi Anda telah diubah dan semua sesi telah dikeluarkan. Masuk dengan kata sandi baru.
+flowResetResetInvalid: Tautan ini tidak lagi berfungsi: sudah digunakan, kedaluwarsa, atau diganti dengan tautan yang lebih baru. Minta tautan baru.
+flowResetResetRequestAgain: Minta tautan baru
+flowResetEmail: Email
+flowResetEmailRequired: Masukkan alamat email akun Anda.
+flowResetPasswordTooShort: Kata sandi harus memiliki minimal 12 karakter.
+flowResetPasswordHint: Minimal 12 karakter. Panjang lebih penting daripada simbol.
+flowResetSubmitting: Sedang diproses…
+flowResetSignInCta: Masuk
+flowResetMailDeferred: Pengiriman email belum diaktifkan, jadi pesan belum dapat dikirim saat ini. Ini pekerjaan yang direncanakan, bukan kesalahan Anda.
+flowResetRateLimited: Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.
+flowResetOffline: Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.
+flowResetGenericFailure: Terjadi kesalahan. Tidak ada yang disimpan.
 `);

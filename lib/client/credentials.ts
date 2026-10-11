@@ -1,4 +1,5 @@
-import { flows, type FlowMessages } from "../i18n/flows-en.ts";
+import type { CredentialCopy, AuthErrorCopy } from "../i18n/auth-copy.ts";
+import { flows as t } from "../i18n/flows-en.ts";
 
 /**
  * What the sign-in and sign-up form can decide for itself, and what it says
@@ -38,14 +39,14 @@ export type CredentialProblem={field:"email"|"password";message:string};
  * whether or not the address is registered, so the neutral sign-up response is
  * untouched.
  */
-export function credentialProblem(mode:AuthMode,email:string,password:string,t:FlowMessages=flows):CredentialProblem|null {
-  if(email.trim()==="")return {field:"email",message:t.emailRequired};
-  if(password==="")return {field:"password",message:t.passwordRequired};
+export function credentialProblem(mode:AuthMode,email:string,password:string,copy:CredentialCopy=t):CredentialProblem|null {
+  if(email.trim()==="")return {field:"email",message:copy.emailRequired};
+  if(password==="")return {field:"password",message:copy.passwordRequired};
   // Registration only. No stored password can be shorter than the current
   // floor, but refusing to even attempt a sign-in with one would turn a policy
   // note into a lockout if that floor ever moved.
   if(mode==="sign-up"&&password.length<PASSWORD_MIN_LENGTH)
-    return {field:"password",message:t.passwordTooShort};
+    return {field:"password",message:copy.passwordTooShort};
   return null;
 }
 
@@ -91,11 +92,14 @@ export function feedbackAfterEditing(
  * neither what happened nor what to change; it now names both candidates
  * without distinguishing between them.
  */
-export function authErrorMessage(code:string,status:number,t:FlowMessages=flows):string {
-  if(status===0)return t.offline;
-  if(code==="rate_limited")return t.rateLimited;
-  if(code==="invalid_credentials")return t.invalidCredentials;
-  if(code==="invalid_request")return t.credentialsRejected;
-  if(code==="delivery_unavailable")return t.mailDeferred;
-  return t.genericFailure;
+export function authErrorMessage(code:string,status:number,copy:AuthErrorCopy=t):string {
+  if(status===0)return copy.offline;
+  if(code==="rate_limited")return copy.rateLimited;
+  if(code==="invalid_credentials")return copy.invalidCredentials;
+  if(code==="invalid_request")return copy.credentialsRejected;
+  if(code==="delivery_unavailable")return copy.mailDeferred;
+  // Supplied auth-page copy can explain a service outage; legacy callers keep
+  // the exact generic default. This changes text only, never the API answer.
+  if(code==="auth_unavailable")return copy.serviceUnavailable??copy.genericFailure;
+  return copy.genericFailure;
 }
