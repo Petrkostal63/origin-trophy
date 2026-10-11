@@ -97,7 +97,10 @@ export function authErrorMessage(code:string,status:number,copy:AuthErrorCopy=t)
   if(code==="rate_limited")return copy.rateLimited;
   if(code==="invalid_credentials")return copy.invalidCredentials;
   if(code==="invalid_request")return copy.credentialsRejected;
-  if(code==="delivery_unavailable")return copy.mailDeferred;
+  // At sign-up the two 503s mean different things: no scheduler (nothing was
+  // created, try again later) and a refused first mail (the account exists).
+  if(code==="delivery_unavailable")return copy.signUpUnavailable;
+  if(code==="verification_mail_deferred")return copy.verificationMailDeferred;
   // Supplied auth-page copy can explain a service outage; legacy callers keep
   // the exact generic default. This changes text only, never the API answer.
   if(code==="auth_unavailable")return copy.serviceUnavailable??copy.genericFailure;

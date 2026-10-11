@@ -164,7 +164,7 @@ function readSealedPayload(plaintext:string):SealedResetPayload|null {
  * The person who actually controls the mailbox learns which case occurred from
  * the email sent in P0.2B: "confirm your address" or "you already have one".
  */
-export type SignUpResult={status:"verification_pending"}|{status:"delivery_unavailable"};
+export type SignUpResult={status:"verification_pending"}|{status:"verification_mail_deferred"};
 export type SignInResult=
   |{status:"authenticated";token:string;sessionId:string;accountId:string;expiresAt:number}
   /**
@@ -208,7 +208,7 @@ export class AccountService {
    *
    * An address that is already registered schedules nothing and spends the same
    * hashing work, so the neutral response is unchanged. A queue that refuses the
-   * intent is reported as `delivery_unavailable`: the account stays (the person
+   * intent is reported as `verification_mail_deferred`: the account stays (the person
    * can sign in and use the resend route), but the caller must not claim mail
    * is on its way. No scheduler means the caller deliberately sends no mail
    * (direct service callers); the HTTP handler refuses that case itself.
@@ -257,8 +257,11 @@ export class AccountService {
       try {
         await scheduler.schedule({kind:"email_verification_request",requestId:this.tokens.newRequestId(),
           accountId:id,requestedAt:now});
-      } catch {
-        return {status:"delivery_unavailable"};
+      } catch(error) {
+        // Name only: the message of a queue error can carry request detail, and
+        // nothing here may log the address, the account id or the intent.
+        console.warn("auth.signup.verification_schedule_failed",error instanceof Error?error.name:"unknown");
+        return {status:"verification_mail_deferred"};
       }
     }
     return {status:"verification_pending"};

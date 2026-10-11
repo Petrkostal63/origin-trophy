@@ -167,18 +167,25 @@ test("a duplicate sign-up is neutral: same answer, no second account, nothing qu
   } finally {sql.close();}
 });
 
-test("a queue that refuses the intent gives the same honest 503 as resend, never a false 202",async()=>{
+test("a queue that refuses the intent gives a distinct honest 503, never a false 202, and logs no PII",async()=>{
   const {sql,queue,context}=setup();
+  const warnings:unknown[][]=[];
+  const originalWarn=console.warn;
+  console.warn=(...args:unknown[])=>{warnings.push(args);};
   try {
     queue.break();
     const response=await signUp(context);
+    console.warn=originalWarn;
     assert.equal(response.status,503);
-    assert.deepEqual(await response.json(),{error:"delivery_unavailable"});
+    assert.deepEqual(await response.json(),{error:"verification_mail_deferred"});
+    assert.equal(warnings.length,1);
+    assert.equal(warnings[0][0],"auth.signup.verification_schedule_failed");
+    assert.doesNotMatch(JSON.stringify(warnings),new RegExp(EMAIL.split("@")[0],"i"));
     assert.equal(response.headers.get("retry-after"),"300");
     assert.equal(queue.sent.length,0);
     // The account is real and can use resend after signing in; nothing was minted.
     assert.deepEqual(snapshot(sql),{accounts:1,tokens:0,outbox:0});
-  } finally {sql.close();}
+  } finally {console.warn=originalWarn;sql.close();}
 });
 
 test("with no mail queue configured sign-up refuses up front and creates nothing",async()=>{

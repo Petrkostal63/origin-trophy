@@ -75,7 +75,7 @@ test("accepted English auth strings remain exact, including Unicode punctuation"
 
 test("all supported locales provide complete copy without broken Unicode; unknown visitor language resolves to English",()=>{
   for(const [code] of locales) {
-    const copy=authCopy(catalogs[code]);assert.equal(Object.keys(copy).length,34);
+    const copy=authCopy(catalogs[code]);assert.equal(Object.keys(copy).length,36);
     for(const [key,value] of Object.entries(copy)){assert.ok(value.trim(),code+":"+key);assert.doesNotMatch(value,/\uFFFD/);}
     if(code!=="en")for(const key of ["signInTitle","signUpNeutral","credentialsRejected","secondFactorHint"] as const)
       assert.notEqual(copy[key],authCopy(catalogs.en)[key]);
@@ -91,13 +91,14 @@ test("optional localized credential/error copy changes presentation only and pre
     assert.equal(credentialProblem("sign-up","user@example.test","short",copy)?.message,copy.passwordTooShort);
     assert.equal(credentialProblem("sign-in","admin-origin","short",copy),null);
     for(const [error,status,key] of [["network_error",0,"offline"],["rate_limited",429,"rateLimited"],["invalid_credentials",401,"invalidCredentials"],
-      ["invalid_request",400,"credentialsRejected"],["delivery_unavailable",503,"mailDeferred"],["auth_unavailable",503,"serviceUnavailable"],["unknown",503,"genericFailure"]] as const)
+      ["invalid_request",400,"credentialsRejected"],["delivery_unavailable",503,"signUpUnavailable"],["verification_mail_deferred",503,"verificationMailDeferred"],["auth_unavailable",503,"serviceUnavailable"],["unknown",503,"genericFailure"]] as const)
       assert.equal(authErrorMessage(error,status,copy),copy[key]);
     const marked={problem:{field:"password" as const,message:copy.passwordTooShort},message:copy.passwordTooShort};
     assert.deepEqual(feedbackAfterEditing(marked,"password"),{problem:null,message:null});
   }
   assert.equal(authErrorMessage("auth_unavailable",503),flows.genericFailure);
-  assert.equal(authErrorMessage("delivery_unavailable",503),flows.mailDeferred);
+  assert.equal(authErrorMessage("delivery_unavailable",503),flows.signUpUnavailable);
+  assert.equal(authErrorMessage("verification_mail_deferred",503),flows.verificationMailDeferred);
   assert.equal(credentialProblem("sign-up","","validpassword")?.message,flows.emailRequired);
 });
 
@@ -135,7 +136,7 @@ test("real form validation uses supplied local copy, clears matching feedback an
 
 test("real form displays localized neutral errors, mail-deferred and service-unavailable responses in every locale",async()=>{
   for(const [code] of locales)for(const [error,status,key] of [["invalid_credentials",401,"invalidCredentials"],["invalid_request",400,"credentialsRejected"],
-    ["rate_limited",429,"rateLimited"],["network_error",0,"offline"],["delivery_unavailable",503,"mailDeferred"],["auth_unavailable",503,"serviceUnavailable"]] as const) {
+    ["rate_limited",429,"rateLimited"],["network_error",0,"offline"],["delivery_unavailable",503,"signUpUnavailable"],["verification_mail_deferred",503,"verificationMailDeferred"],["auth_unavailable",503,"serviceUnavailable"]] as const) {
     reset(code,[{ok:false,status,error}]);await submit(credentials("sign-in"));
     const tree=render("sign-in");assert.ok(html(tree).includes(escape(authCopy(catalogs[code])[key])));
     assert.equal(posts.length,1);assert.equal(forgotten,0);assert.deepEqual(navigations,[]);

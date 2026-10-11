@@ -195,6 +195,8 @@ flowAuthLocaleSaveFailed: サインイン済みですが、メールの言語を
 flowAuthContinueAccount: アカウントへ進む
 flowAuthRetryLocaleSave: 言語の保存を再試行
 flowAuthServiceUnavailable: サインインと登録は一時的に利用できません。後で再試行してください。
+flowAuthSignUpUnavailable: 登録は一時的に利用できません。後でもう一度お試しください。
+flowAuthVerificationMailDeferred: アカウントは作成されましたが、確認メールを今は送信できませんでした。サインインして、アカウントから確認メールを再送してください。
 flowResetAccount: アカウント
 flowResetForgotTitle: パスワードをリセット
 flowResetForgotIntro: 登録に使ったメールアドレスを入力してください。アカウントに紐づく場合、新しいパスワードを設定するリンクを送信します。リンクは一度だけ使え、1時間で期限切れになります。

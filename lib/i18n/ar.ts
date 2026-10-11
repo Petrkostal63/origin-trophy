@@ -195,6 +195,8 @@ flowAuthLocaleSaveFailed: أنت مسجل الدخول، لكن تعذر حفظ 
 flowAuthContinueAccount: المتابعة إلى حسابك
 flowAuthRetryLocaleSave: إعادة محاولة حفظ اللغة
 flowAuthServiceUnavailable: تسجيل الدخول والتسجيل غير متاحين مؤقتًا. يرجى المحاولة لاحقًا.
+flowAuthSignUpUnavailable: التسجيل غير متاح مؤقتًا. يُرجى المحاولة لاحقًا.
+flowAuthVerificationMailDeferred: تم إنشاء حسابك، لكن تعذّر إرسال رسالة التأكيد الآن. سجّل الدخول واطلب رسالة تأكيد جديدة من حسابك.
 flowResetAccount: الحساب
 flowResetForgotTitle: إعادة تعيين كلمة المرور
 flowResetForgotIntro: أدخل البريد الإلكتروني الذي سجلت به. إذا كان مرتبطًا بحساب، نرسل رابطًا لاختيار كلمة مرور جديدة. يُستخدم الرابط مرة واحدة وتنتهي صلاحيته بعد ساعة.

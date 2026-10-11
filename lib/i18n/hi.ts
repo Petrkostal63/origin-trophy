@@ -195,6 +195,8 @@ flowAuthLocaleSaveFailed: आप साइन इन हैं, लेकिन 
 flowAuthContinueAccount: अपने खाते पर जाएँ
 flowAuthRetryLocaleSave: भाषा सहेजने का फिर प्रयास करें
 flowAuthServiceUnavailable: साइन इन और पंजीकरण अस्थायी रूप से उपलब्ध नहीं हैं। बाद में फिर प्रयास करें।
+flowAuthSignUpUnavailable: पंजीकरण अस्थायी रूप से उपलब्ध नहीं है। कृपया बाद में दोबारा कोशिश करें।
+flowAuthVerificationMailDeferred: आपका खाता बन गया है, लेकिन पुष्टि वाला ईमेल अभी भेजा नहीं जा सका। साइन इन करें और अपने खाते में नई पुष्टि मँगवाएँ।
 flowResetAccount: खाता
 flowResetForgotTitle: अपना पासवर्ड रीसेट करें
 flowResetForgotIntro: वह ईमेल दर्ज करें जिससे आपने पंजीकरण किया था। यदि वह किसी खाते से जुड़ा है, तो हम नया पासवर्ड चुनने के लिए एक लिंक भेजेंगे। लिंक एक बार काम करता है और एक घंटे में समाप्त हो जाता है।

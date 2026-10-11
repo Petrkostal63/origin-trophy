@@ -195,6 +195,8 @@ flowAuthLocaleSaveFailed: Giriş yaptın, ancak e-posta dilin kaydedilemedi.
 flowAuthContinueAccount: hesabına devam et
 flowAuthRetryLocaleSave: Dili kaydetmeyi tekrar dene
 flowAuthServiceUnavailable: Giriş ve kayıt geçici olarak kullanılamıyor. Lütfen daha sonra tekrar dene.
+flowAuthSignUpUnavailable: Kayıt geçici olarak kullanılamıyor. Lütfen daha sonra tekrar dene.
+flowAuthVerificationMailDeferred: Hesabın oluşturuldu ancak onay e-postası şu anda gönderilemedi. Giriş yap ve hesabında yeni bir onay iste.
 flowResetAccount: Hesap
 flowResetForgotTitle: Parolanızı sıfırlayın
 flowResetForgotIntro: Kayıt olurken kullandığınız e-postayı girin. Bir hesaba bağlıysa yeni parola seçmeniz için bir bağlantı göndeririz. Bağlantı bir kez kullanılabilir ve bir saat sonra geçerliliğini yitirir.

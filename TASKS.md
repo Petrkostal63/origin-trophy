@@ -1856,6 +1856,23 @@ model already carries both participant types and separate ranking universes.
 > signal during an outage only. Not yet proven on the preview: a real sign-up
 > mail through Resend after deploy. Tests:
 > `tests/auth-signup-verification-handoff.test.ts`. No checkbox changes.
+>
+> Review follow-up (same branch). The two 503s now differ. No scheduler:
+> `delivery_unavailable`, nothing created, copy "Registration is temporarily
+> unavailable". Queue refused after commit: `verification_mail_deferred` (503,
+> Retry-After 300), copy says the account exists and to sign in and resend, never
+> to sign up again (a repeat returns the neutral 202 and sends no mail). Both
+> strings are in all 20 catalogs (`flowAuthSignUpUnavailable`,
+> `flowAuthVerificationMailDeferred`). A refused schedule logs
+> `auth.signup.verification_schedule_failed` with the error name only.
+>
+> Accepted residuals, recorded on purpose:
+> 1. Timing: a new address pays one extra queue round trip that an existing
+>    address does not; mitigated by the sign-up rate limits.
+> 2. Outage-only 503 oracle: while the queue is down only new addresses get a
+>    503. Preferred over a dishonest 202 that promises mail which will not come.
+>    Suggested, not built: a metric or alert on sign-up schedule failures (the
+>    log line above is the hook), so an outage is noticed by operators.
 
 ## P0.5 — Business payments, support ledger and launch pricing
 

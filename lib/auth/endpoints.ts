@@ -9,7 +9,7 @@ import { SESSION_LIFETIME_MS } from "./session.ts";
 import { clearedSessionCookie, sessionCookie } from "./cookies.ts";
 import { CsrfProtection, csrfCookie, ANONYMOUS_BINDING } from "./csrf.ts";
 import {
-  authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity,
+  authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity, verificationMailDeferred,
   guardMutation, mutationHandler, guardRate, readField, readJsonBody, type AuthContext,
 } from "./http.ts";
 
@@ -67,8 +67,9 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
     if(error instanceof MutationPermissionError)throw error;
     return authError("invalid_request",400);
   }
-  // A queue that refused the request is the same generic 503 as resend gives.
-  if(result.status==="delivery_unavailable")return capabilityUnavailable();
+  // A queue that refused the request after the account committed is a distinct
+  // 503: the copy must send the person to resend, not to sign up again.
+  if(result.status==="verification_mail_deferred")return verificationMailDeferred();
   return authResponse({status:"verification_pending"},202);
 }
 
