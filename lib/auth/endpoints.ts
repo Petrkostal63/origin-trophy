@@ -50,16 +50,25 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
+  // Refused before any account-dependent work, on a static server fact, exactly
+  // like the reset and resend routes: "verification_pending" must never be
+  // promised, and no account created, when there is no queue to carry the mail.
+  if(!context.verificationScheduler)return capabilityUnavailable();
   const { accounts }=services(context);
+  let result;
   try {
     // Neutral by construction: the service returns the same result whether or
-    // not the address was taken, so there is nothing here to branch on.
-    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password"),
-      locale:chooseLocale(readCookie(request,"ot-language")??undefined,request.headers.get("accept-language")??"")},context.now());
+    // not the address was taken. A new account's verification request goes to
+    // the queue after the account commits; an existing address schedules nothing.
+    result=await accounts.signUp({email:readField(body,"email"),password:readField(body,"password"),
+      locale:chooseLocale(readCookie(request,"ot-language")??undefined,request.headers.get("accept-language")??"")},
+      context.now(),undefined,context.verificationScheduler);
   } catch(error) {
     if(error instanceof MutationPermissionError)throw error;
     return authError("invalid_request",400);
   }
+  // A queue that refused the request is the same generic 503 as resend gives.
+  if(result.status==="delivery_unavailable")return capabilityUnavailable();
   return authResponse({status:"verification_pending"},202);
 }
 
