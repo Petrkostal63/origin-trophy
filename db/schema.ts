@@ -658,9 +658,12 @@ export const paymentOrders=sqliteTable("payment_orders",{
   supportMinor:integer("support_minor").notNull(), currency:text("currency").notNull(),
   pricingVersionId:text("pricing_version_id").notNull().references(()=>pricingVersions.id),
   pricingTierId:text("pricing_tier_id").notNull(), providerCheckoutId:text("provider_checkout_id"),
+  // When the provider closed this order's unpaid checkout (0030).
+  providerClosedAt:integer("provider_closed_at"),
   createdAt:integer("created_at").notNull(), expiresAt:integer("expires_at").notNull(),
 },t=>[uniqueIndex("orders_checkout").on(t.providerCheckoutId),index("orders_company").on(t.companyId),
   index("orders_participant").on(t.participantId),
+  index("orders_holds").on(t.campaignId,t.mode,t.kind,t.expiresAt),
   check("orders_mode",sql`${t.mode} IN ('test','live')`),
   check("orders_kind",sql`${t.kind} IN ('entry','topup','advertising','games')`),
   check("orders_money",sql`${t.amountMinor} > 0 AND ${t.supportMinor} >= 0 AND ${t.supportMinor} <= ${t.amountMinor}`)]);
@@ -672,9 +675,20 @@ export const paymentEvents=sqliteTable("payment_events",{
   confirmedMinor:integer("confirmed_minor").notNull(), reversedMinor:integer("reversed_minor").notNull(),
   occurredAt:integer("occurred_at").notNull(), recordedAt:integer("recorded_at").notNull(),
   payloadHash:text("payload_hash").notNull(),
+  // Taken back by disputes LOST, as of this state (0031); see lib/business/checkout.ts.
+  lostMinor:integer("lost_minor").notNull().default(0),
 },t=>[uniqueIndex("events_provider_id").on(t.providerEventId),uniqueIndex("events_order_sequence").on(t.orderId,t.sequence),
   check("events_kind",sql`${t.kind} IN ('confirmed','refunded','disputed','reinstated')`),
-  check("events_money",sql`${t.confirmedMinor} >= 0 AND ${t.reversedMinor} >= 0 AND ${t.reversedMinor} <= ${t.confirmedMinor}`)]);
+  check("events_money",sql`${t.confirmedMinor} >= 0 AND ${t.reversedMinor} >= 0 AND ${t.reversedMinor} <= ${t.confirmedMinor}`),
+  check("events_lost",sql`${t.lostMinor} >= 0`)]);
+
+// The payment terms a member accepted for one order (P0.5 checkout, 0029).
+export const paymentTermsAcceptances=sqliteTable("payment_terms_acceptances",{
+  orderId:text("order_id").primaryKey().references(()=>paymentOrders.id),
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  termsVersion:text("terms_version").notNull(), acceptedAt:integer("accepted_at").notNull(),
+},t=>[index("payment_terms_account").on(t.accountId,t.acceptedAt)]);
 
 // A support record describes the commercial relationship. It is not a wallet
 // balance and it does not by itself grant rank credit; confirmed ledger entries do.
@@ -733,7 +747,8 @@ export const foundingEntries=sqliteTable("founding_entries",{
   orderId:text("order_id").notNull().references(()=>paymentOrders.id),
   foundingTen:integer("founding_ten",{mode:"boolean"}).notNull(),
 },t=>[primaryKey({columns:[t.companyId,t.campaignId,t.mode]}),
-  uniqueIndex("founding_ordinal").on(t.campaignId,t.mode,t.ordinal),check("founding_positive",sql`${t.ordinal}>0`)]);
+  uniqueIndex("founding_ordinal").on(t.campaignId,t.mode,t.ordinal),index("founding_order").on(t.orderId),
+  check("founding_positive",sql`${t.ordinal}>0`)]);
 
 /**
  * The company's logo, and the decision about whether it may be shown.
@@ -944,6 +959,26 @@ export const platformRoles=sqliteTable("platform_roles",{
   role:text("role").notNull(),createdAt:integer("created_at").notNull(),
 },t=>[primaryKey({columns:[t.accountId,t.role]}),check("platform_role",sql`${t.role} IN ('reviewer','operator')`)]);
 
+// An operator's approval for a company to check out again after a LOST bank
+// dispute (0031). One per lost-dispute order; it clears that dispute only.
+export const companyReentryApprovals=sqliteTable("company_reentry_approvals",{
+  disputeOrderId:text("dispute_order_id").notNull().references(()=>paymentOrders.id),
+  lostMinor:integer("lost_minor").notNull(),
+  companyId:text("company_id").notNull().references(()=>companies.id),
+  approvedBy:text("approved_by").notNull().references(()=>accounts.id),
+  approvedAt:integer("approved_at").notNull(), note:text("note").notNull(),
+},t=>[primaryKey({columns:[t.disputeOrderId,t.lostMinor]}),index("reentry_company").on(t.companyId),check("reentry_lost",sql`${t.lostMinor} > 0`),check("reentry_note",sql`length(${t.note}) BETWEEN 1 AND 2000`)]);
+
+// An operator's time-limited exception to the daily cap on successful top-ups (0032).
+export const companyTopupCapExceptions=sqliteTable("company_topup_cap_exceptions",{
+  id:text("id").primaryKey(),companyId:text("company_id").notNull().references(()=>companies.id),
+  cap:integer("cap").notNull(),startsAt:integer("starts_at").notNull(),endsAt:integer("ends_at").notNull(),
+  grantedBy:text("granted_by").notNull().references(()=>accounts.id),
+  note:text("note").notNull(),createdAt:integer("created_at").notNull(),
+},t=>[index("topup_cap_exc_company").on(t.companyId,t.endsAt),check("topup_cap_exc_cap",sql`${t.cap} BETWEEN 4 AND 20`),
+  check("topup_cap_exc_window",sql`${t.endsAt} > ${t.startsAt} AND ${t.endsAt} - ${t.startsAt} <= 604800000`),
+  check("topup_cap_exc_note",sql`length(${t.note}) BETWEEN 1 AND 2000`)]);
+
 /** Complete wire bytes, encrypted; immutable after the first writer wins. */
 export const mailProviderRequests=sqliteTable("mail_provider_requests",{
   deliveryKey:text("delivery_key").primaryKey(),purpose:text("purpose").notNull(),
@@ -965,7 +1000,7 @@ export const mutationAuthorizationGuards=sqliteTable("mutation_authorization_gua
   id:text("id").primaryKey(),allowed:integer("allowed").notNull(),
 },t=>[check("mutation_authorization_allowed",sql`${t.allowed} = 1`)]);
 
-// Launch waitlist (migration 0032). One row per normalized address, so a repeated
+// Launch waitlist (migration 0033). One row per normalized address, so a repeated
 // sign-up is idempotent. The row keeps the consent that was given: when, the
 // version of the consent text that was shown, and in which locale. `status`
 // reaches 'confirmed' only through the double opt-in link. The confirmation
@@ -1018,7 +1053,7 @@ export const waitlistMailOutbox=sqliteTable("waitlist_mail_outbox",{
   check("waitlist_mail_outbox_attempts",sql`${t.attempts} >= 0`),
   check("waitlist_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
-// When each launch milestone was first reached (migration 0032). `reached_at` is
+// When each launch milestone was first reached (migration 0033). `reached_at` is
 // taken from the real data (the confirmation time of the Nth company or sign-up),
 // `recorded_at` is when an operator's page first saw it. One row per milestone
 // for ever: recording is INSERT OR IGNORE and audited under a fixed event id.

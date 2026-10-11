@@ -132,6 +132,21 @@ export type PaymentStepBlocker=
  * What is still missing on OUR side, stated even when the company's own unlock
  * is satisfied.
  *
+ * Since P0.5's checkout exists (lib/business/checkout.ts) the two original gaps
+ * are closed and replaced by what is still true:
+ *
+ *   `live_payments_not_enabled` - only test payments are taken: live
+ *     credentials and live provider events are refused in code, and enabling
+ *     them is the founder's decision once the final terms are published;
+ *   `payment_terms_draft` - the payment terms a company accepts are recorded
+ *     per order, but they are a draft for legal review
+ *     (lib/business/payment-terms.ts).
+ *
+ * And one that depends on the deployment: `provider_not_configured` - the
+ * provider's test credentials are not set here, so no checkout can open.
+ *
+ * The history below is what the first two gaps said while they were true.
+ *
  * Neither of these is a fact about the applicant, and neither may be quietly
  * dropped when it stops being true - each is removed by the slice that actually
  * closes it:
@@ -152,18 +167,19 @@ export type PaymentStepBlocker=
  *     and charging a company now would still be taking money under terms nobody
  *     wrote. It is named here rather than discovered at checkout.
  */
-export const PAYMENT_PLATFORM_GAPS=["checkout_not_implemented","payment_terms_not_recorded"] as const;
-export type PaymentPlatformGap=typeof PAYMENT_PLATFORM_GAPS[number];
+export const PAYMENT_PLATFORM_GAPS=["live_payments_not_enabled","payment_terms_draft"] as const;
+export type PaymentPlatformGap=typeof PAYMENT_PLATFORM_GAPS[number]|"provider_not_configured";
+
+/** The gaps for this deployment: the provider's credentials first, when they are missing. */
+export const platformGapsFor=(providerConfigured:boolean):readonly PaymentPlatformGap[]=>
+  providerConfigured?PAYMENT_PLATFORM_GAPS:["provider_not_configured",...PAYMENT_PLATFORM_GAPS];
 
 /**
- * Whether a checkout exists at all.
- *
- * A constant, and `false`, because P0.5 has not been built. It is a named export
- * rather than an inline literal so the checkout slice has one obvious thing to
- * flip together with removing its gap - and so a regression can assert that
- * nothing flipped it while the gaps above still say it is missing.
+ * Whether a checkout exists at all: true since P0.5's test-mode checkout, flipped
+ * together with removing the `checkout_not_implemented` gap. Whether one can
+ * open HERE also needs the provider's credentials - see `readiness`.
  */
-export const PAYMENT_CHECKOUT_AVAILABLE=false;
+export const PAYMENT_CHECKOUT_AVAILABLE=true;
 
 export type PaymentStepView={
   companyId:string;
@@ -180,7 +196,7 @@ export type PaymentStepView={
    * is separate from `unlocked`.
    */
   roleMayPay:boolean;
-  /** Always false in this slice. See `PAYMENT_CHECKOUT_AVAILABLE`. */
+  /** A checkout exists and this deployment can open one (the provider is configured). */
   checkoutAvailable:boolean;
   /** What is still missing on our side, shown even when `unlocked` is true. */
   platformGaps:readonly PaymentPlatformGap[];
@@ -272,7 +288,7 @@ export class BusinessPaymentStepService {
    * database. Nothing the browser sends is trusted for identity or for standing;
    * `companyId` is only ever a lookup key that must pass the same gate.
    */
-  async readiness(accountId:string,companyId:unknown):Promise<PaymentStepResult> {
+  async readiness(accountId:string,companyId:unknown,providerConfigured=false):Promise<PaymentStepResult> {
     if(!identifierLike(companyId))return {status:"rejected",reason:"invalid_request"};
     const identity=await this.#db.prepare(`SELECT id AS accountId,
       work_email_verified_at AS workEmailVerifiedAt,disabled_at AS disabledAt,
@@ -314,8 +330,8 @@ export class BusinessPaymentStepService {
       // screen; `unlocked` above already refuses that combination.
       blockers:unlocked?[]:blockers,
       role,roleMayPay:canWriteAsRole(role),
-      checkoutAvailable:PAYMENT_CHECKOUT_AVAILABLE,
-      platformGaps:PAYMENT_PLATFORM_GAPS,
+      checkoutAvailable:PAYMENT_CHECKOUT_AVAILABLE&&providerConfigured,
+      platformGaps:platformGapsFor(providerConfigured),
     }};
   }
 }

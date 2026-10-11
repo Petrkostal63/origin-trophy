@@ -1,3 +1,4 @@
+import {installDatabaseClock} from './helpers/database-clock.ts';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -33,6 +34,8 @@ import { launchPricing } from "../lib/preseason/rules.ts";
  */
 function migratedDatabase() {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  // Default synthetic fixture epoch; explicit race clocks override this, and native expiry tests install no override.
+  installDatabaseClock(sql,()=>1_000);
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
@@ -261,6 +264,9 @@ test("one company's website can never leak onto another's row, including on the 
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
         .run(`order-${companyId}`,companyId,companyId,"preseason","live","entry",2500,2500,"EUR",
           launchPricing.id,"founding-ten",1,1_000_000);
+      // The board lists only companies holding a live founding entry.
+      sql.prepare("INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten) VALUES (?,?,?,?,?,?,1)")
+        .run(companyId,"preseason","live",companyId===companyA?1:2,1,`order-${companyId}`);
     }
     const repo=new PreseasonRepository(db);
     await repo.appendVerifiedPaymentState({id:"event-a",providerEventId:"provider-a",

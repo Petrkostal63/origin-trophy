@@ -4,13 +4,16 @@ import { InstallApp } from "@/components/install-app";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getLanguage } from "@/lib/i18n/server";
+import { sharedMetadata } from "@/lib/i18n/metadata";
 import "./globals.css";
 import "./prestige.css";
 export const dynamic="force-dynamic";
 export async function generateMetadata():Promise<Metadata> {
   const {t}=await getLanguage();
   return {
-    title:"Origin Trophy — "+t.board, description:t.hero,
+    // Shared pages name neither world; the companies' and the individuals'
+    // pages each set their own (lib/i18n/metadata.ts).
+    ...sharedMetadata(t),
     other:{google:"notranslate"},
     manifest:"/manifest.webmanifest",
     appleWebApp:{capable:true,title:"Origin Trophy",statusBarStyle:"black-translucent"},

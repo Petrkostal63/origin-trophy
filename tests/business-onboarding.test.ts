@@ -1,3 +1,4 @@
+import {installDatabaseClock} from './helpers/database-clock.ts';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -14,6 +15,8 @@ import type { Database, Statement } from "../lib/preseason/repository.ts";
 
 function migratedDatabase() {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  // These legacy fixtures use an injected epoch; native-clock coverage lives in auth-token-consumption-expiry.test.ts.
+  installDatabaseClock(sql,()=>1_000);
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { recordWebhook, verifyTestWebhook } from "@/lib/preseason/stripe-test";
+import { reconcileTestEvent, recordWebhook, testStripe, verifyTestWebhook, type StripeReader } from "@/lib/preseason/stripe-test";
+import { stripeTestSecret } from "@/lib/business/checkout-runtime";
 import type { Database } from "@/lib/preseason/repository";
 export const dynamic="force-dynamic";
 const reply=(message:string,status:number)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
@@ -16,5 +17,13 @@ export async function POST(request:Request) {
   catch {return reply("Invalid test event signature or mode",400);}
   try {await recordWebhook(config.DB as unknown as Database,event);}
   catch {console.error("stripe_test_inbox_failed");return reply("Event storage unavailable",503);}
-  return reply("Test event recorded for reconciliation",200);
+  // Recorded first, then reconciled: the order is brought up to what Stripe
+  // holds now. A transient failure answers 503, so Stripe delivers the event
+  // again; a disagreement is left to an operator and answered 200.
+  const secret=stripeTestSecret();
+  if(!secret)return reply("Test event recorded; reconciliation is not configured",503);
+  try {
+    const outcome=await reconcileTestEvent(config.DB as unknown as Database,testStripe(secret) as unknown as StripeReader,event,Date.now());
+    return reply(outcome==="failed"?"Test event recorded; an operator must reconcile it":`Test event ${outcome}`,200);
+  } catch {console.error("stripe_test_reconcile_failed");return reply("Test event recorded; reconciliation will be retried",503);}
 }

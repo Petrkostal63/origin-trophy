@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calculateBoard, quoteEntry, launchPricing, podiumChanged, type Company, type Order, type PaymentEvent } from "../lib/preseason/rules.ts";
 import { authorizeCompany, canWriteAsRole, transitionApplication, normalizeCompanyDomain, WRITE_ROLES, type Role } from "../lib/preseason/authorization.ts";
+const ALL:ReadonlySet<string>=new Set(["a","b","c","d"]);
 const scope={campaignId:"preseason",mode:"test" as const,currency:"EUR"};
 const companies:Company[]=["a","b","c","d"].map(id=>({id,slug:id,name:id,country:"CZ",sector:"Technology",summary:"",website:null,verification:"verified",rankingEligible:true}));
 function order(id:string,companyId:string,amountMinor:number,kind:Order["kind"]="entry"):Order {
@@ -36,35 +37,106 @@ test("launch tiers by company ordinal: 1-10 EUR 25, 11-100 EUR 50, 101 onward EU
 });
 test("higher paid support outranks early founder; ads and test money never pollute live scope",()=>{
   const a=order("a","a",2500),b=order("b","b",5000),ad=order("ad","a",100000,"advertising");
-  const board=calculateBoard(companies,[a,b,ad],[event(a),event(b),event(ad)],scope);
+  const board=calculateBoard(companies,[a,b,ad],[event(a),event(b),event(ad)],scope,ALL);
   assert.deepEqual(board.map(x=>[x.id,x.supportMinor]),[["b",5000],["a",2500]]);
-  assert.equal(calculateBoard(companies,[a,b],[event(a),event(b)],{...scope,mode:"live"}).length,0);
+  assert.equal(calculateBoard(companies,[a,b],[event(a),event(b)],{...scope,mode:"live"},ALL).length,0);
 });
 test("topups, partial refunds, full disputes, stale delivery and ties are deterministic",()=>{
   const a=order("a","a",2500),top=order("top","a",2500,"topup"),b=order("b","b",5000);
   const initial=[event(a,1,0,10),event(b,1,0,20),event(top,1,0,30)];
-  assert.deepEqual(calculateBoard(companies,[a,top,b],initial,scope).map(x=>x.id),["b","a"]);
+  assert.deepEqual(calculateBoard(companies,[a,top,b],initial,scope,ALL).map(x=>x.id),["b","a"]);
   const refund=event(b,2,1000,40);
-  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund],scope)[0].id,"a");
+  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund],scope,ALL)[0].id,"a");
   const stale={...event(b,1,0,20),recordedAt:90};
-  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund,stale],scope)[1].supportMinor,4000);
-  assert.equal(calculateBoard(companies,[b],[event(b),event(b,2,5000,110)],scope).length,0);
+  assert.equal(calculateBoard(companies,[a,top,b],[...initial,refund,stale],scope,ALL)[1].supportMinor,4000);
+  assert.equal(calculateBoard(companies,[b],[event(b),event(b,2,5000,110)],scope,ALL).length,0);
 });
+test("a delayed entry cannot backdate the total reached by a later top-up",()=>{
+  const a=order("a-entry","a",1000),top=order("a-topup","a",1000,"topup"),b=order("b-entry","b",2000);
+  const delayed={...event(a,1,0,100),recordedAt:400};
+  const paid=[delayed,event(top,1,0,300),event(b,1,0,200)];
+  for(const events of [paid,[...paid].reverse(),[paid[1],paid[0],paid[2]]]) {
+    const board=calculateBoard(companies,[a,top,b],events,scope,ALL);
+    assert.deepEqual(board.map(row=>[row.id,row.supportMinor,row.attainedAt]),[["b",2000,200],["a",2000,300]]);
+    // Delivery time is not the tie rule either: b keeps its provider attainment
+    // even if its only payment is recorded after both of a's orders.
+    assert.deepEqual(calculateBoard(companies,[a,top,b],events.map(e=>e.orderId===b.id?{...e,recordedAt:500}:e),scope,ALL)
+      .map(row=>[row.id,row.attainedAt]),[["b",200],["a",300]]);
+  }
+});
+
+test("a delayed contributing payment cannot backdate a total changed by a partial refund",()=>{
+  const a=order("a-entry","a",2500),top=order("a-topup","a",2500,"topup"),b=order("b-entry","b",4000);
+  const events=[{...event(a,1,0,100),recordedAt:500},event(top,1,0,300),event(top,2,1000,400),event(b,1,0,200)];
+  assert.deepEqual(calculateBoard(companies,[a,top,b],events,scope,ALL).map(row=>[row.id,row.supportMinor,row.attainedAt]),
+    [["b",4000,200],["a",4000,400]]);
+});
+
+test("stale lower sequences and accepted unchanged balances cannot move attainment or resurrect refunded credit",()=>{
+  const a=order("a-entry","a",2000),b=order("b-entry","b",1000);
+  const paid=[event(a,1,0,100),event(a,2,1000,400),event(b,1,0,300)];
+  const expected=[["b",1000,300],["a",1000,400]];
+  const stale={...event(a,1,0,900),id:"stale-a",providerEventId:"stale-provider-a",recordedAt:1000};
+  const unchanged=event(a,3,1000,800);
+  for(const events of [paid,[...paid,stale],[...paid,unchanged,stale]])
+    assert.deepEqual(calculateBoard(companies,[a,b],events,scope,ALL).map(row=>[row.id,row.supportMinor,row.attainedAt]),expected);
+});
+
+test("refund and reinstatement attain the current total anew without restoring its old tie priority",()=>{
+  const a=order("a-entry","a",2000),b=order("b-entry","b",2000);
+  const paid=[event(a,1,0,100),event(b,1,0,200)];
+  assert.deepEqual(calculateBoard(companies,[a,b],paid,scope,ALL).map(row=>[row.id,row.attainedAt]),[["a",100],["b",200]]);
+  const refund=event(a,2,1000,300),restored={...event(a,3,0,400),kind:"reinstated" as const};
+  assert.deepEqual(calculateBoard(companies,[a,b],[...paid,refund],scope,ALL).map(row=>[row.id,row.supportMinor,row.attainedAt]),
+    [["b",2000,200],["a",1000,300]]);
+  const reinstated=[...paid,refund,restored,{...restored,recordedAt:900}];
+  assert.deepEqual(calculateBoard(companies,[a,b],reinstated,scope,ALL).map(row=>[row.id,row.supportMinor,row.attainedAt]),
+    [["b",2000,200],["a",2000,400]]);
+  // A later accepted sequence with an older provider clock still cannot undo
+  // the chronology of the refund/reinstatement changes that came before it.
+  const backdatedRefund={...event(a,4,2000,50),recordedAt:1000};
+  const backdatedRestore={...event(a,5,0,80),kind:"reinstated" as const,recordedAt:1100};
+  assert.deepEqual(calculateBoard(companies,[a,b],[...reinstated,backdatedRefund,backdatedRestore],scope,ALL)
+    .map(row=>[row.id,row.supportMinor,row.attainedAt]),[["b",2000,200],["a",2000,400]]);
+});
+
+test("equal causal attainment uses stable ID; support totals and scope separation still take precedence",()=>{
+  const a=order("a-entry","a",1000),top=order("a-topup","a",1000,"topup"),b=order("b-entry","b",2000),c=order("c-entry","c",3000);
+  const ad=order("a-ad","a",100000,"advertising");
+  const outside=[{...order("a-live","a",100000),mode:"live" as const},
+    {...order("a-other-campaign","a",100000),campaignId:"other"},{...order("a-other-currency","a",100000),currency:"USD"}];
+  const events=[{...event(a,1,0,100),recordedAt:400},event(top,1,0,300),event(b,1,0,300),event(c,1,0,900),event(ad,1,0,950),
+    ...outside.map(o=>event(o,1,0,1000))];
+  for(const members of [companies,[...companies].reverse()])
+    assert.deepEqual(calculateBoard(members,[a,top,b,c,ad,...outside],[...events].reverse(),scope,ALL)
+      .map(row=>[row.id,row.rank,row.supportMinor,row.attainedAt]),[["c",1,3000,900],["a",2,2000,300],["b",3,2000,300]]);
+});
+
 test("replays cannot double credit; conflict, overflow and excessive reversal fail",()=>{
   const a=order("a","a",2500),e=event(a);
-  assert.equal(calculateBoard(companies,[a],[e,e],scope)[0].supportMinor,2500);
-  assert.throws(()=>calculateBoard(companies,[a],[e,{...e,reversedMinor:1}],scope));
-  assert.throws(()=>calculateBoard(companies,[a],[event(a,2,2501)],scope));
-  assert.throws(()=>calculateBoard(companies,[{...a,amountMinor:Number.MAX_SAFE_INTEGER+1}],[e],scope));
+  assert.equal(calculateBoard(companies,[a],[e,e],scope,ALL)[0].supportMinor,2500);
+  assert.throws(()=>calculateBoard(companies,[a],[e,{...e,reversedMinor:1}],scope,ALL));
+  assert.throws(()=>calculateBoard(companies,[a],[event(a,2,2501)],scope,ALL));
+  assert.throws(()=>calculateBoard(companies,[{...a,amountMinor:Number.MAX_SAFE_INTEGER+1}],[e],scope,ALL));
 });
 test("unapproved and suspended companies cannot enter board",()=>{
   const a=order("a","a",2500);
-  assert.equal(calculateBoard([{...companies[0],verification:"pending"}],[a],[event(a)],scope).length,0);
-  assert.equal(calculateBoard([{...companies[0],rankingEligible:false}],[a],[event(a)],scope).length,0);
+  assert.equal(calculateBoard([{...companies[0],verification:"pending"}],[a],[event(a)],scope,ALL).length,0);
+  assert.equal(calculateBoard([{...companies[0],rankingEligible:false}],[a],[event(a)],scope,ALL).length,0);
+});
+test("a company without a live founding entry is not listed, even with top-up credit; the ledger totals are untouched (founder 2026-10-05)",()=>{
+  const a=order("a","a",2500),top=order("top","a",5000,"topup"),b=order("b","b",2500);
+  const events=[event(a,1,0,10),event(top,1,0,20),event(b,1,0,30)];
+  const listed=calculateBoard(companies,[a,top,b],events,scope,new Set(["a","b"]));
+  assert.deepEqual(listed.map(x=>[x.id,x.supportMinor]),[["a",7500],["b",2500]]);
+  // Entry removed (refunded in full or lost): the top-up credit stays on the ledger, but a is not listed and b moves up.
+  const without=calculateBoard(companies,[a,top,b],[event(a,1,0,10),event(a,2,2500,15),event(top,1,0,20),event(b,1,0,30)],scope,new Set(["b"]));
+  assert.deepEqual(without.map(x=>[x.id,x.rank]),[["b",1]]);
+  assert.equal(calculateBoard(companies,[a,top],events.slice(0,2),scope,new Set()).length,0);
 });
 test("podium detection ignores support-only and below-podium changes",()=>{
   const orders=companies.map((c,i)=>order(c.id,c.id,10000-i*1000));
-  const board=calculateBoard(companies,orders,orders.map(o=>event(o)),scope);
+  const board=calculateBoard(companies,orders,orders.map(o=>event(o)),scope,ALL);
   assert.equal(podiumChanged(board,board.map(c=>({...c,supportMinor:c.supportMinor+1}))),false);
   assert.equal(podiumChanged(board,[board[1],board[0],board[2],board[3]]),true);
 });

@@ -7,11 +7,25 @@ sectors: 업종
 entry: 창립 기업 참여
 chapter: 창립의 시작
 titleA: 세계 무대 위,
-titleB: 당신의 자리.
-hero: 세상은 당신을 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
+titleB: 당신의 회사.
+hero: 세상은 당신의 회사를 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
 discover: 주목받고 싶어요
 preparing: 곧 시작합니다. 큰일은 한순간에 이루어지지 않죠.
-ambition: 몇 개의 이름. 하나의 시상대.
+ambition: 하나의 세계. 하나의 시상대.
+storyNav: 이야기
+storyTitle: 하나의 세계. 하나의 시상대.
+storyLede: Origin Trophy는 기업과 개인을 위한 두 개의 순위가 있는 하나의 세계 무대입니다. 후원이 순서를 정하는 프리시즌으로 시작해, 오직 결과만이 중요한 경기로 이어집니다.
+storyPreseasonTitle: 프리시즌
+storyPreseason: 먼저 후원 순위가 있는 프리시즌이 시작됩니다. 순위가 열리면 그 자리를 후원할 수 있으며, 분명히 말씀드립니다. 이것은 노출이지 품질에 대한 평가가 아닙니다. 확인된 후원만 반영되며, 환불되면 다시 차감됩니다.
+storyGamesTitle: Origin Games
+storyGames: 이후 경기가 시작됩니다. 그곳에서는 결과를 살 수 없고, 오직 실력만이 결정합니다. 후원 순위와 경기 결과는 절대 섞이지 않습니다.
+storyFoundingTitle: 창립 챕터
+storyFounding: 처음 10개 기업은 Founding Ten 배지를 영구히 간직합니다. 이는 합류한 순서를 나타낼 뿐, 순위의 자리를 뜻하지 않습니다.
+storyRulesTitle: 우리가 굽히지 않는 규칙
+storyRule1: 순서는 확인된 후원으로 정해지며, 같을 때는 그 금액에 먼저 도달한 쪽이 위에 섭니다.
+storyRule2: 지어낸 기업, 숫자, 활동은 없습니다.
+storyRule3: 승인된 로고만 표시합니다.
+storyRule4: 경기 결과는 살 수 없습니다.
 explore: 시상대 보기
 board: 창립 기업 후원 순위
 boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
@@ -62,6 +76,25 @@ download: 후원 노출 카드 다운로드
 verified: 검증된 기업
 countriesDesc: 국가별 확인된 후원 노출을 살펴보세요.
 sectorsDesc: 업종별 확인된 후원 노출을 살펴보세요.
+leads: 선두
+yourCountry: 내 국가
+countryEmpty: {country}에는 아직 순위에 오른 기업이 없습니다. 가장 먼저 순위에 오르는 기업이 그 국가의 선두가 됩니다.
+noCountries: 아직 순위에 오른 국가가 없습니다.
+noSectors: 아직 순위에 오른 업종이 없습니다. 가장 먼저 순위에 오르는 기업이 그 업종의 선두가 됩니다.
+countryPosition: 국가 내
+sectorPosition: 업종 내
+placeAbove: 한 계단 위
+placeBelow: 한 계단 아래
+supportGap: 후원 차이
+share: 공유
+copyLink: 링크 복사
+linkCopied: 링크가 복사되었습니다
+badgeTitle: 기업 웹사이트용 배지
+badgeHelp: 기업은 자사 웹사이트에 후원 순위를 표시할 수 있습니다. 배지는 이 페이지로 연결되며 자동으로 업데이트됩니다.
+badgeCopy: 코드 복사
+badgeCopied: 코드가 복사되었습니다
+newTab: 새 탭에서 열립니다
+supportTie: 후원이 같으면 먼저 도달한 기업이 더 높은 순위입니다.
 install: 홈 화면에 추가
 installDesc: 휴대전화에서 Origin Trophy를 만나세요.
 ios: Safari에서 공유를 열고 홈 화면에 추가를 선택하세요.
@@ -76,6 +109,12 @@ choosePerson: 개인
 choosePersonDesc: 주목받고 싶은 사람
 chooseLater: 잠깐 구경만
 peopleNav: 개인
+peopleTitleA: 세계 무대 위,
+peopleTitleB: 당신의 자리.
+businessNav: 기업
+siteDescription: 기업과 개인을 위한 후원 세계 순위. 하나의 세계. 하나의 시상대.
+arrivalDesc: 순위는 확인된 유료 후원으로 정해집니다. 기업과 개인은 각자의 순위가 있습니다.
+iAmCompany: 기업으로 왔습니다
 peopleHero: 대부분은 그저 구경만 합니다. 당신은 아니죠. 유료 후원에 따라 순위가 정해지는 개인 순위표로, 기업과는 분리되어 있습니다.
 peopleBoard: 개인 후원 순위
 peopleEmpty: 1위 자리가 비어 있습니다. 놀랍게도.
@@ -96,6 +135,10 @@ previewPrompt: 직접 해 보세요: 회사 이름을 입력하세요.
 previewPlaceholder: 회사 이름
 previewNote: 화면에서만 보이는 미리보기입니다. 아무것도 저장하거나 공개하지 않습니다.
 previewTag: 미리보기
+previewYourCompany: 내 회사
+previewClear: 이름 지우기
+previewTryIt: 회사 이름으로 해 보기
+previewShownHere: 회사 이름으로 보여 드립니다. 이 화면에서만요.
 foundingOpen: 남은 Founding Ten 자리
 waitlistTitle: Founding Ten이 열리면 이메일 한 통을 보내 드립니다.
 waitlistDesc: 결제는 발표 이후 출시 이벤트로 열립니다. 이메일을 남겨 주시면 그때 안내드립니다. 목록에 등록해도 비용은 없고 아무것도 예약되지 않습니다.
@@ -123,4 +166,82 @@ waitlistUnsubscribed: 수신 거부되었습니다. Founding Ten에 관한 메�
 waitlistUnsubscribeFailed: 이 수신 거부 링크는 유효하지 않습니다.
 waitlistUnsubscribeLink: 마음이 바뀌셨나요? 수신 거부
 waitlistPolicy: 대기 목록: Founding Ten이 열릴 때 이메일을 요청하시면 이메일 주소, 기업 또는 개인 여부, 선택 입력한 기업명, 언어, 동의한 시점과 문구를 저장합니다. 확인 메일을 한 통 보내며, 확인 후 오픈 소식을 안내드립니다. 모든 메일에 수신 거부 링크가 있습니다. 수신 거부 시 이후 메일은 중단되며, 거부했다는 기록은 보관합니다. 최종 정책에 보관 기간을 명시합니다.
+rankHero: 세상이 당신을 보는 곳.
+foundingHall: 가장 먼저 온 기업을 위한 열 자리. 각 기업은 Founding Ten 배지를 영구히 간직합니다. 이 배지는 순위가 아니라 참여 순서를 기립니다.
+perksTitle: 랭킹에 오르면 얻는 것
+perk1: 세계 랭킹에
+perk1Desc: 회사 이름이 누구나 어디서든 볼 수 있는 공개 랭킹에 올라갑니다. 상위 세 곳은 시상대에 섭니다.
+perk2: 회사 전용 페이지
+perk2Desc: 로고, 소개, 국가와 업종을 담은 전용 페이지에 플랫폼이 확인한 기업 표시가 붙습니다.
+perk3: 내 나라에서 첫 번째
+perk3Desc: 랭킹은 국가별, 업종별로도 볼 수 있습니다. 내 나라, 내 업종의 첫 번째 기업이 되는 일은 여기서 시작됩니다.
+perk4: 공유용 카드
+perk4Desc: LinkedIn, 웹사이트, 보도자료에 바로 쓰는 순위 이미지. 클릭 한 번이면 됩니다.
+perk5: Founding Ten 배지
+perk5Desc: 가장 먼저 결제한 열 개 기업이 영구히 간직합니다. 가장 많이 낸 곳이 아니라 가장 먼저 온 곳의 것입니다.
+perk6: 20개 언어로
+perk6Desc: Origin Trophy는 20개 언어를 지원하므로 전 세계 사람들이 당신의 회사를 찾을 수 있습니다.
+tiersTitle: 빠를수록 좋습니다
+tierRange: {from}~{through}번째 기업
+tierOpen: {from}번째 기업부터
+tierFrom: {price}부터
+tierBadge: + 영구 Founding Ten 배지
+tierNote: 계획된 최소 참가 금액입니다. 최소 금액은 참가를 보장할 뿐 순위를 보장하지 않습니다. 순위는 확인된 적격 후원 총액으로 정해집니다. 최종 조건과 유효한 가격표는 결제 전에 확인할 수 있습니다.
+flowAuthSignIn: 로그인
+flowAuthSignUp: 계정 만들기
+flowAuthRegister: 가입
+flowAuthEmail: 이메일
+flowAuthPassword: 비밀번호
+flowAuthSignInTitle: Origin Trophy 로그인
+flowAuthSignInIntro: 가입할 때 사용한 이메일과 비밀번호를 입력하세요.
+flowAuthSignUpTitle: Origin Trophy 계정 만들기
+flowAuthSignUpIntro: 로그인 이메일은 개인 주소여도 됩니다. 나중에 기업 신청 과정에서 별도의 회사 업무 이메일을 확인합니다.
+flowAuthPasswordHint: 12자 이상. 기호보다 길이가 더 중요합니다.
+flowAuthSubmitting: 처리 중…
+flowAuthSignInCta: 로그인
+flowAuthSignUpCta: 계정 만들기
+flowAuthHaveAccount: 이미 계정이 있나요?
+flowAuthNoAccount: 아직 계정이 없나요?
+flowAuthSignUpAccepted: 받은편지함을 확인하세요. 이 주소가 아직 등록되지 않았다면 확인 메일이 도착할 예정입니다.
+flowAuthSignUpNeutral: 주소가 등록되었는지와 관계없이 같은 답변을 하므로 이 페이지로 누가 계정을 갖고 있는지 알아낼 수 없습니다.
+flowAuthInvalidCredentials: 이 이메일과 비밀번호 조합이 승인되지 않았습니다.
+flowAuthSecondFactor: 인증 코드
+flowAuthSecondFactorHint: 인증 앱의 6자리 코드입니다.
+flowAuthSecondFactorWanted: 인증 앱의 인증 코드를 입력하세요.
+flowAuthEmailRequired: 계정의 이메일 주소를 입력하세요.
+flowAuthPasswordRequired: 비밀번호를 입력하세요.
+flowAuthPasswordTooShort: 비밀번호는 12자 이상이어야 합니다.
+flowAuthCredentialsRejected: 이 이메일 주소 또는 비밀번호가 승인되지 않았습니다. 유효한 이메일 주소와 12자 이상의 비밀번호를 사용하세요.
+flowAuthGenericFailure: 문제가 발생했습니다. 아무것도 저장되지 않았습니다.
+flowAuthRateLimited: 시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.
+flowAuthOffline: 서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.
+flowAuthForgotPassword: 비밀번호를 잊으셨나요?
+flowAuthMailDeferred: 이메일 전송은 아직 활성화되지 않아 지금은 메시지를 보낼 수 없습니다. 예정된 작업이며 사용자의 잘못이 아닙니다.
+flowAuthLocaleSaveFailed: 로그인되었지만 이메일 언어를 저장하지 못했습니다.
+flowAuthContinueAccount: 계정으로 계속 이동
+flowAuthRetryLocaleSave: 언어 저장 다시 시도
+flowAuthServiceUnavailable: 로그인과 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도하세요.
+flowResetAccount: 계정
+flowResetForgotTitle: 비밀번호 재설정
+flowResetForgotIntro: 가입할 때 사용한 이메일을 입력하세요. 계정에 연결된 주소라면 새 비밀번호를 설정할 링크를 보내드립니다. 링크는 한 번만 사용할 수 있으며 한 시간 후 만료됩니다.
+flowResetForgotCta: 재설정 링크 보내기
+flowResetResetRequested: 이 주소가 계정에 연결되어 있다면 재설정 링크가 전송됩니다. 받은편지함에 없으면 스팸 폴더도 확인하세요.
+flowResetResetTitle: 새 비밀번호 설정
+flowResetResetIntro: 계정의 새 비밀번호를 설정하세요. 변경하면 로그인된 모든 세션에서 로그아웃됩니다.
+flowResetResetCodeLabel: 재설정 코드
+flowResetNewPassword: 새 비밀번호
+flowResetResetCta: 새 비밀번호 저장
+flowResetResetDone: 비밀번호가 변경되었고 모든 세션에서 로그아웃되었습니다. 새 비밀번호로 로그인하세요.
+flowResetResetInvalid: 이 링크는 더 이상 사용할 수 없습니다. 이미 사용되었거나, 만료되었거나, 새 링크로 교체되었습니다. 새 링크를 요청하세요.
+flowResetResetRequestAgain: 새 링크 요청
+flowResetEmail: 이메일
+flowResetEmailRequired: 계정의 이메일 주소를 입력하세요.
+flowResetPasswordTooShort: 비밀번호는 12자 이상이어야 합니다.
+flowResetPasswordHint: 12자 이상. 기호보다 길이가 더 중요합니다.
+flowResetSubmitting: 처리 중…
+flowResetSignInCta: 로그인
+flowResetMailDeferred: 이메일 전송은 아직 활성화되지 않아 지금은 메시지를 보낼 수 없습니다. 예정된 작업이며 사용자의 잘못이 아닙니다.
+flowResetRateLimited: 시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.
+flowResetOffline: 서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.
+flowResetGenericFailure: 문제가 발생했습니다. 아무것도 저장되지 않았습니다.
 `);

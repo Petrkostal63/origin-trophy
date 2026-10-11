@@ -6,12 +6,26 @@ countries: 国家
 sectors: 行业
 entry: 创始企业
 chapter: 创始篇章
-titleA: 在世界舞台上
-titleB: 占据一席之地。
-hero: 世界终会注意到你。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
+titleA: 让你的企业
+titleB: 站上世界舞台。
+hero: 世界终会注意到你的企业。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
 discover: 我想被看见
 preparing: 即将上线。好事不怕晚。
-ambition: 寥寥数名，一座领奖台。
+ambition: 一个世界，一座领奖台。
+storyNav: 我们的故事
+storyTitle: 一个世界，一座领奖台。
+storyLede: Origin Trophy 是一座世界舞台，设有两个榜单：一个属于企业，一个属于个人。它从季前赛开始，由支持决定排序；之后进入比赛，只看成绩。
+storyPreseasonTitle: 季前赛
+storyPreseason: 首先是季前赛及其赞助榜单。榜单开放后，榜上的位置即可获得支持；我们明确说明：这是曝光，而不是对品质的评判。只计算已确认的支持，退款会将其扣除。
+storyGamesTitle: Origin Games
+storyGames: 之后将迎来比赛。在那里，成绩无法购买，只由表现决定。赞助榜单与比赛成绩永不混合。
+storyFoundingTitle: 创始篇章
+storyFounding: 前十家企业将永久保留 Founding Ten 徽章。它记录的是加入的先后顺序，而不是榜单上的位置。
+storyRulesTitle: 绝不变通的规则
+storyRule1: 排序取决于已确认的支持；支持相同时，先达到该金额者排名在前。
+storyRule2: 不虚构任何企业、数字或活动。
+storyRule3: 只展示已获批准的标志。
+storyRule4: 比赛成绩无法购买。
 explore: 看看领奖台
 board: 创始企业赞助排行榜
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
@@ -62,6 +76,25 @@ download: 下载赞助展示卡
 verified: 已验证企业
 countriesDesc: 按企业所在国家浏览已确认的赞助展示。
 sectorsDesc: 按企业所属行业浏览已确认的赞助展示。
+leads: 领先
+yourCountry: 你的国家/地区
+countryEmpty: {country}在榜单上还没有企业。第一家登上榜单的当地企业将领跑其国家/地区。
+noCountries: 榜单上还没有任何国家/地区。
+noSectors: 榜单上还没有任何行业。第一家登上榜单的企业将领跑其行业。
+countryPosition: 在其国家/地区
+sectorPosition: 在其行业
+placeAbove: 上一名
+placeBelow: 下一名
+supportGap: 支持差额
+share: 分享
+copyLink: 复制链接
+linkCopied: 链接已复制
+badgeTitle: 企业网站徽章
+badgeHelp: 企业可以在自己的网站上展示其赞助位置。徽章链接回此页面，并会自动更新。
+badgeCopy: 复制代码
+badgeCopied: 代码已复制
+newTab: 在新标签页中打开
+supportTie: 支持相同：先达到该金额的企业排名更高。
 install: 添加到主屏幕
 installDesc: 将 Origin Trophy 放在您的手机上。
 ios: 在 Safari 中打开“分享”，然后选择“添加到主屏幕”。
@@ -76,6 +109,12 @@ choosePerson: 个人
 choosePersonDesc: 想被看见的人
 chooseLater: 我只是看看
 peopleNav: 个人
+peopleTitleA: 在世界舞台上
+peopleTitleB: 占据一席之地。
+businessNav: 企业
+siteDescription: 企业与个人的赞助世界排行榜。一个世界，一座领奖台。
+arrivalDesc: 排序取决于已确认的付费支持。企业和个人各有自己的榜单。
+iAmCompany: 我代表企业而来
 peopleHero: 大多数人只是看着。你不是。按付费支持排序的个人榜单，与企业分开。
 peopleBoard: 个人赞助榜
 peopleEmpty: 第一名的位置空着。出乎意料。
@@ -96,6 +135,10 @@ previewPrompt: 试试看：输入你的公司名称。
 previewPlaceholder: 公司名称
 previewNote: 仅在你的屏幕上预览。不会保存或发布任何内容。
 previewTag: 预览
+previewYourCompany: 你的公司
+previewClear: 清除名称
+previewTryIt: 用你的公司名称试试
+previewShownHere: 以你的公司名称展示，仅在你的屏幕上。
 foundingOpen: Founding Ten 剩余名额
 waitlistTitle: Founding Ten 开放时，给您发一封邮件。
 waitlistDesc: 付款将在公告之后作为启动活动开放。留下您的邮箱，开放时我们会写信告知。加入名单不收费，也不保留任何名额。
@@ -123,4 +166,82 @@ waitlistUnsubscribed: 您已退订。我们不会再就 Founding Ten 给您发�
 waitlistUnsubscribeFailed: 此退订链接无效。
 waitlistUnsubscribeLink: 改变主意了？退订
 waitlistPolicy: 等候名单：如果您要求在 Founding Ten 开放时收到邮件，我们会保存您的邮箱地址、您是企业还是个人、选填的企业名称、您的语言，以及您同意的时间和措辞。我们会发送一封确认邮件，您确认后，我们将就开放事宜给您写信。每封邮件都附有退订链接。退订后将不再发送邮件，我们会保留您已退订的记录。最终政策将说明保存期限。
+rankHero: 一个让世界看见你的地方。
+foundingHall: 十个名额，留给最早到来的企业。每一家都将永久保留 Founding Ten 徽章：它认可的是加入顺序，而非榜单名次。
+perksTitle: 登上榜单意味着什么
+perk1: 登上世界榜单
+perk1Desc: 你的企业名称出现在公开榜单上，任何人在任何地方都能打开。前三名登上领奖台。
+perk2: 专属企业页面
+perk2Desc: 标志、简介、国家与行业集中在你的专属页面上，并标注为经平台验证的企业。
+perk3: 本国首家
+perk3Desc: 榜单也可按国家和行业查看。成为本国或本行业的第一家企业，从这里开始。
+perk4: 可分享的卡片
+perk4Desc: 一张现成的排名图片，可用于 LinkedIn、官网或新闻稿。一键即得。
+perk5: Founding Ten 徽章
+perk5Desc: 最早付费的十家企业将永久保留它。它属于最先到来的企业，而不是付费最多的企业。
+perk6: 20 种语言
+perk6Desc: Origin Trophy 支持 20 种语言，让世界各地的人都能找到你的企业。
+tiersTitle: 越早越好
+tierRange: 第 {from} 至 {through} 家企业
+tierOpen: 第 {from} 家企业起
+tierFrom: {price} 起
+tierBadge: + 永久 Founding Ten 徽章
+tierNote: 计划中的最低入场金额。最低金额只保证入场，不保证名次：排序取决于已确认的合格支持总额。付款前你将看到最终条款和有效价目表。
+flowAuthSignIn: 登录
+flowAuthSignUp: 创建账户
+flowAuthRegister: 注册
+flowAuthEmail: 电子邮箱
+flowAuthPassword: 密码
+flowAuthSignInTitle: 登录 Origin Trophy
+flowAuthSignInIntro: 使用注册时的邮箱和密码。
+flowAuthSignUpTitle: 创建你的 Origin Trophy 账户
+flowAuthSignUpIntro: 登录邮箱可以是个人邮箱。稍后提交企业申请时，你会验证另一个企业工作邮箱。
+flowAuthPasswordHint: 至少 12 个字符。长度比特殊符号更重要。
+flowAuthSubmitting: 处理中…
+flowAuthSignInCta: 登录
+flowAuthSignUpCta: 创建账户
+flowAuthHaveAccount: 已有账户？
+flowAuthNoAccount: 还没有账户？
+flowAuthSignUpAccepted: 请查看收件箱。如果该邮箱尚未注册，确认邮件正在发送。
+flowAuthSignUpNeutral: 无论邮箱是否已经注册，我们都给出相同答复，因此无法通过此页面查出谁拥有账户。
+flowAuthInvalidCredentials: 该邮箱与密码的组合未被接受。
+flowAuthSecondFactor: 验证码
+flowAuthSecondFactorHint: 身份验证应用中的六位数字代码。
+flowAuthSecondFactorWanted: 请输入身份验证应用中的验证码。
+flowAuthEmailRequired: 请输入账户的邮箱地址。
+flowAuthPasswordRequired: 请输入密码。
+flowAuthPasswordTooShort: 密码必须至少包含 12 个字符。
+flowAuthCredentialsRejected: 该邮箱或密码未被接受。请使用有效邮箱地址和至少 12 个字符的密码。
+flowAuthGenericFailure: 出现问题。未保存任何内容。
+flowAuthRateLimited: 尝试次数过多。请稍候再试。
+flowAuthOffline: 无法连接服务器。请检查网络连接后重试。
+flowAuthForgotPassword: 忘记密码？
+flowAuthMailDeferred: 邮件发送尚未启用，目前无法发送消息。这是计划中的工作，不是你的问题。
+flowAuthLocaleSaveFailed: 你已登录，但无法保存邮件语言。
+flowAuthContinueAccount: 继续前往账户
+flowAuthRetryLocaleSave: 重试保存语言
+flowAuthServiceUnavailable: 登录和注册暂时不可用。请稍后再试。
+flowResetAccount: 账户
+flowResetForgotTitle: 重置密码
+flowResetForgotIntro: 输入注册时使用的电子邮箱。如果它属于某个账户，我们会发送用于设置新密码的链接。链接只能使用一次，一小时后失效。
+flowResetForgotCta: 发送重置链接
+flowResetResetRequested: 如果该邮箱属于某个账户，重置链接正在发送。请检查收件箱；如果没有找到，请检查垃圾邮件文件夹。
+flowResetResetTitle: 设置新密码
+flowResetResetIntro: 为账户设置新密码。密码更改后，所有已登录的会话都会退出。
+flowResetResetCodeLabel: 重置码
+flowResetNewPassword: 新密码
+flowResetResetCta: 保存新密码
+flowResetResetDone: 密码已更改，所有会话均已退出。请使用新密码登录。
+flowResetResetInvalid: 此链接已无法使用：它已被使用、已过期，或已被更新的链接替代。请申请新链接。
+flowResetResetRequestAgain: 申请新链接
+flowResetEmail: 电子邮箱
+flowResetEmailRequired: 请输入账户的邮箱地址。
+flowResetPasswordTooShort: 密码必须至少包含 12 个字符。
+flowResetPasswordHint: 至少 12 个字符。长度比特殊符号更重要。
+flowResetSubmitting: 处理中…
+flowResetSignInCta: 登录
+flowResetMailDeferred: 邮件发送尚未启用，目前无法发送消息。这是计划中的工作，不是你的问题。
+flowResetRateLimited: 尝试次数过多。请稍候再试。
+flowResetOffline: 无法连接服务器。请检查网络连接后重试。
+flowResetGenericFailure: 出现问题。未保存任何内容。
 `);

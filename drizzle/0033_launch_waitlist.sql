@@ -1,7 +1,6 @@
 -- Launch waitlist and launch milestones.
 --
--- Numbered 0032 on purpose: main ends at 0028 and the open p05 branches use
--- 0029 to 0031, so 0032 cannot collide with any of them.
+-- Numbered 0033: main ends at 0032 (top-up cap exceptions), so this is the next free number.
 --
 -- `waitlist_signups` is one row per normalized address, which is what makes a
 -- repeated sign-up idempotent. The row records the consent that was given: the

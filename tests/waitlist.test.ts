@@ -32,9 +32,9 @@ function valid(input:Record<string,unknown>=GOOD) {
 }
 const rows=(sql:DatabaseSync)=>sql.prepare("SELECT * FROM waitlist_signups ORDER BY created_at,id").all() as Record<string,unknown>[];
 
-test("migration 0032 applies as the last migration and creates the three tables",()=>{
+test("migration 0033 applies as the last migration and creates the three tables",()=>{
   const files=readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort();
-  assert.ok(files.includes("0032_launch_waitlist.sql"));
+  assert.ok(files.includes("0033_launch_waitlist.sql"));
   const sql=migrated();
   try {
     const tables=(sql.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {name:string}[]).map(row=>row.name);

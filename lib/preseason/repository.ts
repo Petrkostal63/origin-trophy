@@ -17,12 +17,15 @@ export class PreseasonRepository {
   private readonly db:Database;
   constructor(db:Database) { this.db=db; }
   async board(scope:{campaignId:string;mode:"test"|"live";currency:string}) {
-    const result=await this.db.batch<Company|Order|PaymentEvent>([
+    const result=await this.db.batch<Company|Order|PaymentEvent|{companyId:string}>([
       this.db.prepare(companySelect),
       this.db.prepare(orderSelect+" WHERE campaign_id = ? AND mode = ? AND currency = ?").bind(scope.campaignId,scope.mode,scope.currency),
       this.db.prepare(eventSelect+" WHERE order_id IN (SELECT id FROM payment_orders WHERE campaign_id = ? AND mode = ? AND currency = ?)").bind(scope.campaignId,scope.mode,scope.currency),
+      // Who holds a live founding entry: the board lists nobody else.
+      this.db.prepare("SELECT company_id AS companyId FROM founding_entries WHERE campaign_id = ? AND mode = ?").bind(scope.campaignId,scope.mode),
     ]);
-    return calculateBoard(result[0].results as Company[],result[1].results as Order[],result[2].results as PaymentEvent[],scope);
+    const live=new Set((result[3].results as unknown as {companyId:string}[]).map(row=>row.companyId));
+    return calculateBoard(result[0].results as Company[],result[1].results as Order[],result[2].results as PaymentEvent[],scope,live);
   }
   /**
    * How many Founding Ten badges a campaign has given: confirmed founding

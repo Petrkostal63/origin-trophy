@@ -6,14 +6,28 @@ countries: Paesi
 sectors: Settori
 entry: Aziende fondatrici
 chapter: IL CAPITOLO FONDATORE
-titleA: Il tuo posto sulla
+titleA: La tua azienda sulla
 titleB: scena mondiale.
-hero: Il mondo ti noterà. La domanda è se prima dei tuoi concorrenti. Prima una classifica per supporto pagato, poi competizioni in cui decide l’abilità.
+hero: Il mondo noterà la tua azienda. La domanda è se prima dei tuoi concorrenti. Prima una classifica per supporto pagato, poi competizioni in cui decide l’abilità.
 discover: Voglio farmi vedere
 preparing: Presto al via. Le grandi cose richiedono un attimo.
-ambition: POCHI NOMI. UN PODIO.
+ambition: UN MONDO. UN PODIO.
+storyNav: Storia
+storyTitle: Un mondo. Un podio.
+storyLede: Origin Trophy è un palcoscenico mondiale con due classifiche: una per le aziende e una per le persone. Inizia con una pre-stagione in cui il supporto decide l’ordine e prosegue con giochi in cui contano solo i risultati.
+storyPreseasonTitle: La pre-stagione
+storyPreseason: Prima viene la pre-stagione, con la classifica sponsorizzata. Quando aprirà, si potrà sostenere un posto in classifica, e lo diciamo chiaramente: è visibilità, non un giudizio sulla qualità. Conta solo il supporto confermato, e un rimborso lo toglie di nuovo.
+storyGamesTitle: Origin Games
+storyGames: Poi arriveranno i giochi. Lì un risultato non si compra: decide solo la prestazione. La classifica sponsorizzata e i risultati dei giochi non si mescolano mai.
+storyFoundingTitle: Il capitolo fondatore
+storyFounding: Le prime dieci aziende conservano per sempre il badge Founding Ten. Indica l’ordine in cui sono arrivate, mai il loro posto in classifica.
+storyRulesTitle: Regole senza eccezioni
+storyRule1: L’ordine segue il supporto confermato; a parità, sta davanti chi l’ha raggiunto per primo.
+storyRule2: Nessuna azienda, cifra o attività inventata.
+storyRule3: Mostriamo solo loghi approvati.
+storyRule4: I risultati dei giochi non si possono comprare.
 explore: Guarda il podio
-board: Classifica sponsorizzata dei fondatori
+board: Classifica sponsorizzata delle aziende fondatrici
 boardDesc: Visibilità globale ordinata per sostegno promozionale ammissibile confermato.
 all: Tutte le aziende
 empty: Il podio è vuoto. Per ora.
@@ -62,6 +76,25 @@ download: Scarica la scheda di visibilità sponsorizzata
 verified: Azienda verificata
 countriesDesc: Esplora la visibilità sponsorizzata confermata per paese.
 sectorsDesc: Esplora la visibilità sponsorizzata confermata per settore.
+leads: In testa
+yourCountry: Il tuo paese
+countryEmpty: {country} non ha ancora nessuna azienda in classifica. La prima azienda di lì a comparirvi guiderà il suo paese.
+noCountries: Nessun paese è ancora in classifica.
+noSectors: Nessun settore è ancora in classifica. La prima azienda a comparirvi guiderà il suo settore.
+countryPosition: Nel suo paese
+sectorPosition: Nel suo settore
+placeAbove: Un posto più su
+placeBelow: Un posto più giù
+supportGap: Differenza di supporto
+share: Condividi
+copyLink: Copia link
+linkCopied: Link copiato
+badgeTitle: Un badge per il sito dell’azienda
+badgeHelp: L’azienda può mostrare la sua posizione sponsorizzata sul proprio sito. Il badge rimanda qui e si aggiorna da solo.
+badgeCopy: Copia codice
+badgeCopied: Codice copiato
+newTab: si apre in una nuova scheda
+supportTie: Stesso supporto: sta più in alto l’azienda che lo ha raggiunto per prima.
 install: Aggiungi alla schermata Home
 installDesc: Porta Origin Trophy sul tuo telefono.
 ios: In Safari apri Condividi, poi scegli Aggiungi alla schermata Home.
@@ -76,6 +109,12 @@ choosePerson: Una persona
 choosePersonDesc: Qualcuno che vuole essere visto
 chooseLater: Do solo un’occhiata
 peopleNav: Persone
+peopleTitleA: Il tuo posto sulla
+peopleTitleB: scena mondiale.
+businessNav: Aziende
+siteDescription: La classifica mondiale sponsorizzata di aziende e persone. Un mondo. Un podio.
+arrivalDesc: L’ordine segue il sostegno pagato confermato. Aziende e persone hanno ciascuna la propria classifica.
+iAmCompany: Sono qui per un’azienda
 peopleHero: Quasi tutti si limitano a guardare. Tu no. Una classifica di persone in base al supporto pagato, separata dalle aziende.
 peopleBoard: Classifica sponsorizzata delle persone
 peopleEmpty: Il primo posto è libero. Sorprendentemente.
@@ -96,6 +135,10 @@ previewPrompt: Prova: scrivi il nome della tua azienda.
 previewPlaceholder: Nome dell’azienda
 previewNote: Solo un’anteprima sul tuo schermo. Non salviamo né pubblichiamo nulla.
 previewTag: ANTEPRIMA
+previewYourCompany: La tua azienda
+previewClear: Cancella il nome
+previewTryIt: Prova con il nome della tua azienda
+previewShownHere: Con il nome della tua azienda, solo sul tuo schermo.
 foundingOpen: Posti Founding Ten liberi
 waitlistTitle: Una sola email quando Founding Ten apre.
 waitlistDesc: I pagamenti aprono come evento di lancio, dopo l’annuncio. Lascia la tua email e ti scriveremo quando accadrà. Iscriversi alla lista non costa nulla e non riserva nulla.
@@ -123,4 +166,82 @@ waitlistUnsubscribed: Iscrizione annullata. Non ti scriveremo più su Founding T
 waitlistUnsubscribeFailed: Questo link di annullamento non è valido.
 waitlistUnsubscribeLink: Hai cambiato idea? Annulla l’iscrizione
 waitlistPolicy: Lista d’attesa: se chiedi di ricevere una email all’apertura di Founding Ten, conserviamo il tuo indirizzo email, se sei un’azienda o una persona, un nome d’azienda facoltativo, la tua lingua e quando e con quale testo hai dato il consenso. Inviamo una email di conferma e, dopo la conferma, ti scriveremo dell’apertura. Ogni messaggio contiene un link per annullare l’iscrizione. L’annullamento interrompe ulteriori email e conserviamo traccia che sia avvenuto. L’informativa definitiva indicherà i tempi di conservazione.
+rankHero: Un luogo dove il mondo ti vede.
+foundingHall: Dieci posti per i primi. Ognuno conserva per sempre il badge Founding Ten: premia l’ordine di ingresso, mai la posizione in classifica.
+perksTitle: Cosa ti dà un posto in classifica
+perk1: Nella classifica mondiale
+perk1Desc: Il nome della tua azienda nella classifica pubblica, aperta a chiunque, ovunque. I primi tre salgono sul podio.
+perk2: Una pagina aziendale tutta tua
+perk2Desc: Logo, descrizione, paese e settore su una pagina tua, segnalata come azienda verificata dalla piattaforma.
+perk3: Primo a casa tua
+perk3Desc: La classifica si può vedere anche per paese e per settore. Essere la prima azienda del tuo paese o del tuo settore comincia qui.
+perk4: Una card da condividere
+perk4Desc: Un’immagine pronta della tua posizione per LinkedIn, il tuo sito o un comunicato stampa. Con un clic.
+perk5: Il badge Founding Ten
+perk5Desc: Le prime dieci aziende paganti lo tengono per sempre. Appartiene a chi è arrivato per primo, non a chi paga di più.
+perk6: In 20 lingue
+perk6Desc: Origin Trophy parla 20 lingue, così persone di tutto il mondo possono trovare la tua azienda.
+tiersTitle: Prima è, meglio è
+tierRange: Aziende da {from} a {through}
+tierOpen: Dall’azienda {from}
+tierFrom: da {price}
+tierBadge: + badge Founding Ten per sempre
+tierNote: Importi minimi di ingresso previsti. Il minimo garantisce l’ingresso, non una posizione: l’ordine segue il totale del sostegno idoneo confermato. Vedrai le condizioni definitive e il listino valido prima di pagare.
+flowAuthSignIn: Accedi
+flowAuthSignUp: Crea account
+flowAuthRegister: Registrati
+flowAuthEmail: Email
+flowAuthPassword: Password
+flowAuthSignInTitle: Accedi a Origin Trophy
+flowAuthSignInIntro: Usa l’email e la password con cui ti sei registrato.
+flowAuthSignUpTitle: Crea il tuo account Origin Trophy
+flowAuthSignUpIntro: L’email di accesso può essere personale. Confermerai un’email aziendale distinta in seguito, durante la candidatura dell’azienda.
+flowAuthPasswordHint: Almeno 12 caratteri. La lunghezza conta più dei simboli.
+flowAuthSubmitting: Elaborazione…
+flowAuthSignInCta: Accedi
+flowAuthSignUpCta: Crea account
+flowAuthHaveAccount: Hai già un account?
+flowAuthNoAccount: Non hai ancora un account?
+flowAuthSignUpAccepted: Controlla la posta in arrivo. Se l’indirizzo non è ancora registrato, una conferma è in arrivo.
+flowAuthSignUpNeutral: Rispondiamo allo stesso modo sia che l’indirizzo sia già registrato sia che non lo sia. Questa pagina non rivela chi ha un account.
+flowAuthInvalidCredentials: Questa combinazione di email e password non è stata accettata.
+flowAuthSecondFactor: Codice di verifica
+flowAuthSecondFactorHint: Il codice a sei cifre della tua app di autenticazione.
+flowAuthSecondFactorWanted: Inserisci il codice di verifica della tua app di autenticazione.
+flowAuthEmailRequired: Inserisci l’indirizzo email del tuo account.
+flowAuthPasswordRequired: Inserisci la tua password.
+flowAuthPasswordTooShort: La password deve contenere almeno 12 caratteri.
+flowAuthCredentialsRejected: Questa email o password non è stata accettata. Usa un indirizzo email valido e una password di almeno 12 caratteri.
+flowAuthGenericFailure: Qualcosa è andato storto. Non è stato salvato nulla.
+flowAuthRateLimited: Troppi tentativi. Attendi un momento e riprova.
+flowAuthOffline: Impossibile raggiungere il server. Controlla la connessione e riprova.
+flowAuthForgotPassword: Password dimenticata?
+flowAuthMailDeferred: L’invio di email non è ancora attivo, quindi al momento non può essere inviato alcun messaggio. È un’attività prevista, non un tuo errore.
+flowAuthLocaleSaveFailed: Hai effettuato l’accesso, ma non è stato possibile salvare la lingua delle tue email.
+flowAuthContinueAccount: continua al tuo account
+flowAuthRetryLocaleSave: Riprova a salvare la lingua
+flowAuthServiceUnavailable: Accesso e registrazione sono temporaneamente non disponibili. Riprova più tardi.
+flowResetAccount: Account
+flowResetForgotTitle: Reimposta la password
+flowResetForgotIntro: Inserisci l’email usata per registrarti. Se appartiene a un account, inviamo un link per scegliere una nuova password. Il link funziona una sola volta e scade dopo un’ora.
+flowResetForgotCta: Invia link di reimpostazione
+flowResetResetRequested: Se questo indirizzo appartiene a un account, il link di reimpostazione è in arrivo. Controlla la posta in arrivo e, se non c’è, la cartella spam.
+flowResetResetTitle: Scegli una nuova password
+flowResetResetIntro: Scegli una nuova password per il tuo account. Quando cambia, tutte le sessioni aperte vengono disconnesse.
+flowResetResetCodeLabel: Codice di reimpostazione
+flowResetNewPassword: Nuova password
+flowResetResetCta: Salva nuova password
+flowResetResetDone: La password è stata cambiata e tutte le sessioni sono state disconnesse. Accedi con la nuova password.
+flowResetResetInvalid: Questo link non funziona più: è già stato usato, è scaduto o è stato sostituito da un link più recente. Richiedine uno nuovo.
+flowResetResetRequestAgain: Richiedi un nuovo link
+flowResetEmail: Email
+flowResetEmailRequired: Inserisci l’indirizzo email del tuo account.
+flowResetPasswordTooShort: La password deve contenere almeno 12 caratteri.
+flowResetPasswordHint: Almeno 12 caratteri. La lunghezza conta più dei simboli.
+flowResetSubmitting: Elaborazione…
+flowResetSignInCta: Accedi
+flowResetMailDeferred: L’invio di email non è ancora attivo, quindi al momento non può essere inviato alcun messaggio. È un’attività prevista, non un tuo errore.
+flowResetRateLimited: Troppi tentativi. Attendi un momento e riprova.
+flowResetOffline: Impossibile raggiungere il server. Controlla la connessione e riprova.
+flowResetGenericFailure: Qualcosa è andato storto. Non è stato salvato nulla.
 `);

@@ -1,3 +1,4 @@
+import {installDatabaseClock} from "./helpers/database-clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -21,7 +22,9 @@ const EMAIL="member@example.org",PASSWORD="correct horse battery staple";
 const KEY="password_reset:reset-request-000001";
 const token="abc_DEF-123.xyz_789";
 function setup(legacy=false) {
-  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  const sql=new DatabaseSync(":memory:");
+  // Historical fixture epochs use an explicit SQL clock. Native-clock handoff tests do not.
+  installDatabaseClock(sql,()=>1000);sql.exec("PRAGMA foreign_keys=ON");
   for(const name of readdirSync("drizzle").filter(n=>n.endsWith(".sql")).sort())
     if(!legacy||name!=="0027_mail_provider_requests.sql")sql.exec(readFileSync("drizzle/"+name,"utf8"));
   const db=mailDatabase(sql);

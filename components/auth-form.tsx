@@ -7,7 +7,16 @@ import {
   authErrorMessage, credentialProblem, feedbackAfterEditing, PASSWORD_MIN_LENGTH,
   type AuthMode, type CredentialProblem,
 } from "@/lib/client/credentials";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows } from "@/lib/i18n/flows-en";
+import type { AuthCopy } from "@/lib/i18n/auth-copy";
+
+// Compatibility default for isolated existing callers; both public pages pass
+// complete server-resolved copy. Catalogs are never imported by this client.
+const englishAuthCopy:AuthCopy={...flows,
+  localeSaveFailed:"You are signed in, but your email language could not be saved.",
+  continueAccount:"continue to your account",retryLocaleSave:"Retry saving language",
+  serviceUnavailable:flows.genericFailure,
+};
 
 type Mode=AuthMode;
 type State={kind:"locale-error"}|{kind:"idle"}|{kind:"working"}|{kind:"error";message:string}|{kind:"done";message:string};
@@ -18,7 +27,7 @@ type State={kind:"locale-error"}|{kind:"idle"}|{kind:"working"}|{kind:"error";me
  * and invent nothing: sign-up is answered the same way for a new and an existing
  * address, so the copy says "check your inbox" either way and explains why.
  */
-export function AuthForm({mode,locale="en"}:{mode:Mode;locale?:string}) {
+export function AuthForm({mode,locale="en",copy:t=englishAuthCopy}:{mode:Mode;locale?:string;copy?:AuthCopy}) {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
@@ -63,7 +72,7 @@ export function AuthForm({mode,locale="en"}:{mode:Mode;locale?:string}) {
     // and nothing stopped an empty or too-short credential from being sent and
     // answered with a message that could not name the field. This says which
     // field it is and puts the cursor in it.
-    const found=credentialProblem(mode,email,password);
+    const found=credentialProblem(mode,email,password,t);
     setProblem(found);
     if(found) {
       setState({kind:"error",message:found.message});
@@ -84,7 +93,7 @@ export function AuthForm({mode,locale="en"}:{mode:Mode;locale?:string}) {
         setState({kind:"error",message:t.secondFactorWanted});
         return;
       }
-      setState({kind:"error",message:authErrorMessage(result.error,result.status)});
+      setState({kind:"error",message:authErrorMessage(result.error,result.status,t)});
       return;
     }
     // The session identity just changed, so the token bound to the old one is
@@ -126,12 +135,12 @@ export function AuthForm({mode,locale="en"}:{mode:Mode;locale?:string}) {
     </label>}
 
     {state.kind==="error"&&<p id={errorId} className="flow-message flow-error" role="alert">{state.message}</p>}
-    {state.kind==="locale-error"&&<p lang="en" role="alert">You are signed in, but your email language could not be saved. Retry, or <SiteLink href="/account">continue to your account</SiteLink>.</p>}
+    {state.kind==="locale-error"&&<p className="flow-message flow-error" role="alert">{t.localeSaveFailed} <SiteLink href="/account">{t.continueAccount}</SiteLink></p>}
     {state.kind==="done"&&<p className="flow-message flow-success" role="status">{state.message}</p>}
     {mode==="sign-up"&&state.kind==="done"&&<p className="flow-note">{t.signUpNeutral}</p>}
 
     <button type="submit" className="flow-primary" disabled={working}>
-      {working?t.submitting:(state.kind==="locale-error"?"Retry saving language":mode==="sign-in"?t.signInCta:t.signUpCta)}
+      {working?t.submitting:(state.kind==="locale-error"?t.retryLocaleSave:mode==="sign-in"?t.signInCta:t.signUpCta)}
     </button>
 
     <p className="flow-note">

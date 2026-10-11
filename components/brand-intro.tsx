@@ -2,9 +2,9 @@
 import { ArrivalSequence, type ArrivalCopy } from "./arrival-sequence";
 import { useEffect, useRef, useState } from "react";
 import { VisionSequence, type VisionCopy } from "./vision-sequence";
+import { worldCookie, type World } from "@/lib/world";
 
 export type WorldChoice={title:string;business:string;businessDesc:string;person:string;personDesc:string;later:string};
-export type World="business"|"person"|"browse";
 /**
  * What the first-visit vision needs to say something true: whether the world's
  * first place on the companies' board is already taken (the board is one world
@@ -13,15 +13,6 @@ export type World="business"|"person"|"browse";
  * no listings yet, so for an individual first place is free.
  */
 export type VisionFacts={copy:VisionCopy;locale:string;country:string|null;businessTaken:boolean};
-
-/**
- * The cookie that remembers which world a visitor chose. A company or an
- * individual is remembered for a year; "just looking" only for this visit, so
- * the question comes back next time rather than being lost.
- */
-export function worldCookie(world:World,secure:boolean):string {
-  return `ot-world=${world}; Path=/${world==="browse"?"":"; Max-Age=31536000"}; SameSite=Lax${secure?"; Secure":""}`;
-}
 
 /**
  * The intro, and on a first visit the question that follows it.
@@ -59,6 +50,9 @@ export function BrandIntro({skip,replay,choice,vision,arrival}:{skip:string;repl
 
   const choose=(chosen:World)=>{
     document.cookie=worldCookie(chosen,location.protocol==="https:");
+    // The page underneath follows the answer at once: a company is not asked
+    // again below (app/prestige.css hides the fork for data-world="business").
+    document.documentElement.dataset.world=chosen;
     if(chosen==="browse"){setStage("done");dismiss();return;}
     if(vision&&!arrival){setWorld(chosen);setStage("vision");return;}
     proceed(chosen);
