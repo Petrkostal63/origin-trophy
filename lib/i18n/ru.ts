@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: Ты вошёл, но не удалось сохран
 flowAuthContinueAccount: перейти в свой аккаунт
 flowAuthRetryLocaleSave: Сохранить язык ещё раз
 flowAuthServiceUnavailable: Вход и регистрация временно недоступны. Попробуй позже.
+flowAuthSignUpUnavailable: Регистрация временно недоступна. Попробуй позже.
+flowAuthVerificationMailDeferred: Аккаунт создан, но письмо с подтверждением сейчас отправить не удалось. Войди в аккаунт и запроси новое подтверждение там.
 flowResetAccount: Учётная запись
 flowResetForgotTitle: Сбросить пароль
 flowResetForgotIntro: Введите адрес электронной почты, с которым вы зарегистрировались. Если он принадлежит учётной записи, мы отправим ссылку для выбора нового пароля. Ссылка работает один раз и действует час.

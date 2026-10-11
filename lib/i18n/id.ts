@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: Anda sudah masuk, tetapi bahasa email tidak dapat disi
 flowAuthContinueAccount: lanjut ke akun Anda
 flowAuthRetryLocaleSave: Coba simpan bahasa lagi
 flowAuthServiceUnavailable: Proses masuk dan pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
+flowAuthSignUpUnavailable: Pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
+flowAuthVerificationMailDeferred: Akun Anda sudah dibuat, tetapi email konfirmasi belum dapat dikirim saat ini. Masuk dan minta konfirmasi baru dari akun Anda.
 flowResetAccount: Akun
 flowResetForgotTitle: Atur ulang kata sandi
 flowResetForgotIntro: Masukkan email yang digunakan saat mendaftar. Jika email tersebut terhubung ke akun, kami mengirim tautan untuk memilih kata sandi baru. Tautan hanya dapat digunakan sekali dan kedaluwarsa dalam satu jam.

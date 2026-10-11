@@ -79,6 +79,8 @@ export const flows={
   resetRequestAgain:"Ask for a new link",
 
   mailDeferred:"Email delivery is not switched on yet, so no message can be sent at this moment. This is scheduled work, not an error on your side.",
+  signUpUnavailable:"Registration is temporarily unavailable. Please try again later.",
+  verificationMailDeferred:"Your account was created, but the confirmation email could not be sent right now. Sign in and use “Send a new confirmation” in your account.",
 
   accountTitle:"Your account",
   accountEmail:"Account email",

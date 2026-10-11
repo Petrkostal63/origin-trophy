@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: Tens sessão iniciada, mas não foi possível guardar 
 flowAuthContinueAccount: continuar para a tua conta
 flowAuthRetryLocaleSave: Voltar a guardar o idioma
 flowAuthServiceUnavailable: O início de sessão e o registo estão temporariamente indisponíveis. Tenta novamente mais tarde.
+flowAuthSignUpUnavailable: O registo está temporariamente indisponível. Tenta novamente mais tarde.
+flowAuthVerificationMailDeferred: A tua conta foi criada, mas não foi possível enviar o email de confirmação neste momento. Inicia sessão e pede uma nova confirmação na tua conta.
 flowResetAccount: Conta
 flowResetForgotTitle: Redefinir a palavra-passe
 flowResetForgotIntro: Introduza o email com que se registou. Se pertencer a uma conta, enviamos uma ligação para escolher uma nova palavra-passe. A ligação só pode ser usada uma vez e expira numa hora.

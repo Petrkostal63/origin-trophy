@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: U bent ingelogd, maar uw e-mailtaal kon niet worden op
 flowAuthContinueAccount: doorgaan naar uw account
 flowAuthRetryLocaleSave: Taal opnieuw opslaan
 flowAuthServiceUnavailable: Inloggen en registreren zijn tijdelijk niet beschikbaar. Probeer het later opnieuw.
+flowAuthSignUpUnavailable: Registreren is tijdelijk niet beschikbaar. Probeer het later opnieuw.
+flowAuthVerificationMailDeferred: Je account is aangemaakt, maar de bevestigingsmail kon nu niet worden verstuurd. Log in en vraag in je account een nieuwe bevestiging aan.
 flowResetAccount: Account
 flowResetForgotTitle: Je wachtwoord opnieuw instellen
 flowResetForgotIntro: Vul het e-mailadres in waarmee je je hebt geregistreerd. Als het bij een account hoort, sturen we een link om een nieuw wachtwoord te kiezen. De link werkt één keer en verloopt na een uur.

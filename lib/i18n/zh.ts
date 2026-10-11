@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: 你已登录，但无法保存邮件语言。
 flowAuthContinueAccount: 继续前往账户
 flowAuthRetryLocaleSave: 重试保存语言
 flowAuthServiceUnavailable: 登录和注册暂时不可用。请稍后再试。
+flowAuthSignUpUnavailable: 注册暂时不可用。请稍后再试。
+flowAuthVerificationMailDeferred: 你的账户已创建，但确认邮件目前无法发送。请登录后在账户中重新发送确认邮件。
 flowResetAccount: 账户
 flowResetForgotTitle: 重置密码
 flowResetForgotIntro: 输入注册时使用的电子邮箱。如果它属于某个账户，我们会发送用于设置新密码的链接。链接只能使用一次，一小时后失效。

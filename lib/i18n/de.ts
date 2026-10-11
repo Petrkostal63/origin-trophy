@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: Sie sind angemeldet, aber Ihre E-Mail-Sprache konnte n
 flowAuthContinueAccount: weiter zu Ihrem Konto
 flowAuthRetryLocaleSave: Sprache erneut speichern
 flowAuthServiceUnavailable: Anmeldung und Registrierung sind vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.
+flowAuthSignUpUnavailable: Die Registrierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.
+flowAuthVerificationMailDeferred: Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail konnte gerade nicht gesendet werden. Melden Sie sich an und lassen Sie sich in Ihrem Konto eine neue Bestätigung senden.
 flowResetAccount: Konto
 flowResetForgotTitle: Passwort zurücksetzen
 flowResetForgotIntro: Gib die E-Mail-Adresse ein, mit der du dich registriert hast. Gehört sie zu einem Konto, senden wir einen Link für ein neues Passwort. Der Link funktioniert einmal und läuft nach einer Stunde ab.

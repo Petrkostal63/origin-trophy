@@ -164,7 +164,7 @@ function readSealedPayload(plaintext:string):SealedResetPayload|null {
  * The person who actually controls the mailbox learns which case occurred from
  * the email sent in P0.2B: "confirm your address" or "you already have one".
  */
-export type SignUpResult={status:"verification_pending"};
+export type SignUpResult={status:"verification_pending"}|{status:"verification_mail_deferred"};
 export type SignInResult=
   |{status:"authenticated";token:string;sessionId:string;accountId:string;expiresAt:number}
   /**
@@ -195,7 +195,26 @@ export class AccountService {
     this.protector=protector;
   }
 
-  async signUp(input:{email:string;password:string;locale?:unknown},now:number,id=crypto.randomUUID()):Promise<SignUpResult> {
+  /**
+   * Registers an account and, when a `scheduler` is given, hands the first
+   * verification request to the same durable queue the resend route uses. The
+   * intent is scheduled only AFTER the account batch has committed, because the
+   * consumer looks the account up by id: an intent that reaches the queue before
+   * the row exists is discarded as "no such account" and the mail never comes.
+   *
+   * The intent carries the account id and a fresh requestId, exactly like the
+   * resend intent, so the consumer's single path (token, audit and encrypted
+   * outbox row in one transaction, idempotent by requestId) serves both.
+   *
+   * An address that is already registered schedules nothing and spends the same
+   * hashing work, so the neutral response is unchanged. A queue that refuses the
+   * intent is reported as `verification_mail_deferred`: the account stays (the person
+   * can sign in and use the resend route), but the caller must not claim mail
+   * is on its way. No scheduler means the caller deliberately sends no mail
+   * (direct service callers); the HTTP handler refuses that case itself.
+   */
+  async signUp(input:{email:string;password:string;locale?:unknown},now:number,id=crypto.randomUUID(),
+    scheduler?:VerificationRequestScheduler):Promise<SignUpResult> {
     const email=emailSchema.parse(input.email);
     passwordSchema.parse(input.password);
     const existing=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
@@ -233,6 +252,17 @@ export class AccountService {
       const winner=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
       if(!winner||winner.id===id)throw error;
       return {status:"verification_pending"};
+    }
+    if(scheduler) {
+      try {
+        await scheduler.schedule({kind:"email_verification_request",requestId:this.tokens.newRequestId(),
+          accountId:id,requestedAt:now});
+      } catch(error) {
+        // Name only: the message of a queue error can carry request detail, and
+        // nothing here may log the address, the account id or the intent.
+        console.warn("auth.signup.verification_schedule_failed",error instanceof Error?error.name:"unknown");
+        return {status:"verification_mail_deferred"};
+      }
     }
     return {status:"verification_pending"};
   }

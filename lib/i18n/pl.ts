@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: Jesteś zalogowany, ale nie udało się zapisać języ
 flowAuthContinueAccount: przejdź do swojego konta
 flowAuthRetryLocaleSave: Ponów zapis języka
 flowAuthServiceUnavailable: Logowanie i rejestracja są tymczasowo niedostępne. Spróbuj później.
+flowAuthSignUpUnavailable: Rejestracja jest tymczasowo niedostępna. Spróbuj później.
+flowAuthVerificationMailDeferred: Twoje konto zostało utworzone, ale nie udało się teraz wysłać e-maila z potwierdzeniem. Zaloguj się i poproś o nowe potwierdzenie w swoim koncie.
 flowResetAccount: Konto
 flowResetForgotTitle: Zresetuj hasło
 flowResetForgotIntro: Wpisz adres email użyty przy rejestracji. Jeśli należy do konta, wyślemy link do wybrania nowego hasła. Link działa raz i wygasa po godzinie.

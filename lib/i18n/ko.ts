@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: 로그인되었지만 이메일 언어를 저장하지
 flowAuthContinueAccount: 계정으로 계속 이동
 flowAuthRetryLocaleSave: 언어 저장 다시 시도
 flowAuthServiceUnavailable: 로그인과 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도하세요.
+flowAuthSignUpUnavailable: 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도해 주세요.
+flowAuthVerificationMailDeferred: 계정은 만들어졌지만 지금은 확인 이메일을 보낼 수 없었습니다. 로그인한 뒤 계정에서 확인 메일을 다시 요청해 주세요.
 flowResetAccount: 계정
 flowResetForgotTitle: 비밀번호 재설정
 flowResetForgotIntro: 가입할 때 사용한 이메일을 입력하세요. 계정에 연결된 주소라면 새 비밀번호를 설정할 링크를 보내드립니다. 링크는 한 번만 사용할 수 있으며 한 시간 후 만료됩니다.

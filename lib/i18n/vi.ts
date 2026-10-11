@@ -242,6 +242,8 @@ flowAuthLocaleSaveFailed: Bạn đã đăng nhập nhưng không thể lưu ngô
 flowAuthContinueAccount: tiếp tục đến tài khoản
 flowAuthRetryLocaleSave: Thử lưu ngôn ngữ lại
 flowAuthServiceUnavailable: Đăng nhập và đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.
+flowAuthSignUpUnavailable: Đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.
+flowAuthVerificationMailDeferred: Tài khoản của bạn đã được tạo nhưng hiện chưa gửi được email xác nhận. Hãy đăng nhập và yêu cầu gửi lại xác nhận trong tài khoản của bạn.
 flowResetAccount: Tài khoản
 flowResetForgotTitle: Đặt lại mật khẩu
 flowResetForgotIntro: Nhập email bạn đã dùng để đăng ký. Nếu email thuộc một tài khoản, chúng tôi sẽ gửi liên kết để chọn mật khẩu mới. Liên kết chỉ dùng được một lần và hết hạn sau một giờ.

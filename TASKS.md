@@ -1837,6 +1837,43 @@ model already carries both participant types and separate ranking universes.
 > No checkbox changes. #79's renderer can adopt the layout with one call in
 > place of its HTML.
 
+> **Sign-up verification hand-off fix (2026-10-11, branch
+> `claude/signup-verification-mail`, issue #6; awaiting independent review).**
+> Founder-confirmed on the private preview 2026-10-07: after sign-up no
+> verification mail arrived, but "resend verification" on `/account` did send
+> one. Cause: `AccountService.signUp` only created the account and never gave the
+> mail queue an intent (`handleSignUp` did not even pass the scheduler), so the
+> working queue, consumer and provider had nothing to do. Fix: after the account
+> batch commits, `signUp` schedules the same `email_verification_request` intent
+> as resend (account id plus a fresh request id), so the consumer's existing
+> atomic path (token, audit and encrypted outbox row in one transaction,
+> idempotent by request id) serves both. Behaviour: no verification queue bound
+> returns 503 before anything is created; a queue that refuses the intent returns
+> the same generic 503 as resend (the account exists and the person can sign in
+> and resend, and no 202 is promised); an already-registered address still
+> returns the neutral 202 and schedules nothing. Residual, stated plainly: a
+> queue outage is visible only on a new address, so it is a weak enumeration
+> signal during an outage only. Not yet proven on the preview: a real sign-up
+> mail through Resend after deploy. Tests:
+> `tests/auth-signup-verification-handoff.test.ts`. No checkbox changes.
+>
+> Review follow-up (same branch). The two 503s now differ. No scheduler:
+> `delivery_unavailable`, nothing created, copy "Registration is temporarily
+> unavailable". Queue refused after commit: `verification_mail_deferred` (503,
+> Retry-After 300), copy says the account exists and to sign in and resend, never
+> to sign up again (a repeat returns the neutral 202 and sends no mail). Both
+> strings are in all 20 catalogs (`flowAuthSignUpUnavailable`,
+> `flowAuthVerificationMailDeferred`). A refused schedule logs
+> `auth.signup.verification_schedule_failed` with the error name only.
+>
+> Accepted residuals, recorded on purpose:
+> 1. Timing: a new address pays one extra queue round trip that an existing
+>    address does not; mitigated by the sign-up rate limits.
+> 2. Outage-only 503 oracle: while the queue is down only new addresses get a
+>    503. Preferred over a dishonest 202 that promises mail which will not come.
+>    Suggested, not built: a metric or alert on sign-up schedule failures (the
+>    log line above is the hook), so an outage is noticed by operators.
+
 ## P0.5 — Business payments, support ledger and launch pricing
 
 > **Payment-line audit corrections — 2026-10-07, codex/p05-preview-integrity:** full main-to-top-ups review found top-up authority/SQL-expiry, lost-top-up-dispute scope and re-entry audit replay gaps. This branch integrates pinned narrow corrections #113 (2aa4d6e), #116 (3083ad3), #117 (63fbf96) and #119 (9739bd1), then repairs those remaining findings. Entry/top-up handoffs now carry current authenticated account, company/participant standing and original-session guards at hold extension, pre-provider and canonical response checkpoints, with strict execution-clock expiry. Company-wide lost entry/top-up disputes require an audited operator approval. Approval/replay requires the canonical complete audit pair in the same guarded batch; conflicting or missing evidence fails closed. The HTTP top-up boundary returns 409 approval-required. Historical cap tests align their explicit SQL clock; native delayed-expiry regressions stay unmocked. Worker targeted tests:351/351; re-entry service/HTTP:49/49; payment HTTP:9/9. Full combined gates, actual CI and non-author exact-HEAD re-review remain required. No schema change, live money/payout, product pricing change, remote operation or deployment is claimed by these local repairs. Founder authorization controls final merge; production remains outside this task.

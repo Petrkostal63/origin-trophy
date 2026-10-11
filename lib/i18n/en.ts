@@ -208,6 +208,8 @@ export const en = {
   flowAuthContinueAccount: "continue to your account",
   flowAuthRetryLocaleSave: "Retry saving language",
   flowAuthServiceUnavailable: "Sign-in and registration are temporarily unavailable. Please try again later.",
+  flowAuthSignUpUnavailable: "Registration is temporarily unavailable. Please try again later.",
+  flowAuthVerificationMailDeferred: "Your account was created, but the confirmation email could not be sent right now. Sign in and use “Send a new confirmation” in your account.",
   flowResetAccount: "Account",
   flowResetForgotTitle: "Reset your password",
   flowResetForgotIntro: "Enter the email you signed up with. If it belongs to an account, we send a link to choose a new password. The link works once and expires in an hour.",
