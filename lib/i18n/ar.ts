@@ -147,7 +147,7 @@ homeLede: ترتيب مموَّل للشركات: دعم أكبر، مركز أ�
 claim: احجز مكانك
 seeBoard: عرض الترتيب
 foundingTitle: أول {limit} شركات من {first} EUR. ثم {next}، ثم {later}.
-foundingBody: الأسعار المخطط لها: 25 EUR لأول 10 شركات، و50 EUR للشركات من 11 إلى 50، ثم 100 EUR. تبقى شارة Founding Ten معك ولا تضيف أي مركز. الحد الأدنى للدخول ليس مركزاً مضموناً. سترى الشروط النهائية قبل الدفع.
+foundingBody: الأسعار المخطط لها: 25 EUR لأول 10 شركات، و50 EUR للشركات من 11 إلى 100، ثم 100 EUR. تبقى شارة Founding Ten معك ولا تضيف أي مركز. الحد الأدنى للدخول ليس مركزاً مضموناً. سترى الشروط النهائية قبل الدفع.
 foundingLeft: المتبقي {open} من {limit} مكاناً بسعر {price} EUR.
 foundingThen: بعدها {next} EUR.
 foundingFull: اكتمل Founding Ten.

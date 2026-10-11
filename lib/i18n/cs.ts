@@ -109,7 +109,7 @@ homeLede:"Sponzorovaný žebříček firem: vyšší podpora, vyšší pozice. P
 claim:"Získat své místo",
 seeBoard:"Podívat se na žebříček",
 foundingTitle:"Prvních {limit} firem od {first} EUR. Pak {next}, pak {later}.",
-foundingBody:"Plánované ceny: 25 EUR pro prvních 10, 50 EUR pro 11. až 50., pak 100 EUR. Odznak Founding Ten ti zůstane, pozici nezvyšuje. Minimální vstup není zaručené pořadí. Konečné podmínky uvidíš před platbou.",
+foundingBody:"Plánované ceny: 25 EUR pro prvních 10, 50 EUR pro 11. až 100., pak 100 EUR. Odznak Founding Ten ti zůstane, pozici nezvyšuje. Minimální vstup není zaručené pořadí. Konečné podmínky uvidíš před platbou.",
 foundingLeft:"Zbývá {open} z {limit} míst za {price} EUR.",
 foundingThen:"Další: {next} EUR.",
 foundingFull:"Founding Ten je obsazená.",

@@ -147,7 +147,7 @@ homeLede: Eine gesponserte Rangliste für Unternehmen: mehr Unterstützung, höh
 claim: Sichern Sie sich Ihren Platz
 seeBoard: Rangliste ansehen
 foundingTitle: Die ersten {limit} Unternehmen ab {first} EUR. Dann {next}, dann {later}.
-foundingBody: Geplante Preise: 25 EUR für die ersten 10, 50 EUR für Unternehmen 11 bis 50, danach 100 EUR. Das Founding-Ten-Abzeichen bleibt Ihnen, es verleiht keinen Rang. Der Mindesteinstieg ist kein garantierter Platz. Die endgültigen Bedingungen sehen Sie vor der Zahlung.
+foundingBody: Geplante Preise: 25 EUR für die ersten 10, 50 EUR für Unternehmen 11 bis 100, danach 100 EUR. Das Founding-Ten-Abzeichen bleibt Ihnen, es verleiht keinen Rang. Der Mindesteinstieg ist kein garantierter Platz. Die endgültigen Bedingungen sehen Sie vor der Zahlung.
 foundingLeft: Noch {open} von {limit} Plätzen für {price} EUR.
 foundingThen: Danach {next} EUR.
 foundingFull: Founding Ten ist voll.

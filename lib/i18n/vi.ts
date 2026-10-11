@@ -147,7 +147,7 @@ homeLede: Bảng xếp hạng doanh nghiệp có tài trợ: hỗ trợ nhiều 
 claim: Nhận chỗ của bạn
 seeBoard: Xem bảng xếp hạng
 foundingTitle: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó {next}, rồi {later}.
-foundingBody: Giá dự kiến: 25 EUR cho 10 doanh nghiệp đầu, 50 EUR cho doanh nghiệp thứ 11 đến 50, sau đó 100 EUR. Huy hiệu Founding Ten vẫn thuộc về bạn và không cộng thêm thứ hạng. Mức vào tối thiểu không phải vị trí được đảm bảo. Bạn sẽ thấy điều kiện cuối cùng trước khi thanh toán.
+foundingBody: Giá dự kiến: 25 EUR cho 10 doanh nghiệp đầu, 50 EUR cho doanh nghiệp thứ 11 đến 100, sau đó 100 EUR. Huy hiệu Founding Ten vẫn thuộc về bạn và không cộng thêm thứ hạng. Mức vào tối thiểu không phải vị trí được đảm bảo. Bạn sẽ thấy điều kiện cuối cùng trước khi thanh toán.
 foundingLeft: Còn {open} trên {limit} chỗ với giá {price} EUR.
 foundingThen: Sau đó {next} EUR.
 foundingFull: Founding Ten đã đủ chỗ.

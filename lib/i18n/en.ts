@@ -113,7 +113,7 @@ export const en = {
   claim: "Claim your place",
   seeBoard: "See the board",
   foundingTitle: "The first {limit} companies from EUR {first}. Then {next}, then {later}.",
-  foundingBody: "Planned prices: EUR 25 for the first 10, EUR 50 for companies 11 to 50, then EUR 100. The Founding Ten badge stays with you; it adds no rank. Minimum entry is not a guaranteed position. Final terms are shown before you pay.",
+  foundingBody: "Planned prices: EUR 25 for the first 10, EUR 50 for companies 11 to 100, then EUR 100. The Founding Ten badge stays with you; it adds no rank. Minimum entry is not a guaranteed position. Final terms are shown before you pay.",
   foundingLeft: "{open} of {limit} places left at EUR {price}.",
   foundingThen: "Next: EUR {next}.",
   foundingFull: "Founding Ten is full.",

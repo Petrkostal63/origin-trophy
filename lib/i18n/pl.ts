@@ -147,7 +147,7 @@ homeLede: Sponsorowany ranking firm: większe wsparcie, wyższa pozycja. Pozycj�
 claim: Zajmij swoje miejsce
 seeBoard: Zobacz ranking
 foundingTitle: Pierwsze {limit} firm od {first} EUR. Potem {next}, potem {later}.
-foundingBody: Planowane ceny: 25 EUR dla pierwszych 10 firm, 50 EUR dla firm od 11. do 50., potem 100 EUR. Odznaka Founding Ten zostaje przy Tobie i nie dodaje pozycji. Minimalne wejście nie gwarantuje pozycji. Ostateczne warunki zobaczysz przed płatnością.
+foundingBody: Planowane ceny: 25 EUR dla pierwszych 10 firm, 50 EUR dla firm od 11. do 100., potem 100 EUR. Odznaka Founding Ten zostaje przy Tobie i nie dodaje pozycji. Minimalne wejście nie gwarantuje pozycji. Ostateczne warunki zobaczysz przed płatnością.
 foundingLeft: Zostało {open} z {limit} miejsc po {price} EUR.
 foundingThen: Dalej {next} EUR.
 foundingFull: Founding Ten jest pełne.

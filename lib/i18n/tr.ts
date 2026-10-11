@@ -147,7 +147,7 @@ homeLede: Şirketler için sponsorlu bir sıralama: daha çok destek, daha yüks
 claim: Yerini al
 seeBoard: Sıralamaya bak
 foundingTitle: İlk {limit} şirket için {first} EUR’dan. Sonra {next}, sonra {later}.
-foundingBody: Planlanan fiyatlar: ilk 10 şirket için 25 EUR, 11 ile 50 arasındaki şirketler için 50 EUR, sonra 100 EUR. Founding Ten rozeti sende kalır, konum eklemez. Asgari giriş garanti bir konum değildir. Nihai koşulları ödemeden önce göreceksin.
+foundingBody: Planlanan fiyatlar: ilk 10 şirket için 25 EUR, 11 ile 100 arasındaki şirketler için 50 EUR, sonra 100 EUR. Founding Ten rozeti sende kalır, konum eklemez. Asgari giriş garanti bir konum değildir. Nihai koşulları ödemeden önce göreceksin.
 foundingLeft: {limit} yerin {open} tanesi kaldı, {price} EUR.
 foundingThen: Sonra {next} EUR.
 foundingFull: Founding Ten doldu.

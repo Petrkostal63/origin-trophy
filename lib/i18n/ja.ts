@@ -147,7 +147,7 @@ homeLede: 企業のスポンサー付きランキング。支援が多いほど�
 claim: 席を確保する
 seeBoard: ランキングを見る
 foundingTitle: 最初の{limit}社は{first} EURから。次は{next}、その次は{later}。
-foundingBody: 予定価格：最初の10社は25 EUR、11〜50社目は50 EUR、その後は100 EUR。Founding Ten バッジは手元に残るが、順位は加わらない。最低エントリーは順位の保証ではない。最終条件は支払い前に確認できる。
+foundingBody: 予定価格：最初の10社は25 EUR、11〜100社目は50 EUR、その後は100 EUR。Founding Ten バッジは手元に残るが、順位は加わらない。最低エントリーは順位の保証ではない。最終条件は支払い前に確認できる。
 foundingLeft: 全{limit}枠のうち残り{open}枠、{price} EUR。
 foundingThen: 次は{next} EUR。
 foundingFull: Founding Ten は満席。

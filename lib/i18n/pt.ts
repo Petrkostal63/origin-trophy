@@ -147,7 +147,7 @@ homeLede: Um ranking patrocinado de empresas: mais apoio, melhor posição. A po
 claim: Garantir o teu lugar
 seeBoard: Ver o ranking
 foundingTitle: As primeiras {limit} empresas a partir de {first} EUR. Depois {next}, depois {later}.
-foundingBody: Preços previstos: 25 EUR para as primeiras 10, 50 EUR para as empresas 11 a 50 e depois 100 EUR. O selo Founding Ten fica contigo e não acrescenta posição. A entrada mínima não é uma posição garantida. Vais ver as condições finais antes de pagar.
+foundingBody: Preços previstos: 25 EUR para as primeiras 10, 50 EUR para as empresas 11 a 100 e depois 100 EUR. O selo Founding Ten fica contigo e não acrescenta posição. A entrada mínima não é uma posição garantida. Vais ver as condições finais antes de pagar.
 foundingLeft: Restam {open} de {limit} lugares a {price} EUR.
 foundingThen: Depois, {next} EUR.
 foundingFull: O Founding Ten está esgotado.

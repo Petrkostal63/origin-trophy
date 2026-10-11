@@ -147,7 +147,7 @@ homeLede: Een gesponsorde ranglijst van bedrijven: meer steun, hogere positie. E
 claim: Pak je plek
 seeBoard: Bekijk de ranglijst
 foundingTitle: De eerste {limit} bedrijven vanaf EUR {first}. Daarna {next}, daarna {later}.
-foundingBody: Geplande prijzen: EUR 25 voor de eerste 10, EUR 50 voor bedrijf 11 tot 50, daarna EUR 100. De Founding Ten-badge blijft van jou en voegt geen positie toe. De minimale instap is geen gegarandeerde positie. De definitieve voorwaarden zie je vóór je betaalt.
+foundingBody: Geplande prijzen: EUR 25 voor de eerste 10, EUR 50 voor bedrijf 11 tot 100, daarna EUR 100. De Founding Ten-badge blijft van jou en voegt geen positie toe. De minimale instap is geen gegarandeerde positie. De definitieve voorwaarden zie je vóór je betaalt.
 foundingLeft: Nog {open} van de {limit} plekken voor EUR {price}.
 foundingThen: Daarna EUR {next}.
 foundingFull: Founding Ten is vol.

@@ -147,7 +147,7 @@ homeLede: Un classement sponsorisé d’entreprises : plus de soutien, meilleure
 claim: Réserver votre place
 seeBoard: Voir le classement
 foundingTitle: Les {limit} premières entreprises dès {first} EUR. Puis {next}, puis {later}.
-foundingBody: Prix prévus : 25 EUR pour les 10 premières, 50 EUR pour les entreprises 11 à 50, puis 100 EUR. Le badge Founding Ten vous reste acquis, sans ajouter de rang. L’entrée minimale n’est pas une position garantie. Les conditions finales s’affichent avant le paiement.
+foundingBody: Prix prévus : 25 EUR pour les 10 premières, 50 EUR pour les entreprises 11 à 100, puis 100 EUR. Le badge Founding Ten vous reste acquis, sans ajouter de rang. L’entrée minimale n’est pas une position garantie. Les conditions finales s’affichent avant le paiement.
 foundingLeft: Places restantes : {open} sur {limit}, à {price} EUR.
 foundingThen: Ensuite {next} EUR.
 foundingFull: Founding Ten est complet.

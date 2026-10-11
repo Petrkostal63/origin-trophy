@@ -147,7 +147,7 @@ homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih ti
 claim: Ambil tempatmu
 seeBoard: Lihat peringkat
 foundingTitle: {limit} perusahaan pertama mulai EUR {first}. Lalu {next}, lalu {later}.
-foundingBody: Harga yang direncanakan: EUR 25 untuk 10 pertama, EUR 50 untuk perusahaan ke-11 sampai ke-50, lalu EUR 100. Lencana Founding Ten tetap milikmu dan tidak menambah posisi. Masuk minimum bukan posisi yang dijamin. Ketentuan akhir bisa kamu lihat sebelum membayar.
+foundingBody: Harga yang direncanakan: EUR 25 untuk 10 pertama, EUR 50 untuk perusahaan ke-11 sampai ke-100, lalu EUR 100. Lencana Founding Ten tetap milikmu dan tidak menambah posisi. Masuk minimum bukan posisi yang dijamin. Ketentuan akhir bisa kamu lihat sebelum membayar.
 foundingLeft: Tersisa {open} dari {limit} tempat seharga EUR {price}.
 foundingThen: Berikutnya EUR {next}.
 foundingFull: Founding Ten sudah penuh.

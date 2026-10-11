@@ -147,7 +147,7 @@ homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。�
 claim: 获得你的位置
 seeBoard: 查看榜单
 foundingTitle: 首批 {limit} 家企业 {first} EUR 起。之后 {next}，再之后 {later}。
-foundingBody: 计划价格：前 10 家 25 EUR，第 11 至 50 家 50 EUR，之后 100 EUR。Founding Ten 徽章归你所有，但不增加排名。最低入场不保证名次。最终条款会在付款前展示。
+foundingBody: 计划价格：前 10 家 25 EUR，第 11 至 100 家 50 EUR，之后 100 EUR。Founding Ten 徽章归你所有，但不增加排名。最低入场不保证名次。最终条款会在付款前展示。
 foundingLeft: 共 {limit} 个席位，还剩 {open} 个，每个 {price} EUR。
 foundingThen: 之后 {next} EUR。
 foundingFull: Founding Ten 已满员。

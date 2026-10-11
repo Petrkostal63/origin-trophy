@@ -147,7 +147,7 @@ homeLede: 기업을 위한 후원 순위입니다. 후원이 많을수록 순위
 claim: 자리 확보하기
 seeBoard: 순위 보기
 foundingTitle: 첫 {limit}개 기업은 {first} EUR부터. 이후 {next}, 그다음 {later}.
-foundingBody: 예정 가격: 첫 10개 기업은 25 EUR, 11~50번째 기업은 50 EUR, 이후 100 EUR입니다. Founding Ten 배지는 계속 남지만 순위를 더하지는 않습니다. 최소 참가금은 순위를 보장하지 않습니다. 최종 조건은 결제 전에 확인할 수 있습니다.
+foundingBody: 예정 가격: 첫 10개 기업은 25 EUR, 11~100번째 기업은 50 EUR, 이후 100 EUR입니다. Founding Ten 배지는 계속 남지만 순위를 더하지는 않습니다. 최소 참가금은 순위를 보장하지 않습니다. 최종 조건은 결제 전에 확인할 수 있습니다.
 foundingLeft: 총 {limit}자리 중 {open}자리 남음, {price} EUR.
 foundingThen: 다음은 {next} EUR.
 foundingFull: Founding Ten은 마감되었습니다.
