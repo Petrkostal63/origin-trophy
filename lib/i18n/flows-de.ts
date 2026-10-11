@@ -190,7 +190,7 @@ brandStale: Diese Seite ist veraltet. Laden Sie sie neu und lesen Sie die Erklä
 brandConflict: Das Logo dieses Unternehmens wurde an anderer Stelle geändert. Laden Sie neu, bevor Sie erneut hochladen.
 brandStorageDown: Der Logo-Speicher ist im Moment nicht verfügbar. Es wurde nichts gespeichert; versuchen Sie es in Kürze erneut.
 paymentTitle: Zahlungsschritt
-paymentJoinNote: Die Zahlung ist nicht geöffnet. Bei einem freigegebenen Business wird der Zahlungsschritt auf der Bewerbungsseite freigeschaltet, aber der Checkout ist noch nicht gebaut und die Zahlungs-, Erstattungs- und Kündigungsbedingungen sind nicht endgültig. Daher kann keine Zahlung gestartet werden, und nichts auf dieser Website erfasst Kartendaten.
+paymentJoinNote: Ein genehmigtes Unternehmen zahlt auf seiner Bewerbungsseite. Zahlungen laufen im Testmodus, bis die endgültigen Zahlungsbedingungen veröffentlicht sind: Es wird noch kein echtes Geld eingezogen.
 paymentNotYet: Der Zahlungsschritt gehört zum Unternehmenseintrag und wird daher erst geöffnet, wenn die Bewerbung eingereicht und vom Prüfteam freigegeben wurde.
 paymentStateUnavailable: Nicht verfügbar
 paymentUnavailable: Der Zahlungsschritt dieses Unternehmens konnte gerade nicht gelesen werden. Diese Seite kann deshalb nicht sagen, ob er geöffnet ist, was noch nötig wäre oder was Ihre Rolle damit tun könnte. Es wurde nichts geändert, bestellt oder abgebucht. Laden Sie die Seite neu; falls es weiter fehlschlägt, wenden Sie sich an den Support.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Für dieses Unternehmen gibt es keinen Teilneh
 paymentBlockerNotBusiness: Der Teilnehmereintrag dieses Unternehmens ist kein Business-Teilnehmer.
 paymentBlockerParticipantNotActive: Der Teilnehmereintrag dieses Unternehmens ist nicht aktiv und verifiziert.
 paymentBlockerUnknown: Der Server hat den Zahlungsschritt für dieses Unternehmen nicht freigeschaltet.
-paymentGapsTitle: Warum die Zahlung noch nicht abgeschlossen werden kann
-paymentGapCheckout: Der Checkout ist noch nicht gebaut. Es kann keine Zahlung gestartet werden, nirgends werden Kartendaten erfasst, und auf dieser Seite wird kein Geld eingezogen.
-paymentGapTerms: Die Zahlungs-, Erstattungs- und Kündigungsbedingungen sind noch nicht festgelegt. Origin Trophy belastet ein Unternehmen erst, wenn sie existieren und Sie sie akzeptiert haben.
-paymentNoAmount: Ein Preis wird hier bewusst nicht genannt: Die Eintrittsstufe berechnet der Server, sobald der Checkout gebaut ist, und eine Betragsangabe vorher wäre nicht verbindlich.
-paymentRoleReadOnly: Ihre Rolle bei diesem Unternehmen ist Betrachter, also nur lesend. Eine Zahlung zu starten wird Inhabern oder Administratoren vorbehalten sein, und auch das genügt allein nicht: Der Schritt dieses Unternehmens muss durch die Freigabe des Prüfteams freigeschaltet sein, und die Zahlung muss auf unserer Seite geöffnet sein.
-paymentRoleMayPayLocked: Ihre Rolle bei diesem Unternehmen ist Inhaber oder Administrator, also die Rolle, die eine Zahlung erfordern wird. Sie schaltet allein nichts frei: Der Schritt bleibt für dieses Unternehmen gesperrt, bis das Prüfteam freigibt, und bis dahin für jede Rolle. Außerdem muss die Zahlung auf unserer Seite geöffnet sein, und das ist sie nicht.
-paymentRoleMayPayUnlocked: Ihre Rolle bei diesem Unternehmen ist Inhaber oder Administrator, also die Rolle, die eine Zahlung erfordern wird. Das heißt dennoch nicht, dass bezahlt werden kann: Die Freigabe des Unternehmens ist nur eine der Bedingungen, und die oben genannten liegen auf unserer Seite und sind noch nicht erfüllt.
-paymentNothingCreated: Es wurde nichts bestellt, abgebucht oder reserviert, und diese Seite hat keine Ranglistenposition erzeugt oder zugesagt.
+paymentGapsTitle: Was auf unserer Seite noch eingeschränkt ist
+paymentNoAmount: Der Eintrittspreis wird hier angezeigt, sobald der Schritt für dieses Unternehmen geöffnet ist.
+paymentRoleReadOnly: Ihre Rolle in diesem Unternehmen ist Betrachter und damit nur lesend: Nur ein Inhaber oder ein Administrator kann für dieses Unternehmen zahlen.
+paymentRoleMayPayLocked: Ihre Rolle in diesem Unternehmen ist Inhaber oder Administrator, also die Rolle, die eine Zahlung verlangt. Sie schaltet für sich allein nichts frei: Der Schritt bleibt für dieses Unternehmen gesperrt, bis ein Prüfer ihn genehmigt.
+paymentRoleMayPayUnlocked: Ihre Rolle in diesem Unternehmen ist Inhaber oder Administrator, Sie können also für dieses Unternehmen zahlen.
+paymentNothingCreated: Es wird nichts abgebucht, bevor Sie die Zahlung auf der Seite des Zahlungsanbieters bestätigen, und Ihr Platz erscheint erst, wenn der Anbieter sie bestätigt hat.
 unauthorized: Dafür müssen Sie angemeldet sein.
 emailUnverifiedGate: Bestätigen Sie zuerst Ihre Konto-E-Mail.
-languageSaveFailed: Sie sind angemeldet, aber die Sprache Ihrer E-Mails konnte nicht gespeichert werden. Versuchen Sie es erneut oder
-languageSaveContinue: weiter zu Ihrem Konto
-languageSaveRetryCta: Speichern der Sprache erneut versuchen
 stateDraft: Nicht eingereicht
 stateSubmitted: Wartet auf Prüfung
 stateUnderReview: In Prüfung
@@ -232,4 +227,88 @@ claimVerifiedField: Bestätigt. Wenn Sie es ändern, muss die geschäftliche E-M
 claimEditedReverify: Die Domain des Unternehmens oder die geschäftliche E-Mail hat sich nach der Bestätigung geändert. Speichern Sie den Entwurf und bestätigen Sie die geschäftliche E-Mail vor dem Einreichen erneut.
 claimEditedSaveFirst: Speichern Sie zuerst den Entwurf. Die Bestätigung geht an die gespeicherte geschäftliche E-Mail.
 submitNeedsReverify: Die Domain des Unternehmens oder die geschäftliche E-Mail hat sich nach der Bestätigung geändert. Bestätigen Sie die geschäftliche E-Mail vor dem Einreichen erneut.
+paymentGapLive: Zahlungen laufen im Testmodus: Es wird noch kein echtes Geld eingezogen. Echte Zahlungen werden geöffnet, sobald die endgültigen Zahlungsbedingungen veröffentlicht und aktiviert sind.
+paymentGapProvider: Der Zahlungsanbieter ist auf dieser Website noch nicht angebunden, daher kann sich kein Checkout öffnen.
+paymentGapTermsDraft: Die Zahlungsbedingungen sind ein Entwurf zur rechtlichen Prüfung. Ein Unternehmen akzeptiert sie für eine Testzahlung; die endgültigen Bedingungen werden vor jeder echten Zahlung erneut angezeigt und müssen erneut akzeptiert werden.
+checkoutQuoteUnavailable: Der Preis konnte gerade nicht gelesen werden, daher kann sich die Zahlung nicht öffnen. Laden Sie die Seite in einem Moment neu.
+checkoutSettling: Ein Checkout für dieses Unternehmen wurde ohne bestätigte Zahlung beendet. Wurde bezahlt, ist die Bestätigung des Anbieters noch unterwegs und der Eintrag erscheint hier, sobald sie eintrifft; andernfalls kann eine neue Zahlung gestartet werden ab
+checkoutTitle: Ihr Eintrag
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standard
+checkoutMinimum: Mindestbetrag für Ihre Stufe
+checkoutFoundingOpen: Founding-Ten-Plätze, die noch nicht durch eine bestätigte Zahlung vergeben sind
+checkoutAmountLabel: Betrag in Euro
+checkoutAmountHint: Mindestens der Mindestbetrag. Der gesamte Betrag zählt als Unterstützung: Eine höhere bestätigte Summe ergibt eine höhere gesponserte Position. Es ist weder eine Auszeichnung noch eine Qualitätsbewertung.
+checkoutTermsTitle: Zahlungsbedingungen (Entwurf zur rechtlichen Prüfung)
+checkoutMethods: Karte, Apple Pay oder Google Pay auf der sicheren Seite von Stripe. Testmodus: Es wird kein echtes Geld eingezogen.
+checkoutPay: Weiter zur sicheren Zahlung
+checkoutResume: Eine Zahlung für dieses Unternehmen ist bereits geöffnet und hält ihren Preis bis
+checkoutResumeCta: Diese Zahlung fortsetzen
+checkoutWorking: Die sichere Zahlungsseite wird geöffnet…
+checkoutProcessing: Danke. Der Zahlungsanbieter hat die Zahlung noch nicht bestätigt – die Rückkehr auf diese Seite ist keine Bestätigung. Dies ist eine Testzahlung: Nach der Bestätigung wird sie nur zu Testzwecken erfasst und erscheint nie im öffentlichen Ranking.
+checkoutCancelled: Der Checkout wurde ohne Zahlung geschlossen, daher wurde nichts abgebucht. Der Platz dieses Unternehmens bleibt bis zur unten genannten Zeit reserviert; setzen Sie die Zahlung fort, um ihn zu nutzen.
+checkoutEntered: Die Eintrittszahlung dieses Unternehmens ist bestätigt.
+checkoutClosed: Die Kampagne ist geschlossen, daher kann jetzt kein Eintritt bezahlt werden.
+checkoutPricingMissing: Es ist noch kein Preis hinterlegt, daher kann jetzt kein Eintritt bezahlt werden.
+checkoutErrorAmount: Geben Sie einen Betrag in Euro ein, zum Beispiel 25 oder 25.50.
+checkoutErrorBelowMinimum: Der Betrag liegt unter dem Mindestbetrag für Ihre Stufe.
+checkoutErrorTooLarge: Der Betrag liegt über dem, was eine Zahlung tragen kann.
+checkoutErrorTerms: Akzeptieren Sie die Zahlungsbedingungen, um fortzufahren.
+checkoutErrorStale: Die Zahlungsbedingungen haben sich geändert. Laden Sie die Seite neu, lesen Sie sie erneut und akzeptieren Sie die aktuelle Fassung.
+checkoutErrorQuoteChanged: Der letzte Platz zum bisherigen Preis wurde vergeben, während Sie sich entschieden haben, daher hat sich der Mindestbetrag geändert. Prüfen Sie den neuen Mindestbetrag und fahren Sie fort.
+checkoutErrorProvider: Der Zahlungsanbieter hat nicht geantwortet. Es wurde nichts abgebucht; versuchen Sie es gleich noch einmal.
+checkoutErrorUnavailable: Zahlungen können auf dieser Website gerade nicht geöffnet werden. Es wurde nichts abgebucht.
+checkoutErrorForbidden: Nur ein Inhaber oder Administrator dieses genehmigten Unternehmens kann dafür zahlen.
+checkoutErrorEntered: Die Eintrittszahlung dieses Unternehmens ist bereits bestätigt.
+checkoutErrorGeneric: Etwas ist schiefgelaufen. Es wurde nichts abgebucht.
+checkoutErrorRateLimited: Zu viele Versuche in kurzer Zeit. Es wurde nichts abgebucht; warten Sie ein paar Minuten und versuchen Sie es erneut.
+checkoutErrorTooMany: Dieses Unternehmen hat heute drei Checkout-Versuche gestartet, die nicht mit einer bestätigten Zahlung endeten. Es wurde nichts abgebucht; morgen kann ein neuer starten. Erfolgreiche Zahlungen zählen nicht zu diesem Limit.
+checkoutReentry: Eine Zahlung dieses Unternehmens wurde durch einen zu seinen Ungunsten entschiedenen Bankstreit zurückgenommen, daher braucht ein neuer Checkout zuerst unsere Freigabe. Ein Operator erteilt sie von Hand; es wurde nichts abgebucht und für dieses Unternehmen wird nichts reserviert.
+checkoutErrorReentry: Ein neuer Checkout kann erst starten, wenn wir die Rückkehr dieses Unternehmens nach dem Bankstreit freigeben. Es wurde nichts abgebucht.
+checkoutErrorSettling: Ein Checkout für dieses Unternehmen wird möglicherweise noch bestätigt. Es wurde nichts Neues gestartet; laden Sie die Seite in einer Weile neu.
+topupTitle: Unterstützung aufstocken
+topupIntro: Ihr Unternehmen hat seinen Eintrag bereits. Eine Aufstockung fügt weitere Werbeunterstützung hinzu: Eine höhere bestätigte Summe ergibt eine höhere gesponserte Position. Das ist kommerzielle Sichtbarkeit – keine Qualitätsbewertung, keine Auszeichnung und kein offizielles Games- oder Trophy-Ergebnis, und diese lassen sich nicht kaufen.
+topupCurrent: Aktuell bestätigte Unterstützung
+topupCurrentRank: Aktuelle Position im Testranking
+topupMinimum: Mindestaufstockung
+topupAmountLabel: Eigener Betrag in Euro
+topupAmountHint: Mindestens der Mindestbetrag. Nur bestätigte Zahlungen zählen, und eine Rückerstattung oder ein verlorener Streit nimmt nur die Unterstützung dieser einen Zahlung zurück.
+topupPresetsLabel: Betrag wählen
+topupSuggested: Empfohlen
+topupDisputeOpen: Bei einer Zahlung dieses Unternehmens ist ein Streitfall offen, daher kann keine Aufstockung starten, bis er entschieden ist. Es wurde nichts abgebucht.
+topupPreviewTitle: Vorläufige Wirkung dieser Aufstockung
+topupProvisional: Vorläufig: jetzt aus der bestätigten Unterstützung anderer Unternehmen berechnet. Ihre Position steht erst fest, wenn die Zahlung bestätigt ist, und die Unterstützung anderer Unternehmen kann sich bis dahin ändern.
+topupProposed: Vorgeschlagene Aufstockung
+topupAfter: Unterstützung nach Bestätigung
+topupRankNow: Position jetzt
+topupRankAfter: Position nach Bestätigung
+topupNotListed: Nicht im Ranking aufgeführt: Dieses Unternehmen ist derzeit nicht für eine Position berechtigt, daher wird keine angezeigt.
+topupNoPosition: noch keine
+topupPreviewWorking: Die vorläufige Wirkung wird berechnet…
+topupPreviewUnavailable: Die vorläufige Wirkung konnte gerade nicht berechnet werden. Sie können trotzdem zahlen; nichts davon ändert den Betrag.
+topupNoEntry: Aufstockungen sind möglich, sobald die Eintrittszahlung dieses Unternehmens bestätigt ist. Es gibt noch keinen Eintrag, dem Unterstützung hinzugefügt werden könnte.
+topupDisabled: Aufstockungen sind für diese Kampagne abgeschaltet.
+topupClosed: Die Kampagne ist geschlossen, daher kann jetzt keine Aufstockung bezahlt werden.
+topupPricingMissing: Es ist keine Preiskonfiguration verfügbar, daher kann jetzt keine Aufstockung bezahlt werden.
+topupUnavailable: Die Aufstockungsbedingungen konnten gerade nicht gelesen werden. Laden Sie die Seite in einem Moment neu.
+topupSettling: Ein Aufstockungs-Checkout für dieses Unternehmen wurde ohne bestätigte Zahlung beendet. Wurde bezahlt, ist die Bestätigung des Anbieters noch unterwegs und die Unterstützung erscheint hier, sobald sie eintrifft; andernfalls kann eine neue Aufstockung gestartet werden ab
+topupResume: Eine Aufstockung für dieses Unternehmen ist bereits geöffnet und behält ihre Bedingungen bis
+topupResumeCta: Diese Aufstockung fortsetzen
+topupPay: Weiter zur sicheren Aufstockungszahlung
+topupProcessing: Danke. Der Zahlungsanbieter hat die Aufstockung noch nicht bestätigt – die Rückkehr auf diese Seite ist keine Bestätigung, und keine Position ändert sich, bevor sie bestätigt ist. Dies ist eine Testzahlung: Sie wird zu Testzwecken erfasst und erscheint nie im öffentlichen Ranking.
+topupCancelled: Der Aufstockungs-Checkout wurde ohne Zahlung geschlossen, daher wurde nichts abgebucht. Er bleibt bis zur unten genannten Zeit offen; setzen Sie ihn fort, um ihn zu nutzen.
+topupViewerOnly: Ihre Rolle in diesem Unternehmen ist Betrachter und damit nur lesend: Nur ein Inhaber oder ein Administrator kann Unterstützung hinzufügen.
+topupErrorBelowMinimum: Der Betrag liegt unter der Mindestaufstockung.
+topupErrorNoEntry: Dieses Unternehmen hat keinen bestätigten Eintrag, dem Unterstützung hinzugefügt werden könnte.
+topupErrorDisabled: Aufstockungen sind für diese Kampagne abgeschaltet. Es wurde nichts abgebucht.
+topupErrorQuoteChanged: Die Aufstockungsbedingungen haben sich geändert, während Sie sich entschieden haben. Prüfen Sie sie und fahren Sie fort.
+topupErrorPendingDiffers: Für dieses Unternehmen ist bereits eine Aufstockung mit einem anderen Betrag geöffnet, daher wurde nichts Neues gestartet und nichts abgebucht. Der Betrag unten gehört zu dieser offenen Aufstockung; setzen Sie sie fort oder warten Sie, bis sie abläuft, um einen anderen Betrag zu starten.
+topupErrorTooMany: Dieses Unternehmen hat heute drei Checkout-Versuche (Eintritt und Aufstockungen zusammen) gestartet, die nicht mit einer bestätigten Zahlung endeten. Es wurde nichts abgebucht; morgen kann ein neuer starten. Erfolgreiche Zahlungen zählen nicht zu diesem Limit.
+topupErrorDisputeOpen: Bei einer Zahlung dieses Unternehmens ist ein Streitfall offen, daher kann keine Aufstockung starten, bis er entschieden ist. Es wurde nichts abgebucht.
+topupDailyCap: Dieses Unternehmen hat sein Tageslimit für Aufstockungen erreicht: In jedem Zeitraum von 24 Stunden zählen bezahlte sowie noch offene oder in Bestätigung befindliche Aufstockungen dazu. Das Limit schützt vor Kartentests. Es wurde nichts abgebucht. Eine neue Aufstockung kann starten, sobald die frühere mehr als 24 Stunden alt ist, oder bitten Sie den Support um eine vorübergehende Ausnahme.
+topupErrorDailyCap: Dieses Unternehmen hat sein Tageslimit für Aufstockungen erreicht (bezahlte, offene oder in Bestätigung befindliche Aufstockungen der letzten 24 Stunden), das vor Kartentests schützt. Es wurde nichts abgebucht. Eine neue Aufstockung kann starten, sobald die frühere mehr als 24 Stunden alt ist, oder bitten Sie den Support um eine vorübergehende Ausnahme.
+topupLeftOne: Heute noch 1 Aufstockung übrig
+topupLeftMany: Heute noch {n} Aufstockungen übrig
+topupLeftNone: Heute keine Aufstockungen mehr übrig
 `);

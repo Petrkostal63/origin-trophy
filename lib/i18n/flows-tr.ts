@@ -190,7 +190,7 @@ brandStale: Bu sayfa güncel değil. Yenileyin ve yüklemeden önce beyanı yeni
 brandConflict: Bu şirketin logosu başka bir yerde değişti. Tekrar yüklemeden önce sayfayı yenileyin.
 brandStorageDown: Logo depolama şu anda kullanılamıyor. Hiçbir şey kaydedilmedi; kısa süre sonra tekrar deneyin.
 paymentTitle: Ödeme adımı
-paymentJoinNote: Ödeme açık değil. Onaylanmış bir şirketin ödeme adımı başvuru sayfasında açılır, ancak ödeme akışı henüz yapılmadı ve ödeme, iade ile iptal koşulları kesinleşmedi; bu yüzden hiçbir ödeme başlatılamaz ve bu sitedeki hiçbir şey kart bilgisi toplamaz.
+paymentJoinNote: Onaylanmış bir şirket ödemesini başvuru sayfasında yapar. Ödemeler, nihai ödeme koşulları yayımlanana kadar test modundadır: henüz gerçek para çekilmez.
 paymentNotYet: Ödeme adımı şirket kaydına aittir, bu yüzden başvuru gönderilip inceleme ekibi onayladıktan sonra açılır.
 paymentStateUnavailable: Kullanılamıyor
 paymentUnavailable: Bu şirketin ödeme adımı şu anda okunamadı. Bu nedenle bu sayfa, adımın açık olup olmadığını, başka neyin gerektiğini ya da rolünüzün onunla ne yapabileceğini söyleyemez. Hiçbir şey değiştirilmedi, sipariş edilmedi veya tahsil edilmedi. Sayfayı yenileyin; sorun sürerse destekle iletişime geçin.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Bu şirketin katılımcı kaydı yok. Destekle
 paymentBlockerNotBusiness: Bu şirketin katılımcı kaydı bir şirket katılımcısı kaydı değil.
 paymentBlockerParticipantNotActive: Bu şirketin katılımcı kaydı etkin ve doğrulanmış değil.
 paymentBlockerUnknown: Sunucu bu şirket için ödeme adımının kilidini açmadı.
-paymentGapsTitle: Ödeme neden henüz tamamlanamıyor
-paymentGapCheckout: Ödeme akışı henüz yapılmadı. Hiçbir ödeme başlatılamaz, hiçbir yerde kart bilgisi toplanmaz ve bu sayfadaki hiçbir şey para almaz.
-paymentGapTerms: Ödeme, iade ve iptal koşulları kesinleşmedi. Origin Trophy, bunlar oluşmadan ve siz kabul etmeden bir şirketten ücret almaz.
-paymentNoAmount: Burada bilerek fiyat gösterilmez: giriş kademesi, ödeme akışı yapıldığında sunucu tarafından hesaplanır ve ondan önce bir tutar belirtmek bağlayıcı olmazdı.
-paymentRoleReadOnly: Bu şirketteki rolünüz Görüntüleyici, yani salt okunur. Ödeme başlatmak Sahip veya Yönetici ile sınırlı olacak ve bu bile tek başına yetmez: şirketin adımının inceleme ekibinin onayıyla açılmış olması ve ödemenin bizim tarafımızda açık olması gerekir.
-paymentRoleMayPayLocked: Bu şirketteki rolünüz Sahip veya Yönetici, yani ödemenin gerektireceği rol. Tek başına hiçbir şeyin kilidini açmaz: adım, inceleme ekibi onaylayana kadar bu şirket için kapalıdır ve o zamana dek her rol için kapalıdır. Ödemenin bizim tarafımızda da açık olması gerekir ve açık değildir.
-paymentRoleMayPayUnlocked: Bu şirketteki rolünüz Sahip veya Yönetici, yani ödemenin gerektireceği rol. Bu yine de ödeme yapılabileceği anlamına gelmez: şirketin onayı koşullardan yalnızca biridir ve yukarıda sıralananlar bize aittir, henüz karşılanmadı.
-paymentNothingCreated: Hiçbir şey sipariş edilmedi, tahsil edilmedi veya ayrılmadı; bu sayfa da sıralamada hiçbir konum oluşturmadı veya vaat etmedi.
+paymentGapsTitle: Bizim tarafımızda hâlâ nelerin sınırlı olduğu
+paymentNoAmount: Giriş ücreti, bu şirket için adım açıldığında burada gösterilir.
+paymentRoleReadOnly: Bu şirketteki rolünüz Görüntüleyici, yani salt okunur: bu şirket adına yalnızca bir Sahip veya Yönetici ödeme yapabilir.
+paymentRoleMayPayLocked: Bu şirketteki rolünüz Sahip veya Yönetici, yani ödemenin gerektirdiği rol. Tek başına hiçbir şeyin kilidini açmaz: adım, bir inceleyici onaylayana kadar bu şirket için kapalı kalır.
+paymentRoleMayPayUnlocked: Bu şirketteki rolünüz Sahip veya Yönetici, dolayısıyla bu şirket adına ödeme yapabilirsiniz.
+paymentNothingCreated: Ödeme sağlayıcısının sayfasında ödemeyi onaylamadığınız sürece hiçbir şey çekilmez ve yeriniz yalnızca sağlayıcı onayladıktan sonra görünür.
 unauthorized: Bunu yapmak için giriş yapmış olmanız gerekir.
 emailUnverifiedGate: Önce hesap e-postanızı onaylayın.
-languageSaveFailed: Giriş yapıldı ama e-posta dilinizi kaydedemedik. Tekrar deneyin ya da
-languageSaveContinue: hesabınıza devam edin
-languageSaveRetryCta: Dili kaydetmeyi yeniden dene
 stateDraft: Gönderilmedi
 stateSubmitted: İnceleme bekliyor
 stateUnderReview: İnceleniyor
@@ -232,4 +227,88 @@ claimVerifiedField: Onaylandı. Değiştirirseniz iş e-postasının yeniden ona
 claimEditedReverify: Şirket alan adı veya iş e-postası onaylandıktan sonra değişti. Taslağı kaydedin ve göndermeden önce iş e-postasını yeniden onaylayın.
 claimEditedSaveFirst: Önce taslağı kaydedin. Onay, kaydedilmiş iş e-postasına gönderilir.
 submitNeedsReverify: Şirket alan adı veya iş e-postası onaylandıktan sonra değişti. Göndermeden önce iş e-postasını yeniden onaylayın.
+paymentGapLive: Ödemeler test modundadır: henüz gerçek para çekilmez. Gerçek ödemeler, nihai ödeme koşulları yayımlanıp etkinleştirildiğinde açılır.
+paymentGapProvider: Ödeme sağlayıcısı bu sitede henüz bağlı değil, bu yüzden ödeme açılamaz.
+paymentGapTermsDraft: Ödeme koşulları hukuki inceleme için bir taslaktır. Şirket bunları bir test ödemesi için kabul eder; nihai koşullar, herhangi bir gerçek ödemeden önce yeniden gösterilir ve yeniden kabul edilir.
+checkoutQuoteUnavailable: Fiyat şu anda okunamadı, bu yüzden ödeme açılamıyor. Birazdan sayfayı yeniden yükleyin.
+checkoutSettling: Bu şirket için bir ödeme, onaylanmış bir ödeme olmadan sona erdi. Ödendiyse sağlayıcının onayı hâlâ yoldadır ve giriş, onay geldiğinde burada görünür; aksi halde yeni bir ödeme şu saatten sonra başlatılabilir:
+checkoutTitle: Girişiniz
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standart
+checkoutMinimum: Seviyeniz için minimum
+checkoutFoundingOpen: Henüz onaylanmış bir ödemeyle alınmamış Founding Ten yerleri
+checkoutAmountLabel: Euro cinsinden tutar
+checkoutAmountHint: En az minimum kadar. Tutarın tamamı destek sayılır: daha yüksek onaylı toplam, daha yüksek bir sponsorlu konum sağlar. Bu bir ödül ya da kalite değerlendirmesi değildir.
+checkoutTermsTitle: Ödeme koşulları (hukuki inceleme için taslak)
+checkoutMethods: Kart, Apple Pay veya Google Pay, Stripe'ın güvenli sayfasında. Test modu: gerçek para çekilmez.
+checkoutPay: Güvenli ödemeye devam et
+checkoutResume: Bu şirket için bir ödeme zaten açık ve fiyatını şu saate kadar koruyor:
+checkoutResumeCta: Bu ödemeye devam et
+checkoutWorking: Güvenli ödeme sayfası açılıyor…
+checkoutProcessing: Teşekkürler. Ödeme sağlayıcısı ödemeyi henüz onaylamadı – bu sayfaya geri dönmek bir onay değildir. Bu bir test ödemesidir: onaylandığında yalnızca test için kaydedilir ve herkese açık sıralamada asla görünmez.
+checkoutCancelled: Ödeme yapılmadan kapatıldı, bu yüzden hiçbir şey çekilmedi. Bu şirketin yeri aşağıdaki saate kadar ayrılmış kalır; kullanmak için ödemeye devam edin.
+checkoutEntered: Bu şirketin giriş ödemesi onaylandı.
+checkoutClosed: Kampanya kapalı, bu yüzden şu anda hiçbir giriş ödenemez.
+checkoutPricingMissing: Henüz bir fiyat ayarlanmadı, bu yüzden şu anda hiçbir giriş ödenemez.
+checkoutErrorAmount: Euro cinsinden bir tutar girin, örneğin 25 veya 25.50.
+checkoutErrorBelowMinimum: Tutar, seviyeniz için olan minimumun altında.
+checkoutErrorTooLarge: Tutar, tek bir ödemenin taşıyabileceğinden fazla.
+checkoutErrorTerms: Devam etmek için ödeme koşullarını kabul edin.
+checkoutErrorStale: Ödeme koşulları değişti. Sayfayı yeniden yükleyin, koşulları tekrar okuyun ve güncel sürümü kabul edin.
+checkoutErrorQuoteChanged: Siz karar verirken önceki fiyattan son yer alındı, bu yüzden minimum değişti. Yeni minimumu kontrol edin ve devam edin.
+checkoutErrorProvider: Ödeme sağlayıcısı yanıt vermedi. Hiçbir şey çekilmedi; birazdan tekrar deneyin.
+checkoutErrorUnavailable: Ödemeler şu anda bu sitede açılamıyor. Hiçbir şey çekilmedi.
+checkoutErrorForbidden: Bu onaylı şirket adına yalnızca Sahip veya Yönetici ödeme yapabilir.
+checkoutErrorEntered: Bu şirketin giriş ödemesi zaten onaylandı.
+checkoutErrorGeneric: Bir şeyler ters gitti. Hiçbir şey çekilmedi.
+checkoutErrorRateLimited: Kısa sürede çok fazla deneme yapıldı. Hiçbir şey çekilmedi; birkaç dakika bekleyip tekrar deneyin.
+checkoutErrorTooMany: Bu şirket bugün onaylanmış bir ödemeyle sonuçlanmayan üç ödeme denemesi başlattı. Hiçbir şey çekilmedi; yarın yenisi başlatılabilir. Başarılı ödemeler bu sınıra sayılmaz.
+checkoutReentry: Bu şirketin bir ödemesi, aleyhine karara bağlanan bir banka itirazı nedeniyle geri alındı, bu yüzden yeni bir ödeme için önce onayımız gerekir. Bu onayı bir operatör elle verir; hiçbir şey çekilmedi ve bu şirket için hiçbir şey ayrılmadı.
+checkoutErrorReentry: Şirketin banka itirazından sonra geri dönüşünü onaylayana kadar yeni bir ödeme başlatılamaz. Hiçbir şey çekilmedi.
+checkoutErrorSettling: Bu şirket için bir ödeme hâlâ onaylanıyor olabilir. Yeni bir şey başlatılmadı; bir süre sonra sayfayı yeniden yükleyin.
+topupTitle: Destek ekle
+topupIntro: Şirketinizin girişi zaten var. Ek ödeme daha fazla tanıtım desteği ekler: daha yüksek onaylı toplam, daha yüksek bir sponsorlu konum sağlar. Bu ticari görünürlüktür – kalite değerlendirmesi, ödül ya da resmî bir Games veya Trophy sonucu değildir ve bunların hiçbiri satın alınamaz.
+topupCurrent: Mevcut onaylı destek
+topupCurrentRank: Test sıralamasındaki mevcut konum
+topupMinimum: Minimum ek ödeme
+topupAmountLabel: Euro cinsinden özel tutar
+topupAmountHint: En az minimum kadar. Yalnızca onaylı ödemeler sayılır; iade ya da kaybedilen bir itiraz yalnızca o ödemenin desteğini geri alır.
+topupPresetsLabel: Bir tutar seçin
+topupSuggested: Önerilen
+topupDisputeOpen: Bu şirketin ödemelerinden birinde açık bir itiraz var, bu yüzden karara bağlanana kadar hiçbir ek ödeme başlatılamaz. Hiçbir şey çekilmedi.
+topupPreviewTitle: Bu ek ödemenin geçici etkisi
+topupProvisional: Geçici: şimdi diğer şirketlerin onaylı desteğine göre hesaplandı. Konumunuz yalnızca ödeme onaylandığında belirlenir ve diğer şirketlerin desteği o zamana kadar değişebilir.
+topupProposed: Önerilen ek ödeme
+topupAfter: Onaylanırsa destek
+topupRankNow: Şimdiki konum
+topupRankAfter: Onaylanırsa konum
+topupNotListed: Sıralamada yer almıyor: bu şirket şu anda bir konum için uygun değil, bu yüzden konum gösterilmiyor.
+topupNoPosition: henüz yok
+topupPreviewWorking: Geçici etki hesaplanıyor…
+topupPreviewUnavailable: Geçici etki şu anda hesaplanamadı. Yine de ödeme yapabilirsiniz; buradaki hiçbir şey tutarı değiştirmez.
+topupNoEntry: Ek ödemeler, bu şirketin giriş ödemesi onaylandıktan sonra kullanılabilir. Henüz destek eklenecek bir giriş yok.
+topupDisabled: Ek ödemeler bu kampanya için kapalı.
+topupClosed: Kampanya kapalı, bu yüzden şu anda hiçbir ek ödeme yapılamaz.
+topupPricingMissing: Kullanılabilir bir fiyat yapılandırması yok, bu yüzden şu anda hiçbir ek ödeme yapılamaz.
+topupUnavailable: Ek ödeme koşulları şu anda okunamadı. Birazdan sayfayı yeniden yükleyin.
+topupSettling: Bu şirket için bir ek ödeme, onaylanmış bir ödeme olmadan sona erdi. Ödendiyse sağlayıcının onayı hâlâ yoldadır ve destek, onay geldiğinde burada görünür; aksi halde yeni bir ek ödeme şu saatten sonra başlatılabilir:
+topupResume: Bu şirket için bir ek ödeme zaten açık ve koşullarını şu saate kadar koruyor:
+topupResumeCta: Bu ek ödemeye devam et
+topupPay: Güvenli ek ödemeye devam et
+topupProcessing: Teşekkürler. Ödeme sağlayıcısı ek ödemeyi henüz onaylamadı – bu sayfaya geri dönmek bir onay değildir ve onaylanana kadar hiçbir konum değişmez. Bu bir test ödemesidir: yalnızca test için kaydedilir ve herkese açık sıralamada asla görünmez.
+topupCancelled: Ek ödeme, ödeme yapılmadan kapatıldı, bu yüzden hiçbir şey çekilmedi. Aşağıdaki saate kadar açık kalır; kullanmak için devam edin.
+topupViewerOnly: Bu şirketteki rolünüz Görüntüleyici, yani salt okunur: destek yalnızca bir Sahip veya Yönetici ekleyebilir.
+topupErrorBelowMinimum: Tutar, minimum ek ödemenin altında.
+topupErrorNoEntry: Bu şirketin destek eklenebilecek onaylı bir girişi yok.
+topupErrorDisabled: Ek ödemeler bu kampanya için kapalı. Hiçbir şey çekilmedi.
+topupErrorQuoteChanged: Siz karar verirken ek ödeme koşulları değişti. Koşulları kontrol edin ve devam edin.
+topupErrorPendingDiffers: Bu şirket için farklı bir tutarda ek ödeme zaten açık, bu yüzden yeni bir şey başlatılmadı ve hiçbir şey çekilmedi. Aşağıdaki tutar bu açık ek ödemeye aittir; ona devam edin ya da başka bir tutar başlatmak için süresinin dolmasını bekleyin.
+topupErrorTooMany: Bu şirket bugün onaylanmış bir ödemeyle sonuçlanmayan üç ödeme denemesi (giriş ve ek ödemeler birlikte) başlattı. Hiçbir şey çekilmedi; yarın yenisi başlatılabilir. Başarılı ödemeler bu sınıra sayılmaz.
+topupErrorDisputeOpen: Bu şirketin ödemelerinden birinde açık bir itiraz var, bu yüzden karara bağlanana kadar hiçbir ek ödeme başlatılamaz. Hiçbir şey çekilmedi.
+topupDailyCap: Bu şirket günlük ek ödeme sınırına ulaştı: herhangi bir 24 saat içinde ödenmiş, hâlâ açık ya da onaylanmakta olan ek ödemeler bu sınıra sayılır. Sınır, kart denemelerine karşı korur. Hiçbir şey çekilmedi. Önceki ek ödeme 24 saatten eski olduğunda yeni bir ek ödeme başlatılabilir ya da destekten geçici bir istisna isteyin.
+topupErrorDailyCap: Bu şirket günlük ek ödeme sınırına ulaştı (son 24 saatteki ödenmiş, açık veya onaylanmakta olan ek ödemeler); bu sınır kart denemelerine karşı korur. Hiçbir şey çekilmedi. Önceki ek ödeme 24 saatten eski olduğunda yeni bir ek ödeme başlatılabilir ya da destekten geçici bir istisna isteyin.
+topupLeftOne: Bugün 1 ek ödeme hakkı kaldı
+topupLeftMany: Bugün {n} ek ödeme hakkı kaldı
+topupLeftNone: Bugün ek ödeme hakkı kalmadı
 `);

@@ -190,7 +190,7 @@ brandStale: 此页面已过期。请重新加载，并在上传前再次阅读�
 brandConflict: 这家公司的 Logo 已在别处更改。请先重新加载再上传。
 brandStorageDown: Logo 存储目前不可用。未保存任何内容，请稍后重试。
 paymentTitle: 付款步骤
-paymentJoinNote: 付款尚未开放。获批的企业会在申请页面看到付款步骤解锁，但结账功能尚未构建，付款、退款和取消条款也尚未最终确定，因此无法发起任何付款，本网站也不会收集银行卡信息。
+paymentJoinNote: 已获批准的企业在其申请页面上付款。在最终付款条款发布之前，付款处于测试模式：目前不会扣取任何真实资金。
 paymentNotYet: 付款步骤属于公司记录，因此要等申请提交并经审核团队批准后才会开放。
 paymentStateUnavailable: 不可用
 paymentUnavailable: 刚才无法读取这家公司的付款步骤。因此本页面无法说明它是否开放、还需要什么，或你的角色能对它做什么。未更改、订购或扣收任何内容。请重新加载页面；如果持续失败，请联系支持团队。
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: 这家公司没有参与者记录。请联系�
 paymentBlockerNotBusiness: 这家公司的参与者记录不是企业参与者。
 paymentBlockerParticipantNotActive: 这家公司的参与者记录未激活且未验证。
 paymentBlockerUnknown: 服务器尚未为这家公司解锁付款步骤。
-paymentGapsTitle: 为什么还不能完成付款
-paymentGapCheckout: 结账功能尚未构建。无法发起任何付款，任何地方都不会收集银行卡信息，本页面上的任何内容也不会收款。
-paymentGapTerms: 付款、退款和取消条款尚未最终确定。在这些条款出现并且你接受之前，Origin Trophy 不会向任何公司收费。
-paymentNoAmount: 这里特意不显示价格：入驻档位将在结账功能构建后由服务器计算，在此之前给出金额不具约束力。
-paymentRoleReadOnly: 你在这家公司的角色是查看者，只读。发起付款将仅限所有者或管理员，而且仅凭这一点也不够：这家公司的步骤必须经审核团队批准后解锁，并且付款必须在我们这边开放。
-paymentRoleMayPayLocked: 你在这家公司的角色是所有者或管理员，也就是付款所需的角色。它本身不会解锁任何内容：在审核团队批准之前，该步骤对这家公司保持关闭，在此之前对所有角色都是关闭的。付款还必须在我们这边开放，而目前尚未开放。
-paymentRoleMayPayUnlocked: 你在这家公司的角色是所有者或管理员，也就是付款所需的角色。但这仍不表示可以付款：公司获批只是条件之一，上面列出的条件在我们这边，目前尚未满足。
-paymentNothingCreated: 没有订购、扣款或预留任何内容，本页面也没有创建或承诺任何排名位置。
+paymentGapsTitle: 我们这一侧仍有哪些限制
+paymentNoAmount: 当此企业的步骤开放后，入场价格会显示在这里。
+paymentRoleReadOnly: 你在这家公司的角色是查看者，只读：只有所有者或管理员才能为这家公司付款。
+paymentRoleMayPayLocked: 你在这家公司的角色是所有者或管理员，也就是付款所需的角色。它本身不会解锁任何内容：在审核人员批准之前，这家公司的该步骤保持关闭。
+paymentRoleMayPayUnlocked: 你在这家公司的角色是所有者或管理员，因此可以为这家公司付款。
+paymentNothingCreated: 在你于支付服务商页面确认付款之前，不会扣取任何款项；只有服务商确认后，你的席位才会出现。
 unauthorized: 你需要先登录才能这样做。
 emailUnverifiedGate: 请先确认你的账户邮箱。
-languageSaveFailed: 你已登录，但邮件语言未能保存。请重试，或
-languageSaveContinue: 继续前往你的账户
-languageSaveRetryCta: 重新保存语言
 stateDraft: 未提交
 stateSubmitted: 等待审核
 stateUnderReview: 审核中
@@ -232,4 +227,88 @@ claimVerifiedField: 已确认。如果你更改它，工作邮箱需要重新确
 claimEditedReverify: 公司域名或工作邮箱在确认后被更改。请保存草稿，并在提交前重新确认工作邮箱。
 claimEditedSaveFirst: 请先保存草稿。确认邮件会发送到已保存的工作邮箱。
 submitNeedsReverify: 公司域名或工作邮箱在确认后被更改。提交前请重新确认工作邮箱。
+paymentGapLive: 付款处于测试模式：目前不会扣取任何真实资金。待最终付款条款发布并启用后，才会开放真实付款。
+paymentGapProvider: 支付服务商尚未接入本站，因此无法打开结账页面。
+paymentGapTermsDraft: 付款条款目前是供法务审核的草稿。企业为测试付款接受这些条款；在任何真实付款之前，最终条款将再次显示并需要再次接受。
+checkoutQuoteUnavailable: 暂时无法读取价格，因此无法打开付款。请稍后重新加载页面。
+checkoutSettling: 此企业的一次结账结束时没有已确认的付款。如果已经付款，服务商的确认仍在途中，确认一到，入场记录就会显示在这里；否则，可在以下时间之后发起新的付款：
+checkoutTitle: 你的入场
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: 标准
+checkoutMinimum: 你所在档位的最低金额
+checkoutFoundingOpen: 尚未被已确认付款占用的 Founding Ten 名额
+checkoutAmountLabel: 欧元金额
+checkoutAmountHint: 不低于最低金额。全部金额都计为支持：已确认的总额越高，赞助排位越靠前。这不是奖项，也不是质量评级。
+checkoutTermsTitle: 付款条款（供法务审核的草稿）
+checkoutMethods: 在 Stripe 的安全页面使用银行卡、Apple Pay 或 Google Pay。测试模式：不会扣取任何真实资金。
+checkoutPay: 继续前往安全付款
+checkoutResume: 此企业已有一笔付款处于打开状态，其价格保留至
+checkoutResumeCta: 继续这笔付款
+checkoutWorking: 正在打开安全付款页面…
+checkoutProcessing: 谢谢。支付服务商尚未确认这笔付款——回到本页面并不代表已确认。这是一笔测试付款：确认后仅作测试记录，绝不会出现在公开榜单上。
+checkoutCancelled: 结账已在未付款的情况下关闭，因此没有扣款。此企业的席位会保留至下方所示时间；继续付款即可使用它。
+checkoutEntered: 此企业的入场付款已确认。
+checkoutClosed: 活动已关闭，因此现在无法支付任何入场费。
+checkoutPricingMissing: 尚未配置价格，因此现在无法支付任何入场费。
+checkoutErrorAmount: 请输入欧元金额，例如 25 或 25.50。
+checkoutErrorBelowMinimum: 金额低于你所在档位的最低金额。
+checkoutErrorTooLarge: 金额超出单笔付款可承载的上限。
+checkoutErrorTerms: 请接受付款条款后再继续。
+checkoutErrorStale: 付款条款已更改。请重新加载页面，再次阅读并接受当前版本。
+checkoutErrorQuoteChanged: 在你考虑期间，按原价格的最后一个席位已被占用，因此最低金额已变化。请查看新的最低金额后继续。
+checkoutErrorProvider: 支付服务商没有响应。没有扣款；请稍后再试。
+checkoutErrorUnavailable: 本站目前无法打开付款。没有扣款。
+checkoutErrorForbidden: 只有这家已获批准企业的所有者或管理员才能为其付款。
+checkoutErrorEntered: 此企业的入场付款已确认。
+checkoutErrorGeneric: 出了点问题。没有扣款。
+checkoutErrorRateLimited: 短时间内尝试次数过多。没有扣款；请等待几分钟后重试。
+checkoutErrorTooMany: 今天此企业已发起三次未以已确认付款告终的结账尝试。没有扣款；明天可以发起新的一次。成功的付款不计入此限制。
+checkoutReentry: 此企业的一笔付款因银行争议裁定不利于它而被撤回，因此新的结账需要先经过我们的批准。该批准由运营人员手动给出；没有扣款，也没有为此企业保留任何内容。
+checkoutErrorReentry: 在我们批准此企业在银行争议之后重新进入之前，无法发起新的结账。没有扣款。
+checkoutErrorSettling: 此企业的一次结账可能仍在确认中。没有发起任何新内容；请稍后重新加载页面。
+topupTitle: 追加支持
+topupIntro: 你的企业已经拥有入场资格。追加会增加更多推广支持：已确认的总额越高，赞助排位越靠前。这是商业曝光，并非质量评级、奖项，也不是 Games 或 Trophy 的官方结果，而这些都无法购买。
+topupCurrent: 当前已确认的支持
+topupCurrentRank: 在测试榜单上的当前排位
+topupMinimum: 最低追加金额
+topupAmountLabel: 自定义欧元金额
+topupAmountHint: 不低于最低金额。只有已确认的付款才会计入，退款或败诉的争议只会收回那一笔付款对应的支持。
+topupPresetsLabel: 选择金额
+topupSuggested: 推荐
+topupDisputeOpen: 此企业的一笔付款上有未结的争议，因此在争议裁定之前无法发起追加。没有扣款。
+topupPreviewTitle: 本次追加的暂定影响
+topupProvisional: 暂定：现在根据其他企业已确认的支持计算。你的排位只在付款确认后才会确定，而其他企业的支持在此之前可能发生变化。
+topupProposed: 拟追加金额
+topupAfter: 确认后的支持
+topupRankNow: 当前排位
+topupRankAfter: 确认后的排位
+topupNotListed: 未列入榜单：此企业目前不具备排位资格，因此不显示排位。
+topupNoPosition: 暂无
+topupPreviewWorking: 正在计算暂定影响…
+topupPreviewUnavailable: 暂时无法计算暂定影响。你仍然可以付款；这里的任何内容都不会改变金额。
+topupNoEntry: 此企业的入场付款确认后即可追加。目前还没有可以追加支持的入场记录。
+topupDisabled: 此活动已关闭追加功能。
+topupClosed: 活动已关闭，因此现在无法支付任何追加款项。
+topupPricingMissing: 没有可用的价格配置，因此现在无法支付任何追加款项。
+topupUnavailable: 暂时无法读取追加条款。请稍后重新加载页面。
+topupSettling: 此企业的一次追加结账结束时没有已确认的付款。如果已经付款，服务商的确认仍在途中，确认一到，支持就会显示在这里；否则，可在以下时间之后发起新的追加：
+topupResume: 此企业已有一笔追加处于打开状态，其条款保留至
+topupResumeCta: 继续这笔追加
+topupPay: 继续前往安全的追加付款
+topupProcessing: 谢谢。支付服务商尚未确认这笔追加——回到本页面并不代表已确认，在确认之前任何排位都不会变化。这是一笔测试付款：仅作测试记录，绝不会出现在公开榜单上。
+topupCancelled: 追加结账已在未付款的情况下关闭，因此没有扣款。它会保持打开至下方所示时间；继续即可使用它。
+topupViewerOnly: 你在这家公司的角色是查看者，只读：只有所有者或管理员才能追加支持。
+topupErrorBelowMinimum: 金额低于最低追加金额。
+topupErrorNoEntry: 此企业没有可以追加支持的已确认入场记录。
+topupErrorDisabled: 此活动已关闭追加功能。没有扣款。
+topupErrorQuoteChanged: 在你考虑期间，追加条款发生了变化。请查看后继续。
+topupErrorPendingDiffers: 此企业已有一笔不同金额的追加处于打开状态，因此没有发起任何新的内容，也没有扣款。下方金额属于那笔打开的追加；请继续它，或等它过期后再发起其他金额。
+topupErrorTooMany: 今天此企业已发起三次未以已确认付款告终的结账尝试（入场与追加合计）。没有扣款；明天可以发起新的一次。成功的付款不计入此限制。
+topupErrorDisputeOpen: 此企业的一笔付款上有未结的争议，因此在争议裁定之前无法发起追加。没有扣款。
+topupDailyCap: 此企业已达到每日追加上限：在任意 24 小时内，已付款、仍处于打开状态或正在确认中的追加都计入上限。该上限用于防范盗刷试卡。没有扣款。当较早的一笔追加超过 24 小时后，即可发起新的追加；也可以联系支持团队申请临时例外。
+topupErrorDailyCap: 此企业已达到每日追加上限（最近 24 小时内已付款、打开或正在确认中的追加），该上限用于防范盗刷试卡。没有扣款。当较早的一笔追加超过 24 小时后，即可发起新的追加；也可以联系支持团队申请临时例外。
+topupLeftOne: 今天还剩 1 次追加
+topupLeftMany: 今天还剩 {n} 次追加
+topupLeftNone: 今天没有剩余的追加次数
 `);

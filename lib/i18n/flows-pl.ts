@@ -190,7 +190,7 @@ brandStale: Ta strona jest nieaktualna. Wczytaj ją ponownie i przeczytaj oświa
 brandConflict: Logo tej firmy zmieniło się w innym miejscu. Przed ponownym przesłaniem wczytaj stronę ponownie.
 brandStorageDown: Magazyn logo jest w tej chwili niedostępny. Nic nie zapisano; spróbuj ponownie za chwilę.
 paymentTitle: Etap płatności
-paymentJoinNote: Płatność nie jest otwarta. U zatwierdzonej firmy etap płatności odblokowuje się na stronie zgłoszenia, ale kasa nie została jeszcze zbudowana, a warunki płatności, zwrotów i anulowania nie są ostateczne, więc nie można rozpocząć żadnej płatności i nic na tej stronie nie zbiera danych karty.
+paymentJoinNote: Zatwierdzona firma płaci na stronie swojego zgłoszenia. Płatności działają w trybie testowym do czasu opublikowania ostatecznych warunków płatności: żadne prawdziwe pieniądze nie są jeszcze pobierane.
 paymentNotYet: Etap płatności należy do rekordu firmy, więc otwiera się po wysłaniu zgłoszenia i jego zatwierdzeniu przez zespół weryfikacji.
 paymentStateUnavailable: Niedostępne
 paymentUnavailable: Nie udało się teraz odczytać etapu płatności tej firmy. Ta strona nie może więc powiedzieć, czy jest otwarty, czego jeszcze brakuje ani co mogłaby z nim zrobić Twoja rola. Nic nie zmieniono, nie zamówiono ani nie pobrano. Wczytaj stronę ponownie; jeśli problem się powtarza, skontaktuj się z pomocą techniczną.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Ta firma nie ma rekordu uczestnika. Skontaktuj
 paymentBlockerNotBusiness: Rekord uczestnika tej firmy nie jest rekordem uczestnika typu firma.
 paymentBlockerParticipantNotActive: Rekord uczestnika tej firmy nie jest aktywny i zweryfikowany.
 paymentBlockerUnknown: Serwer nie odblokował etapu płatności dla tej firmy.
-paymentGapsTitle: Dlaczego płatności nie można jeszcze zakończyć
-paymentGapCheckout: Kasa nie została jeszcze zbudowana. Nie można rozpocząć żadnej płatności, nigdzie nie są zbierane dane karty i nic na tej stronie nie pobiera pieniędzy.
-paymentGapTerms: Warunki płatności, zwrotów i anulowania nie zostały ostatecznie ustalone. Origin Trophy nie obciąży firmy, zanim będą istnieć i zanim je zaakceptujesz.
-paymentNoAmount: Cena nie jest tu pokazana celowo: poziom wejścia obliczy serwer po zbudowaniu kasy, a podanie kwoty wcześniej nie byłoby wiążące.
-paymentRoleReadOnly: Twoja rola w tej firmie to Czytelnik, tylko do odczytu. Rozpoczęcie płatności będzie zarezerwowane dla Właściciela lub Administratora, a nawet to samo nie wystarczy: etap tej firmy musi odblokować zatwierdzenie przez zespół weryfikacji, a płatność musi być otwarta po naszej stronie.
-paymentRoleMayPayLocked: Twoja rola w tej firmie to Właściciel lub Administrator, czyli rola, której będzie wymagać płatność. Sama niczego nie odblokowuje: etap pozostaje zamknięty dla tej firmy, dopóki zespół weryfikacji go nie zatwierdzi, a do tego czasu jest zamknięty dla każdej roli. Płatność musi być też otwarta po naszej stronie, a nie jest.
-paymentRoleMayPayUnlocked: Twoja rola w tej firmie to Właściciel lub Administrator, czyli rola, której będzie wymagać płatność. To nadal nie znaczy, że można zapłacić: zatwierdzenie firmy to tylko jeden z warunków, a wymienione wyżej leżą po naszej stronie i nie są jeszcze spełnione.
-paymentNothingCreated: Nic nie zamówiono, nie pobrano ani nie zarezerwowano, a ta strona nie utworzyła ani nie obiecała żadnej pozycji w rankingu.
+paymentGapsTitle: Co jest jeszcze ograniczone po naszej stronie
+paymentNoAmount: Cena wstępu pojawi się tutaj, gdy ten etap zostanie otwarty dla tej firmy.
+paymentRoleReadOnly: Twoja rola w tej firmie to Czytelnik, tylko do odczytu: za tę firmę może płacić wyłącznie Właściciel lub Administrator.
+paymentRoleMayPayLocked: Twoja rola w tej firmie to Właściciel lub Administrator, czyli rola, której wymaga płatność. Sama niczego nie odblokowuje: etap pozostaje zamknięty dla tej firmy, dopóki zespół weryfikacji go nie zatwierdzi.
+paymentRoleMayPayUnlocked: Twoja rola w tej firmie to Właściciel lub Administrator, więc możesz płacić za tę firmę.
+paymentNothingCreated: Nic nie jest pobierane, dopóki nie potwierdzisz płatności na stronie operatora płatności, a Twoje miejsce pojawia się dopiero po potwierdzeniu przez operatora.
 unauthorized: Aby to zrobić, musisz się zalogować.
 emailUnverifiedGate: Najpierw potwierdź e-mail swojego konta.
-languageSaveFailed: Logowanie się udało, ale nie udało się zapisać języka Twoich e-maili. Spróbuj ponownie lub
-languageSaveContinue: przejdź do swojego konta
-languageSaveRetryCta: Spróbuj ponownie zapisać język
 stateDraft: Niewysłane
 stateSubmitted: Czeka na weryfikację
 stateUnderReview: W weryfikacji
@@ -232,4 +227,88 @@ claimVerifiedField: Potwierdzone. Jeśli to zmienisz, służbowy e-mail trzeba b
 claimEditedReverify: Po potwierdzeniu zmieniła się domena firmy lub służbowy e-mail. Zapisz szkic i przed wysłaniem potwierdź służbowy e-mail ponownie.
 claimEditedSaveFirst: Najpierw zapisz szkic. Potwierdzenie jest wysyłane na zapisany służbowy e-mail.
 submitNeedsReverify: Po potwierdzeniu zmieniła się domena firmy lub służbowy e-mail. Przed wysłaniem potwierdź służbowy e-mail ponownie.
+paymentGapLive: Płatności działają w trybie testowym: żadne prawdziwe pieniądze nie są jeszcze pobierane. Prawdziwe płatności zostaną otwarte, gdy ostateczne warunki płatności zostaną opublikowane i włączone.
+paymentGapProvider: Operator płatności nie jest jeszcze połączony z tą witryną, więc płatność nie może się otworzyć.
+paymentGapTermsDraft: Warunki płatności są projektem do przeglądu prawnego. Firma akceptuje je na potrzeby płatności testowej; ostateczne warunki zostaną pokazane i zaakceptowane ponownie przed jakąkolwiek prawdziwą płatnością.
+checkoutQuoteUnavailable: Nie udało się teraz odczytać ceny, więc płatność nie może się otworzyć. Odśwież stronę za chwilę.
+checkoutSettling: Płatność dla tej firmy zakończyła się bez potwierdzenia. Jeśli została opłacona, potwierdzenie od operatora jest jeszcze w drodze, a wpis pojawi się tutaj po jego otrzymaniu; w przeciwnym razie nową płatność można rozpocząć po
+checkoutTitle: Twój wpis
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standardowy
+checkoutMinimum: Minimum dla Twojego poziomu
+checkoutFoundingOpen: Miejsca Founding Ten jeszcze niezajęte przez potwierdzoną płatność
+checkoutAmountLabel: Kwota w euro
+checkoutAmountHint: Co najmniej minimum. Cała kwota liczy się jako wsparcie: wyższa potwierdzona suma daje wyższą pozycję sponsorowaną. To nie nagroda ani ocena jakości.
+checkoutTermsTitle: Warunki płatności (projekt do przeglądu prawnego)
+checkoutMethods: Karta, Apple Pay lub Google Pay, na bezpiecznej stronie Stripe. Tryb testowy: żadne prawdziwe pieniądze nie są pobierane.
+checkoutPay: Przejdź do bezpiecznej płatności
+checkoutResume: Płatność dla tej firmy jest już otwarta i zachowuje swoją cenę do
+checkoutResumeCta: Kontynuuj tę płatność
+checkoutWorking: Otwieranie bezpiecznej strony płatności…
+checkoutProcessing: Dziękujemy. Operator płatności nie potwierdził jeszcze płatności – powrót na tę stronę nie jest potwierdzeniem. To płatność testowa: po potwierdzeniu jest zapisywana tylko do testów i nigdy nie pojawia się w publicznym rankingu.
+checkoutCancelled: Płatność została zamknięta bez opłacenia, więc nic nie zostało pobrane. Miejsce tej firmy pozostaje zarezerwowane do czasu podanego poniżej; kontynuuj płatność, aby z niego skorzystać.
+checkoutEntered: Płatność wstępna tej firmy została potwierdzona.
+checkoutClosed: Kampania jest zamknięta, więc teraz nie można opłacić żadnego wpisu.
+checkoutPricingMissing: Cena nie jest jeszcze skonfigurowana, więc teraz nie można opłacić żadnego wpisu.
+checkoutErrorAmount: Wpisz kwotę w euro, na przykład 25 lub 25.50.
+checkoutErrorBelowMinimum: Kwota jest poniżej minimum dla Twojego poziomu.
+checkoutErrorTooLarge: Kwota przekracza to, co może objąć jedna płatność.
+checkoutErrorTerms: Zaakceptuj warunki płatności, aby kontynuować.
+checkoutErrorStale: Warunki płatności się zmieniły. Odśwież stronę, przeczytaj je ponownie i zaakceptuj aktualną wersję.
+checkoutErrorQuoteChanged: Ostatnie miejsce w poprzedniej cenie zostało zajęte w trakcie podejmowania decyzji, więc minimum się zmieniło. Sprawdź nowe minimum i kontynuuj.
+checkoutErrorProvider: Operator płatności nie odpowiedział. Nic nie zostało pobrane; spróbuj ponownie za chwilę.
+checkoutErrorUnavailable: Płatności nie mogą się teraz otworzyć na tej witrynie. Nic nie zostało pobrane.
+checkoutErrorForbidden: Za tę zatwierdzoną firmę może zapłacić wyłącznie jej Właściciel lub Administrator.
+checkoutErrorEntered: Płatność wstępna tej firmy jest już potwierdzona.
+checkoutErrorGeneric: Coś poszło nie tak. Nic nie zostało pobrane.
+checkoutErrorRateLimited: Zbyt wiele prób w krótkim czasie. Nic nie zostało pobrane; poczekaj kilka minut i spróbuj ponownie.
+checkoutErrorTooMany: Ta firma rozpoczęła dziś trzy próby płatności, które nie zakończyły się potwierdzoną płatnością. Nic nie zostało pobrane; nową można rozpocząć jutro. Udane płatności nie liczą się do tego limitu.
+checkoutReentry: Płatność tej firmy została cofnięta wskutek sporu z bankiem rozstrzygniętego na jej niekorzyść, więc nowa płatność wymaga najpierw naszej zgody. Operator udziela jej ręcznie; nic nie zostało pobrane i nic nie jest zarezerwowane dla tej firmy.
+checkoutErrorReentry: Nowa płatność nie może się rozpocząć, dopóki nie zatwierdzimy powrotu tej firmy po sporze z bankiem. Nic nie zostało pobrane.
+checkoutErrorSettling: Płatność dla tej firmy może być jeszcze potwierdzana. Nic nowego nie zostało rozpoczęte; odśwież stronę za jakiś czas.
+topupTitle: Dodaj wsparcie
+topupIntro: Twoja firma ma już swój wpis. Dopłata dodaje więcej wsparcia promocyjnego: wyższa potwierdzona suma daje wyższą pozycję sponsorowaną. To widoczność komercyjna – nie ocena jakości, nagroda ani oficjalny wynik Games czy Trophy, a żadnego z nich nie można kupić.
+topupCurrent: Aktualne potwierdzone wsparcie
+topupCurrentRank: Aktualna pozycja w rankingu testowym
+topupMinimum: Minimalna dopłata
+topupAmountLabel: Własna kwota w euro
+topupAmountHint: Co najmniej minimum. Liczą się tylko potwierdzone płatności, a zwrot lub przegrany spór odbiera tylko wsparcie z tej jednej płatności.
+topupPresetsLabel: Wybierz kwotę
+topupSuggested: Sugerowana
+topupDisputeOpen: W jednej z płatności tej firmy trwa spór, więc żadna dopłata nie może się rozpocząć, dopóki nie zostanie rozstrzygnięty. Nic nie zostało pobrane.
+topupPreviewTitle: Wstępny skutek tej dopłaty
+topupProvisional: Wstępnie: obliczone teraz na podstawie potwierdzonego wsparcia innych firm. Twoja pozycja zostanie ustalona dopiero po potwierdzeniu płatności, a wsparcie innych firm może się do tego czasu zmienić.
+topupProposed: Proponowana dopłata
+topupAfter: Wsparcie po potwierdzeniu
+topupRankNow: Pozycja teraz
+topupRankAfter: Pozycja po potwierdzeniu
+topupNotListed: Brak na liście rankingu: ta firma nie kwalifikuje się obecnie do pozycji, więc żadna nie jest pokazana.
+topupNoPosition: jeszcze brak
+topupPreviewWorking: Obliczanie wstępnego skutku…
+topupPreviewUnavailable: Nie udało się teraz obliczyć wstępnego skutku. Nadal możesz zapłacić; nic tu nie zmienia kwoty.
+topupNoEntry: Dopłaty są dostępne po potwierdzeniu płatności wstępnej tej firmy. Nie ma jeszcze wpisu, do którego można dodać wsparcie.
+topupDisabled: Dopłaty są wyłączone dla tej kampanii.
+topupClosed: Kampania jest zamknięta, więc teraz nie można opłacić żadnej dopłaty.
+topupPricingMissing: Brak konfiguracji cen, więc teraz nie można opłacić żadnej dopłaty.
+topupUnavailable: Nie udało się teraz odczytać warunków dopłaty. Odśwież stronę za chwilę.
+topupSettling: Płatność dopłaty dla tej firmy zakończyła się bez potwierdzenia. Jeśli została opłacona, potwierdzenie od operatora jest jeszcze w drodze, a wsparcie pojawi się tutaj po jego otrzymaniu; w przeciwnym razie nową dopłatę można rozpocząć po
+topupResume: Dopłata dla tej firmy jest już otwarta i zachowuje swoje warunki do
+topupResumeCta: Kontynuuj tę dopłatę
+topupPay: Przejdź do bezpiecznej płatności dopłaty
+topupProcessing: Dziękujemy. Operator płatności nie potwierdził jeszcze dopłaty – powrót na tę stronę nie jest potwierdzeniem i żadna pozycja nie zmienia się do czasu potwierdzenia. To płatność testowa: jest zapisywana tylko do testów i nigdy nie pojawia się w publicznym rankingu.
+topupCancelled: Płatność dopłaty została zamknięta bez opłacenia, więc nic nie zostało pobrane. Pozostaje otwarta do czasu podanego poniżej; kontynuuj ją, aby z niej skorzystać.
+topupViewerOnly: Twoja rola w tej firmie to Czytelnik, tylko do odczytu: wsparcie może dodać wyłącznie Właściciel lub Administrator.
+topupErrorBelowMinimum: Kwota jest poniżej minimalnej dopłaty.
+topupErrorNoEntry: Ta firma nie ma potwierdzonego wpisu, do którego można dodać wsparcie.
+topupErrorDisabled: Dopłaty są wyłączone dla tej kampanii. Nic nie zostało pobrane.
+topupErrorQuoteChanged: Warunki dopłaty zmieniły się w trakcie podejmowania decyzji. Sprawdź je i kontynuuj.
+topupErrorPendingDiffers: Dla tej firmy jest już otwarta dopłata na inną kwotę, więc nic nowego nie zostało rozpoczęte i nic nie zostało pobrane. Kwota poniżej należy do tej otwartej dopłaty; kontynuuj ją albo poczekaj, aż wygaśnie, by rozpocząć inną kwotę.
+topupErrorTooMany: Ta firma rozpoczęła dziś trzy próby płatności (wpis i dopłaty łącznie), które nie zakończyły się potwierdzoną płatnością. Nic nie zostało pobrane; nową można rozpocząć jutro. Udane płatności nie liczą się do tego limitu.
+topupErrorDisputeOpen: W jednej z płatności tej firmy trwa spór, więc żadna dopłata nie może się rozpocząć, dopóki nie zostanie rozstrzygnięty. Nic nie zostało pobrane.
+topupDailyCap: Ta firma osiągnęła dzienny limit dopłat: w dowolnych 24 godzinach do limitu liczą się dopłaty opłacone oraz wciąż otwarte lub potwierdzane. Limit chroni przed testowaniem kart. Nic nie zostało pobrane. Nową dopłatę można rozpocząć, gdy wcześniejsza ma ponad 24 godziny, albo poproś zespół wsparcia o tymczasowy wyjątek.
+topupErrorDailyCap: Ta firma osiągnęła dzienny limit dopłat (opłacone, otwarte lub potwierdzane dopłaty z ostatnich 24 godzin), który chroni przed testowaniem kart. Nic nie zostało pobrane. Nową dopłatę można rozpocząć, gdy wcześniejsza ma ponad 24 godziny, albo poproś zespół wsparcia o tymczasowy wyjątek.
+topupLeftOne: Dziś zostaje 1 dopłata
+topupLeftMany: Dziś zostało dopłat: {n}
+topupLeftNone: Na dziś nie zostały żadne dopłaty
 `);

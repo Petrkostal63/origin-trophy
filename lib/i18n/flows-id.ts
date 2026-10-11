@@ -190,7 +190,7 @@ brandStale: Halaman ini sudah usang. Muat ulang dan baca pernyataan lagi sebelum
 brandConflict: Logo perusahaan ini berubah di tempat lain. Muat ulang sebelum mengunggah lagi.
 brandStorageDown: Penyimpanan logo tidak tersedia saat ini. Tidak ada yang disimpan; coba lagi sebentar lagi.
 paymentTitle: Langkah pembayaran
-paymentJoinNote: Pembayaran belum dibuka. Bisnis yang disetujui akan melihat langkah pembayarannya terbuka di halaman pengajuan, tetapi checkout belum dibangun dan ketentuan pembayaran, pengembalian dana, dan pembatalan belum final, sehingga tidak ada pembayaran yang dapat dimulai dan tidak ada apa pun di situs ini yang mengumpulkan data kartu.
+paymentJoinNote: Perusahaan yang disetujui membayar di halaman pengajuannya. Pembayaran berjalan dalam mode uji sampai ketentuan pembayaran final dipublikasikan: belum ada uang sungguhan yang ditarik.
 paymentNotYet: Langkah pembayaran terkait dengan catatan perusahaan, sehingga terbuka setelah pengajuan dikirim dan disetujui tim peninjau.
 paymentStateUnavailable: Tidak tersedia
 paymentUnavailable: Langkah pembayaran perusahaan ini tidak dapat dibaca saat ini. Karena itu halaman ini tidak dapat mengatakan apakah langkah itu terbuka, apa lagi yang diperlukan, atau apa yang dapat dilakukan peran Anda dengannya. Tidak ada yang diubah, dipesan, atau ditagih. Muat ulang halaman; jika terus gagal, hubungi dukungan.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Perusahaan ini tidak memiliki catatan peserta.
 paymentBlockerNotBusiness: Catatan peserta perusahaan ini bukan peserta Bisnis.
 paymentBlockerParticipantNotActive: Catatan peserta perusahaan ini tidak aktif dan terverifikasi.
 paymentBlockerUnknown: Server belum membuka langkah pembayaran untuk perusahaan ini.
-paymentGapsTitle: Mengapa pembayaran belum bisa diselesaikan
-paymentGapCheckout: Checkout belum dibangun. Tidak ada pembayaran yang dapat dimulai, tidak ada data kartu yang dikumpulkan di mana pun, dan tidak ada apa pun di halaman ini yang menerima uang.
-paymentGapTerms: Ketentuan pembayaran, pengembalian dana, dan pembatalan belum difinalkan. Origin Trophy tidak akan menagih perusahaan sebelum ketentuan itu ada dan Anda menyetujuinya.
-paymentNoAmount: Harga sengaja tidak ditampilkan di sini: tingkat masuk dihitung oleh server saat checkout dibangun, dan menyebut jumlah sebelum itu tidak akan mengikat.
-paymentRoleReadOnly: Peran Anda di perusahaan ini adalah Penampil, yang hanya-baca. Memulai pembayaran akan dibatasi untuk Pemilik atau Admin, dan itu pun tidak cukup dengan sendirinya: langkah perusahaan ini harus dibuka oleh persetujuan tim peninjau, dan pembayaran harus dibuka di pihak kami.
-paymentRoleMayPayLocked: Peran Anda di perusahaan ini adalah Pemilik atau Admin, yaitu peran yang akan dibutuhkan pembayaran. Peran itu tidak membuka apa pun dengan sendirinya: langkah ini tertutup untuk perusahaan ini sampai tim peninjau menyetujuinya, dan tertutup untuk semua peran sampai saat itu. Pembayaran juga harus dibuka di pihak kami, dan belum.
-paymentRoleMayPayUnlocked: Peran Anda di perusahaan ini adalah Pemilik atau Admin, yaitu peran yang akan dibutuhkan pembayaran. Itu tetap tidak berarti pembayaran dapat dilakukan: persetujuan perusahaan hanyalah salah satu syarat, dan yang tercantum di atas ada di pihak kami dan belum terpenuhi.
-paymentNothingCreated: Tidak ada yang dipesan, ditagih, atau dicadangkan, dan halaman ini tidak membuat atau menjanjikan posisi peringkat apa pun.
+paymentGapsTitle: Apa yang masih terbatas di pihak kami
+paymentNoAmount: Harga masuk ditampilkan di sini setelah langkah ini dibuka untuk perusahaan ini.
+paymentRoleReadOnly: Peran Anda di perusahaan ini adalah Penampil, yang hanya-baca: hanya Pemilik atau Admin yang dapat membayar untuk perusahaan ini.
+paymentRoleMayPayLocked: Peran Anda di perusahaan ini adalah Pemilik atau Admin, yaitu peran yang dibutuhkan untuk pembayaran. Peran itu tidak membuka apa pun dengan sendirinya: langkah ini tetap tertutup untuk perusahaan ini sampai tim peninjau menyetujuinya.
+paymentRoleMayPayUnlocked: Peran Anda di perusahaan ini adalah Pemilik atau Admin, sehingga Anda dapat membayar untuk perusahaan ini.
+paymentNothingCreated: Tidak ada yang ditarik sampai Anda mengonfirmasi pembayaran di halaman penyedia pembayaran, dan tempat Anda baru muncul setelah penyedia mengonfirmasinya.
 unauthorized: Anda harus masuk untuk melakukan itu.
 emailUnverifiedGate: Konfirmasi dulu email akun Anda.
-languageSaveFailed: Anda sudah masuk, tetapi bahasa email Anda tidak dapat disimpan. Coba lagi, atau
-languageSaveContinue: lanjutkan ke akun Anda
-languageSaveRetryCta: Coba simpan bahasa lagi
 stateDraft: Belum dikirim
 stateSubmitted: Menunggu peninjauan
 stateUnderReview: Sedang ditinjau
@@ -232,4 +227,88 @@ claimVerifiedField: Dikonfirmasi. Jika Anda mengubahnya, email kerja harus dikon
 claimEditedReverify: Domain perusahaan atau email kerja berubah setelah dikonfirmasi. Simpan draf, lalu konfirmasi email kerja lagi sebelum mengirim.
 claimEditedSaveFirst: Simpan draf dulu. Konfirmasi dikirim ke email kerja yang tersimpan.
 submitNeedsReverify: Domain perusahaan atau email kerja berubah setelah dikonfirmasi. Konfirmasi email kerja lagi sebelum mengirim.
+paymentGapLive: Pembayaran berjalan dalam mode uji: belum ada uang sungguhan yang ditarik. Pembayaran nyata dibuka setelah ketentuan pembayaran final dipublikasikan dan diaktifkan.
+paymentGapProvider: Penyedia pembayaran belum terhubung ke situs ini, sehingga pembayaran tidak dapat dibuka.
+paymentGapTermsDraft: Ketentuan pembayaran masih berupa draf untuk tinjauan hukum. Perusahaan menyetujuinya untuk pembayaran uji; ketentuan final akan ditampilkan dan disetujui lagi sebelum pembayaran nyata apa pun.
+checkoutQuoteUnavailable: Harga tidak dapat dibaca saat ini, sehingga pembayaran tidak dapat dibuka. Muat ulang halaman sebentar lagi.
+checkoutSettling: Pembayaran untuk perusahaan ini berakhir tanpa pembayaran yang dikonfirmasi. Jika sudah dibayar, konfirmasi dari penyedia masih dalam perjalanan dan entri akan muncul di sini begitu tiba; jika belum, pembayaran baru dapat dimulai setelah
+checkoutTitle: Entri Anda
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standar
+checkoutMinimum: Minimum untuk tingkat Anda
+checkoutFoundingOpen: Tempat Founding Ten yang belum diambil oleh pembayaran yang dikonfirmasi
+checkoutAmountLabel: Jumlah dalam euro
+checkoutAmountHint: Minimal sebesar minimum. Seluruh jumlah dihitung sebagai dukungan: total terkonfirmasi yang lebih tinggi memberi posisi bersponsor yang lebih tinggi. Ini bukan penghargaan atau penilaian kualitas.
+checkoutTermsTitle: Ketentuan pembayaran (draf untuk tinjauan hukum)
+checkoutMethods: Kartu, Apple Pay, atau Google Pay, di halaman aman Stripe. Mode uji: tidak ada uang sungguhan yang ditarik.
+checkoutPay: Lanjut ke pembayaran aman
+checkoutResume: Pembayaran untuk perusahaan ini sudah terbuka dan mempertahankan harganya hingga
+checkoutResumeCta: Lanjutkan pembayaran itu
+checkoutWorking: Membuka halaman pembayaran aman…
+checkoutProcessing: Terima kasih. Penyedia pembayaran belum mengonfirmasi pembayaran – kembali ke halaman ini bukan konfirmasi. Ini adalah pembayaran uji: setelah dikonfirmasi, pembayaran dicatat hanya untuk pengujian dan tidak pernah muncul di papan peringkat publik.
+checkoutCancelled: Pembayaran ditutup tanpa dibayar, sehingga tidak ada yang ditarik. Tempat perusahaan ini tetap ditahan hingga waktu di bawah; lanjutkan pembayaran untuk menggunakannya.
+checkoutEntered: Pembayaran masuk perusahaan ini sudah dikonfirmasi.
+checkoutClosed: Kampanye ditutup, sehingga saat ini tidak ada entri yang dapat dibayar.
+checkoutPricingMissing: Belum ada harga yang dikonfigurasi, sehingga saat ini tidak ada entri yang dapat dibayar.
+checkoutErrorAmount: Masukkan jumlah dalam euro, misalnya 25 atau 25.50.
+checkoutErrorBelowMinimum: Jumlah di bawah minimum untuk tingkat Anda.
+checkoutErrorTooLarge: Jumlah melebihi batas yang dapat ditampung satu pembayaran.
+checkoutErrorTerms: Setujui ketentuan pembayaran untuk melanjutkan.
+checkoutErrorStale: Ketentuan pembayaran berubah. Muat ulang halaman, baca lagi, dan setujui versi terbaru.
+checkoutErrorQuoteChanged: Tempat terakhir dengan harga sebelumnya diambil saat Anda mempertimbangkan, sehingga minimum berubah. Periksa minimum baru dan lanjutkan.
+checkoutErrorProvider: Penyedia pembayaran tidak menjawab. Tidak ada yang ditarik; coba lagi sebentar lagi.
+checkoutErrorUnavailable: Pembayaran tidak dapat dibuka di situs ini saat ini. Tidak ada yang ditarik.
+checkoutErrorForbidden: Hanya Pemilik atau Admin perusahaan yang disetujui ini yang dapat membayar untuknya.
+checkoutErrorEntered: Pembayaran masuk perusahaan ini sudah dikonfirmasi.
+checkoutErrorGeneric: Terjadi kesalahan. Tidak ada yang ditarik.
+checkoutErrorRateLimited: Terlalu banyak percobaan dalam waktu singkat. Tidak ada yang ditarik; tunggu beberapa menit lalu coba lagi.
+checkoutErrorTooMany: Perusahaan ini hari ini telah memulai tiga percobaan pembayaran yang tidak berakhir dengan pembayaran terkonfirmasi. Tidak ada yang ditarik; yang baru dapat dimulai besok. Pembayaran yang berhasil tidak dihitung dalam batas ini.
+checkoutReentry: Pembayaran perusahaan ini ditarik kembali oleh sengketa bank yang diputuskan merugikannya, sehingga pembayaran baru memerlukan persetujuan kami terlebih dahulu. Operator memberikannya secara manual; tidak ada yang ditarik dan tidak ada yang ditahan untuk perusahaan ini.
+checkoutErrorReentry: Pembayaran baru tidak dapat dimulai sampai kami menyetujui kembalinya perusahaan ini setelah sengketa bank. Tidak ada yang ditarik.
+checkoutErrorSettling: Pembayaran untuk perusahaan ini mungkin masih dikonfirmasi. Tidak ada yang baru dimulai; muat ulang halaman beberapa saat lagi.
+topupTitle: Tambah dukungan
+topupIntro: Perusahaan Anda sudah memiliki entrinya. Penambahan dana menambah dukungan promosi: total terkonfirmasi yang lebih tinggi memberi posisi bersponsor yang lebih tinggi. Ini adalah visibilitas komersial – bukan penilaian kualitas, penghargaan, atau hasil resmi Games atau Trophy, dan semua itu tidak dapat dibeli.
+topupCurrent: Dukungan terkonfirmasi saat ini
+topupCurrentRank: Posisi saat ini di papan peringkat uji
+topupMinimum: Penambahan minimum
+topupAmountLabel: Jumlah kustom dalam euro
+topupAmountHint: Minimal sebesar minimum. Hanya pembayaran terkonfirmasi yang dihitung, dan pengembalian dana atau sengketa yang kalah hanya menarik kembali dukungan dari pembayaran itu.
+topupPresetsLabel: Pilih jumlah
+topupSuggested: Disarankan
+topupDisputeOpen: Ada sengketa terbuka pada salah satu pembayaran perusahaan ini, sehingga penambahan dana tidak dapat dimulai sampai sengketa diputuskan. Tidak ada yang ditarik.
+topupPreviewTitle: Dampak sementara penambahan dana ini
+topupProvisional: Sementara: dihitung sekarang dari dukungan terkonfirmasi perusahaan lain. Posisi Anda baru ditetapkan setelah pembayaran dikonfirmasi, dan dukungan perusahaan lain dapat berubah sebelum itu.
+topupProposed: Penambahan yang diusulkan
+topupAfter: Dukungan jika dikonfirmasi
+topupRankNow: Posisi sekarang
+topupRankAfter: Posisi jika dikonfirmasi
+topupNotListed: Tidak tercantum di papan peringkat: perusahaan ini saat ini tidak memenuhi syarat untuk mendapat posisi, sehingga tidak ada posisi yang ditampilkan.
+topupNoPosition: belum ada
+topupPreviewWorking: Menghitung dampak sementara…
+topupPreviewUnavailable: Dampak sementara tidak dapat dihitung saat ini. Anda tetap dapat membayar; tidak ada di sini yang mengubah jumlahnya.
+topupNoEntry: Penambahan dana tersedia setelah pembayaran masuk perusahaan ini dikonfirmasi. Belum ada entri yang dapat ditambahi dukungan.
+topupDisabled: Penambahan dana dinonaktifkan untuk kampanye ini.
+topupClosed: Kampanye ditutup, sehingga saat ini tidak ada penambahan dana yang dapat dibayar.
+topupPricingMissing: Tidak ada konfigurasi harga yang tersedia, sehingga saat ini tidak ada penambahan dana yang dapat dibayar.
+topupUnavailable: Ketentuan penambahan dana tidak dapat dibaca saat ini. Muat ulang halaman sebentar lagi.
+topupSettling: Pembayaran penambahan dana untuk perusahaan ini berakhir tanpa pembayaran yang dikonfirmasi. Jika sudah dibayar, konfirmasi dari penyedia masih dalam perjalanan dan dukungan akan muncul di sini begitu tiba; jika belum, penambahan dana baru dapat dimulai setelah
+topupResume: Penambahan dana untuk perusahaan ini sudah terbuka dan mempertahankan ketentuannya hingga
+topupResumeCta: Lanjutkan penambahan dana itu
+topupPay: Lanjut ke pembayaran penambahan dana yang aman
+topupProcessing: Terima kasih. Penyedia pembayaran belum mengonfirmasi penambahan dana – kembali ke halaman ini bukan konfirmasi, dan tidak ada posisi yang berubah sampai dikonfirmasi. Ini adalah pembayaran uji: dicatat hanya untuk pengujian dan tidak pernah muncul di papan peringkat publik.
+topupCancelled: Pembayaran penambahan dana ditutup tanpa dibayar, sehingga tidak ada yang ditarik. Pembayaran tetap terbuka hingga waktu di bawah; lanjutkan untuk menggunakannya.
+topupViewerOnly: Peran Anda di perusahaan ini adalah Penampil, yang hanya-baca: hanya Pemilik atau Admin yang dapat menambah dukungan.
+topupErrorBelowMinimum: Jumlah di bawah penambahan minimum.
+topupErrorNoEntry: Perusahaan ini tidak memiliki entri terkonfirmasi yang dapat ditambahi dukungan.
+topupErrorDisabled: Penambahan dana dinonaktifkan untuk kampanye ini. Tidak ada yang ditarik.
+topupErrorQuoteChanged: Ketentuan penambahan dana berubah saat Anda mempertimbangkan. Periksa ketentuannya dan lanjutkan.
+topupErrorPendingDiffers: Penambahan dana dengan jumlah lain sudah terbuka untuk perusahaan ini, sehingga tidak ada yang baru dimulai dan tidak ada yang ditarik. Jumlah di bawah adalah milik penambahan dana yang terbuka itu; lanjutkan, atau tunggu sampai kedaluwarsa untuk memulai jumlah lain.
+topupErrorTooMany: Perusahaan ini hari ini telah memulai tiga percobaan pembayaran (entri dan penambahan dana digabung) yang tidak berakhir dengan pembayaran terkonfirmasi. Tidak ada yang ditarik; yang baru dapat dimulai besok. Pembayaran yang berhasil tidak dihitung dalam batas ini.
+topupErrorDisputeOpen: Ada sengketa terbuka pada salah satu pembayaran perusahaan ini, sehingga penambahan dana tidak dapat dimulai sampai sengketa diputuskan. Tidak ada yang ditarik.
+topupDailyCap: Perusahaan ini telah mencapai batas harian penambahan dana: dalam 24 jam mana pun, penambahan dana yang sudah dibayar, atau masih terbuka atau sedang dikonfirmasi, ikut dihitung. Batas ini melindungi dari uji coba kartu. Tidak ada yang ditarik. Penambahan dana baru dapat dimulai setelah yang sebelumnya berusia lebih dari 24 jam, atau minta dukungan untuk pengecualian sementara.
+topupErrorDailyCap: Perusahaan ini telah mencapai batas harian penambahan dana (penambahan yang sudah dibayar, terbuka, atau sedang dikonfirmasi dalam 24 jam terakhir), yang melindungi dari uji coba kartu. Tidak ada yang ditarik. Penambahan dana baru dapat dimulai setelah yang sebelumnya berusia lebih dari 24 jam, atau minta dukungan untuk pengecualian sementara.
+topupLeftOne: Sisa 1 penambahan dana hari ini
+topupLeftMany: Sisa {n} penambahan dana hari ini
+topupLeftNone: Tidak ada sisa penambahan dana hari ini
 `);

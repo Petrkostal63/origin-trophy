@@ -190,7 +190,7 @@ brandStale: Questa pagina non è aggiornata. Ricaricala e rileggi la dichiarazio
 brandConflict: Il logo di questa azienda è cambiato altrove. Ricarica prima di caricare di nuovo.
 brandStorageDown: L’archivio dei loghi al momento non è disponibile. Non è stato salvato nulla; riprova tra poco.
 paymentTitle: Fase di pagamento
-paymentJoinNote: Il pagamento non è aperto. Per un’azienda approvata la fase di pagamento si sblocca nella pagina della candidatura, ma il checkout non è stato costruito e le condizioni di pagamento, rimborso e annullamento non sono definitive: quindi non si può avviare alcun pagamento e nulla su questo sito raccoglie dati di carta.
+paymentJoinNote: Un’azienda approvata paga nella pagina della propria candidatura. I pagamenti sono in modalità di prova finché non saranno pubblicate le condizioni di pagamento definitive: non viene ancora addebitato denaro reale.
 paymentNotYet: La fase di pagamento appartiene alla scheda dell’azienda, quindi si apre dopo l’invio della candidatura e l’approvazione da parte del team di verifica.
 paymentStateUnavailable: Non disponibile
 paymentUnavailable: Al momento non è stato possibile leggere la fase di pagamento di questa azienda. Perciò questa pagina non può dire se sia aperta, cosa servirebbe ancora o cosa potrebbe farne il tuo ruolo. Non è stato modificato, ordinato né addebitato nulla. Ricarica la pagina; se continua a fallire, contatta il supporto.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Questa azienda non ha una scheda partecipante.
 paymentBlockerNotBusiness: La scheda partecipante di questa azienda non è quella di un partecipante azienda.
 paymentBlockerParticipantNotActive: La scheda partecipante di questa azienda non è attiva e verificata.
 paymentBlockerUnknown: Il server non ha sbloccato la fase di pagamento per questa azienda.
-paymentGapsTitle: Perché il pagamento non può ancora essere completato
-paymentGapCheckout: Il checkout non è ancora stato costruito. Non si può avviare alcun pagamento, non vengono raccolti dati di carta da nessuna parte e nulla in questa pagina incassa denaro.
-paymentGapTerms: Le condizioni di pagamento, rimborso e annullamento non sono state definite. Origin Trophy non addebiterà nulla a un’azienda prima che esistano e che tu le abbia accettate.
-paymentNoAmount: Qui non viene mostrato alcun prezzo di proposito: il livello d’ingresso sarà calcolato dal server quando il checkout sarà costruito, e indicare un importo prima non sarebbe vincolante.
-paymentRoleReadOnly: Il tuo ruolo in questa azienda è Lettore, di sola lettura. Avviare un pagamento sarà limitato a un Proprietario o a un Amministratore, e nemmeno questo basterà da solo: la fase di questa azienda deve essere sbloccata dall’approvazione del team di verifica e il pagamento deve essere aperto da parte nostra.
-paymentRoleMayPayLocked: Il tuo ruolo in questa azienda è Proprietario o Amministratore, il ruolo che un pagamento richiederà. Da solo non sblocca nulla: la fase resta chiusa per questa azienda finché il team di verifica non approva, e chiusa per ogni ruolo fino ad allora. Anche il pagamento deve essere aperto da parte nostra, e non lo è.
-paymentRoleMayPayUnlocked: Il tuo ruolo in questa azienda è Proprietario o Amministratore, il ruolo che un pagamento richiederà. Questo non significa comunque che si possa pagare: l’approvazione dell’azienda è solo una delle condizioni, e quelle elencate sopra dipendono da noi e non sono ancora soddisfatte.
-paymentNothingCreated: Non è stato ordinato, addebitato né riservato nulla, e questa pagina non ha creato né promesso alcuna posizione in classifica.
+paymentGapsTitle: Che cosa è ancora limitato da parte nostra
+paymentNoAmount: Il prezzo d’ingresso viene mostrato qui quando la fase è aperta per questa azienda.
+paymentRoleReadOnly: Il tuo ruolo in questa azienda è Lettore, di sola lettura: solo un Proprietario o un Amministratore può pagare per questa azienda.
+paymentRoleMayPayLocked: Il tuo ruolo in questa azienda è Proprietario o Amministratore, il ruolo che un pagamento richiede. Da solo non sblocca nulla: la fase resta chiusa per questa azienda finché il team di verifica non la approva.
+paymentRoleMayPayUnlocked: Il tuo ruolo in questa azienda è Proprietario o Amministratore, quindi puoi pagare per questa azienda.
+paymentNothingCreated: Non viene addebitato nulla finché non confermi il pagamento sulla pagina del fornitore di pagamenti, e il tuo posto compare solo dopo la conferma del fornitore.
 unauthorized: Per farlo devi prima accedere.
 emailUnverifiedGate: Conferma prima l’e-mail del tuo account.
-languageSaveFailed: Accesso riuscito, ma non è stato possibile salvare la lingua delle tue e-mail. Riprova oppure
-languageSaveContinue: continua verso il tuo account
-languageSaveRetryCta: Riprova a salvare la lingua
 stateDraft: Non inviata
 stateSubmitted: In attesa di verifica
 stateUnderReview: In verifica
@@ -232,4 +227,88 @@ claimVerifiedField: Confermato. Se lo modifichi, l’e-mail di lavoro dovrà ess
 claimEditedReverify: Il dominio dell’azienda o l’e-mail di lavoro è cambiato dopo la conferma. Salva la bozza e conferma di nuovo l’e-mail di lavoro prima dell’invio.
 claimEditedSaveFirst: Salva prima la bozza. La conferma viene inviata all’e-mail di lavoro salvata.
 submitNeedsReverify: Il dominio dell’azienda o l’e-mail di lavoro è cambiato dopo la conferma. Conferma di nuovo l’e-mail di lavoro prima dell’invio.
+paymentGapLive: I pagamenti sono in modalità di prova: non viene ancora addebitato denaro reale. I pagamenti reali si apriranno quando le condizioni di pagamento definitive saranno pubblicate e attivate.
+paymentGapProvider: Il fornitore di pagamenti non è ancora collegato a questo sito, quindi non è possibile aprire un pagamento.
+paymentGapTermsDraft: Le condizioni di pagamento sono una bozza in revisione legale. Un’azienda le accetta per un pagamento di prova; le condizioni definitive saranno mostrate e accettate di nuovo prima di qualsiasi pagamento reale.
+checkoutQuoteUnavailable: Non è stato possibile leggere il prezzo in questo momento, quindi il pagamento non può aprirsi. Ricarica la pagina tra poco.
+checkoutSettling: Un pagamento per questa azienda si è concluso senza un pagamento confermato. Se è stato pagato, la conferma del fornitore è ancora in arrivo e l’ingresso comparirà qui appena arriva; altrimenti un nuovo pagamento potrà iniziare dopo le
+checkoutTitle: Il tuo ingresso
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standard
+checkoutMinimum: Minimo per il tuo livello
+checkoutFoundingOpen: Posti Founding Ten non ancora presi da un pagamento confermato
+checkoutAmountLabel: Importo in euro
+checkoutAmountHint: Almeno il minimo. L’intero importo conta come sostegno: un totale confermato più alto dà una posizione sponsorizzata più alta. Non è un premio né una valutazione di qualità.
+checkoutTermsTitle: Condizioni di pagamento (bozza in revisione legale)
+checkoutMethods: Carta, Apple Pay o Google Pay, sulla pagina sicura di Stripe. Modalità di prova: non viene addebitato denaro reale.
+checkoutPay: Continua al pagamento sicuro
+checkoutResume: Un pagamento per questa azienda è già aperto e mantiene il suo prezzo fino alle
+checkoutResumeCta: Continua quel pagamento
+checkoutWorking: Apertura della pagina di pagamento sicura…
+checkoutProcessing: Grazie. Il fornitore di pagamenti non ha ancora confermato il pagamento: tornare a questa pagina non è una conferma. Questo è un pagamento di prova: una volta confermato viene registrato solo per prova e non compare mai nella classifica pubblica.
+checkoutCancelled: Il pagamento è stato chiuso senza pagare, quindi non è stato addebitato nulla. Il posto di questa azienda resta riservato fino all’ora indicata sotto; continua il pagamento per usarlo.
+checkoutEntered: Il pagamento d’ingresso di questa azienda è confermato.
+checkoutClosed: La campagna è chiusa, quindi ora non si può pagare nessun ingresso.
+checkoutPricingMissing: Non è ancora configurato alcun prezzo, quindi ora non si può pagare nessun ingresso.
+checkoutErrorAmount: Inserisci un importo in euro, per esempio 25 o 25.50.
+checkoutErrorBelowMinimum: L’importo è inferiore al minimo per il tuo livello.
+checkoutErrorTooLarge: L’importo supera ciò che un singolo pagamento può contenere.
+checkoutErrorTerms: Accetta le condizioni di pagamento per continuare.
+checkoutErrorStale: Le condizioni di pagamento sono cambiate. Ricarica la pagina, rileggile e accetta la versione attuale.
+checkoutErrorQuoteChanged: L’ultimo posto al prezzo precedente è stato preso mentre decidevi, quindi il minimo è cambiato. Controlla il nuovo minimo e continua.
+checkoutErrorProvider: Il fornitore di pagamenti non ha risposto. Non è stato addebitato nulla; riprova tra poco.
+checkoutErrorUnavailable: I pagamenti non possono aprirsi su questo sito in questo momento. Non è stato addebitato nulla.
+checkoutErrorForbidden: Solo un Proprietario o un Amministratore di questa azienda approvata può pagare per essa.
+checkoutErrorEntered: Il pagamento d’ingresso di questa azienda è già confermato.
+checkoutErrorGeneric: Qualcosa è andato storto. Non è stato addebitato nulla.
+checkoutErrorRateLimited: Troppi tentativi in poco tempo. Non è stato addebitato nulla; attendi qualche minuto e riprova.
+checkoutErrorTooMany: Oggi questa azienda ha avviato tre tentativi di pagamento che non si sono conclusi con un pagamento confermato. Non è stato addebitato nulla; domani ne potrà iniziare uno nuovo. I pagamenti riusciti non contano per questo limite.
+checkoutReentry: Un pagamento di questa azienda è stato annullato da una contestazione bancaria decisa a suo sfavore, quindi un nuovo pagamento richiede prima la nostra approvazione. Un operatore la concede a mano; non è stato addebitato nulla e nulla è riservato per questa azienda.
+checkoutErrorReentry: Un nuovo pagamento non può iniziare finché non approviamo il rientro di questa azienda dopo la contestazione bancaria. Non è stato addebitato nulla.
+checkoutErrorSettling: Un pagamento per questa azienda potrebbe essere ancora in conferma. Non è stato avviato nulla di nuovo; ricarica la pagina tra un po’.
+topupTitle: Aggiungi sostegno
+topupIntro: La tua azienda ha già il suo ingresso. Un’integrazione aggiunge altro sostegno promozionale: un totale confermato più alto dà una posizione sponsorizzata più alta. È visibilità commerciale, non una valutazione di qualità, un premio o un risultato ufficiale dei Games o del Trophy, e nessuno di questi si può comprare.
+topupCurrent: Sostegno confermato attuale
+topupCurrentRank: Posizione attuale nella classifica di prova
+topupMinimum: Integrazione minima
+topupAmountLabel: Importo personalizzato in euro
+topupAmountHint: Almeno il minimo. Contano solo i pagamenti confermati, e un rimborso o una contestazione persa toglie solo il sostegno di quel pagamento.
+topupPresetsLabel: Scegli un importo
+topupSuggested: Consigliato
+topupDisputeOpen: C’è una contestazione aperta su uno dei pagamenti di questa azienda, quindi nessuna integrazione può iniziare finché non viene decisa. Non è stato addebitato nulla.
+topupPreviewTitle: Effetto provvisorio di questa integrazione
+topupProvisional: Provvisorio: calcolato ora dal sostegno confermato delle altre aziende. La tua posizione viene fissata solo quando il pagamento è confermato, e il sostegno delle altre aziende può cambiare nel frattempo.
+topupProposed: Integrazione proposta
+topupAfter: Sostegno se confermata
+topupRankNow: Posizione ora
+topupRankAfter: Posizione se confermata
+topupNotListed: Non in classifica: questa azienda al momento non ha diritto a una posizione, quindi non ne viene mostrata nessuna.
+topupNoPosition: ancora nessuna
+topupPreviewWorking: Calcolo dell’effetto provvisorio…
+topupPreviewUnavailable: Non è stato possibile calcolare l’effetto provvisorio in questo momento. Puoi comunque pagare; nulla qui cambia l’importo.
+topupNoEntry: Le integrazioni sono disponibili dopo la conferma del pagamento d’ingresso di questa azienda. Non c’è ancora un ingresso a cui aggiungere sostegno.
+topupDisabled: Le integrazioni sono disattivate per questa campagna.
+topupClosed: La campagna è chiusa, quindi ora non si può pagare nessuna integrazione.
+topupPricingMissing: Non è disponibile alcuna configurazione dei prezzi, quindi ora non si può pagare nessuna integrazione.
+topupUnavailable: Non è stato possibile leggere le condizioni dell’integrazione in questo momento. Ricarica la pagina tra poco.
+topupSettling: Un pagamento di integrazione per questa azienda si è concluso senza un pagamento confermato. Se è stato pagato, la conferma del fornitore è ancora in arrivo e il sostegno comparirà qui appena arriva; altrimenti una nuova integrazione potrà iniziare dopo le
+topupResume: Un’integrazione per questa azienda è già aperta e mantiene le sue condizioni fino alle
+topupResumeCta: Continua quell’integrazione
+topupPay: Continua al pagamento sicuro dell’integrazione
+topupProcessing: Grazie. Il fornitore di pagamenti non ha ancora confermato l’integrazione: tornare a questa pagina non è una conferma, e nessuna posizione cambia finché non è confermata. Questo è un pagamento di prova: viene registrato solo per prova e non compare mai nella classifica pubblica.
+topupCancelled: Il pagamento dell’integrazione è stato chiuso senza pagare, quindi non è stato addebitato nulla. Resta aperto fino all’ora indicata sotto; continualo per usarlo.
+topupViewerOnly: Il tuo ruolo in questa azienda è Lettore, di sola lettura: solo un Proprietario o un Amministratore può aggiungere sostegno.
+topupErrorBelowMinimum: L’importo è inferiore all’integrazione minima.
+topupErrorNoEntry: Questa azienda non ha un ingresso confermato a cui aggiungere sostegno.
+topupErrorDisabled: Le integrazioni sono disattivate per questa campagna. Non è stato addebitato nulla.
+topupErrorQuoteChanged: Le condizioni dell’integrazione sono cambiate mentre decidevi. Controllale e continua.
+topupErrorPendingDiffers: Per questa azienda è già aperta un’integrazione di un altro importo, quindi non è stato avviato nulla di nuovo e non è stato addebitato nulla. L’importo qui sotto è quello di quell’integrazione aperta; continuala, oppure attendi che scada per avviare un altro importo.
+topupErrorTooMany: Oggi questa azienda ha avviato tre tentativi di pagamento (ingresso e integrazioni insieme) che non si sono conclusi con un pagamento confermato. Non è stato addebitato nulla; domani ne potrà iniziare uno nuovo. I pagamenti riusciti non contano per questo limite.
+topupErrorDisputeOpen: C’è una contestazione aperta su uno dei pagamenti di questa azienda, quindi nessuna integrazione può iniziare finché non viene decisa. Non è stato addebitato nulla.
+topupDailyCap: Questa azienda ha raggiunto il limite giornaliero di integrazioni: in qualsiasi arco di 24 ore contano le integrazioni pagate, ancora aperte o in conferma. Il limite protegge dai test sulle carte. Non è stato addebitato nulla. Una nuova integrazione potrà iniziare quando una precedente avrà più di 24 ore, oppure chiedi al supporto un’eccezione temporanea.
+topupErrorDailyCap: Questa azienda ha raggiunto il limite giornaliero di integrazioni (pagate, aperte o in conferma nelle ultime 24 ore), che protegge dai test sulle carte. Non è stato addebitato nulla. Una nuova integrazione potrà iniziare quando una precedente avrà più di 24 ore, oppure chiedi al supporto un’eccezione temporanea.
+topupLeftOne: Oggi resta 1 integrazione
+topupLeftMany: Oggi restano {n} integrazioni
+topupLeftNone: Oggi non restano integrazioni
 `);

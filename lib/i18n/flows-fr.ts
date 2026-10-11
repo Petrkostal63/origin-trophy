@@ -190,7 +190,7 @@ brandStale: Cette page est périmée. Rechargez-la et relisez la déclaration av
 brandConflict: Le logo de cette entreprise a changé ailleurs. Rechargez avant de téléverser de nouveau.
 brandStorageDown: Le stockage des logos est indisponible pour le moment. Rien n’a été enregistré ; réessayez dans quelques instants.
 paymentTitle: Étape de paiement
-paymentJoinNote: Le paiement n’est pas ouvert. Pour une entreprise approuvée, l’étape de paiement se débloque sur la page de candidature, mais la caisse n’est pas encore construite et les conditions de paiement, de remboursement et d’annulation ne sont pas définitives : aucun paiement ne peut donc être lancé et rien sur ce site ne collecte de données de carte.
+paymentJoinNote: Une entreprise approuvée paie sur la page de sa candidature. Les paiements sont en mode test jusqu'à la publication des conditions de paiement définitives : aucun argent réel n'est encore prélevé.
 paymentNotYet: L’étape de paiement appartient à la fiche de l’entreprise ; elle s’ouvre donc une fois la candidature envoyée et approuvée par l’équipe de vérification.
 paymentStateUnavailable: Indisponible
 paymentUnavailable: L’étape de paiement de cette entreprise n’a pas pu être lue à l’instant. Cette page ne peut donc pas dire si elle est ouverte, ce qui serait encore nécessaire, ni ce que votre rôle pourrait en faire. Rien n’a été modifié, commandé ni débité. Rechargez la page ; si l’échec persiste, contactez le support.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Cette entreprise n’a pas de fiche de partici
 paymentBlockerNotBusiness: La fiche de participant de cette entreprise n’est pas celle d’un participant Entreprise.
 paymentBlockerParticipantNotActive: La fiche de participant de cette entreprise n’est pas active et vérifiée.
 paymentBlockerUnknown: Le serveur n’a pas déverrouillé l’étape de paiement pour cette entreprise.
-paymentGapsTitle: Pourquoi le paiement ne peut pas encore être finalisé
-paymentGapCheckout: La caisse n’est pas encore construite. Aucun paiement ne peut être lancé, aucune donnée de carte n’est collectée nulle part et rien sur cette page ne prélève d’argent.
-paymentGapTerms: Les conditions de paiement, de remboursement et d’annulation ne sont pas finalisées. Origin Trophy ne débitera aucune entreprise avant qu’elles existent et que vous les ayez acceptées.
-paymentNoAmount: Aucun prix n’est affiché ici, volontairement : le palier d’entrée sera calculé par le serveur lors de la construction de la caisse, et annoncer un montant avant n’aurait rien de contraignant.
-paymentRoleReadOnly: Votre rôle dans cette entreprise est Lecteur, en lecture seule. Lancer un paiement sera réservé à un Propriétaire ou à un Administrateur, et même cela ne suffira pas : l’étape de cette entreprise doit être déverrouillée par l’approbation de l’équipe de vérification, et le paiement doit être ouvert de notre côté.
-paymentRoleMayPayLocked: Votre rôle dans cette entreprise est Propriétaire ou Administrateur, le rôle qu’un paiement exigera. Il ne débloque rien à lui seul : l’étape reste fermée pour cette entreprise jusqu’à l’approbation de l’équipe de vérification, et fermée pour tous les rôles d’ici là. Le paiement doit aussi être ouvert de notre côté, et il ne l’est pas.
-paymentRoleMayPayUnlocked: Votre rôle dans cette entreprise est Propriétaire ou Administrateur, le rôle qu’un paiement exigera. Cela ne signifie pas pour autant qu’un paiement soit possible : l’approbation de l’entreprise n’est qu’une des conditions, et celles énumérées plus haut dépendent de nous et ne sont pas encore remplies.
-paymentNothingCreated: Rien n’a été commandé, débité ni réservé, et cette page n’a créé ni promis aucune position au classement.
+paymentGapsTitle: Ce qui reste limité de notre côté
+paymentNoAmount: Le prix d'entrée s'affichera ici une fois l'étape ouverte pour cette entreprise.
+paymentRoleReadOnly: Votre rôle dans cette entreprise est Lecteur, en lecture seule : seul un Propriétaire ou un Administrateur peut payer pour cette entreprise.
+paymentRoleMayPayLocked: Votre rôle dans cette entreprise est Propriétaire ou Administrateur, le rôle qu'exige un paiement. Il ne débloque rien à lui seul : l'étape reste fermée pour cette entreprise tant qu'un relecteur ne l'a pas approuvée.
+paymentRoleMayPayUnlocked: Votre rôle dans cette entreprise est Propriétaire ou Administrateur, vous pouvez donc payer pour cette entreprise.
+paymentNothingCreated: Rien n'est prélevé tant que vous n'avez pas confirmé le paiement sur la page du prestataire de paiement, et votre place n'apparaît qu'une fois le paiement confirmé par le prestataire.
 unauthorized: Vous devez être connecté pour faire cela.
 emailUnverifiedGate: Confirmez d’abord l’e-mail de votre compte.
-languageSaveFailed: Connexion réussie, mais la langue de vos e-mails n’a pas pu être enregistrée. Réessayez ou
-languageSaveContinue: continuez vers votre compte
-languageSaveRetryCta: Réessayer d’enregistrer la langue
 stateDraft: Non envoyée
 stateSubmitted: En attente de vérification
 stateUnderReview: En cours de vérification
@@ -232,4 +227,88 @@ claimVerifiedField: Confirmé. Si vous le modifiez, l’e-mail professionnel dev
 claimEditedReverify: Le domaine de l’entreprise ou l’e-mail professionnel a changé après sa confirmation. Enregistrez le brouillon, puis confirmez de nouveau l’e-mail professionnel avant l’envoi.
 claimEditedSaveFirst: Enregistrez d’abord le brouillon. La confirmation est envoyée à l’e-mail professionnel enregistré.
 submitNeedsReverify: Le domaine de l’entreprise ou l’e-mail professionnel a changé après sa confirmation. Confirmez de nouveau l’e-mail professionnel avant l’envoi.
+paymentGapLive: Les paiements sont en mode test : aucun argent réel n'est encore prélevé. Les paiements réels s'ouvriront une fois les conditions de paiement définitives publiées et activées.
+paymentGapProvider: Le prestataire de paiement n'est pas encore connecté à ce site, donc aucun paiement ne peut s'ouvrir.
+paymentGapTermsDraft: Les conditions de paiement sont un projet soumis à relecture juridique. Une entreprise les accepte pour un paiement test ; les conditions définitives seront affichées et à nouveau acceptées avant tout paiement réel.
+checkoutQuoteUnavailable: Le prix n'a pas pu être lu à l'instant, donc le paiement ne peut pas s'ouvrir. Rechargez la page dans un moment.
+checkoutSettling: Un paiement pour cette entreprise s'est terminé sans paiement confirmé. S'il a été réglé, la confirmation du prestataire est encore en route et l'entrée apparaîtra ici à son arrivée ; sinon, un nouveau paiement pourra démarrer après
+checkoutTitle: Votre entrée
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standard
+checkoutMinimum: Minimum pour votre palier
+checkoutFoundingOpen: Places Founding Ten pas encore prises par un paiement confirmé
+checkoutAmountLabel: Montant en euros
+checkoutAmountHint: Au moins le minimum. Le montant entier compte comme soutien : un total confirmé plus élevé donne une position sponsorisée plus élevée. Ce n'est ni une récompense ni une évaluation de qualité.
+checkoutTermsTitle: Conditions de paiement (projet soumis à relecture juridique)
+checkoutMethods: Carte, Apple Pay ou Google Pay, sur la page sécurisée de Stripe. Mode test : aucun argent réel n'est prélevé.
+checkoutPay: Continuer vers le paiement sécurisé
+checkoutResume: Un paiement pour cette entreprise est déjà ouvert et garde son prix jusqu'à
+checkoutResumeCta: Continuer ce paiement
+checkoutWorking: Ouverture de la page de paiement sécurisée…
+checkoutProcessing: Merci. Le prestataire de paiement n'a pas encore confirmé le paiement – revenir sur cette page n'est pas une confirmation. Il s'agit d'un paiement test : une fois confirmé, il est enregistré pour test et n'apparaît jamais au classement public.
+checkoutCancelled: Le paiement a été fermé sans régler, donc rien n'a été prélevé. La place de cette entreprise reste réservée jusqu'à l'heure indiquée ci-dessous ; continuez le paiement pour l'utiliser.
+checkoutEntered: Le paiement d'entrée de cette entreprise est confirmé.
+checkoutClosed: La campagne est close, donc aucune entrée ne peut être payée maintenant.
+checkoutPricingMissing: Aucun prix n'est encore configuré, donc aucune entrée ne peut être payée maintenant.
+checkoutErrorAmount: Saisissez un montant en euros, par exemple 25 ou 25.50.
+checkoutErrorBelowMinimum: Le montant est inférieur au minimum pour votre palier.
+checkoutErrorTooLarge: Le montant dépasse ce qu'un seul paiement peut porter.
+checkoutErrorTerms: Acceptez les conditions de paiement pour continuer.
+checkoutErrorStale: Les conditions de paiement ont changé. Rechargez la page, relisez-les et acceptez la version actuelle.
+checkoutErrorQuoteChanged: La dernière place à l'ancien prix a été prise pendant que vous réfléchissiez, donc le minimum a changé. Vérifiez le nouveau minimum et continuez.
+checkoutErrorProvider: Le prestataire de paiement n'a pas répondu. Rien n'a été prélevé ; réessayez dans un instant.
+checkoutErrorUnavailable: Les paiements ne peuvent pas s'ouvrir sur ce site pour le moment. Rien n'a été prélevé.
+checkoutErrorForbidden: Seul un Propriétaire ou un Administrateur de cette entreprise approuvée peut payer pour elle.
+checkoutErrorEntered: Le paiement d'entrée de cette entreprise est déjà confirmé.
+checkoutErrorGeneric: Un problème est survenu. Rien n'a été prélevé.
+checkoutErrorRateLimited: Trop de tentatives en peu de temps. Rien n'a été prélevé ; attendez quelques minutes et réessayez.
+checkoutErrorTooMany: Cette entreprise a lancé aujourd'hui trois tentatives de paiement qui ne se sont pas terminées par un paiement confirmé. Rien n'a été prélevé ; une nouvelle pourra démarrer demain. Les paiements réussis ne comptent pas dans cette limite.
+checkoutReentry: Un paiement de cette entreprise a été annulé à la suite d'un litige bancaire tranché en sa défaveur, donc un nouveau paiement nécessite d'abord notre approbation. Un opérateur l'accorde à la main ; rien n'a été prélevé et rien n'est réservé pour cette entreprise.
+checkoutErrorReentry: Un nouveau paiement ne peut pas démarrer tant que nous n'avons pas approuvé le retour de cette entreprise après le litige bancaire. Rien n'a été prélevé.
+checkoutErrorSettling: Un paiement pour cette entreprise est peut-être encore en cours de confirmation. Rien de nouveau n'a démarré ; recharge la page dans un moment.
+topupTitle: Ajouter du soutien
+topupIntro: Votre entreprise détient déjà son entrée. Un complément ajoute du soutien promotionnel : un total confirmé plus élevé donne une position sponsorisée plus élevée. C'est de la visibilité commerciale – pas une évaluation de qualité, ni une récompense, ni un résultat officiel des Games ou du Trophy, et aucun de ceux-ci ne s'achète.
+topupCurrent: Soutien confirmé actuel
+topupCurrentRank: Position actuelle au classement test
+topupMinimum: Complément minimum
+topupAmountLabel: Montant personnalisé en euros
+topupAmountHint: Au moins le minimum. Seuls les paiements confirmés comptent, et un remboursement ou un litige perdu ne retire que le soutien de ce paiement.
+topupPresetsLabel: Choisissez un montant
+topupSuggested: Suggéré
+topupDisputeOpen: Un litige est ouvert sur l'un des paiements de cette entreprise, donc aucun complément ne peut démarrer avant qu'il soit tranché. Rien n'a été prélevé.
+topupPreviewTitle: Effet provisoire de ce complément
+topupProvisional: Provisoire : calculé maintenant à partir du soutien confirmé des autres entreprises. Votre position n'est fixée qu'une fois le paiement confirmé, et le soutien des autres entreprises peut changer d'ici là.
+topupProposed: Complément proposé
+topupAfter: Soutien une fois confirmé
+topupRankNow: Position actuelle
+topupRankAfter: Position une fois confirmé
+topupNotListed: Non classée : cette entreprise n'est pas éligible à une position pour le moment, donc aucune position n'est affichée.
+topupNoPosition: pas encore
+topupPreviewWorking: Calcul de l'effet provisoire…
+topupPreviewUnavailable: L'effet provisoire n'a pas pu être calculé à l'instant. Vous pouvez quand même payer ; rien ici ne modifie le montant.
+topupNoEntry: Les compléments sont disponibles une fois le paiement d'entrée de cette entreprise confirmé. Il n'y a pas encore d'entrée à laquelle ajouter du soutien.
+topupDisabled: Les compléments sont désactivés pour cette campagne.
+topupClosed: La campagne est close, donc aucun complément ne peut être payé maintenant.
+topupPricingMissing: Aucune configuration de prix n'est disponible, donc aucun complément ne peut être payé maintenant.
+topupUnavailable: Les conditions du complément n'ont pas pu être lues à l'instant. Rechargez la page dans un moment.
+topupSettling: Un paiement de complément pour cette entreprise s'est terminé sans paiement confirmé. S'il a été réglé, la confirmation du prestataire est encore en route et le soutien apparaîtra ici à son arrivée ; sinon, un nouveau complément pourra démarrer après
+topupResume: Un complément pour cette entreprise est déjà ouvert et garde ses conditions jusqu'à
+topupResumeCta: Continuer ce complément
+topupPay: Continuer vers le paiement sécurisé du complément
+topupProcessing: Merci. Le prestataire de paiement n'a pas encore confirmé le complément – revenir sur cette page n'est pas une confirmation, et aucune position ne change avant qu'il soit confirmé. Il s'agit d'un paiement test : il est enregistré pour test et n'apparaît jamais au classement public.
+topupCancelled: Le paiement du complément a été fermé sans régler, donc rien n'a été prélevé. Il reste ouvert jusqu'à l'heure indiquée ci-dessous ; continuez-le pour l'utiliser.
+topupViewerOnly: Votre rôle dans cette entreprise est Lecteur, en lecture seule : seul un Propriétaire ou un Administrateur peut ajouter du soutien.
+topupErrorBelowMinimum: Le montant est inférieur au complément minimum.
+topupErrorNoEntry: Cette entreprise n'a pas d'entrée confirmée à laquelle ajouter du soutien.
+topupErrorDisabled: Les compléments sont désactivés pour cette campagne. Rien n'a été prélevé.
+topupErrorQuoteChanged: Les conditions du complément ont changé pendant que vous réfléchissiez. Vérifiez-les et continuez.
+topupErrorPendingDiffers: Un complément d'un autre montant est déjà ouvert pour cette entreprise, donc rien de nouveau n'a démarré et rien n'a été prélevé. Le montant ci-dessous est celui de ce complément ouvert ; continuez-le, ou attendez son expiration pour en démarrer un autre.
+topupErrorTooMany: Cette entreprise a lancé aujourd'hui trois tentatives de paiement (entrée et compléments confondus) qui ne se sont pas terminées par un paiement confirmé. Rien n'a été prélevé ; une nouvelle pourra démarrer demain. Les paiements réussis ne comptent pas dans cette limite.
+topupErrorDisputeOpen: Un litige est ouvert sur l'un des paiements de cette entreprise, donc aucun complément ne peut démarrer avant qu'il soit tranché. Rien n'a été prélevé.
+topupDailyCap: Cette entreprise a atteint sa limite quotidienne de compléments : sur toute période de 24 heures, les compléments payés, encore ouverts ou en cours de confirmation comptent dans cette limite. Elle protège contre les tests de cartes. Rien n'a été prélevé. Un nouveau complément pourra démarrer dès qu'un précédent aura plus de 24 heures, ou demandez au support une exception temporaire.
+topupErrorDailyCap: Cette entreprise a atteint sa limite quotidienne de compléments (compléments payés, ouverts ou en cours de confirmation sur les dernières 24 heures), qui protège contre les tests de cartes. Rien n'a été prélevé. Un nouveau complément pourra démarrer dès qu'un précédent aura plus de 24 heures, ou demandez au support une exception temporaire.
+topupLeftOne: 1 complément restant aujourd'hui
+topupLeftMany: {n} compléments restants aujourd'hui
+topupLeftNone: Plus aucun complément aujourd'hui
 `);

@@ -190,7 +190,7 @@ brandStale: Esta página está desactualizada. Recárgala y lee de nuevo la decl
 brandConflict: El logotipo de esta empresa cambió en otro lugar. Recarga antes de volver a subir.
 brandStorageDown: El almacenamiento de logotipos no está disponible ahora mismo. No se guardó nada; inténtalo de nuevo en unos instantes.
 paymentTitle: Paso de pago
-paymentJoinNote: El pago no está abierto. Una empresa aprobada ve desbloquearse su paso de pago en la página de la solicitud, pero el proceso de pago no está construido y las condiciones de pago, reembolso y cancelación no son definitivas, así que no se puede iniciar ningún pago y nada en este sitio recoge datos de tarjeta.
+paymentJoinNote: Una empresa aprobada paga en la página de su solicitud. Los pagos están en modo de prueba hasta que se publiquen las condiciones de pago definitivas: todavía no se cobra dinero real.
 paymentNotYet: El paso de pago pertenece al registro de la empresa, así que se abre cuando se haya enviado la solicitud y la haya aprobado el equipo de revisión.
 paymentStateUnavailable: No disponible
 paymentUnavailable: No se pudo leer ahora el paso de pago de esta empresa. Por eso esta página no puede decir si está abierto, qué faltaría ni qué podría hacer tu rol con él. No se ha cambiado, pedido ni cobrado nada. Recarga la página; si sigue fallando, contacta con soporte.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Esta empresa no tiene registro de participante
 paymentBlockerNotBusiness: El registro de participante de esta empresa no es de un participante empresa.
 paymentBlockerParticipantNotActive: El registro de participante de esta empresa no está activo ni verificado.
 paymentBlockerUnknown: El servidor no ha desbloqueado el paso de pago de esta empresa.
-paymentGapsTitle: Por qué aún no se puede completar el pago
-paymentGapCheckout: El proceso de pago aún no está construido. No se puede iniciar ningún pago, no se recogen datos de tarjeta en ningún sitio y nada en esta página cobra dinero.
-paymentGapTerms: Las condiciones de pago, reembolso y cancelación no están ultimadas. Origin Trophy no cobrará a ninguna empresa antes de que existan y las hayas aceptado.
-paymentNoAmount: Aquí no se muestra ningún precio a propósito: el nivel de entrada lo calcula el servidor cuando se construya el proceso de pago, y dar una cifra antes no sería vinculante.
-paymentRoleReadOnly: Tu rol en esta empresa es Lector, de solo lectura. Iniciar un pago quedará limitado a un Propietario o un Administrador, y ni siquiera eso bastará: el paso de esta empresa debe desbloquearlo la aprobación del equipo de revisión, y el pago debe estar abierto por nuestra parte.
-paymentRoleMayPayLocked: Tu rol en esta empresa es Propietario o Administrador, el rol que exigirá un pago. Por sí solo no desbloquea nada: el paso permanece cerrado para esta empresa hasta que lo apruebe el equipo de revisión, y cerrado para todos los roles hasta entonces. Además, el pago debe estar abierto por nuestra parte, y no lo está.
-paymentRoleMayPayUnlocked: Tu rol en esta empresa es Propietario o Administrador, el rol que exigirá un pago. Aun así, eso no significa que se pueda pagar: la aprobación de la empresa es solo una de las condiciones, y las enumeradas arriba son nuestras y aún no se cumplen.
-paymentNothingCreated: No se ha pedido, cobrado ni reservado nada, y esta página no ha creado ni prometido ninguna posición en el ranking.
+paymentGapsTitle: Lo que sigue limitado por nuestra parte
+paymentNoAmount: El precio de entrada se muestra aquí cuando el paso esté abierto para esta empresa.
+paymentRoleReadOnly: Tu rol en esta empresa es Lector, de solo lectura: solo un Propietario o un Administrador puede pagar por esta empresa.
+paymentRoleMayPayLocked: Tu rol en esta empresa es Propietario o Administrador, el rol que exige un pago. No desbloquea nada por sí solo: el paso sigue cerrado para esta empresa hasta que el equipo de revisión lo apruebe.
+paymentRoleMayPayUnlocked: Tu rol en esta empresa es Propietario o Administrador, así que puedes pagar por esta empresa.
+paymentNothingCreated: No se cobra nada hasta que confirmes el pago en la página del proveedor de pagos, y tu puesto solo aparece cuando el proveedor lo confirma.
 unauthorized: Debes iniciar sesión para hacer eso.
 emailUnverifiedGate: Primero confirma el correo de tu cuenta.
-languageSaveFailed: Has iniciado sesión, pero no se pudo guardar el idioma de tus correos. Inténtalo de nuevo o
-languageSaveContinue: continúa a tu cuenta
-languageSaveRetryCta: Reintentar guardar el idioma
 stateDraft: Sin enviar
 stateSubmitted: Esperando revisión
 stateUnderReview: En revisión
@@ -232,4 +227,88 @@ claimVerifiedField: Confirmado. Si lo cambias, habrá que confirmar de nuevo el 
 claimEditedReverify: El dominio de la empresa o el correo laboral cambió después de confirmarse. Guarda el borrador y confirma de nuevo el correo laboral antes de enviar.
 claimEditedSaveFirst: Guarda primero el borrador. La confirmación se envía al correo laboral guardado.
 submitNeedsReverify: El dominio de la empresa o el correo laboral cambió después de confirmarse. Confirma de nuevo el correo laboral antes de enviar.
+paymentGapLive: Los pagos están en modo de prueba: todavía no se cobra dinero real. Los pagos reales se abrirán cuando las condiciones de pago definitivas estén publicadas y activadas.
+paymentGapProvider: El proveedor de pagos aún no está conectado a este sitio, así que no se puede abrir un pago.
+paymentGapTermsDraft: Las condiciones de pago son un borrador pendiente de revisión legal. Una empresa las acepta para un pago de prueba; las condiciones definitivas se mostrarán y se aceptarán de nuevo antes de cualquier pago real.
+checkoutQuoteUnavailable: No se pudo leer el precio en este momento, así que el pago no se puede abrir. Recarga la página en un momento.
+checkoutSettling: Un pago de esta empresa terminó sin un pago confirmado. Si se pagó, la confirmación del proveedor aún está en camino y la entrada aparecerá aquí cuando llegue; si no, se podrá iniciar un nuevo pago después de las
+checkoutTitle: Tu entrada
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Estándar
+checkoutMinimum: Mínimo para tu nivel
+checkoutFoundingOpen: Puestos Founding Ten aún no ocupados por un pago confirmado
+checkoutAmountLabel: Importe en euros
+checkoutAmountHint: Al menos el mínimo. Todo el importe cuenta como apoyo: un total confirmado más alto da una posición patrocinada más alta. No es un premio ni una valoración de calidad.
+checkoutTermsTitle: Condiciones de pago (borrador para revisión legal)
+checkoutMethods: Tarjeta, Apple Pay o Google Pay, en la página segura de Stripe. Modo de prueba: no se cobra dinero real.
+checkoutPay: Continuar al pago seguro
+checkoutResume: Ya hay un pago abierto para esta empresa, que mantiene su precio hasta las
+checkoutResumeCta: Continuar ese pago
+checkoutWorking: Abriendo la página de pago segura…
+checkoutProcessing: Gracias. El proveedor de pagos aún no ha confirmado el pago: volver a esta página no es una confirmación. Es un pago de prueba: una vez confirmado se registra solo para pruebas y nunca aparece en el ranking público.
+checkoutCancelled: El pago se cerró sin pagar, así que no se cobró nada. El puesto de esta empresa sigue reservado hasta la hora indicada abajo; continúa el pago para usarlo.
+checkoutEntered: El pago de entrada de esta empresa está confirmado.
+checkoutClosed: La campaña está cerrada, así que ahora no se puede pagar ninguna entrada.
+checkoutPricingMissing: Aún no hay ningún precio configurado, así que ahora no se puede pagar ninguna entrada.
+checkoutErrorAmount: Introduce un importe en euros, por ejemplo 25 o 25.50.
+checkoutErrorBelowMinimum: El importe es inferior al mínimo para tu nivel.
+checkoutErrorTooLarge: El importe supera lo que admite un solo pago.
+checkoutErrorTerms: Acepta las condiciones de pago para continuar.
+checkoutErrorStale: Las condiciones de pago han cambiado. Recarga la página, léelas de nuevo y acepta la versión actual.
+checkoutErrorQuoteChanged: El último puesto al precio anterior se ocupó mientras decidías, así que el mínimo cambió. Revisa el nuevo mínimo y continúa.
+checkoutErrorProvider: El proveedor de pagos no respondió. No se cobró nada; inténtalo de nuevo en un momento.
+checkoutErrorUnavailable: Los pagos no se pueden abrir en este sitio ahora mismo. No se cobró nada.
+checkoutErrorForbidden: Solo un Propietario o un Administrador de esta empresa aprobada puede pagar por ella.
+checkoutErrorEntered: El pago de entrada de esta empresa ya está confirmado.
+checkoutErrorGeneric: Algo salió mal. No se cobró nada.
+checkoutErrorRateLimited: Demasiados intentos en poco tiempo. No se cobró nada; espera unos minutos e inténtalo de nuevo.
+checkoutErrorTooMany: Esta empresa ha iniciado hoy tres intentos de pago que no terminaron en un pago confirmado. No se cobró nada; mañana se podrá iniciar uno nuevo. Los pagos correctos no cuentan para este límite.
+checkoutReentry: Un pago de esta empresa fue revertido por una disputa bancaria resuelta en su contra, así que un nuevo pago necesita antes nuestra aprobación. Un operador la concede a mano; no se cobró nada y no se reserva nada para esta empresa.
+checkoutErrorReentry: No se puede iniciar un nuevo pago hasta que aprobemos el regreso de esta empresa tras la disputa bancaria. No se cobró nada.
+checkoutErrorSettling: Puede que un pago de esta empresa aún se esté confirmando. No se inició nada nuevo; recarga la página dentro de un rato.
+topupTitle: Añadir apoyo
+topupIntro: Tu empresa ya tiene su entrada. Una ampliación añade más apoyo promocional: un total confirmado más alto da una posición patrocinada más alta. Eso es visibilidad comercial, no una valoración de calidad, un premio ni un resultado oficial de los Games o del Trophy, y nada de eso se puede comprar.
+topupCurrent: Apoyo confirmado actual
+topupCurrentRank: Posición actual en el ranking de prueba
+topupMinimum: Ampliación mínima
+topupAmountLabel: Importe personalizado en euros
+topupAmountHint: Al menos el mínimo. Solo cuentan los pagos confirmados, y un reembolso o una disputa perdida retira solo el apoyo de ese pago.
+topupPresetsLabel: Elige un importe
+topupSuggested: Sugerido
+topupDisputeOpen: Hay una disputa abierta en uno de los pagos de esta empresa, así que no se puede iniciar ninguna ampliación hasta que se resuelva. No se cobró nada.
+topupPreviewTitle: Efecto provisional de esta ampliación
+topupProvisional: Provisional: calculado ahora a partir del apoyo confirmado de otras empresas. Tu posición solo se fija cuando se confirma el pago, y el apoyo de otras empresas puede cambiar antes.
+topupProposed: Ampliación propuesta
+topupAfter: Apoyo si se confirma
+topupRankNow: Posición ahora
+topupRankAfter: Posición si se confirma
+topupNotListed: No figura en el ranking: esta empresa no es elegible ahora mismo para una posición, así que no se muestra ninguna.
+topupNoPosition: aún ninguna
+topupPreviewWorking: Calculando el efecto provisional…
+topupPreviewUnavailable: No se pudo calcular el efecto provisional en este momento. Aun así puedes pagar; nada de esto cambia el importe.
+topupNoEntry: Las ampliaciones están disponibles cuando se confirma el pago de entrada de esta empresa. Todavía no hay una entrada a la que añadir apoyo.
+topupDisabled: Las ampliaciones están desactivadas para esta campaña.
+topupClosed: La campaña está cerrada, así que ahora no se puede pagar ninguna ampliación.
+topupPricingMissing: No hay configuración de precios disponible, así que ahora no se puede pagar ninguna ampliación.
+topupUnavailable: No se pudieron leer las condiciones de la ampliación en este momento. Recarga la página en un momento.
+topupSettling: Un pago de ampliación de esta empresa terminó sin un pago confirmado. Si se pagó, la confirmación del proveedor aún está en camino y el apoyo aparecerá aquí cuando llegue; si no, se podrá iniciar una nueva ampliación después de las
+topupResume: Ya hay una ampliación abierta para esta empresa, que mantiene sus condiciones hasta las
+topupResumeCta: Continuar esa ampliación
+topupPay: Continuar al pago seguro de la ampliación
+topupProcessing: Gracias. El proveedor de pagos aún no ha confirmado la ampliación: volver a esta página no es una confirmación, y ninguna posición cambia hasta que se confirme. Es un pago de prueba: se registra solo para pruebas y nunca aparece en el ranking público.
+topupCancelled: El pago de la ampliación se cerró sin pagar, así que no se cobró nada. Sigue abierto hasta la hora indicada abajo; continúalo para usarlo.
+topupViewerOnly: Tu rol en esta empresa es Lector, de solo lectura: solo un Propietario o un Administrador puede añadir apoyo.
+topupErrorBelowMinimum: El importe es inferior a la ampliación mínima.
+topupErrorNoEntry: Esta empresa no tiene una entrada confirmada a la que añadir apoyo.
+topupErrorDisabled: Las ampliaciones están desactivadas para esta campaña. No se cobró nada.
+topupErrorQuoteChanged: Las condiciones de la ampliación cambiaron mientras decidías. Revísalas y continúa.
+topupErrorPendingDiffers: Ya hay abierta una ampliación de otro importe para esta empresa, así que no se inició nada nuevo y no se cobró nada. El importe de abajo es el de esa ampliación abierta; continúala o espera a que caduque para iniciar otro importe.
+topupErrorTooMany: Esta empresa ha iniciado hoy tres intentos de pago (entrada y ampliaciones juntas) que no terminaron en un pago confirmado. No se cobró nada; mañana se podrá iniciar uno nuevo. Los pagos correctos no cuentan para este límite.
+topupErrorDisputeOpen: Hay una disputa abierta en uno de los pagos de esta empresa, así que no se puede iniciar ninguna ampliación hasta que se resuelva. No se cobró nada.
+topupDailyCap: Esta empresa ha alcanzado su límite diario de ampliaciones: en cualquier periodo de 24 horas cuentan las ampliaciones pagadas, o aún abiertas o en confirmación. El límite protege contra las pruebas con tarjetas. No se cobró nada. Se podrá iniciar una nueva ampliación cuando una anterior tenga más de 24 horas, o pide al soporte una excepción temporal.
+topupErrorDailyCap: Esta empresa ha alcanzado su límite diario de ampliaciones (pagadas, abiertas o en confirmación en las últimas 24 horas), que protege contra las pruebas con tarjetas. No se cobró nada. Se podrá iniciar una nueva ampliación cuando una anterior tenga más de 24 horas, o pide al soporte una excepción temporal.
+topupLeftOne: Hoy queda 1 ampliación
+topupLeftMany: Hoy quedan {n} ampliaciones
+topupLeftNone: Hoy no quedan ampliaciones
 `);

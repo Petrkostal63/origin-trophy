@@ -190,7 +190,7 @@ brandStale: Tato stránka je zastaralá. Načti ji znovu a před nahráním si p
 brandConflict: Logo této firmy se změnilo jinde. Před dalším nahráním stránku načti znovu.
 brandStorageDown: Úložiště log teď není dostupné. Nic se neuložilo, zkus to za chvíli.
 paymentTitle: Krok platby
-paymentJoinNote: Platba není otevřená. U schválené firmy se krok platby odemkne na stránce přihlášky, ale pokladna zatím není hotová a podmínky platby, vrácení peněz a zrušení nejsou finální, takže nelze zahájit žádnou platbu a nic na tomto webu nesbírá údaje o kartě.
+paymentJoinNote: Schválená firma platí na stránce své přihlášky. Platby jsou v testovacím režimu, dokud nezveřejníme finální platební podmínky: zatím se nestrhávají žádné skutečné peníze.
 paymentNotYet: Krok platby patří k záznamu firmy, takže se otevře až po odeslání přihlášky a po jejím schválení kontrolním týmem.
 paymentStateUnavailable: Nedostupné
 paymentUnavailable: Krok platby této firmy se teď nepodařilo načíst. Tato stránka proto nemůže říct, jestli je otevřený, co by ještě bylo potřeba ani co by s ním mohla udělat tvoje role. Nic se nezměnilo, neobjednalo ani nestrhlo. Načti stránku znovu; pokud to selhává dál, kontaktuj podporu.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Tato firma nemá záznam účastníka. Kontakt
 paymentBlockerNotBusiness: Záznam účastníka této firmy není účastník typu firma.
 paymentBlockerParticipantNotActive: Záznam účastníka této firmy není aktivní a ověřený.
 paymentBlockerUnknown: Server pro tuto firmu krok platby neodemkl.
-paymentGapsTitle: Proč platbu zatím nelze dokončit
-paymentGapCheckout: Pokladna zatím není hotová. Nelze zahájit žádnou platbu, nikde se nesbírají údaje o kartě a tato stránka nepřijímá žádné peníze.
-paymentGapTerms: Podmínky platby, vrácení peněz a zrušení nejsou dokončené. Origin Trophy firmě nic nestrhne, dokud neexistují a dokud je nepřijmeš.
-paymentNoAmount: Cena se tu záměrně neuvádí: vstupní stupeň vypočítá server, až bude pokladna hotová, a uvedení částky dřív by nebylo závazné.
-paymentRoleReadOnly: Tvoje role u této firmy je Prohlížející, která je jen pro čtení. Zahájit platbu bude moct jen Vlastník nebo Správce, a ani to samo o sobě nestačí: krok této firmy musí odemknout schválení kontrolním týmem a platba musí být otevřená i z naší strany.
-paymentRoleMayPayLocked: Tvoje role u této firmy je Vlastník nebo Správce, tedy role, kterou platba bude vyžadovat. Sama o sobě nic neodemyká: krok je pro tuto firmu zavřený, dokud ho neschválí kontrolní tým, a do té doby je zavřený pro každou roli. Platba musí být otevřená i z naší strany, a není.
-paymentRoleMayPayUnlocked: Tvoje role u této firmy je Vlastník nebo Správce, tedy role, kterou platba bude vyžadovat. Neznamená to ale, že už lze platit: schválení firmy je jen jedna z podmínek a ty uvedené výše jsou na naší straně a zatím nejsou splněné.
-paymentNothingCreated: Nic nebylo objednáno, strženo ani rezervováno a tato stránka nevytvořila ani neslíbila žádnou pozici v žebříčku.
+paymentGapsTitle: Co je zatím omezené na naší straně
+paymentNoAmount: Vstupní cena se tady zobrazí, jakmile bude krok pro tuto firmu otevřený.
+paymentRoleReadOnly: Tvoje role u této firmy je Prohlížející, která je jen pro čtení: za firmu může platit jen Vlastník nebo Správce.
+paymentRoleMayPayLocked: Tvoje role u této firmy je Vlastník nebo Správce, tedy role, kterou platba vyžaduje. Sama o sobě nic neodemyká: krok zůstává pro tuto firmu zavřený, dokud ho neschválí kontrolní tým.
+paymentRoleMayPayUnlocked: Tvoje role u této firmy je Vlastník nebo Správce, takže za tuto firmu můžeš platit.
+paymentNothingCreated: Nic se nestrhne, dokud platbu nepotvrdíš na stránce poskytovatele plateb, a tvoje místo se objeví až po potvrzení od poskytovatele.
 unauthorized: Pro tuto akci se musíš přihlásit.
 emailUnverifiedGate: Nejdřív potvrď e-mail svého účtu.
-languageSaveFailed: Přihlášení proběhlo, ale jazyk e-mailů se nepodařilo uložit. Zkus to znovu, nebo
-languageSaveContinue: pokračuj do svého účtu
-languageSaveRetryCta: Zkusit uložit jazyk znovu
 stateDraft: Neodesláno
 stateSubmitted: Čeká na kontrolu
 stateUnderReview: V kontrole
@@ -232,4 +227,88 @@ claimVerifiedField: Potvrzeno. Pokud to změníš, bude nutné pracovní e-mail 
 claimEditedReverify: Po potvrzení se změnila doména firmy nebo pracovní e-mail. Ulož koncept a před odesláním pracovní e-mail potvrď znovu.
 claimEditedSaveFirst: Nejdřív ulož koncept. Potvrzení se posílá na uložený pracovní e-mail.
 submitNeedsReverify: Po potvrzení se změnila doména firmy nebo pracovní e-mail. Před odesláním pracovní e-mail potvrď znovu.
+paymentGapLive: Platby jsou v testovacím režimu: zatím se nestrhávají žádné skutečné peníze. Ostré platby se otevřou, jakmile budou finální platební podmínky zveřejněny a zapnuty.
+paymentGapProvider: Poskytovatel plateb zatím není na tomto webu připojený, takže se pokladna nemůže otevřít.
+paymentGapTermsDraft: Platební podmínky jsou koncept ke právní kontrole. Firma je přijímá pro testovací platbu; finální podmínky se zobrazí a bude nutné je přijmout znovu před jakoukoli ostrou platbou.
+checkoutQuoteUnavailable: Cenu se právě teď nepodařilo načíst, takže se platba nemůže otevřít. Za chvíli stránku načti znovu.
+checkoutSettling: Pokladna této firmy skončila bez potvrzené platby. Pokud byla zaplacena, potvrzení od poskytovatele je ještě na cestě a vstup se tady objeví, jakmile dorazí; jinak lze novou platbu zahájit po
+checkoutTitle: Tvůj vstup
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standardní
+checkoutMinimum: Minimum pro tvou úroveň
+checkoutFoundingOpen: Místa Founding Ten, která ještě nezabrala potvrzená platba
+checkoutAmountLabel: Částka v eurech
+checkoutAmountHint: Alespoň minimum. Do podpory se počítá celá částka: vyšší potvrzený součet znamená vyšší sponzorovanou pozici. Není to ocenění ani hodnocení kvality.
+checkoutTermsTitle: Platební podmínky (koncept ke právní kontrole)
+checkoutMethods: Kartou, přes Apple Pay nebo Google Pay, na zabezpečené stránce Stripe. Testovací režim: nestrhnou se žádné skutečné peníze.
+checkoutPay: Pokračovat k zabezpečené platbě
+checkoutResume: Platba této firmy je už otevřená a drží svou cenu do
+checkoutResumeCta: Pokračovat v této platbě
+checkoutWorking: Otevírám zabezpečenou platební stránku…
+checkoutProcessing: Děkujeme. Poskytovatel plateb zatím platbu nepotvrdil – návrat na tuto stránku potvrzením není. Jde o testovací platbu: po potvrzení se zaznamená jen pro test a na veřejném žebříčku se nikdy neobjeví.
+checkoutCancelled: Pokladna byla zavřena bez zaplacení, takže se nic nestrhlo. Místo této firmy zůstává drženo do času níže; pokračováním v platbě ho využiješ.
+checkoutEntered: Vstupní platba této firmy je potvrzená.
+checkoutClosed: Kampaň je uzavřená, takže teď nelze zaplatit žádný vstup.
+checkoutPricingMissing: Zatím není nastavená žádná cena, takže teď nelze zaplatit žádný vstup.
+checkoutErrorAmount: Zadej částku v eurech, například 25 nebo 25.50.
+checkoutErrorBelowMinimum: Částka je pod minimem pro tvou úroveň.
+checkoutErrorTooLarge: Částka je vyšší, než unese jedna platba.
+checkoutErrorTerms: Pro pokračování přijmi platební podmínky.
+checkoutErrorStale: Platební podmínky se změnily. Načti stránku znovu, přečti si je a přijmi aktuální verzi.
+checkoutErrorQuoteChanged: Během rozhodování bylo zabráno poslední místo za předchozí cenu, takže se změnilo minimum. Zkontroluj nové minimum a pokračuj.
+checkoutErrorProvider: Poskytovatel plateb neodpověděl. Nic se nestrhlo; za chvíli to zkus znovu.
+checkoutErrorUnavailable: Platby se na tomto webu teď nemohou otevřít. Nic se nestrhlo.
+checkoutErrorForbidden: Zaplatit za schválenou firmu může jen její Vlastník nebo Správce.
+checkoutErrorEntered: Vstupní platba této firmy je už potvrzená.
+checkoutErrorGeneric: Něco se pokazilo. Nic se nestrhlo.
+checkoutErrorRateLimited: Příliš mnoho pokusů za krátkou dobu. Nic se nestrhlo; počkej pár minut a zkus to znovu.
+checkoutErrorTooMany: Tato firma dnes zahájila tři pokusy o platbu, které neskončily potvrzenou platbou. Nic se nestrhlo; nový pokus lze zahájit zítra. Úspěšné platby se do tohoto limitu nepočítají.
+checkoutReentry: Platba této firmy byla vrácena kvůli sporu u banky, který skončil v její neprospěch, takže nová platba potřebuje nejdřív naše schválení. Schvaluje ho ručně provozní tým; nic se nestrhlo a pro tuto firmu se nic nedrží.
+checkoutErrorReentry: Nová platba nemůže začít, dokud neschválíme návrat této firmy po sporu u banky. Nic se nestrhlo.
+checkoutErrorSettling: Platba této firmy se možná ještě potvrzuje. Nic nového nebylo zahájeno; za chvíli stránku načti znovu.
+topupTitle: Navýšit podporu
+topupIntro: Tvoje firma už má svůj vstup. Navýšení přidá další propagační podporu: vyšší potvrzený součet znamená vyšší sponzorovanou pozici. Jde o komerční viditelnost – ne o hodnocení kvality, ocenění ani oficiální výsledek Games nebo Trophy, a ty si koupit nelze.
+topupCurrent: Aktuální potvrzená podpora
+topupCurrentRank: Aktuální pozice na testovacím žebříčku
+topupMinimum: Minimální navýšení
+topupAmountLabel: Vlastní částka v eurech
+topupAmountHint: Alespoň minimum. Počítají se jen potvrzené platby a vrácení peněz nebo prohraný spor odebere jen podporu z dané platby.
+topupPresetsLabel: Vyber částku
+topupSuggested: Doporučeno
+topupDisputeOpen: U jedné z plateb této firmy probíhá spor, takže nelze zahájit žádné navýšení, dokud se nerozhodne. Nic se nestrhlo.
+topupPreviewTitle: Předběžný účinek tohoto navýšení
+topupProvisional: Předběžné: vypočteno teď z potvrzené podpory ostatních firem. Tvoje pozice se určí až po potvrzení platby a podpora ostatních firem se do té doby může změnit.
+topupProposed: Navrhované navýšení
+topupAfter: Podpora po potvrzení
+topupRankNow: Pozice nyní
+topupRankAfter: Pozice po potvrzení
+topupNotListed: Na žebříčku není uvedena: tato firma teď nesplňuje podmínky pro pozici, proto se žádná nezobrazuje.
+topupNoPosition: zatím žádná
+topupPreviewWorking: Počítám předběžný účinek…
+topupPreviewUnavailable: Předběžný účinek se teď nepodařilo spočítat. Platit můžeš i tak; nic z toho částku nemění.
+topupNoEntry: Navýšení je dostupné po potvrzení vstupní platby této firmy. Zatím není k čemu podporu přidat.
+topupDisabled: Navýšení jsou pro tuto kampaň vypnutá.
+topupClosed: Kampaň je uzavřená, takže teď nelze zaplatit žádné navýšení.
+topupPricingMissing: Není k dispozici žádná cenová konfigurace, takže teď nelze zaplatit žádné navýšení.
+topupUnavailable: Podmínky navýšení se právě teď nepodařilo načíst. Za chvíli stránku načti znovu.
+topupSettling: Pokladna navýšení této firmy skončila bez potvrzené platby. Pokud byla zaplacena, potvrzení od poskytovatele je ještě na cestě a podpora se tady objeví, jakmile dorazí; jinak lze nové navýšení zahájit po
+topupResume: Navýšení této firmy je už otevřené a drží své podmínky do
+topupResumeCta: Pokračovat v tomto navýšení
+topupPay: Pokračovat k zabezpečené platbě navýšení
+topupProcessing: Děkujeme. Poskytovatel plateb zatím navýšení nepotvrdil – návrat na tuto stránku potvrzením není a žádná pozice se nemění, dokud potvrzení nepřijde. Jde o testovací platbu: zaznamená se jen pro test a na veřejném žebříčku se nikdy neobjeví.
+topupCancelled: Pokladna navýšení byla zavřena bez zaplacení, takže se nic nestrhlo. Zůstává otevřená do času níže; pokračováním ji využiješ.
+topupViewerOnly: Tvoje role u této firmy je Prohlížející, která je jen pro čtení: podporu může navýšit jen Vlastník nebo Správce.
+topupErrorBelowMinimum: Částka je pod minimálním navýšením.
+topupErrorNoEntry: Tato firma nemá potvrzený vstup, ke kterému by šlo podporu přidat.
+topupErrorDisabled: Navýšení jsou pro tuto kampaň vypnutá. Nic se nestrhlo.
+topupErrorQuoteChanged: Během rozhodování se podmínky navýšení změnily. Zkontroluj je a pokračuj.
+topupErrorPendingDiffers: Pro tuto firmu je už otevřené navýšení na jinou částku, takže se nic nového nezačalo a nic se nestrhlo. Částka níže patří tomuto otevřenému navýšení; pokračuj v něm, nebo počkej, až vyprší, a zahaj jinou částku.
+topupErrorTooMany: Tato firma dnes zahájila tři pokusy o platbu (vstup a navýšení dohromady), které neskončily potvrzenou platbou. Nic se nestrhlo; nový pokus lze zahájit zítra. Úspěšné platby se do tohoto limitu nepočítají.
+topupErrorDisputeOpen: U jedné z plateb této firmy probíhá spor, takže nelze zahájit žádné navýšení, dokud se nerozhodne. Nic se nestrhlo.
+topupDailyCap: Tato firma dosáhla denního limitu navýšení: počítají se do něj navýšení, která jsou v kterýchkoli 24 hodinách zaplacená nebo ještě otevřená či se potvrzují. Limit chrání před testováním karet. Nic se nestrhlo. Nové navýšení lze zahájit, jakmile je předchozí starší než 24 hodin, nebo požádej podporu o dočasnou výjimku.
+topupErrorDailyCap: Tato firma dosáhla denního limitu navýšení (zaplacená, otevřená nebo potvrzovaná navýšení za posledních 24 hodin), který chrání před testováním karet. Nic se nestrhlo. Nové navýšení lze zahájit, jakmile je předchozí starší než 24 hodin, nebo požádej podporu o dočasnou výjimku.
+topupLeftOne: Dnes zbývá 1 navýšení
+topupLeftMany: Dnes zbývá navýšení: {n}
+topupLeftNone: Dnes už žádné navýšení nezbývá
 `);

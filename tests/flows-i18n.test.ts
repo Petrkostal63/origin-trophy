@@ -6,6 +6,9 @@ import fs from "node:fs";
 import esbuild from "esbuild";
 import { flows, applicationStateLabelsFor, businessJoinActionsFor } from "../lib/i18n/flows-en.ts";
 import { flowCatalogs, flowsFor } from "../lib/i18n/flows.ts";
+import { catalogs } from "../lib/i18n/catalogs.ts";
+import { authCopy } from "../lib/i18n/auth-copy.ts";
+import { resetCopy } from "../lib/i18n/reset-copy.ts";
 import { locales } from "../lib/i18n/locales.ts";
 import { parseFlows } from "../lib/i18n/parse.ts";
 import { authErrorMessage, credentialProblem } from "../lib/client/credentials.ts";
@@ -122,7 +125,7 @@ test("the legal and authorization sentences keep their meaning markers in every 
     const catalog=flowCatalogs[locale] as Record<string,string>;
     for(const [a,b] of [["paymentRoleMayPayLocked","paymentRoleMayPayUnlocked"],
       ["submitIntro","claimIntro"],["termsLead","submitNeedsTerms"],["attestation","attestationRecorded"],
-      ["paymentGapCheckout","paymentJoinNote"],["verifyEmailVerified","claimVerified"]])
+      ["paymentGapLive","paymentGapProvider"],["paymentGapProvider","paymentGapTermsDraft"],["checkoutErrorReentry","checkoutReentry"],["topupDisputeOpen","topupDailyCap"],["verifyEmailVerified","claimVerified"]])
       assert.notEqual(catalog[a],catalog[b],`${locale}: ${a} and ${b} must stay distinct`);
     // Submitting must not read as a review having begun, so no two application
     // states may share a name in any language.
@@ -187,7 +190,9 @@ const STUBS:Record<string,string>={
   "@/lib/business/server":`
     export async function readDraftFor(){ return null; }
     export async function readBrandAssetFor(){ return null; }
-    export async function readPaymentStepFor(){ return null; }`,
+    export async function readPaymentStepFor(){ return null; }
+    export async function readEntryQuoteFor(){ return null; }
+    export async function readTopupQuoteFor(){ return null; }`,
   "@/lib/business/reviewer-server":`export async function canReviewFor(){ return false; }`,
 };
 
@@ -225,31 +230,36 @@ const VERIFIED={accountId:"a1",email:"founder@personal.test",emailVerified:true,
   lifecycleState:"active",platformRole:"member"};
 const UNVERIFIED={...VERIFIED,emailVerified:false};
 const cs=flowCatalogs.cs;
+// Sign-in, sign-up and password reset are localised by the accepted auth slice
+// (server-resolved catalogue copy handed to the forms), not by `flows`; their
+// pages are asserted against that copy.
+const csAuth=authCopy(catalogs.cs), enAuth=authCopy(catalogs.en);
+const csReset=resetCopy(catalogs.cs);
 
 test("the Czech sign-up page is Czech, not English",async()=>{
   const html=await renderPage("app/sign-up/page.tsx","cs");
   for(const key of ["register","signUpTitle","signUpIntro","email","password","passwordHint","signUpCta","haveAccount","signIn"] as const)
-    assert.ok(html.includes(esc(cs[key])),`Czech ${key}: ${cs[key]}`);
+    assert.ok(html.includes(esc(csAuth[key])),`Czech ${key}: ${csAuth[key]}`);
   for(const key of ["signUpTitle","signUpIntro","passwordHint","signUpCta","haveAccount","register"] as const)
-    assert.ok(!html.includes(esc(flows[key])),`English ${key} leaked: ${flows[key]}`);
+    assert.ok(!html.includes(esc(enAuth[key])),`English ${key} leaked: ${enAuth[key]}`);
   assert.doesNotMatch(html,/Create your Origin Trophy account|Already have an account|At least 12 characters/);
 });
 
 test("the Czech sign-in page and the password pages are Czech",async()=>{
   const signIn=await renderPage("app/sign-in/page.tsx","cs");
   for(const key of ["signInTitle","signInIntro","signInCta","noAccount","forgotPassword"] as const)
-    assert.ok(signIn.includes(esc(cs[key])),`sign-in ${key}`);
+    assert.ok(signIn.includes(esc(csAuth[key])),`sign-in ${key}`);
   assert.doesNotMatch(signIn,/Use the email and password|No account yet|Forgot your password/);
 
   const forgot=await renderPage("app/forgot-password/page.tsx","cs");
   for(const key of ["forgotTitle","forgotIntro","forgotCta","email"] as const)
-    assert.ok(forgot.includes(esc(cs[key])),`forgot ${key}`);
+    assert.ok(forgot.includes(esc(csReset[key])),`forgot ${key}`);
   assert.doesNotMatch(forgot,/Reset your password|Send reset link/);
 
   const reset=await renderPage("app/reset-password/page.tsx","cs",null,
     {searchParams:Promise.resolve({token:"abc"})});
   for(const key of ["resetTitle","resetIntro","resetCodeLabel","newPassword","resetCta","passwordHint"] as const)
-    assert.ok(reset.includes(esc(cs[key])),`reset ${key}`);
+    assert.ok(reset.includes(esc(csReset[key])),`reset ${key}`);
   assert.doesNotMatch(reset,/Choose a new password|Save new password/);
 });
 
@@ -276,7 +286,7 @@ test("the Czech verify-email, work-email verify, account and join pages are Czec
 });
 
 test("the Czech Business application page is Czech, with format placeholders and no English",async()=>{
-  const html=await renderPage("app/join/business/page.tsx","cs",VERIFIED);
+  const html=await renderPage("app/join/business/page.tsx","cs",VERIFIED,{searchParams:Promise.resolve({})});
   for(const key of ["applicationTitle","applicationIntro","legalName","legalNameHint","registrationNumber",
     "displayName","domain","domainHint","workEmail","workEmailHint","country","countryHint","sector","website",
     "websiteHint","summary","summaryHint","attestation","saveDraft","claimTitle","claimIntro","claimSend",
@@ -296,12 +306,12 @@ test("the Czech Business application page is Czech, with format placeholders and
 
 test("with no language preference the same pages are English, and a cookie wins over nothing",async()=>{
   const signUp=await renderPage("app/sign-up/page.tsx",undefined);
-  assert.ok(signUp.includes(esc(flows.signUpTitle)));
-  assert.ok(!signUp.includes(esc(cs.signUpTitle)));
-  const application=await renderPage("app/join/business/page.tsx","en",VERIFIED);
+  assert.ok(signUp.includes(esc(enAuth.signUpTitle)));
+  assert.ok(!signUp.includes(esc(csAuth.signUpTitle)));
+  const application=await renderPage("app/join/business/page.tsx","en",VERIFIED,{searchParams:Promise.resolve({})});
   assert.ok(application.includes(esc(flows.applicationTitle)));
   assert.ok(application.includes(esc(flows.domainHint)));
   const german=await renderPage("app/sign-up/page.tsx","de");
-  assert.ok(german.includes(esc(flowCatalogs.de.signUpTitle)));
-  assert.ok(!german.includes(esc(cs.signUpTitle)));
+  assert.ok(german.includes(esc(authCopy(catalogs.de).signUpTitle)));
+  assert.ok(!german.includes(esc(csAuth.signUpTitle)));
 });

@@ -190,7 +190,7 @@ brandStale: Trang này đã cũ. Hãy tải lại và đọc lại tuyên bố t
 brandConflict: Logo của công ty này đã thay đổi ở nơi khác. Hãy tải lại trước khi tải lên lần nữa.
 brandStorageDown: Kho lưu logo hiện không khả dụng. Không có gì được lưu; hãy thử lại sau ít phút.
 paymentTitle: Bước thanh toán
-paymentJoinNote: Thanh toán chưa mở. Doanh nghiệp đã được duyệt sẽ thấy bước thanh toán mở khóa trên trang đăng ký, nhưng quy trình thanh toán chưa được xây dựng và điều khoản thanh toán, hoàn tiền, hủy chưa chốt, nên không thể bắt đầu thanh toán nào và không có gì trên trang này thu thông tin thẻ.
+paymentJoinNote: Công ty đã được duyệt thanh toán trên trang đăng ký của mình. Thanh toán đang ở chế độ thử nghiệm cho đến khi điều khoản thanh toán cuối cùng được công bố: chưa có tiền thật nào bị trừ.
 paymentNotYet: Bước thanh toán thuộc về hồ sơ công ty, nên nó mở sau khi đăng ký được gửi và nhóm xem xét duyệt.
 paymentStateUnavailable: Không khả dụng
 paymentUnavailable: Lúc này không đọc được bước thanh toán của công ty này. Vì vậy trang này không thể nói nó đã mở chưa, còn cần gì, hay vai trò của bạn có thể làm gì với nó. Không có gì bị thay đổi, đặt hàng hay tính phí. Hãy tải lại trang; nếu vẫn lỗi, hãy liên hệ bộ phận hỗ trợ.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Công ty này không có hồ sơ người tha
 paymentBlockerNotBusiness: Hồ sơ người tham gia của công ty này không phải người tham gia doanh nghiệp.
 paymentBlockerParticipantNotActive: Hồ sơ người tham gia của công ty này chưa hoạt động và chưa được xác minh.
 paymentBlockerUnknown: Máy chủ chưa mở khóa bước thanh toán cho công ty này.
-paymentGapsTitle: Vì sao chưa thể hoàn tất thanh toán
-paymentGapCheckout: Quy trình thanh toán chưa được xây dựng. Không thể bắt đầu thanh toán nào, không nơi nào thu thông tin thẻ và không có gì trên trang này nhận tiền.
-paymentGapTerms: Điều khoản thanh toán, hoàn tiền và hủy chưa được chốt. Origin Trophy sẽ không tính phí công ty nào trước khi chúng tồn tại và bạn đã chấp nhận.
-paymentNoAmount: Giá cố ý không được hiển thị ở đây: mức tham gia sẽ do máy chủ tính khi quy trình thanh toán được xây dựng, và nêu một số tiền trước đó sẽ không có tính ràng buộc.
-paymentRoleReadOnly: Vai trò của bạn ở công ty này là Người xem, chỉ đọc. Việc bắt đầu thanh toán sẽ chỉ dành cho Chủ sở hữu hoặc Quản trị viên, và chỉ vậy vẫn chưa đủ: bước của công ty này phải được mở khóa bằng sự duyệt của nhóm xem xét, và thanh toán phải được mở từ phía chúng tôi.
-paymentRoleMayPayLocked: Vai trò của bạn ở công ty này là Chủ sở hữu hoặc Quản trị viên, là vai trò mà thanh toán sẽ yêu cầu. Tự nó không mở khóa gì: bước này đóng với công ty này cho đến khi nhóm xem xét duyệt, và đóng với mọi vai trò cho đến lúc đó. Thanh toán cũng phải được mở từ phía chúng tôi, và hiện chưa mở.
-paymentRoleMayPayUnlocked: Vai trò của bạn ở công ty này là Chủ sở hữu hoặc Quản trị viên, là vai trò mà thanh toán sẽ yêu cầu. Điều đó vẫn không có nghĩa là có thể thanh toán: sự duyệt của công ty chỉ là một trong các điều kiện, và những điều kiện nêu trên thuộc phía chúng tôi và chưa được đáp ứng.
-paymentNothingCreated: Không có gì được đặt, tính phí hay giữ chỗ, và trang này không tạo hay hứa hẹn bất kỳ vị trí xếp hạng nào.
+paymentGapsTitle: Những gì còn bị giới hạn ở phía chúng tôi
+paymentNoAmount: Giá vào sẽ hiển thị tại đây khi bước này được mở cho công ty này.
+paymentRoleReadOnly: Vai trò của bạn ở công ty này là Người xem, chỉ đọc: chỉ Chủ sở hữu hoặc Quản trị viên mới có thể thanh toán cho công ty này.
+paymentRoleMayPayLocked: Vai trò của bạn ở công ty này là Chủ sở hữu hoặc Quản trị viên, là vai trò mà thanh toán yêu cầu. Tự nó không mở khóa gì: bước này vẫn đóng với công ty này cho đến khi nhóm xem xét duyệt.
+paymentRoleMayPayUnlocked: Vai trò của bạn ở công ty này là Chủ sở hữu hoặc Quản trị viên, nên bạn có thể thanh toán cho công ty này.
+paymentNothingCreated: Không có khoản nào bị trừ cho đến khi bạn xác nhận thanh toán trên trang của nhà cung cấp thanh toán, và vị trí của bạn chỉ xuất hiện sau khi nhà cung cấp xác nhận.
 unauthorized: Bạn cần đăng nhập để làm việc đó.
 emailUnverifiedGate: Hãy xác nhận email tài khoản của bạn trước.
-languageSaveFailed: Bạn đã đăng nhập, nhưng không lưu được ngôn ngữ email của bạn. Hãy thử lại, hoặc
-languageSaveContinue: tiếp tục vào tài khoản của bạn
-languageSaveRetryCta: Thử lưu ngôn ngữ lại
 stateDraft: Chưa gửi
 stateSubmitted: Đang chờ xem xét
 stateUnderReview: Đang xem xét
@@ -232,4 +227,88 @@ claimVerifiedField: Đã xác nhận. Nếu bạn đổi mục này, email công
 claimEditedReverify: Tên miền công ty hoặc email công việc đã thay đổi sau khi được xác nhận. Hãy lưu bản nháp, rồi xác nhận lại email công việc trước khi gửi.
 claimEditedSaveFirst: Hãy lưu bản nháp trước. Xác nhận được gửi tới email công việc đã lưu.
 submitNeedsReverify: Tên miền công ty hoặc email công việc đã thay đổi sau khi được xác nhận. Hãy xác nhận lại email công việc trước khi gửi.
+paymentGapLive: Thanh toán đang ở chế độ thử nghiệm: chưa có tiền thật nào bị trừ. Thanh toán thật sẽ mở khi điều khoản thanh toán cuối cùng được công bố và bật.
+paymentGapProvider: Nhà cung cấp thanh toán chưa được kết nối với trang này, nên không thể mở thanh toán.
+paymentGapTermsDraft: Điều khoản thanh toán là bản nháp đang chờ rà soát pháp lý. Công ty chấp nhận chúng cho một khoản thanh toán thử nghiệm; điều khoản cuối cùng sẽ được hiển thị và chấp nhận lại trước mọi thanh toán thật.
+checkoutQuoteUnavailable: Hiện không đọc được giá, nên không thể mở thanh toán. Hãy tải lại trang sau giây lát.
+checkoutSettling: Một phiên thanh toán của công ty này đã kết thúc mà không có khoản thanh toán được xác nhận. Nếu đã trả tiền, xác nhận từ nhà cung cấp vẫn đang trên đường và mục tham gia sẽ xuất hiện ở đây khi nó đến; nếu không, có thể bắt đầu thanh toán mới sau
+checkoutTitle: Mục tham gia của bạn
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Tiêu chuẩn
+checkoutMinimum: Mức tối thiểu cho hạng của bạn
+checkoutFoundingOpen: Chỗ Founding Ten chưa bị chiếm bởi một khoản thanh toán đã xác nhận
+checkoutAmountLabel: Số tiền bằng euro
+checkoutAmountHint: Ít nhất bằng mức tối thiểu. Toàn bộ số tiền được tính là hỗ trợ: tổng được xác nhận cao hơn cho vị trí tài trợ cao hơn. Đây không phải giải thưởng hay đánh giá chất lượng.
+checkoutTermsTitle: Điều khoản thanh toán (bản nháp chờ rà soát pháp lý)
+checkoutMethods: Thẻ, Apple Pay hoặc Google Pay, trên trang bảo mật của Stripe. Chế độ thử nghiệm: không có tiền thật nào bị trừ.
+checkoutPay: Tiếp tục đến thanh toán an toàn
+checkoutResume: Một khoản thanh toán cho công ty này đã được mở và giữ nguyên giá cho đến
+checkoutResumeCta: Tiếp tục khoản thanh toán đó
+checkoutWorking: Đang mở trang thanh toán an toàn…
+checkoutProcessing: Cảm ơn bạn. Nhà cung cấp thanh toán chưa xác nhận khoản thanh toán – quay lại trang này không phải là xác nhận. Đây là thanh toán thử nghiệm: khi được xác nhận, nó chỉ được ghi lại để thử nghiệm và không bao giờ xuất hiện trên bảng xếp hạng công khai.
+checkoutCancelled: Phiên thanh toán đã đóng mà chưa trả tiền, nên không có gì bị trừ. Chỗ của công ty này vẫn được giữ đến thời điểm bên dưới; hãy tiếp tục thanh toán để dùng chỗ đó.
+checkoutEntered: Khoản thanh toán vào của công ty này đã được xác nhận.
+checkoutClosed: Chiến dịch đã đóng, nên hiện không thể thanh toán cho mục tham gia nào.
+checkoutPricingMissing: Chưa cấu hình giá nào, nên hiện không thể thanh toán cho mục tham gia nào.
+checkoutErrorAmount: Nhập số tiền bằng euro, ví dụ 25 hoặc 25.50.
+checkoutErrorBelowMinimum: Số tiền thấp hơn mức tối thiểu cho hạng của bạn.
+checkoutErrorTooLarge: Số tiền vượt quá mức một khoản thanh toán có thể chứa.
+checkoutErrorTerms: Hãy chấp nhận điều khoản thanh toán để tiếp tục.
+checkoutErrorStale: Điều khoản thanh toán đã thay đổi. Hãy tải lại trang, đọc lại và chấp nhận phiên bản hiện hành.
+checkoutErrorQuoteChanged: Chỗ cuối cùng với giá cũ đã bị lấy trong lúc bạn cân nhắc, nên mức tối thiểu đã thay đổi. Hãy kiểm tra mức tối thiểu mới và tiếp tục.
+checkoutErrorProvider: Nhà cung cấp thanh toán không phản hồi. Không có gì bị trừ; hãy thử lại sau giây lát.
+checkoutErrorUnavailable: Hiện không thể mở thanh toán trên trang này. Không có gì bị trừ.
+checkoutErrorForbidden: Chỉ Chủ sở hữu hoặc Quản trị viên của công ty đã được duyệt này mới có thể thanh toán cho công ty.
+checkoutErrorEntered: Khoản thanh toán vào của công ty này đã được xác nhận.
+checkoutErrorGeneric: Đã xảy ra lỗi. Không có gì bị trừ.
+checkoutErrorRateLimited: Quá nhiều lần thử trong thời gian ngắn. Không có gì bị trừ; hãy đợi vài phút rồi thử lại.
+checkoutErrorTooMany: Hôm nay công ty này đã bắt đầu ba lần thanh toán không kết thúc bằng khoản thanh toán được xác nhận. Không có gì bị trừ; ngày mai có thể bắt đầu lần mới. Các khoản thanh toán thành công không tính vào giới hạn này.
+checkoutReentry: Một khoản thanh toán của công ty này đã bị thu hồi do tranh chấp ngân hàng được phân xử bất lợi cho công ty, nên một thanh toán mới cần được chúng tôi duyệt trước. Một nhân viên vận hành duyệt thủ công; không có gì bị trừ và không có gì được giữ cho công ty này.
+checkoutErrorReentry: Không thể bắt đầu thanh toán mới cho đến khi chúng tôi duyệt việc công ty này quay lại sau tranh chấp ngân hàng. Không có gì bị trừ.
+checkoutErrorSettling: Một khoản thanh toán của công ty này có thể vẫn đang được xác nhận. Chưa có gì mới được bắt đầu; hãy tải lại trang sau một lúc.
+topupTitle: Thêm hỗ trợ
+topupIntro: Công ty của bạn đã có mục tham gia. Nạp thêm sẽ bổ sung hỗ trợ quảng bá: tổng được xác nhận cao hơn cho vị trí tài trợ cao hơn. Đây là khả năng hiển thị thương mại – không phải đánh giá chất lượng, giải thưởng hay kết quả chính thức của Games hoặc Trophy, và không thứ nào trong số đó có thể mua được.
+topupCurrent: Hỗ trợ đã xác nhận hiện tại
+topupCurrentRank: Vị trí hiện tại trên bảng xếp hạng thử nghiệm
+topupMinimum: Mức nạp thêm tối thiểu
+topupAmountLabel: Số tiền tùy chọn bằng euro
+topupAmountHint: Ít nhất bằng mức tối thiểu. Chỉ các khoản thanh toán đã xác nhận được tính, và hoàn tiền hoặc thua tranh chấp chỉ thu hồi phần hỗ trợ của khoản thanh toán đó.
+topupPresetsLabel: Chọn một số tiền
+topupSuggested: Đề xuất
+topupDisputeOpen: Có một tranh chấp đang mở trên một khoản thanh toán của công ty này, nên không thể bắt đầu nạp thêm cho đến khi tranh chấp được giải quyết. Không có gì bị trừ.
+topupPreviewTitle: Tác động tạm tính của lần nạp thêm này
+topupProvisional: Tạm tính: được tính ngay bây giờ từ hỗ trợ đã xác nhận của các công ty khác. Vị trí của bạn chỉ được ấn định khi khoản thanh toán được xác nhận, và hỗ trợ của các công ty khác có thể thay đổi trước đó.
+topupProposed: Mức nạp thêm đề xuất
+topupAfter: Hỗ trợ nếu được xác nhận
+topupRankNow: Vị trí hiện tại
+topupRankAfter: Vị trí nếu được xác nhận
+topupNotListed: Không có trong bảng xếp hạng: công ty này hiện không đủ điều kiện có vị trí, nên không hiển thị vị trí nào.
+topupNoPosition: chưa có
+topupPreviewWorking: Đang tính tác động tạm tính…
+topupPreviewUnavailable: Hiện không tính được tác động tạm tính. Bạn vẫn có thể thanh toán; không có gì ở đây làm thay đổi số tiền.
+topupNoEntry: Có thể nạp thêm sau khi khoản thanh toán vào của công ty này được xác nhận. Hiện chưa có mục tham gia nào để thêm hỗ trợ.
+topupDisabled: Nạp thêm đã bị tắt cho chiến dịch này.
+topupClosed: Chiến dịch đã đóng, nên hiện không thể thanh toán lần nạp thêm nào.
+topupPricingMissing: Không có cấu hình giá nào, nên hiện không thể thanh toán lần nạp thêm nào.
+topupUnavailable: Hiện không đọc được điều khoản nạp thêm. Hãy tải lại trang sau giây lát.
+topupSettling: Một phiên nạp thêm của công ty này đã kết thúc mà không có khoản thanh toán được xác nhận. Nếu đã trả tiền, xác nhận từ nhà cung cấp vẫn đang trên đường và hỗ trợ sẽ xuất hiện ở đây khi nó đến; nếu không, có thể bắt đầu lần nạp thêm mới sau
+topupResume: Một lần nạp thêm cho công ty này đã được mở và giữ nguyên điều khoản cho đến
+topupResumeCta: Tiếp tục lần nạp thêm đó
+topupPay: Tiếp tục đến thanh toán nạp thêm an toàn
+topupProcessing: Cảm ơn bạn. Nhà cung cấp thanh toán chưa xác nhận lần nạp thêm – quay lại trang này không phải là xác nhận, và không vị trí nào thay đổi cho đến khi được xác nhận. Đây là thanh toán thử nghiệm: nó chỉ được ghi lại để thử nghiệm và không bao giờ xuất hiện trên bảng xếp hạng công khai.
+topupCancelled: Phiên nạp thêm đã đóng mà chưa trả tiền, nên không có gì bị trừ. Nó vẫn mở đến thời điểm bên dưới; hãy tiếp tục để dùng nó.
+topupViewerOnly: Vai trò của bạn ở công ty này là Người xem, chỉ đọc: chỉ Chủ sở hữu hoặc Quản trị viên mới có thể thêm hỗ trợ.
+topupErrorBelowMinimum: Số tiền thấp hơn mức nạp thêm tối thiểu.
+topupErrorNoEntry: Công ty này không có mục tham gia đã xác nhận để thêm hỗ trợ.
+topupErrorDisabled: Nạp thêm đã bị tắt cho chiến dịch này. Không có gì bị trừ.
+topupErrorQuoteChanged: Điều khoản nạp thêm đã thay đổi trong lúc bạn cân nhắc. Hãy kiểm tra và tiếp tục.
+topupErrorPendingDiffers: Công ty này đã có một lần nạp thêm với số tiền khác đang mở, nên không có gì mới được bắt đầu và không có gì bị trừ. Số tiền bên dưới là của lần nạp thêm đang mở đó; hãy tiếp tục nó, hoặc đợi đến khi nó hết hạn để bắt đầu số tiền khác.
+topupErrorTooMany: Hôm nay công ty này đã bắt đầu ba lần thanh toán (mục tham gia và nạp thêm cộng lại) không kết thúc bằng khoản thanh toán được xác nhận. Không có gì bị trừ; ngày mai có thể bắt đầu lần mới. Các khoản thanh toán thành công không tính vào giới hạn này.
+topupErrorDisputeOpen: Có một tranh chấp đang mở trên một khoản thanh toán của công ty này, nên không thể bắt đầu nạp thêm cho đến khi tranh chấp được giải quyết. Không có gì bị trừ.
+topupDailyCap: Công ty này đã đạt giới hạn nạp thêm hằng ngày: trong bất kỳ 24 giờ nào, các lần nạp thêm đã thanh toán, hoặc còn đang mở hay đang xác nhận, đều được tính. Giới hạn này bảo vệ khỏi việc thử thẻ. Không có gì bị trừ. Có thể bắt đầu lần nạp thêm mới khi lần trước đã quá 24 giờ, hoặc hãy nhờ bộ phận hỗ trợ cho một ngoại lệ tạm thời.
+topupErrorDailyCap: Công ty này đã đạt giới hạn nạp thêm hằng ngày (các lần nạp thêm đã thanh toán, đang mở hoặc đang xác nhận trong 24 giờ qua), giới hạn bảo vệ khỏi việc thử thẻ. Không có gì bị trừ. Có thể bắt đầu lần nạp thêm mới khi lần trước đã quá 24 giờ, hoặc hãy nhờ bộ phận hỗ trợ cho một ngoại lệ tạm thời.
+topupLeftOne: Hôm nay còn 1 lần nạp thêm
+topupLeftMany: Hôm nay còn {n} lần nạp thêm
+topupLeftNone: Hôm nay không còn lần nạp thêm nào
 `);

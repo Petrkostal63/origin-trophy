@@ -190,7 +190,7 @@ brandStale: Deze pagina is verouderd. Laad haar opnieuw en lees de verklaring op
 brandConflict: Het logo van dit bedrijf is elders gewijzigd. Laad opnieuw voordat u opnieuw uploadt.
 brandStorageDown: De logo-opslag is op dit moment niet beschikbaar. Er is niets opgeslagen; probeer het zo opnieuw.
 paymentTitle: Betaalstap
-paymentJoinNote: Betalen is niet geopend. Bij een goedgekeurd bedrijf wordt de betaalstap op de aanvraagpagina ontgrendeld, maar de checkout is nog niet gebouwd en de betalings-, restitutie- en annuleringsvoorwaarden zijn niet definitief, dus er kan geen betaling worden gestart en niets op deze site verzamelt kaartgegevens.
+paymentJoinNote: Een goedgekeurd bedrijf betaalt op de pagina van zijn aanvraag. Betalingen staan in testmodus totdat de definitieve betaalvoorwaarden zijn gepubliceerd: er wordt nog geen echt geld afgeschreven.
 paymentNotYet: De betaalstap hoort bij het bedrijfsrecord, dus hij opent zodra de aanvraag is ingediend en door het controleteam is goedgekeurd.
 paymentStateUnavailable: Niet beschikbaar
 paymentUnavailable: De betaalstap van dit bedrijf kon zojuist niet worden gelezen. Deze pagina kan daarom niet zeggen of hij open is, wat er nog nodig zou zijn of wat uw rol ermee zou kunnen doen. Er is niets gewijzigd, besteld of afgeschreven. Laad de pagina opnieuw; blijft het mislukken, neem dan contact op met support.
@@ -206,19 +206,14 @@ paymentBlockerParticipantMissing: Dit bedrijf heeft geen deelnemersrecord. Neem 
 paymentBlockerNotBusiness: Het deelnemersrecord van dit bedrijf is niet dat van een bedrijfsdeelnemer.
 paymentBlockerParticipantNotActive: Het deelnemersrecord van dit bedrijf is niet actief en geverifieerd.
 paymentBlockerUnknown: De server heeft de betaalstap voor dit bedrijf niet ontgrendeld.
-paymentGapsTitle: Waarom betalen nog niet kan worden voltooid
-paymentGapCheckout: De checkout is nog niet gebouwd. Er kan geen betaling worden gestart, nergens worden kaartgegevens verzameld en niets op deze pagina int geld.
-paymentGapTerms: De betalings-, restitutie- en annuleringsvoorwaarden zijn nog niet vastgesteld. Origin Trophy belast een bedrijf pas als ze bestaan en u ze hebt geaccepteerd.
-paymentNoAmount: Hier wordt bewust geen prijs getoond: de instapcategorie wordt door de server berekend wanneer de checkout is gebouwd, en een bedrag noemen voordat dat zover is zou niet bindend zijn.
-paymentRoleReadOnly: Uw rol bij dit bedrijf is Lezer, dus alleen-lezen. Een betaling starten is straks voorbehouden aan een Eigenaar of Beheerder, en ook dat is op zichzelf niet genoeg: de stap van dit bedrijf moet zijn ontgrendeld door de goedkeuring van het controleteam, en betalen moet aan onze kant geopend zijn.
-paymentRoleMayPayLocked: Uw rol bij dit bedrijf is Eigenaar of Beheerder, de rol die een betaling zal vereisen. Op zichzelf ontgrendelt hij niets: de stap blijft voor dit bedrijf gesloten totdat het controleteam goedkeurt, en tot die tijd voor elke rol. Betalen moet ook aan onze kant geopend zijn, en dat is het niet.
-paymentRoleMayPayUnlocked: Uw rol bij dit bedrijf is Eigenaar of Beheerder, de rol die een betaling zal vereisen. Dat betekent nog niet dat er betaald kan worden: de goedkeuring van het bedrijf is slechts één van de voorwaarden, en de hierboven genoemde liggen aan onze kant en zijn nog niet vervuld.
-paymentNothingCreated: Er is niets besteld, afgeschreven of gereserveerd, en deze pagina heeft geen rangpositie aangemaakt of beloofd.
+paymentGapsTitle: Wat aan onze kant nog beperkt is
+paymentNoAmount: De instapprijs wordt hier getoond zodra de stap voor dit bedrijf is geopend.
+paymentRoleReadOnly: Uw rol bij dit bedrijf is Lezer, dus alleen-lezen: alleen een Eigenaar of Beheerder kan voor dit bedrijf betalen.
+paymentRoleMayPayLocked: Uw rol bij dit bedrijf is Eigenaar of Beheerder, de rol die een betaling vereist. Die ontgrendelt op zichzelf niets: de stap blijft voor dit bedrijf gesloten totdat een beoordelaar hem goedkeurt.
+paymentRoleMayPayUnlocked: Uw rol bij dit bedrijf is Eigenaar of Beheerder, dus u kunt voor dit bedrijf betalen.
+paymentNothingCreated: Er wordt niets afgeschreven totdat u de betaling bevestigt op de pagina van de betaalprovider, en uw plaats verschijnt pas nadat de provider de betaling heeft bevestigd.
 unauthorized: U moet ingelogd zijn om dat te doen.
 emailUnverifiedGate: Bevestig eerst uw account-e-mail.
-languageSaveFailed: U bent ingelogd, maar de taal van uw e-mails kon niet worden opgeslagen. Probeer het opnieuw of
-languageSaveContinue: ga verder naar uw account
-languageSaveRetryCta: Opnieuw proberen de taal op te slaan
 stateDraft: Niet ingediend
 stateSubmitted: Wacht op controle
 stateUnderReview: In controle
@@ -232,4 +227,88 @@ claimVerifiedField: Bevestigd. Wijzigt u dit, dan moet de zakelijke e-mail opnie
 claimEditedReverify: Het domein van het bedrijf of de zakelijke e-mail is na de bevestiging gewijzigd. Sla het concept op en bevestig de zakelijke e-mail opnieuw voordat u indient.
 claimEditedSaveFirst: Sla eerst het concept op. De bevestiging gaat naar de opgeslagen zakelijke e-mail.
 submitNeedsReverify: Het domein van het bedrijf of de zakelijke e-mail is na de bevestiging gewijzigd. Bevestig de zakelijke e-mail opnieuw voordat u indient.
+paymentGapLive: Betalingen staan in testmodus: er wordt nog geen echt geld afgeschreven. Echte betalingen openen zodra de definitieve betaalvoorwaarden zijn gepubliceerd en ingeschakeld.
+paymentGapProvider: De betaalprovider is nog niet aan deze site gekoppeld, dus er kan geen betaling worden geopend.
+paymentGapTermsDraft: De betaalvoorwaarden zijn een concept ter juridische toetsing. Een bedrijf accepteert ze voor een testbetaling; de definitieve voorwaarden worden vóór elke echte betaling opnieuw getoond en geaccepteerd.
+checkoutQuoteUnavailable: De prijs kon zojuist niet worden gelezen, dus de betaling kan niet openen. Laad de pagina zo opnieuw.
+checkoutSettling: Een betaling voor dit bedrijf is beëindigd zonder bevestigde betaling. Als er is betaald, is de bevestiging van de provider nog onderweg en verschijnt de inschrijving hier zodra die binnen is; anders kan een nieuwe betaling starten na
+checkoutTitle: Uw inschrijving
+checkoutTierFoundingTen: Founding Ten
+checkoutTierEarlyFounders: Early Founders
+checkoutTierStandard: Standaard
+checkoutMinimum: Minimum voor uw niveau
+checkoutFoundingOpen: Founding Ten-plaatsen die nog niet door een bevestigde betaling zijn ingenomen
+checkoutAmountLabel: Bedrag in euro
+checkoutAmountHint: Minstens het minimum. Het hele bedrag telt als steun: een hoger bevestigd totaal geeft een hogere gesponsorde positie. Het is geen prijs en geen kwaliteitsoordeel.
+checkoutTermsTitle: Betaalvoorwaarden (concept ter juridische toetsing)
+checkoutMethods: Kaart, Apple Pay of Google Pay, op de beveiligde pagina van Stripe. Testmodus: er wordt geen echt geld afgeschreven.
+checkoutPay: Door naar veilig betalen
+checkoutResume: Een betaling voor dit bedrijf staat al open en houdt haar prijs vast tot
+checkoutResumeCta: Die betaling voortzetten
+checkoutWorking: De beveiligde betaalpagina wordt geopend…
+checkoutProcessing: Bedankt. De betaalprovider heeft de betaling nog niet bevestigd – terugkeren naar deze pagina is geen bevestiging. Dit is een testbetaling: na bevestiging wordt ze alleen voor tests vastgelegd en verschijnt ze nooit op het openbare klassement.
+checkoutCancelled: De betaling is gesloten zonder te betalen, dus er is niets afgeschreven. De plaats van dit bedrijf blijft vastgehouden tot de onderstaande tijd; zet de betaling voort om ze te gebruiken.
+checkoutEntered: De inschrijvingsbetaling van dit bedrijf is bevestigd.
+checkoutClosed: De campagne is gesloten, dus er kan nu geen inschrijving worden betaald.
+checkoutPricingMissing: Er is nog geen prijs ingesteld, dus er kan nu geen inschrijving worden betaald.
+checkoutErrorAmount: Voer een bedrag in euro in, bijvoorbeeld 25 of 25.50.
+checkoutErrorBelowMinimum: Het bedrag ligt onder het minimum voor uw niveau.
+checkoutErrorTooLarge: Het bedrag is hoger dan één betaling aankan.
+checkoutErrorTerms: Accepteer de betaalvoorwaarden om door te gaan.
+checkoutErrorStale: De betaalvoorwaarden zijn gewijzigd. Laad de pagina opnieuw, lees ze nogmaals en accepteer de huidige versie.
+checkoutErrorQuoteChanged: De laatste plaats tegen de vorige prijs is ingenomen terwijl u twijfelde, dus het minimum is gewijzigd. Controleer het nieuwe minimum en ga door.
+checkoutErrorProvider: De betaalprovider antwoordde niet. Er is niets afgeschreven; probeer het zo opnieuw.
+checkoutErrorUnavailable: Betalingen kunnen op deze site nu niet worden geopend. Er is niets afgeschreven.
+checkoutErrorForbidden: Alleen een Eigenaar of Beheerder van dit goedgekeurde bedrijf kan ervoor betalen.
+checkoutErrorEntered: De inschrijvingsbetaling van dit bedrijf is al bevestigd.
+checkoutErrorGeneric: Er is iets misgegaan. Er is niets afgeschreven.
+checkoutErrorRateLimited: Te veel pogingen in korte tijd. Er is niets afgeschreven; wacht een paar minuten en probeer het opnieuw.
+checkoutErrorTooMany: Dit bedrijf heeft vandaag drie betaalpogingen gestart die niet eindigden in een bevestigde betaling. Er is niets afgeschreven; morgen kan een nieuwe starten. Geslaagde betalingen tellen niet mee voor deze limiet.
+checkoutReentry: Een betaling van dit bedrijf is teruggedraaid door een bankgeschil dat in zijn nadeel is beslist, dus een nieuwe betaling heeft eerst onze goedkeuring nodig. Een operator geeft die met de hand; er is niets afgeschreven en er wordt niets vastgehouden voor dit bedrijf.
+checkoutErrorReentry: Een nieuwe betaling kan pas starten als wij de terugkeer van dit bedrijf na het bankgeschil goedkeuren. Er is niets afgeschreven.
+checkoutErrorSettling: Een betaling voor dit bedrijf wordt mogelijk nog bevestigd. Er is niets nieuws gestart; laad de pagina over een tijdje opnieuw.
+topupTitle: Steun toevoegen
+topupIntro: Uw bedrijf heeft zijn inschrijving al. Een aanvulling voegt extra promotionele steun toe: een hoger bevestigd totaal geeft een hogere gesponsorde positie. Dat is commerciële zichtbaarheid – geen kwaliteitsoordeel, prijs of officieel resultaat van de Games of de Trophy, en geen van die is te koop.
+topupCurrent: Huidige bevestigde steun
+topupCurrentRank: Huidige positie op het testklassement
+topupMinimum: Minimale aanvulling
+topupAmountLabel: Eigen bedrag in euro
+topupAmountHint: Minstens het minimum. Alleen bevestigde betalingen tellen, en een terugbetaling of verloren geschil neemt alleen de steun van die betaling terug.
+topupPresetsLabel: Kies een bedrag
+topupSuggested: Aanbevolen
+topupDisputeOpen: Bij een van de betalingen van dit bedrijf loopt een geschil, dus er kan geen aanvulling starten totdat het is beslist. Er is niets afgeschreven.
+topupPreviewTitle: Voorlopig effect van deze aanvulling
+topupProvisional: Voorlopig: nu berekend op basis van de bevestigde steun van andere bedrijven. Uw positie ligt pas vast zodra de betaling is bevestigd, en de steun van andere bedrijven kan tot dan veranderen.
+topupProposed: Voorgestelde aanvulling
+topupAfter: Steun indien bevestigd
+topupRankNow: Positie nu
+topupRankAfter: Positie indien bevestigd
+topupNotListed: Niet op het klassement vermeld: dit bedrijf komt momenteel niet in aanmerking voor een positie, dus er wordt geen positie getoond.
+topupNoPosition: nog geen
+topupPreviewWorking: Het voorlopige effect wordt berekend…
+topupPreviewUnavailable: Het voorlopige effect kon zojuist niet worden berekend. U kunt nog steeds betalen; niets hiervan wijzigt het bedrag.
+topupNoEntry: Aanvullingen zijn beschikbaar zodra de inschrijvingsbetaling van dit bedrijf is bevestigd. Er is nog geen inschrijving om steun aan toe te voegen.
+topupDisabled: Aanvullingen zijn uitgeschakeld voor deze campagne.
+topupClosed: De campagne is gesloten, dus er kan nu geen aanvulling worden betaald.
+topupPricingMissing: Er is geen prijsconfiguratie beschikbaar, dus er kan nu geen aanvulling worden betaald.
+topupUnavailable: De voorwaarden van de aanvulling konden zojuist niet worden gelezen. Laad de pagina zo opnieuw.
+topupSettling: Een aanvullingsbetaling voor dit bedrijf is beëindigd zonder bevestigde betaling. Als er is betaald, is de bevestiging van de provider nog onderweg en verschijnt de steun hier zodra die binnen is; anders kan een nieuwe aanvulling starten na
+topupResume: Een aanvulling voor dit bedrijf staat al open en behoudt haar voorwaarden tot
+topupResumeCta: Die aanvulling voortzetten
+topupPay: Door naar veilig betalen van de aanvulling
+topupProcessing: Bedankt. De betaalprovider heeft de aanvulling nog niet bevestigd – terugkeren naar deze pagina is geen bevestiging, en er verandert geen positie voordat ze is bevestigd. Dit is een testbetaling: ze wordt alleen voor tests vastgelegd en verschijnt nooit op het openbare klassement.
+topupCancelled: De betaling van de aanvulling is gesloten zonder te betalen, dus er is niets afgeschreven. Ze blijft open tot de onderstaande tijd; zet ze voort om ze te gebruiken.
+topupViewerOnly: Uw rol bij dit bedrijf is Lezer, dus alleen-lezen: alleen een Eigenaar of Beheerder kan steun toevoegen.
+topupErrorBelowMinimum: Het bedrag ligt onder de minimale aanvulling.
+topupErrorNoEntry: Dit bedrijf heeft geen bevestigde inschrijving om steun aan toe te voegen.
+topupErrorDisabled: Aanvullingen zijn uitgeschakeld voor deze campagne. Er is niets afgeschreven.
+topupErrorQuoteChanged: De voorwaarden van de aanvulling zijn gewijzigd terwijl u twijfelde. Controleer ze en ga door.
+topupErrorPendingDiffers: Voor dit bedrijf staat al een aanvulling met een ander bedrag open, dus er is niets nieuws gestart en niets afgeschreven. Het bedrag hieronder is dat van die openstaande aanvulling; zet ze voort, of wacht tot ze verloopt om een ander bedrag te starten.
+topupErrorTooMany: Dit bedrijf heeft vandaag drie betaalpogingen (inschrijving en aanvullingen samen) gestart die niet eindigden in een bevestigde betaling. Er is niets afgeschreven; morgen kan een nieuwe starten. Geslaagde betalingen tellen niet mee voor deze limiet.
+topupErrorDisputeOpen: Bij een van de betalingen van dit bedrijf loopt een geschil, dus er kan geen aanvulling starten totdat het is beslist. Er is niets afgeschreven.
+topupDailyCap: Dit bedrijf heeft zijn daglimiet voor aanvullingen bereikt: in elke periode van 24 uur tellen aanvullingen die zijn betaald, of nog openstaan of worden bevestigd, mee. De limiet beschermt tegen kaarttests. Er is niets afgeschreven. Een nieuwe aanvulling kan starten zodra een eerdere meer dan 24 uur oud is, of vraag de support om een tijdelijke uitzondering.
+topupErrorDailyCap: Dit bedrijf heeft zijn daglimiet voor aanvullingen bereikt (betaalde, openstaande of in bevestiging zijnde aanvullingen van de afgelopen 24 uur), die beschermt tegen kaarttests. Er is niets afgeschreven. Een nieuwe aanvulling kan starten zodra een eerdere meer dan 24 uur oud is, of vraag de support om een tijdelijke uitzondering.
+topupLeftOne: Vandaag nog 1 aanvulling over
+topupLeftMany: Vandaag nog {n} aanvullingen over
+topupLeftNone: Vandaag geen aanvullingen meer over
 `);
