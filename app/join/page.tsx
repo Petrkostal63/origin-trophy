@@ -1,6 +1,6 @@
 import { SiteLink } from "@/components/site-link";
 import { getLanguage } from "@/lib/i18n/server";
-import { businessJoinActions, flows } from "@/lib/i18n/flows-en";
+import { businessJoinActionsFor } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 import { readDraftFor } from "@/lib/business/server";
 import { businessJoinStep } from "@/lib/business/onboarding";
@@ -17,14 +17,14 @@ export const dynamic="force-dynamic";
  * forbids.
  */
 export default async function JoinPage() {
-  const [{t},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const [{t,f:flows},viewer]=await Promise.all([getLanguage(),readViewer()]);
   const draft=viewer?await readDraftFor(viewer.accountId):null;
 
   // What the Business card offers is the step the server's own draft view says
   // this viewer is on. It used to be decided by "does a draft row exist", which
   // offered to resume an application that had been submitted and closed, and
   // said nothing to an applicant a reviewer was waiting on.
-  const business=businessJoinActions[businessJoinStep({
+  const business=businessJoinActionsFor(flows)[businessJoinStep({
     signedIn:viewer!==null,emailVerified:viewer?.emailVerified===true,draft})];
 
   return <main className="join-page">

@@ -1,4 +1,4 @@
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 import type { PaymentStepBlocker, PaymentPlatformGap, PaymentStepView } from "@/lib/business/payment-step";
 import type { EntryQuote } from "@/lib/business/checkout";
 import { BUSINESS_PAYMENT_TERMS, BUSINESS_PAYMENT_TERMS_STATEMENT, BUSINESS_PAYMENT_TERMS_VERSION } from "@/lib/business/payment-terms";
@@ -27,20 +27,20 @@ import { CheckoutForm, checkoutTime } from "./checkout-form";
  * And it distinguishes a fourth thing from all of them: not knowing. See
  * `paymentPanelState`.
  */
-const blockerMessages:Record<PaymentStepBlocker,string>={
+const blockerMessages=(t:FlowMessages):Record<PaymentStepBlocker,string>=>({
   application_missing:t.paymentBlockerApplicationMissing,
   application_not_accepted:t.paymentBlockerNotAccepted,
   company_not_verified:t.paymentBlockerCompanyNotVerified,
   participant_missing:t.paymentBlockerParticipantMissing,
   participant_not_business:t.paymentBlockerNotBusiness,
   participant_not_active:t.paymentBlockerParticipantNotActive,
-};
+});
 
-const gapMessages:Record<PaymentPlatformGap,string>={
+const gapMessages=(t:FlowMessages):Record<PaymentPlatformGap,string>=>({
   provider_not_configured:t.paymentGapProvider,
   live_payments_not_enabled:t.paymentGapLive,
   payment_terms_draft:t.paymentGapTermsDraft,
-};
+});
 
 /** What coming back from the provider's page means - never a confirmation. */
 export type PaymentReturn="processing"|"cancelled"|null;
@@ -80,8 +80,9 @@ export function paymentPanelState(companyId:string|null,payment:PaymentStepView|
   return {kind:"resolved",payment};
 }
 
-export function PaymentStepPanel({companyId,payment,quote=null,returned=null}:
-  {companyId:string|null;payment:PaymentStepView|null;quote?:EntryQuote|null;returned?:PaymentReturn}) {
+export function PaymentStepPanel({companyId,payment,quote=null,returned=null,messages=flows}:
+  {companyId:string|null;payment:PaymentStepView|null;quote?:EntryQuote|null;returned?:PaymentReturn;messages?:FlowMessages}) {
+  const t=messages;
   const state=paymentPanelState(companyId,payment);
 
   // No company record yet, so no step belongs to anything.
@@ -118,7 +119,7 @@ export function PaymentStepPanel({companyId,payment,quote=null,returned=null}:
     {unlocked&&quote?.status==="reentry_needs_approval"&&<p className="flow-message flow-error" role="status">{t.checkoutReentry}</p>}
     {unlocked&&quote?.status==="campaign_closed"&&<p className="flow-note">{t.checkoutClosed}</p>}
     {unlocked&&quote?.status==="pricing_missing"&&<p className="flow-note">{t.checkoutPricingMissing}</p>}
-    {payable&&companyId&&quote?.status==="quotable"&&<CheckoutForm companyId={companyId} quote={quote}
+    {payable&&companyId&&quote?.status==="quotable"&&<CheckoutForm companyId={companyId} quote={quote} messages={t}
       terms={{version:BUSINESS_PAYMENT_TERMS_VERSION,statement:BUSINESS_PAYMENT_TERMS_STATEMENT,summary:BUSINESS_PAYMENT_TERMS.summary}}/>}
 
     {!unlocked&&<>
@@ -128,7 +129,7 @@ export function PaymentStepPanel({companyId,payment,quote=null,returned=null}:
             fails closed, so the fallback line exists for exactly that case. */}
         {blockers.length===0
           ?<li>{t.paymentBlockerUnknown}</li>
-          :blockers.map(blocker=><li key={blocker}>{blockerMessages[blocker]}</li>)}
+          :blockers.map(blocker=><li key={blocker}>{blockerMessages(t)[blocker]}</li>)}
       </ul>
     </>}
 
@@ -137,7 +138,7 @@ export function PaymentStepPanel({companyId,payment,quote=null,returned=null}:
         pay. */}
     <h3 className="flow-subhead">{t.paymentGapsTitle}</h3>
     <ul className="flow-list">
-      {platformGaps.map(gap=><li key={gap}>{gapMessages[gap]}</li>)}
+      {platformGaps.map(gap=><li key={gap}>{gapMessages(t)[gap]}</li>)}
     </ul>
     {!unlocked&&<p className="flow-note">{t.paymentNoAmount}</p>}
     {/* A role is necessary, never sufficient. The Owner/Admin line is split by

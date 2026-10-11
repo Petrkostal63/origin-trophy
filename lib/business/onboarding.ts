@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Database, Statement } from "../preseason/repository.ts";
 import { emailSchema } from "../auth/password.ts";
 import { normalizeCompanyDomain, type ApplicationState } from "../preseason/authorization.ts";
+import { normalizeDomainInput, normalizeWebsiteInput } from "./input-normalization.ts";
 import {
   AuthTokenService, WORK_EMAIL_VERIFICATION_LIFETIME_MS,
 } from "../auth/tokens.ts";
@@ -28,12 +29,14 @@ import type { SecretProtector } from "../auth/secret-protector.ts";
 
 /** Per-field validation, applied when a field is saved rather than at the end. */
 const trimmed=(min:number,max:number)=>z.string().trim().min(min).max(max);
-const websiteSchema=z.string().trim().max(200).refine(value=>{
+// Normalised first (a bare `example.com` becomes `https://example.com`) and then
+// held to the strict rule, so this stays the authority whatever the client sent.
+const websiteSchema=z.string().transform(normalizeWebsiteInput).pipe(z.string().max(200).refine(value=>{
   try {
     const url=new URL(value);
-    return (url.protocol==="https:"||url.protocol==="http:")&&url.hostname.includes(".");
+    return (url.protocol==="https:"||url.protocol==="http:")&&url.hostname.includes(".")&&!url.username&&!url.password;
   } catch { return false; }
-},"Website must be a full http(s) address");
+},"Website must be a full http(s) address"));
 
 export const businessDraftFieldSchemas={
   legalName:trimmed(2,200),
@@ -50,7 +53,7 @@ export const businessDraftFieldSchemas={
   // other field gets. Catching it here turns it back into a validation issue
   // without duplicating the rule.
   domain:z.string().transform((value,ctx)=>{
-    try { return normalizeCompanyDomain(value); }
+    try { return normalizeCompanyDomain(normalizeDomainInput(value)); }
     catch {
       ctx.addIssue({code:z.ZodIssueCode.custom,message:"Invalid company domain"});
       return z.NEVER;

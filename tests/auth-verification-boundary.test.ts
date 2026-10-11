@@ -73,7 +73,12 @@ test('verification still refuses hostile origins and invalid CSRF before consumi
 });
 
 test('the actual verification page exports no-referrer metadata for its bearer query',async()=>{
- const result=await build({entryPoints:[resolve('app/verify-email/page.tsx')],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',external:['react','react-dom','next','next/*'],tsconfig:resolve('tsconfig.json')});
+ const result=await build({entryPoints:[resolve('app/verify-email/page.tsx')],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',external:['react','react-dom','next'],tsconfig:resolve('tsconfig.json'),
+  // The page resolves the visitor's language from the request, which is not what this test is about: stub only that edge.
+  plugins:[{name:'request-edge',setup(b){
+   b.onResolve({filter:/^next\/headers$/},a=>({path:a.path,namespace:'stub'}));
+   b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:'export async function cookies(){return {get:()=>undefined};} export async function headers(){return {get:()=>""};}',loader:'js'}));
+  }}]});
  const temporary=resolve(`.verification-page-test-${process.pid}-${Date.now()}.mjs`);
  writeFileSync(temporary,result.outputFiles[0].text);
  try {const pageModule=await import(pathToFileURL(temporary).href);assert.equal(pageModule.metadata.referrer,'no-referrer');}

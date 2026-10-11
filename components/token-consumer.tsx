@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 
 type State={kind:"idle"}|{kind:"working"}|{kind:"done"}|{kind:"error";message:string};
 
@@ -23,11 +23,14 @@ type State={kind:"idle"}|{kind:"working"}|{kind:"done"}|{kind:"error";message:st
  * as "Confirm email", naming the wrong mailbox on the one screen where the two
  * are deliberately different proofs.
  */
-export function TokenConsumer({path,initialToken,label,cta,doneMessage,failedMessage,doneHref,doneCta}:{
+export function TokenConsumer({path,initialToken,label,cta,doneMessage,failedMessage,doneHref,doneCta,messages=flows}:{
   path:string; initialToken:string; label:string; cta:string;
   doneMessage:string; failedMessage:string;
   doneHref?:string; doneCta?:string;
+  /** The shared strings (working, offline, rate limit); the specific ones arrive as props. */
+  messages?:FlowMessages;
 }) {
+  const t=messages;
   const [token,setToken]=useState(initialToken);
   const [state,setState]=useState<State>({kind:"idle"});
   const working=state.kind==="working";

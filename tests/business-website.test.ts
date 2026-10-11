@@ -149,7 +149,11 @@ test("a website with no valid http(s) protocol is refused before it is ever save
   const {sql,accounts,onboarding}=await setup();
   try {
     await accounts.signUp({email:"founder@personal.test",password:PASSWORD},1_000,"account-1");
-    for(const bad of ["acme-works.test","ftp://acme-works.test","javascript:alert(1)","not a url"]) {
+    // A bare `acme-works.test` is no longer refused: it is completed to
+    // `https://acme-works.test` first (see `input-normalization.ts`), and the
+    // strict rule is applied to the result. What stays refused is anything that
+    // is not an http(s) address even after that tidying.
+    for(const bad of ["ftp://acme-works.test","javascript:alert(1)","not a url","acme","user@acme-works.test","https://u:p@acme-works.test"]) {
       const result=await onboarding.save("account-1",{website:bad},null,2_000);
       assert.deepEqual(result,{status:"rejected",reason:"invalid_field",field:"website"});
     }

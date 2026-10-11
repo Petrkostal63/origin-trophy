@@ -5,6 +5,7 @@ import path from "node:path";
 import fs from "node:fs";
 import esbuild from "esbuild";
 import { flows as t } from "../lib/i18n/flows-en.ts";
+import { flowCatalogs } from "../lib/i18n/flows.ts";
 import { BUSINESS_TOPUP_MINIMUM_MINOR } from "../lib/preseason/rules.ts";
 import { BUSINESS_TOPUP_PRESETS_MINOR, BUSINESS_TOPUP_SUGGESTED_MINOR } from "../lib/business/topup-presets.ts";
 import { PAYMENT_PLATFORM_GAPS, type PaymentStepView } from "../lib/business/payment-step.ts";
@@ -190,4 +191,40 @@ test("approval-required top-up explains the bank-dispute block without a payment
   assert.equal(refused.message,t.checkoutErrorReentry);
   assert.equal(refused.quote,null);
   assert.equal(refused.amount,"50");
+});
+test("the payment surfaces render in the visitor's language: Czech messages reach the top-up, entry checkout and refusal texts",async()=>{
+  const cs=flowCatalogs.cs;
+  const html=await show({messages:cs});
+  for(const key of ["topupTitle","topupIntro","topupCurrent","topupCurrentRank","topupMinimum","topupPay","checkoutTermsTitle","checkoutMethods","topupLeftMany"] as const) {
+    const text=key==="topupLeftMany"?cs.topupLeftMany.replace("{n}","2"):cs[key];
+    assert.ok(html.includes(esc(text)),`Czech ${key}`);
+  }
+  for(const key of ["topupTitle","topupIntro","topupMinimum","topupPay","checkoutTermsTitle","checkoutMethods"] as const)
+    assert.ok(!html.includes(esc(t[key])),`English ${key} leaked`);
+  // Every state text, not only the form, comes from the supplied language.
+  for(const [quoteState,key] of [[{status:"no_entry"},"topupNoEntry"],[{status:"topups_disabled"},"topupDisabled"],
+    [{status:"campaign_closed"},"topupClosed"],[{status:"dispute_open"},"topupDisputeOpen"],
+    [{status:"reentry_needs_approval"},"checkoutErrorReentry"]] as const) {
+    const out=await show({messages:cs,quote:quoteState});
+    assert.ok(out.includes(esc(cs[key])),`Czech ${key}`);
+    assert.ok(!out.includes(esc(t[key])),`English ${key} leaked`);
+  }
+  const {refusalView,}=await loadModule("components/topup-form.tsx");
+  assert.equal(refusalView("topup_daily_cap",undefined,"50",cs).message,cs.topupErrorDailyCap);
+  assert.equal(refusalView("nonsense",undefined,"50",cs).message,cs.checkoutErrorGeneric);
+  const {leftToday}=await loadPanel();
+  assert.equal(leftToday(0,cs),cs.topupLeftNone);
+  assert.equal(leftToday(1,cs),cs.topupLeftOne);
+  assert.equal(leftToday(4,cs),cs.topupLeftMany.replace("{n}","4"));
+  // The entry checkout is localised too, including the tier name.
+  const {PaymentStepPanel}=await loadModule("components/payment-step-panel.tsx");
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const React=await import("react");
+  const entry={status:"quotable",pricingVersionId:"preseason-eur-v1",launchPricing:false,pricingTierId:"standard",
+    minimumMinor:10000,currency:"EUR",tierCapacity:0,foundingPlacesOpen:0,pending:null};
+  const checkout=renderToStaticMarkup(React.createElement(PaymentStepPanel,{companyId:"company-1",payment:unlocked,quote:entry,messages:cs}));
+  for(const key of ["checkoutTitle","checkoutTierStandard","checkoutAmountHint","checkoutPay","paymentTitle","paymentRoleMayPayUnlocked"] as const)
+    assert.ok(checkout.includes(esc(cs[key])),`Czech ${key}`);
+  assert.ok(!checkout.includes(esc(t.checkoutPay)));
+  assert.ok(!checkout.includes(esc(t.checkoutAmountHint)));
 });
