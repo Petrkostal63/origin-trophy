@@ -311,4 +311,6 @@ topupErrorDailyCap: 此企业已达到每日追加上限（最近 24 小时内�
 topupLeftOne: 今天还剩 1 次追加
 topupLeftMany: 今天还剩 {n} 次追加
 topupLeftNone: 今天没有剩余的追加次数
+signUpUnavailable: 注册暂时不可用。请稍后再试。
+verificationMailDeferred: 你的账户已创建，但确认邮件目前无法发送。请登录后在账户中重新发送确认邮件。
 `);

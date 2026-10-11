@@ -311,4 +311,6 @@ topupErrorDailyCap: Bu şirket günlük ek ödeme sınırına ulaştı (son 24 s
 topupLeftOne: Bugün 1 ek ödeme hakkı kaldı
 topupLeftMany: Bugün {n} ek ödeme hakkı kaldı
 topupLeftNone: Bugün ek ödeme hakkı kalmadı
+signUpUnavailable: Kayıt geçici olarak kullanılamıyor. Lütfen daha sonra tekrar dene.
+verificationMailDeferred: Hesabın oluşturuldu ancak onay e-postası şu anda gönderilemedi. Giriş yap ve hesabında yeni bir onay iste.
 `);

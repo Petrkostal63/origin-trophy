@@ -311,4 +311,6 @@ topupErrorDailyCap: Esta empresa atingiu o limite diário de reforços (pagos, a
 topupLeftOne: Resta 1 reforço hoje
 topupLeftMany: Restam {n} reforços hoje
 topupLeftNone: Não restam reforços hoje
+signUpUnavailable: O registo está temporariamente indisponível. Tenta novamente mais tarde.
+verificationMailDeferred: A tua conta foi criada, mas não foi possível enviar o email de confirmação neste momento. Inicia sessão e pede uma nova confirmação na tua conta.
 `);

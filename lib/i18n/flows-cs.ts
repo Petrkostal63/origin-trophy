@@ -311,4 +311,6 @@ topupErrorDailyCap: Tato firma dosáhla denního limitu navýšení (zaplacená,
 topupLeftOne: Dnes zbývá 1 navýšení
 topupLeftMany: Dnes zbývá navýšení: {n}
 topupLeftNone: Dnes už žádné navýšení nezbývá
+signUpUnavailable: Registrace je dočasně nedostupná. Zkus to prosím později.
+verificationMailDeferred: Účet se vytvořil, ale potvrzovací e-mail se teď nepodařilo odeslat. Přihlas se a v účtu si nech poslat nové potvrzení.
 `);

@@ -311,4 +311,6 @@ topupErrorDailyCap: この会社は追加の1日の上限に達しました（�
 topupLeftOne: 本日あと1回追加できます
 topupLeftMany: 本日あと{n}回追加できます
 topupLeftNone: 本日はもう追加できません
+signUpUnavailable: 登録は一時的に利用できません。後でもう一度お試しください。
+verificationMailDeferred: アカウントは作成されましたが、確認メールを今は送信できませんでした。サインインして、アカウントから確認メールを再送してください。
 `);

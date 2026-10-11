@@ -311,4 +311,6 @@ topupErrorDailyCap: Công ty này đã đạt giới hạn nạp thêm hằng ng
 topupLeftOne: Hôm nay còn 1 lần nạp thêm
 topupLeftMany: Hôm nay còn {n} lần nạp thêm
 topupLeftNone: Hôm nay không còn lần nạp thêm nào
+signUpUnavailable: Đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.
+verificationMailDeferred: Tài khoản của bạn đã được tạo nhưng hiện chưa gửi được email xác nhận. Hãy đăng nhập và yêu cầu gửi lại xác nhận trong tài khoản của bạn.
 `);

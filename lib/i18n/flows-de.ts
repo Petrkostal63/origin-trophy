@@ -311,4 +311,6 @@ topupErrorDailyCap: Dieses Unternehmen hat sein Tageslimit für Aufstockungen er
 topupLeftOne: Heute noch 1 Aufstockung übrig
 topupLeftMany: Heute noch {n} Aufstockungen übrig
 topupLeftNone: Heute keine Aufstockungen mehr übrig
+signUpUnavailable: Die Registrierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.
+verificationMailDeferred: Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail konnte gerade nicht gesendet werden. Melden Sie sich an und lassen Sie sich in Ihrem Konto eine neue Bestätigung senden.
 `);

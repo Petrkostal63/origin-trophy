@@ -311,4 +311,6 @@ topupErrorDailyCap: 이 회사는 하루 추가 결제 한도에 도달했습니
 topupLeftOne: 오늘 추가 결제 1회 남음
 topupLeftMany: 오늘 추가 결제 {n}회 남음
 topupLeftNone: 오늘 남은 추가 결제 없음
+signUpUnavailable: 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도해 주세요.
+verificationMailDeferred: 계정은 만들어졌지만 지금은 확인 이메일을 보낼 수 없었습니다. 로그인한 뒤 계정에서 확인 메일을 다시 요청해 주세요.
 `);

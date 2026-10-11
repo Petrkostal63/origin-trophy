@@ -311,4 +311,6 @@ topupErrorDailyCap: Esta empresa ha alcanzado su límite diario de ampliaciones 
 topupLeftOne: Hoy queda 1 ampliación
 topupLeftMany: Hoy quedan {n} ampliaciones
 topupLeftNone: Hoy no quedan ampliaciones
+signUpUnavailable: El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.
+verificationMailDeferred: Tu cuenta se ha creado, pero ahora no se ha podido enviar el correo de confirmación. Inicia sesión y pide una nueva confirmación desde tu cuenta.
 `);

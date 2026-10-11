@@ -205,7 +205,7 @@ tierNote:"Plánované minimální vstupy. Minimum zajistí vstup, ne pozici: po�
   flowAuthRetryLocaleSave: "Znovu uložit jazyk",
   flowAuthServiceUnavailable: "Přihlášení a registrace jsou dočasně nedostupné. Zkus to prosím později.",
   flowAuthSignUpUnavailable: "Registrace je dočasně nedostupná. Zkus to prosím později.",
-  flowAuthVerificationMailDeferred: "Účet se vytvořil, ale potvrzovací email se teď nepodařilo odeslat. Přihlas se a v účtu si nech poslat nové potvrzení.",
+  flowAuthVerificationMailDeferred: "Účet se vytvořil, ale potvrzovací e-mail se teď nepodařilo odeslat. Přihlas se a v účtu si nech poslat nové potvrzení.",
   flowResetAccount: "Účet",
   flowResetForgotTitle: "Obnovit heslo",
   flowResetForgotIntro: "Zadej email, se kterým ses registroval. Pokud patří k účtu, pošleme odkaz pro volbu nového hesla. Odkaz funguje jednou a platí jednu hodinu.",

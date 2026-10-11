@@ -311,4 +311,6 @@ topupErrorDailyCap: Perusahaan ini telah mencapai batas harian penambahan dana (
 topupLeftOne: Sisa 1 penambahan dana hari ini
 topupLeftMany: Sisa {n} penambahan dana hari ini
 topupLeftNone: Tidak ada sisa penambahan dana hari ini
+signUpUnavailable: Pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
+verificationMailDeferred: Akun Anda sudah dibuat, tetapi email konfirmasi belum dapat dikirim saat ini. Masuk dan minta konfirmasi baru dari akun Anda.
 `);

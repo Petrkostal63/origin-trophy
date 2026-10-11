@@ -311,4 +311,6 @@ topupErrorDailyCap: Questa azienda ha raggiunto il limite giornaliero di integra
 topupLeftOne: Oggi resta 1 integrazione
 topupLeftMany: Oggi restano {n} integrazioni
 topupLeftNone: Oggi non restano integrazioni
+signUpUnavailable: La registrazione è temporaneamente non disponibile. Riprova più tardi.
+verificationMailDeferred: Il tuo account è stato creato, ma al momento non è stato possibile inviare l’email di conferma. Accedi e richiedi una nuova conferma dal tuo account.
 `);

@@ -311,4 +311,6 @@ topupErrorDailyCap: Dit bedrijf heeft zijn daglimiet voor aanvullingen bereikt (
 topupLeftOne: Vandaag nog 1 aanvulling over
 topupLeftMany: Vandaag nog {n} aanvullingen over
 topupLeftNone: Vandaag geen aanvullingen meer over
+signUpUnavailable: Registreren is tijdelijk niet beschikbaar. Probeer het later opnieuw.
+verificationMailDeferred: Je account is aangemaakt, maar de bevestigingsmail kon nu niet worden verstuurd. Log in en vraag in je account een nieuwe bevestiging aan.
 `);

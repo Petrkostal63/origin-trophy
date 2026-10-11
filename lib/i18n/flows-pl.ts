@@ -311,4 +311,6 @@ topupErrorDailyCap: Ta firma osiągnęła dzienny limit dopłat (opłacone, otwa
 topupLeftOne: Dziś zostaje 1 dopłata
 topupLeftMany: Dziś zostało dopłat: {n}
 topupLeftNone: Na dziś nie zostały żadne dopłaty
+signUpUnavailable: Rejestracja jest tymczasowo niedostępna. Spróbuj później.
+verificationMailDeferred: Twoje konto zostało utworzone, ale nie udało się teraz wysłać e-maila z potwierdzeniem. Zaloguj się i poproś o nowe potwierdzenie w swoim koncie.
 `);

@@ -311,4 +311,6 @@ topupErrorDailyCap: Cette entreprise a atteint sa limite quotidienne de complém
 topupLeftOne: 1 complément restant aujourd'hui
 topupLeftMany: {n} compléments restants aujourd'hui
 topupLeftNone: Plus aucun complément aujourd'hui
+signUpUnavailable: L’inscription est temporairement indisponible. Veuillez réessayer plus tard.
+verificationMailDeferred: Votre compte a été créé, mais l’e-mail de confirmation n’a pas pu être envoyé pour le moment. Connectez-vous et demandez un nouvel e-mail de confirmation depuis votre compte.
 `);
