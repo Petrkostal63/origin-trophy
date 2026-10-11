@@ -103,9 +103,11 @@ export class WaitlistService {
    * 2. A `pending` address gets, at most once a day, a new confirmation request
    *    (the mail projector sends it). Nothing else about the row changes: a
    *    stranger cannot rewrite someone else's record.
-   * 3. An `unsubscribed` address that asks again is `pending` again under the new
-   *    consent (still unconfirmed, so still no mail beyond the confirmation), at
-   *    most once a day.
+   * 3. An `unsubscribed` address that asks again is `pending` again (still
+   *    unconfirmed, so still no mail beyond the confirmation), at most once a day.
+   *    The requested kind, company, locale and consent are held in `pending_*`
+   *    columns; the stored consent stays as it was until the confirmation link is
+   *    used, so a stranger cannot rewrite what the owner agreed to.
    * 4. A `confirmed` address is left exactly as it is.
    */
   async signup(signup:ValidWaitlistSignup,now:number):Promise<void> {
@@ -123,14 +125,15 @@ export class WaitlistService {
       this.db.prepare(`UPDATE waitlist_signups SET confirm_requested_at=?,updated_at=?
         WHERE email_normalized=? AND status='pending' AND id<>? AND confirm_requested_at<=?`)
         .bind(now,now,signup.emailNormalized,id,cutoff),
-      this.db.prepare(`UPDATE waitlist_signups SET status='pending',kind=?,company_name=?,locale=?,
-          consent_text_version=?,consented_at=?,unsubscribed_at=NULL,confirm_requested_at=?,updated_at=?
+      this.db.prepare(`UPDATE waitlist_signups SET status='pending',pending_kind=?,pending_company_name=?,
+          pending_locale=?,pending_consent_text_version=?,pending_consented_at=?,unsubscribed_at=NULL,
+          confirm_requested_at=?,updated_at=?
         WHERE email_normalized=? AND status='unsubscribed' AND id<>? AND confirm_requested_at<=?`)
         .bind(signup.kind,signup.companyName,signup.locale,WAITLIST_CONSENT_VERSION,now,now,now,
           signup.emailNormalized,id,cutoff),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT 'waitlist-resubscribe:'||id||':'||?,NULL,'waitlist.resubscribe_requested',id,?,?
-        FROM waitlist_signups WHERE email_normalized=? AND id<>? AND status='pending' AND consented_at=?
+        FROM waitlist_signups WHERE email_normalized=? AND id<>? AND status='pending' AND pending_consented_at=?
           AND confirm_requested_at=?`)
         .bind(String(now),JSON.stringify({consentTextVersion:WAITLIST_CONSENT_VERSION}),now,
           signup.emailNormalized,id,now,now),
@@ -149,7 +152,17 @@ export class WaitlistService {
     if(!parsed)return {status:"invalid"};
     const hash=await sha256(parsed.secret);
     const results=await this.db.batch<{unsubscribeToken:string}>([
+      // Consent held by a re-request is applied only here, by the owner of the
+      // mailbox, and the pending copy is cleared in the same statement.
       this.db.prepare(`UPDATE waitlist_signups SET status='confirmed',confirmed_at=COALESCE(confirmed_at,?),
+          kind=CASE WHEN pending_consented_at IS NOT NULL THEN pending_kind ELSE kind END,
+          company_name=CASE WHEN pending_consented_at IS NOT NULL THEN pending_company_name ELSE company_name END,
+          locale=CASE WHEN pending_consented_at IS NOT NULL THEN pending_locale ELSE locale END,
+          consent_text_version=CASE WHEN pending_consented_at IS NOT NULL THEN pending_consent_text_version
+            ELSE consent_text_version END,
+          consented_at=COALESCE(pending_consented_at,consented_at),
+          pending_kind=NULL,pending_company_name=NULL,pending_locale=NULL,pending_consent_text_version=NULL,
+          pending_consented_at=NULL,
           confirm_token_hash=NULL,confirm_expires_at=NULL,updated_at=?
         WHERE id=? AND status='pending' AND confirm_token_hash=? AND confirm_expires_at>?
         RETURNING unsubscribe_token AS unsubscribeToken`).bind(now,now,parsed.id,hash,now),
@@ -172,7 +185,8 @@ export class WaitlistService {
     if(typeof token!=="string"||!UNSUBSCRIBE_TOKEN.test(token))return {status:"invalid"};
     const results=await this.db.batch<{id:string}>([
       this.db.prepare(`UPDATE waitlist_signups SET status='unsubscribed',unsubscribed_at=?,
-          confirm_token_hash=NULL,confirm_expires_at=NULL,updated_at=?
+          pending_kind=NULL,pending_company_name=NULL,pending_locale=NULL,pending_consent_text_version=NULL,
+          pending_consented_at=NULL,confirm_token_hash=NULL,confirm_expires_at=NULL,updated_at=?
         WHERE unsubscribe_token=? AND status!='unsubscribed' RETURNING id`).bind(now,now,token),
       this.db.prepare(`UPDATE waitlist_mail_outbox SET state='cancelled',updated_at=?
         WHERE state='pending' AND signup_id IN (SELECT id FROM waitlist_signups WHERE unsubscribe_token=?)`)

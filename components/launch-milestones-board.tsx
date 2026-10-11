@@ -70,6 +70,16 @@ export function LaunchMilestonesBoard({copy,locale}:{copy:LaunchAdminCopy;locale
       </section>)}
     </article>)}
 
+    {report.noLongerReached.length>0&&<section className="milestone-retracted flow-panel" aria-labelledby="milestones-retracted">
+      <h2 id="milestones-retracted">{copy.noLongerReached}</h2>
+      <p className="flow-message" role="status">{copy.noLongerReachedNote}</p>
+      <ul>{report.noLongerReached.map(milestone=><li key={milestone.id}>
+        <strong>{locale==="cs"?milestone.title.cs:milestone.title.en}</strong>
+        {": "}{copy.recorded} {formatter.format(milestone.recordedAt)}{" · "}{copy.current} {number.format(milestone.currentCount)}
+        {" "}{copy.progress} {number.format(milestone.threshold)}{" · "}{copy.doNotRepost}
+      </li>)}</ul>
+    </section>}
+
     {report.upcoming.length>0&&<section className="milestone-upcoming" aria-labelledby="milestones-upcoming">
       <h2 id="milestones-upcoming">{copy.upcoming}</h2>
       <ul>{report.upcoming.map(milestone=><li key={milestone.id}>

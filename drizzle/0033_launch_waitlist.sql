@@ -7,6 +7,10 @@
 -- moment, the version of the consent text that was shown, and the locale it was
 -- shown in. `status` only reaches 'confirmed' through the double opt-in link.
 --
+-- The `pending_*` columns hold the consent a stranger's re-request of an
+-- unsubscribed address asked for. The stored consent fields stay as they were
+-- until the address confirms again, and only then are the pending values applied.
+--
 -- `unsubscribe_token` is a stable, random capability that can do exactly one
 -- thing: unsubscribe its own row. It is stored as is, unlike the confirmation
 -- secret, because every later message to the address has to carry the same link
@@ -34,6 +38,11 @@ CREATE TABLE `waitlist_signups` (
 	`confirmed_at` integer,
 	`unsubscribe_token` text NOT NULL,
 	`unsubscribed_at` integer,
+	`pending_kind` text,
+	`pending_company_name` text,
+	`pending_locale` text,
+	`pending_consent_text_version` text,
+	`pending_consented_at` integer,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	CONSTRAINT "waitlist_signups_kind" CHECK("waitlist_signups"."kind" IN ('company','individual')),

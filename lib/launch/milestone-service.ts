@@ -29,7 +29,18 @@ export type ReachedMilestoneView={
   posts:MilestonePost[];
 };
 export type UpcomingMilestoneView={id:string;kind:MilestoneKind;threshold:number;title:MilestoneTitle;currentCount:number};
-export type MilestoneReport={counts:MilestoneCounts;reached:ReachedMilestoneView[];upcoming:UpcomingMilestoneView[]};
+/**
+ * A milestone that was recorded when the count reached it, and whose live count is
+ * now below the threshold (refunds, say). The record stays - it is history - but
+ * nothing here may be presented, or reposted, as reached today.
+ */
+export type RetractedMilestoneView={
+  id:string;kind:MilestoneKind;threshold:number;title:MilestoneTitle;currentCount:number;reachedAt:number;recordedAt:number;
+};
+export type MilestoneReport={
+  counts:MilestoneCounts;reached:ReachedMilestoneView[];upcoming:UpcomingMilestoneView[];
+  noLongerReached:RetractedMilestoneView[];
+};
 
 type StoredMilestone={id:string;reachedAt:number;recordedAt:number};
 
@@ -108,9 +119,18 @@ export class LaunchMilestoneService {
     }
     // Most recently reached first: that is the one an operator is about to post.
     views.sort((a,b)=>b.reachedAt-a.reachedAt||b.threshold-a.threshold||a.id.localeCompare(b.id));
-    const upcoming=milestoneDefinitions(pricing).filter(definition=>!reachedIds.has(definition.id))
+    const definitions=milestoneDefinitions(pricing);
+    // Recorded, but the live count is below the threshold now: kept apart from
+    // both "reached" (no posts to repost) and "not reached yet" (it was once).
+    const noLongerReached=definitions.filter(definition=>!reachedIds.has(definition.id)&&byId.has(definition.id))
+      .map(definition=>{
+        const record=byId.get(definition.id)!;
+        return {id:definition.id,kind:definition.kind,threshold:definition.threshold,title:milestoneTitle(definition),
+          currentCount:currentCountFor(definition,counts),reachedAt:Number(record.reachedAt),recordedAt:Number(record.recordedAt)};
+      }).sort((a,b)=>b.reachedAt-a.reachedAt||a.id.localeCompare(b.id));
+    const upcoming=definitions.filter(definition=>!reachedIds.has(definition.id)&&!byId.has(definition.id))
       .map(definition=>({id:definition.id,kind:definition.kind,threshold:definition.threshold,
         title:milestoneTitle(definition),currentCount:currentCountFor(definition,counts)}));
-    return {counts,reached:views,upcoming};
+    return {counts,reached:views,upcoming,noLongerReached};
   }
 }

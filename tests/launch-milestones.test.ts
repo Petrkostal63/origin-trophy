@@ -286,6 +286,41 @@ test("syncing again, by anyone, later, changes nothing already recorded and adds
   } finally { sql.close(); }
 });
 
+test("a recorded milestone whose live count fell below its threshold is reported as no longer reached, with no posts",async()=>{
+  const sql=migrated();
+  try {
+    await seedAccount(sql,"admin-1","admin");
+    seedCompanies(sql,12);
+    const service=new LaunchMilestoneService(mailDatabase(sql));
+    const first=await service.sync("admin-1",90_000);
+    assert.deepEqual(first.noLongerReached,[]);
+    assert.ok(first.reached.some(milestone=>milestone.id==="founding-ten-full"));
+    // Refunds take entries out of the live count, leaving 9: below the threshold of 10.
+    sql.prepare("DELETE FROM founding_entries WHERE ordinal>=10").run();
+    const report=await service.sync("admin-1",95_000);
+    assert.equal(report.counts.confirmedCompanies,9);
+    assert.deepEqual(report.reached,[]);
+    assert.deepEqual(report.noLongerReached.map(milestone=>milestone.id).sort(),["founding-ten-full","price-change-10"]);
+    const lost=report.noLongerReached.find(milestone=>milestone.id==="founding-ten-full")!;
+    assert.equal(lost.currentCount,9);
+    assert.equal(lost.threshold,10);
+    assert.equal(lost.recordedAt,90_000);
+    // It is history, not "upcoming", and the stored record is untouched.
+    assert.ok(!report.upcoming.some(milestone=>milestone.id==="founding-ten-full"));
+    assert.equal(stored(sql).length,2);
+    // When the count recovers it is reached again, with the original record.
+    sql.exec("PRAGMA foreign_keys=OFF");
+    sql.prepare("INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten) VALUES ('cx','preseason','live',10,99999,'ox',1)").run();
+    sql.exec("PRAGMA foreign_keys=ON");
+    const back=await service.read();
+    assert.deepEqual(back.noLongerReached,[]);
+    assert.ok(back.reached.some(milestone=>milestone.id==="founding-ten-full"));
+    const cs=launchAdminCopy("cs"),en=launchAdminCopy("en");
+    assert.match(en.noLongerReachedNote,/Do not repost/);
+    assert.match(cs.noLongerReachedNote,/Nezveřejňuj/);
+  } finally { sql.close(); }
+});
+
 test("only live, confirmed numbers count: test-mode entries, pending and unconfirmed sign-ups reach nothing",async()=>{
   const sql=migrated();
   try {

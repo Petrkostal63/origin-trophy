@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { mailDatabase } from "./helpers/mail-requests.ts";
+import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
+import { projectWaitlistConfirmations } from "../lib/waitlist/mail.ts";
 import {
   WAITLIST_CONSENT_VERSION, WAITLIST_RESEND_INTERVAL_MS, WaitlistService, confirmedWaitlistCount,
   nthWaitlistConfirmationAt, validateWaitlistSignup, waitlistUnsubscribePath, waitlistSecretHash,
@@ -16,6 +18,8 @@ import { en } from "../lib/i18n/en.ts";
  * The launch waitlist service: validation, consent, one row per address,
  * double opt-in, unsubscribe, and the migration under all of it.
  */
+
+const PROTECTOR=await AesGcmSecretProtector.fromRawKey("waitlist-svc-test",new Uint8Array(32).fill(5));
 
 function migrated() {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
@@ -237,13 +241,51 @@ test("an unsubscribed address that asks again becomes pending again, at most onc
     await service.signup(valid({...GOOD,kind:"individual"}),1_000+WAITLIST_RESEND_INTERVAL_MS);
     const again=rows(sql)[0];
     assert.equal(again.status,"pending");
-    assert.equal(again.kind,"individual");
-    assert.equal(again.company_name,null);
     assert.equal(again.unsubscribed_at,null);
-    assert.equal(again.consented_at,1_000+WAITLIST_RESEND_INTERVAL_MS);
+    // The stored consent is untouched; the stranger's values are held pending.
+    assert.equal(again.kind,row.kind);
+    assert.equal(again.company_name,row.company_name);
+    assert.equal(again.consented_at,1_000);
+    assert.equal(again.pending_kind,"individual");
+    assert.equal(again.pending_company_name,null);
+    assert.equal(again.pending_consented_at,1_000+WAITLIST_RESEND_INTERVAL_MS);
     assert.equal(again.confirm_requested_at,1_000+WAITLIST_RESEND_INTERVAL_MS);
     assert.equal(again.unsubscribe_token,row.unsubscribe_token);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='waitlist.resubscribe_requested'").get()!.n,1);
+  } finally { sql.close(); }
+});
+
+test("a stranger re-requesting an unsubscribed address changes no stored consent until the token is confirmed",async()=>{
+  const sql=migrated();
+  try {
+    const db=mailDatabase(sql);
+    const service=new WaitlistService(db);
+    await service.signup(valid({...GOOD,kind:"company",companyName:"Acme",locale:"cs"}),1_000);
+    const original=rows(sql)[0];
+    await service.unsubscribe(original.unsubscribe_token,2_000);
+    const later=1_000+WAITLIST_RESEND_INTERVAL_MS;
+    await service.signup(valid({...GOOD,kind:"individual",locale:"de"}),later);
+    const held=rows(sql)[0];
+    for(const field of ["kind","company_name","locale","consent_text_version","consented_at"])
+      assert.equal(held[field],original[field],field);
+    assert.equal(held.pending_kind,"individual");
+    assert.equal(held.pending_locale,"de");
+    assert.equal(held.pending_consented_at,later);
+    // Still unconfirmed: nothing is a recipient yet.
+    assert.equal(held.status,"pending");
+    // Only the owner's confirmation applies the held consent, and clears it.
+    await projectWaitlistConfirmations(db,PROTECTOR,later+10);
+    const outboxRow=sql.prepare("SELECT envelope_version AS version,envelope_key_id AS keyId,envelope_nonce AS nonce,envelope_ciphertext AS ciphertext,id FROM waitlist_mail_outbox").get() as
+      {version:string;keyId:string;nonce:string;ciphertext:string;id:string};
+    const token=(JSON.parse((await PROTECTOR.open(outboxRow,outboxRow.id))!) as {token:string}).token;
+    assert.equal((await service.confirm(token,later+20)).status,"confirmed");
+    const done=rows(sql)[0];
+    assert.equal(done.kind,"individual");
+    assert.equal(done.company_name,null);
+    assert.equal(done.locale,"de");
+    assert.equal(done.consented_at,later);
+    assert.equal(done.pending_kind,null);
+    assert.equal(done.pending_consented_at,null);
   } finally { sql.close(); }
 });
 

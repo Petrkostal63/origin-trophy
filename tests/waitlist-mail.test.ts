@@ -1,3 +1,4 @@
+import { installDatabaseClock } from "./helpers/database-clock.ts";
 import { mailDatabase, testRequestStore } from "./helpers/mail-requests.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -29,8 +30,12 @@ const PROTECTOR=await AesGcmSecretProtector.fromRawKey("waitlist-test",new Uint8
 const preview={APP_ENV:"production",APP_BASE_URL:"https://origintrophy.com",COMPANY_EMAIL_READY:"true",
   MAIL_ENABLED:"true",MAIL_PROVIDER:"resend",RESEND_API_KEY:"test-key"};
 
+// The virtual database clock; 0 keeps the caller's `now` authoritative unless a test moves it.
+let databaseNow=0;
 function migrated() {
+  databaseNow=0;
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  installDatabaseClock(sql,()=>databaseNow);
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
@@ -260,5 +265,105 @@ test("provider delivery events are matched to waitlist mail, and a permanent bou
     assert.deepEqual(outcome,{status:"recorded",matched:true});
     assert.equal(outbox(sql)[0].delivery_status,"bounced");
     assert.equal((sql.prepare("SELECT reason FROM mail_suppressions WHERE email='ada@example.test'").get() as {reason:string}).reason,"bounced");
+  } finally { sql.close(); }
+});
+
+/** A protector whose `open` runs a hook after decrypting: the window between selection and handoff. */
+function hooked(afterOpen:()=>void|Promise<void>) {
+  return {
+    seal:PROTECTOR.seal.bind(PROTECTOR),
+    open:async(...args:Parameters<typeof PROTECTOR.open>)=>{const opened=await PROTECTOR.open(...args);await afterOpen();return opened;},
+  } as unknown as typeof PROTECTOR;
+}
+
+test("handoff: an unsubscribe between selection and send means no send and a cancelled row",async()=>{
+  const {sql,db}=await pending();
+  try {
+    await projectWaitlistConfirmations(db,PROTECTOR,2_000);
+    const mail=resend();
+    const sender=createWaitlistMailSender(preview,{requests:testRequestStore(),transport:mail.transport});
+    const protector=hooked(async()=>{await new WaitlistService(db).unsubscribe(signups(sql)[0].unsubscribe_token,2_500);});
+    const result=await deliverPendingWaitlistMail(db,protector,3_000,sender);
+    assert.equal(result.delivered,0);
+    assert.equal(mail.requests.length,0);
+    assert.equal(outbox(sql)[0].state,"cancelled");
+  } finally { sql.close(); }
+});
+
+test("handoff: a signup that is no longer pending cancels the row even when the outbox row still looks pending",async()=>{
+  const {sql,db}=await pending();
+  try {
+    await projectWaitlistConfirmations(db,PROTECTOR,2_000);
+    const mail=resend();
+    const sender=createWaitlistMailSender(preview,{requests:testRequestStore(),transport:mail.transport});
+    const protector=hooked(()=>{sql.prepare("UPDATE waitlist_signups SET status='unsubscribed',unsubscribed_at=2500").run();});
+    const result=await deliverPendingWaitlistMail(db,protector,3_000,sender);
+    assert.equal(result.cancelled,1);
+    assert.equal(result.delivered,0);
+    assert.equal(mail.requests.length,0);
+    assert.equal(outbox(sql)[0].state,"cancelled");
+  } finally { sql.close(); }
+});
+
+test("handoff: a newer projection that supersedes the row means no send for the old row",async()=>{
+  const {sql,db}=await pending();
+  try {
+    await projectWaitlistConfirmations(db,PROTECTOR,2_000);
+    const mail=resend();
+    const sender=createWaitlistMailSender(preview,{requests:testRequestStore(),transport:mail.transport});
+    const later=1_000+WAITLIST_RESEND_INTERVAL_MS;
+    let first=true;
+    const protector=hooked(async()=>{
+      if(!first)return;
+      first=false;
+      await new WaitlistService(db).signup(signup(),later);
+      await projectWaitlistConfirmations(db,PROTECTOR,later+10);
+    });
+    const result=await deliverPendingWaitlistMail(db,protector,later+20,sender,{limit:1});
+    assert.equal(result.delivered,0);
+    assert.equal(mail.requests.length,0);
+    const rows=outbox(sql);
+    assert.equal(rows.length,2);
+    assert.equal(rows[0].state,"cancelled");
+    assert.equal(rows[1].state,"pending");
+    // The newer row is the one that goes out, under its own key.
+    assert.equal((await deliverPendingWaitlistMail(db,PROTECTOR,later+30,sender)).delivered,1);
+    assert.deepEqual(mail.requests.map(request=>request.key),[rows[1].delivery_key]);
+  } finally { sql.close(); }
+});
+
+test("handoff: expiry during decryption means no send and an expired row, judged by the database clock",async()=>{
+  const {sql,db}=await pending();
+  try {
+    await projectWaitlistConfirmations(db,PROTECTOR,2_000);
+    const mail=resend();
+    const sender=createWaitlistMailSender(preview,{requests:testRequestStore(),transport:mail.transport});
+    // The caller's `now` is still inside the lifetime; the database clock moved past it while decrypting.
+    const protector=hooked(()=>{databaseNow=2_000+8*24*3600e3;});
+    const result=await deliverPendingWaitlistMail(db,protector,3_000,sender);
+    assert.deepEqual(result,{delivered:0,failed:0,expired:1,cancelled:0,parked:0});
+    assert.equal(mail.requests.length,0);
+    assert.equal(outbox(sql)[0].state,"expired");
+    assert.equal(outbox(sql)[0].updated_at,databaseNow);
+  } finally { sql.close(); }
+});
+
+test("handoff: the normal path sends exactly once, stamped with the database clock, and a retry keeps the key",async()=>{
+  const {sql,db}=await pending("ada@example.test","en");
+  try {
+    await projectWaitlistConfirmations(db,PROTECTOR,2_000);
+    const mail=resend([500]);
+    const sender=createWaitlistMailSender(preview,{requests:testRequestStore(),transport:mail.transport});
+    databaseNow=3_500;
+    assert.equal((await deliverPendingWaitlistMail(db,PROTECTOR,3_000,sender)).failed,1);
+    assert.equal(outbox(sql)[0].last_error_at,3_500);
+    databaseNow=4_000;
+    assert.equal((await deliverPendingWaitlistMail(db,PROTECTOR,3_900,sender)).delivered,1);
+    assert.equal(outbox(sql)[0].delivered_at,4_000);
+    assert.equal(mail.requests.length,2);
+    assert.equal(mail.requests[0].key,mail.requests[1].key);
+    assert.equal(mail.requests[0].key,outbox(sql)[0].delivery_key);
+    assert.equal((await deliverPendingWaitlistMail(db,PROTECTOR,5_000,sender)).delivered,0);
+    assert.equal(mail.requests.length,2);
   } finally { sql.close(); }
 });

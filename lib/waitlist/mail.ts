@@ -45,7 +45,7 @@ const TOKEN=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 /** Turns committed confirmation requests into sealed outbox rows. Returns how many were queued. */
 export async function projectWaitlistConfirmations(db:Database,protector:SecretProtector,now:number,limit=50):
   Promise<{projected:number}> {
-  const rows=await db.prepare(`SELECT id,email,locale,confirm_requested_at AS requestedAt FROM waitlist_signups
+  const rows=await db.prepare(`SELECT id,email,COALESCE(pending_locale,locale) AS locale,confirm_requested_at AS requestedAt FROM waitlist_signups
     WHERE status='pending' AND confirm_requested_at>=?
       AND (confirm_projected_at IS NULL OR confirm_projected_at<confirm_requested_at)
     ORDER BY confirm_requested_at,id LIMIT ?`)
@@ -117,46 +117,72 @@ export async function deliverPendingWaitlistMail(db:Database,protector:SecretPro
     FROM waitlist_mail_outbox WHERE state='pending'${backoff} ORDER BY created_at LIMIT ?`)
     .bind(...(delays.length===0?[]:[now,...delays]),Math.min(Math.max(options.limit??25,1),100))
     .all<{id:string;deliveryKey:string;locale:string;version:string;keyId:string;nonce:string;ciphertext:string}>();
-  let delivered=0,failed=0,expired=0;
+  let delivered=0,failed=0,expired=0,handoffCancelled=0;
   for(const row of rows.results) {
     const opened=await protector.open({version:row.version,keyId:row.keyId,nonce:row.nonce,ciphertext:row.ciphertext},row.id);
+    // Last local checkpoint before external handoff, in one read: the outbox row
+    // must still be the pending row that was selected, the signup must still be
+    // the pending request this row was projected from, and the database clock
+    // says what time it is now. Decryption is asynchronous, so an unsubscribe, a
+    // newer request or an expiry may have landed since the selection. Network
+    // work already started cannot be recalled.
+    const current=await db.prepare(`SELECT o.recipient_email AS email,o.requested_at AS requestedAt,
+        s.status AS status,s.confirm_requested_at AS signupRequestedAt,s.confirm_token_hash AS tokenHash,
+        s.confirm_expires_at AS signupExpiresAt,
+        (CAST(strftime('%s','now') AS INTEGER)*1000
+          + CAST(substr(strftime('%f','now'),4,3) AS INTEGER)) AS executionTime
+      FROM waitlist_mail_outbox o LEFT JOIN waitlist_signups s ON s.id=o.signup_id
+      WHERE o.id=? AND o.state='pending' AND o.envelope_ciphertext=?`)
+      .bind(row.id,row.ciphertext)
+      .first<{email:string;requestedAt:number;status:string|null;signupRequestedAt:number|null;
+        tokenHash:string|null;signupExpiresAt:number|null;executionTime:number}>();
+    if(!current)continue;
+    const handoffNow=Math.max(now,current.executionTime);
     let payload:{token:string;expiresAt:number}|null=null;
     try {
       const parsed=opened===null?null:JSON.parse(opened) as {token?:unknown;expiresAt?:unknown};
       if(parsed&&typeof parsed.token==="string"&&TOKEN.test(parsed.token)&&Number.isSafeInteger(parsed.expiresAt))
         payload={token:parsed.token,expiresAt:parsed.expiresAt as number};
     } catch { payload=null; }
-    // The recipient is read from the row, never from the sealed payload.
-    const recipient=await db.prepare("SELECT recipient_email AS email FROM waitlist_mail_outbox WHERE id=?")
-      .bind(row.id).first<{email:string}>();
-    if(!payload||!recipient) {
+    if(!payload) {
       // An unreadable envelope is parked, never retried for ever and never replaced by a new token.
       failed++;
       await db.prepare("UPDATE waitlist_mail_outbox SET state='failed',last_error_at=?,updated_at=? WHERE id=? AND state='pending'")
-        .bind(now,now,row.id).all();
+        .bind(handoffNow,handoffNow,row.id).all();
       continue;
     }
-    if(payload.expiresAt<=now) {
+    // Stale rather than merely old: the signup is no longer the pending request
+    // this link was minted for (unsubscribed, confirmed, superseded by a newer
+    // projection, or its secret gone), so nothing is sent.
+    if(current.status!=="pending"||current.signupRequestedAt!==current.requestedAt||current.tokenHash===null) {
+      handoffCancelled++;
+      await db.prepare("UPDATE waitlist_mail_outbox SET state='cancelled',updated_at=? WHERE id=? AND state='pending'")
+        .bind(handoffNow,row.id).all();
+      continue;
+    }
+    // The stored expiry is authoritative; the sealed copy is only what the envelope claimed.
+    if(current.signupExpiresAt===null||current.signupExpiresAt<=handoffNow||payload.expiresAt<=handoffNow) {
       expired++;
       await db.prepare("UPDATE waitlist_mail_outbox SET state='expired',updated_at=? WHERE id=? AND state='pending'")
-        .bind(now,row.id).all();
+        .bind(handoffNow,row.id).all();
       continue;
     }
     try {
-      const accepted=await sender.send({deliveryKey:row.deliveryKey,email:recipient.email,token:payload.token,
+      // The recipient is the row's own, never the sealed payload's.
+      const accepted=await sender.send({deliveryKey:row.deliveryKey,email:current.email,token:payload.token,
         expiresAt:payload.expiresAt,locale:row.locale});
       await db.prepare(`UPDATE waitlist_mail_outbox SET state='delivered',delivered_at=?,provider_message_id=?,
         template_version=?,updated_at=? WHERE id=? AND state='pending'`)
-        .bind(now,accepted.providerMessageId,accepted.templateVersion??null,now,row.id).all();
+        .bind(handoffNow,accepted.providerMessageId,accepted.templateVersion??null,handoffNow,row.id).all();
       delivered++;
     } catch(error) {
       failed++;
       const terminal=error instanceof PermanentMailRejection;
       await db.prepare(`UPDATE waitlist_mail_outbox SET attempts=attempts+1,last_error_at=?,updated_at=?${
-        terminal?",state='failed'":""} WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
+        terminal?",state='failed'":""} WHERE id=? AND state='pending'`).bind(handoffNow,handoffNow,row.id).all();
     }
   }
-  return {delivered,failed,expired,cancelled:suppressed+superseded,parked};
+  return {delivered,failed,expired,cancelled:suppressed+superseded+handoffCancelled,parked};
 }
 
 export type WaitlistMailSenderOptions={

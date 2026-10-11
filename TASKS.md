@@ -3384,6 +3384,14 @@ Done (local gates only; not independently reviewed, not deployed):
 - [x] Tier change: `launchPricing` early-founders `throughOrdinal` 50 to 100, master plan and
   all 20 `prices` strings updated; boundaries company 10 = EUR 25, 11 = EUR 50, 100 = EUR 50,
   101 = EUR 100 tested.
+- [x] Review fixes on PR #111 (pending re-review): waitlist mail drain re-reads outbox row,
+  signup (`pending`, same `confirm_requested_at`, token hash present) and the database clock
+  in one query just before `sender.send`, cancelling stale rows and expiring against the
+  stored `confirm_expires_at` and `handoffNow`, as the auth drain does. An unsubscribed
+  address re-requested by a stranger keeps its stored consent; the requested values wait in
+  `pending_*` columns (migration 0033) and are applied only by the confirmation link. A
+  recorded milestone whose live count is below its threshold shows as "no longer reached"
+  with a do-not-repost note (Czech and English).
 
 Not done / open (nothing here is claimed):
 
