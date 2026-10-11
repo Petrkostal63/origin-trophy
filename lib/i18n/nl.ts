@@ -10,7 +10,7 @@ titleA: Uw bedrijf op het
 titleB: wereldtoneel.
 hero: De wereld zal uw bedrijf opmerken. De vraag is alleen of dat vóór uw concurrenten gebeurt. Eerst een ranglijst op betaalde steun, later wedstrijden waarin vaardigheid beslist.
 discover: Ik wil gezien worden
-preparing: Binnenkort live. Grote dingen hebben even tijd nodig.
+preparing: We starten binnenkort. Betalingen zijn nog niet open, de regels zie je vooraf.
 ambition: ÉÉN WERELD. ÉÉN PODIUM.
 storyNav: Verhaal
 storyTitle: Eén wereld. Eén podium.
@@ -30,7 +30,7 @@ explore: Bekijk het podium
 board: Gesponsorde ranglijst van oprichtende bedrijven
 boardDesc: Wereldwijde zichtbaarheid op basis van bevestigde meetellende promotionele steun.
 all: Alle bedrijven
-empty: Het podium is leeg. Nog wel.
+empty: Het podium is leeg. De eerste plek is vrij.
 emptyDesc: Zodra de eerste bedrijven zijn goedgekeurd en betaald hebben, ziet u ze hier. We verzinnen niemand, en ook geen volgorde.
 unavailable: Momenteel niet beschikbaar
 retry: Probeer het over enkele ogenblikken opnieuw.
@@ -104,9 +104,9 @@ skip: Intro overslaan
 replay: Intro opnieuw afspelen
 chooseTitle: Waar hoort u thuis?
 chooseBusiness: Een bedrijf
-chooseBusinessDesc: Een merk dat gezien wil worden
+chooseBusinessDesc: Pak een plek op de bedrijvenranglijst. Vanaf EUR {first}.
 choosePerson: Een persoon
-choosePersonDesc: Iemand die gezien wil worden
+choosePersonDesc: Je eigen ranglijst, los van bedrijven.
 chooseLater: Ik kijk alleen even
 peopleNav: Personen
 peopleTitleA: Uw plek op het
@@ -140,6 +140,27 @@ previewClear: Naam wissen
 previewTryIt: Probeer het met de naam van uw bedrijf
 previewShownHere: Getoond met de naam van uw bedrijf, alleen op uw scherm.
 foundingOpen: Vrije Founding Ten-plaatsen
+heroEyebrow: OPRICHTERSSEIZOEN
+homeTitleA: Word gezien
+homeTitleB: vóór de concurrentie.
+homeLede: Een gesponsorde ranglijst van bedrijven: meer steun, hogere positie. Een positie kun je kopen, kwaliteit niet. De Games worden anders: vaardigheid beslist, nooit geld.
+claim: Pak je plek
+seeBoard: Bekijk de ranglijst
+foundingTitle: De eerste {limit} bedrijven vanaf EUR {first}. Daarna {next}, daarna {later}.
+foundingBody: Geplande prijzen: EUR 25 voor de eerste 10, EUR 50 voor bedrijf 11 tot 100, daarna EUR 100. De Founding Ten-badge blijft van jou en voegt geen positie toe. De minimale instap is geen gegarandeerde positie. De definitieve voorwaarden zie je vóór je betaalt.
+foundingLeft: Nog {open} van de {limit} plekken voor EUR {price}.
+foundingThen: Daarna EUR {next}.
+foundingFull: Founding Ten is vol.
+foundingNow: Nu EUR {next}.
+foundingRule: Een plek telt zodra de betaling is bevestigd.
+chooseBusinessDescSoon: Pak een plek op de bedrijvenranglijst. Geplande instap vanaf EUR {first}.
+chooseBusinessDescBare: Pak een plek op de bedrijvenranglijst.
+foundingTitleShort: De eerste {limit} bedrijven vanaf EUR {first}. Daarna stijgt de prijs.
+foundingTitleSoon: De eerste {limit} bedrijven voor een geplande EUR {first}. Daarna stijgt de prijs.
+foundingTitleBare: De eerste {limit} bedrijven. Daarna stijgt de prijs.
+foundingSoon: Founding Ten: tot nu toe {taken} van de {limit} bezet. We openen binnenkort.
+emptyNote: We publiceren je pas na goedkeuring en betaling.
+emptyClaim: Pak de eerste plek vanaf EUR {price}
 rankHero: Een plek waar de wereld u ziet.
 foundingHall: Tien plaatsen voor de eersten. Elke houdt de Founding Ten-badge voorgoed: die erkent de volgorde van instappen, nooit de positie in de ranglijst.
 perksTitle: Wat een plaats in de ranglijst u oplevert

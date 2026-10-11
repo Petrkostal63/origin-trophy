@@ -10,7 +10,7 @@ titleA: Doanh nghiệp của bạn trên
 titleB: sân khấu thế giới.
 hero: Thế giới sẽ chú ý đến doanh nghiệp của bạn. Câu hỏi là: trước hay sau đối thủ của bạn? Trước hết là bảng xếp hạng theo hỗ trợ trả phí, sau đó là những cuộc thi nơi kỹ năng quyết định.
 discover: Tôi muốn được nhìn thấy
-preparing: Sắp ra mắt. Những điều lớn lao cần chút thời gian.
+preparing: Sắp ra mắt. Chưa nhận thanh toán, bạn sẽ thấy quy tắc trước.
 ambition: MỘT THẾ GIỚI. MỘT BỤC VINH QUANG.
 storyNav: Câu chuyện
 storyTitle: Một thế giới. Một bục vinh quang.
@@ -30,7 +30,7 @@ explore: Xem bục vinh quang
 board: Bảng xếp hạng tài trợ của doanh nghiệp sáng lập
 boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
 all: Tất cả doanh nghiệp
-empty: Bục vinh quang còn trống. Tạm thời thôi.
+empty: Bục vinh quang còn trống. Vị trí thứ nhất đang để ngỏ.
 emptyDesc: Khi những doanh nghiệp đầu tiên được duyệt và đã thanh toán, bạn sẽ thấy họ ở đây. Chúng tôi không bịa ra ai, cũng không bịa thứ hạng.
 unavailable: Hiện không khả dụng
 retry: Vui lòng thử lại sau ít phút.
@@ -104,9 +104,9 @@ skip: Bỏ qua mở đầu
 replay: Phát lại mở đầu
 chooseTitle: Bạn thuộc về đâu?
 chooseBusiness: Doanh nghiệp
-chooseBusinessDesc: Thương hiệu muốn được nhìn thấy
+chooseBusinessDesc: Nhận một chỗ trên bảng xếp hạng doanh nghiệp. Từ {first} EUR.
 choosePerson: Cá nhân
-choosePersonDesc: Người muốn được nhìn thấy
+choosePersonDesc: Bảng xếp hạng riêng, tách khỏi doanh nghiệp.
 chooseLater: Chỉ ghé xem
 peopleNav: Cá nhân
 peopleTitleA: Vị trí của bạn trên
@@ -140,6 +140,27 @@ previewClear: Xóa tên
 previewTryIt: Thử với tên công ty của bạn
 previewShownHere: Hiển thị với tên công ty của bạn, chỉ trên màn hình của bạn.
 foundingOpen: Suất Founding Ten còn trống
+heroEyebrow: MÙA SÁNG LẬP
+homeTitleA: Để bạn được thấy
+homeTitleB: trước đối thủ.
+homeLede: Bảng xếp hạng doanh nghiệp có tài trợ: hỗ trợ nhiều hơn, vị trí cao hơn. Vị trí mua được, chất lượng thì không. Games sẽ khác: kỹ năng quyết định, không bao giờ là tiền.
+claim: Nhận chỗ của bạn
+seeBoard: Xem bảng xếp hạng
+foundingTitle: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó {next}, rồi {later}.
+foundingBody: Giá dự kiến: 25 EUR cho 10 doanh nghiệp đầu, 50 EUR cho doanh nghiệp thứ 11 đến 100, sau đó 100 EUR. Huy hiệu Founding Ten vẫn thuộc về bạn và không cộng thêm thứ hạng. Mức vào tối thiểu không phải vị trí được đảm bảo. Bạn sẽ thấy điều kiện cuối cùng trước khi thanh toán.
+foundingLeft: Còn {open} trên {limit} chỗ với giá {price} EUR.
+foundingThen: Sau đó {next} EUR.
+foundingFull: Founding Ten đã đủ chỗ.
+foundingNow: Nay là {next} EUR.
+foundingRule: Một chỗ được tính sau khi thanh toán được xác nhận.
+chooseBusinessDescSoon: Nhận một chỗ trên bảng xếp hạng doanh nghiệp. Dự kiến tham gia từ {first} EUR.
+chooseBusinessDescBare: Nhận một chỗ trên bảng xếp hạng doanh nghiệp.
+foundingTitleShort: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó giá tăng.
+foundingTitleSoon: {limit} doanh nghiệp đầu tiên với giá dự kiến {first} EUR. Sau đó giá tăng.
+foundingTitleBare: {limit} doanh nghiệp đầu tiên. Sau đó giá tăng.
+foundingSoon: Founding Ten: hiện đã có {taken} trên {limit} chỗ. Sắp mở.
+emptyNote: Chúng tôi chỉ đăng bạn sau khi được duyệt và thanh toán.
+emptyClaim: Nhận vị trí thứ nhất từ {price} EUR
 rankHero: Nơi thế giới nhìn thấy bạn.
 foundingHall: Mười suất cho những người đến đầu tiên. Mỗi suất giữ huy hiệu Founding Ten mãi mãi: huy hiệu ghi nhận thứ tự gia nhập, không phải vị trí trên bảng xếp hạng.
 perksTitle: Một vị trí trên bảng xếp hạng mang lại gì cho bạn

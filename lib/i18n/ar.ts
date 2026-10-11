@@ -10,7 +10,7 @@ titleA: شركتك على
 titleB: الساحة العالمية.
 hero: سيلاحظ العالم شركتك. السؤال الوحيد: هل قبل منافسيك؟ أولاً ترتيب حسب الدعم المدفوع، ثم منافسات تحسمها المهارة.
 discover: أريد أن أُرى
-preparing: قريباً. الأشياء الكبيرة تحتاج وقتاً.
+preparing: ننطلق قريباً. المدفوعات غير مفتوحة بعد، وسترى القواعد قبل الدفع.
 ambition: عالم واحد. منصة واحدة.
 storyNav: القصة
 storyTitle: عالم واحد. منصة واحدة.
@@ -30,7 +30,7 @@ explore: شاهد المنصة
 board: ترتيب الشركات المؤسسة برعاية مدفوعة
 boardDesc: ظهور عالمي مرتب حسب الدعم الترويجي المؤهل والمؤكد.
 all: جميع الشركات
-empty: المنصة فارغة. حتى الآن.
+empty: المنصة فارغة. المركز الأول شاغر.
 emptyDesc: بمجرد اعتماد الشركات الأولى ودفعها، ستراها هنا. لا نختلق أحداً، ولا ترتيباً.
 unavailable: غير متاح حالياً
 retry: يرجى المحاولة بعد قليل.
@@ -104,9 +104,9 @@ skip: تخطي المقدمة
 replay: إعادة المقدمة
 chooseTitle: إلى أين تنتمي؟
 chooseBusiness: شركة
-chooseBusinessDesc: علامة تريد أن تُرى
+chooseBusinessDesc: احجز مكاناً في ترتيب الشركات. من {first} EUR.
 choosePerson: فرد
-choosePersonDesc: شخص يريد أن يُرى
+choosePersonDesc: ترتيب خاص بالأفراد، منفصل عن الشركات.
 chooseLater: أُلقي نظرة فقط
 peopleNav: الأفراد
 peopleTitleA: مكانك على
@@ -140,6 +140,27 @@ previewClear: امسح الاسم
 previewTryIt: جرّب باسم شركتك
 previewShownHere: باسم شركتك، على شاشتك فقط.
 foundingOpen: أماكن Founding Ten المتاحة
+heroEyebrow: موسم التأسيس
+homeTitleA: ليراك الناس
+homeTitleB: قبل منافسيك.
+homeLede: ترتيب مموَّل للشركات: دعم أكبر، مركز أعلى. المركز يُشترى، أما الجودة فلا. ستكون Games مختلفة: القدرة هي التي تحسم، وليس المال.
+claim: احجز مكانك
+seeBoard: عرض الترتيب
+foundingTitle: أول {limit} شركات من {first} EUR. ثم {next}، ثم {later}.
+foundingBody: الأسعار المخطط لها: 25 EUR لأول 10 شركات، و50 EUR للشركات من 11 إلى 100، ثم 100 EUR. تبقى شارة Founding Ten معك ولا تضيف أي مركز. الحد الأدنى للدخول ليس مركزاً مضموناً. سترى الشروط النهائية قبل الدفع.
+foundingLeft: المتبقي {open} من {limit} مكاناً بسعر {price} EUR.
+foundingThen: بعدها {next} EUR.
+foundingFull: اكتمل Founding Ten.
+foundingNow: الآن {next} EUR.
+foundingRule: يُحتسب المكان بعد تأكيد الدفع.
+chooseBusinessDescSoon: احجز مكاناً في ترتيب الشركات. الدخول المخطط له من {first} EUR.
+chooseBusinessDescBare: احجز مكاناً في ترتيب الشركات.
+foundingTitleShort: أول {limit} شركات من {first} EUR. بعدها يرتفع السعر.
+foundingTitleSoon: أول {limit} شركات بسعر مخطط {first} EUR. بعدها يرتفع السعر.
+foundingTitleBare: أول {limit} شركات. بعدها يرتفع السعر.
+foundingSoon: Founding Ten: مُحتسب حتى الآن {taken} من {limit}. نفتح قريباً.
+emptyNote: لن ننشر اسمك إلا بعد الموافقة والدفع.
+emptyClaim: احجز المركز الأول من {price} EUR
 rankHero: مكان يراك فيه العالم.
 foundingHall: عشرة أماكن للأوائل. يحتفظ كل منها بشارة Founding Ten إلى الأبد: فهي تُقدّر ترتيب الانضمام، لا المركز في التصنيف.
 perksTitle: ما يمنحك إياه مكان في التصنيف

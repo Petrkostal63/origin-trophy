@@ -10,7 +10,7 @@ titleA: Ihr Unternehmen
 titleB: auf der Weltbühne.
 hero: Die Welt wird Ihr Unternehmen bemerken. Die Frage ist nur, ob vor Ihrer Konkurrenz. Zuerst eine Rangliste nach bezahlter Unterstützung, später Wettbewerbe, in denen Können entscheidet.
 discover: Ich will gesehen werden
-preparing: Bald geht es los. Große Dinge brauchen einen Moment.
+preparing: Bald geht es los. Zahlungen sind noch nicht möglich, die Regeln sehen Sie vorab.
 ambition: EINE WELT. EIN PODEST.
 storyNav: Geschichte
 storyTitle: Eine Welt. Ein Podest.
@@ -30,7 +30,7 @@ explore: Zum Podest
 board: Gesponserte Rangliste der Gründungsunternehmen
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
 all: Alle Unternehmen
-empty: Das Podest ist leer. Noch.
+empty: Das Podest ist leer. Der erste Platz ist frei.
 emptyDesc: Sobald die ersten Unternehmen freigegeben sind und bezahlt haben, sehen Sie sie hier. Wir erfinden niemanden, auch keine Reihenfolge.
 unavailable: Derzeit nicht verfügbar
 retry: Bitte versuchen Sie es in Kürze erneut.
@@ -104,9 +104,9 @@ skip: Intro überspringen
 replay: Intro erneut abspielen
 chooseTitle: Wo gehören Sie hin?
 chooseBusiness: Ein Unternehmen
-chooseBusinessDesc: Eine Marke, die gesehen werden will
+chooseBusinessDesc: Sichern Sie sich einen Platz auf der Unternehmensrangliste. Ab {first} EUR.
 choosePerson: Eine Einzelperson
-choosePersonDesc: Ein Mensch, der gesehen werden will
+choosePersonDesc: Eine eigene Rangliste, getrennt von Unternehmen.
 chooseLater: Ich schaue nur
 peopleNav: Einzelpersonen
 peopleTitleA: Ihr Platz auf der
@@ -140,6 +140,27 @@ previewClear: Namen löschen
 previewTryIt: Probieren Sie es mit dem Namen Ihres Unternehmens
 previewShownHere: Mit dem Namen Ihres Unternehmens gezeigt, nur auf Ihrem Bildschirm.
 foundingOpen: Freie Founding-Ten-Plätze
+heroEyebrow: GRÜNDUNGSSAISON
+homeTitleA: Werden Sie gesehen,
+homeTitleB: bevor es die Konkurrenz wird.
+homeLede: Eine gesponserte Rangliste für Unternehmen: mehr Unterstützung, höherer Platz. Den Platz können Sie kaufen, Qualität nicht. Die Games werden anders: Können entscheidet, nie Geld.
+claim: Sichern Sie sich Ihren Platz
+seeBoard: Rangliste ansehen
+foundingTitle: Die ersten {limit} Unternehmen ab {first} EUR. Dann {next}, dann {later}.
+foundingBody: Geplante Preise: 25 EUR für die ersten 10, 50 EUR für Unternehmen 11 bis 100, danach 100 EUR. Das Founding-Ten-Abzeichen bleibt Ihnen, es verleiht keinen Rang. Der Mindesteinstieg ist kein garantierter Platz. Die endgültigen Bedingungen sehen Sie vor der Zahlung.
+foundingLeft: Noch {open} von {limit} Plätzen für {price} EUR.
+foundingThen: Danach {next} EUR.
+foundingFull: Founding Ten ist voll.
+foundingNow: Jetzt {next} EUR.
+foundingRule: Ein Platz zählt, sobald die Zahlung bestätigt ist.
+chooseBusinessDescSoon: Sichern Sie sich einen Platz auf der Unternehmensrangliste. Geplanter Einstieg ab {first} EUR.
+chooseBusinessDescBare: Sichern Sie sich einen Platz auf der Unternehmensrangliste.
+foundingTitleShort: Die ersten {limit} Unternehmen ab {first} EUR. Danach steigt der Preis.
+foundingTitleSoon: Die ersten {limit} Unternehmen zu geplanten {first} EUR. Danach steigt der Preis.
+foundingTitleBare: Die ersten {limit} Unternehmen. Danach steigt der Preis.
+foundingSoon: Founding Ten: bisher {taken} von {limit} vergeben. Wir öffnen bald.
+emptyNote: Wir veröffentlichen Sie erst nach Freigabe und Zahlung.
+emptyClaim: Ersten Platz sichern ab {price} EUR
 rankHero: Ein Ort, an dem die Welt Sie sieht.
 foundingHall: Zehn Plätze für die Ersten. Jeder behält das Founding-Ten-Abzeichen für immer: Es würdigt die Reihenfolge des Einstiegs, nie die Position in der Rangliste.
 perksTitle: Was Ihnen ein Platz in der Rangliste bringt

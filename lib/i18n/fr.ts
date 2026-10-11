@@ -10,7 +10,7 @@ titleA: Votre société sur la
 titleB: scène mondiale.
 hero: Le monde remarquera votre entreprise. Reste à savoir si ce sera avant vos concurrents. D’abord un classement selon le soutien payé, puis des compétitions où le talent décide.
 discover: Je veux me montrer
-preparing: Lancement bientôt. Les grandes choses prennent un instant.
+preparing: Lancement bientôt. Aucun paiement pour l’instant, les règles vous seront montrées d’avance.
 ambition: UN MONDE. UN PODIUM.
 storyNav: Histoire
 storyTitle: Un monde. Un podium.
@@ -30,7 +30,7 @@ explore: Voir le podium
 board: Classement sponsorisé des entreprises fondatrices
 boardDesc: Une visibilité mondiale classée selon le soutien promotionnel admissible confirmé.
 all: Toutes les entreprises
-empty: Le podium est vide. Pour l’instant.
+empty: Le podium est vide. La première place est libre.
 emptyDesc: Dès que les premières entreprises seront approuvées et auront payé, vous les verrez ici. Nous n’inventons personne, ni aucun classement.
 unavailable: Indisponible pour le moment
 retry: Veuillez réessayer dans quelques instants.
@@ -104,9 +104,9 @@ skip: Passer l’introduction
 replay: Revoir l’introduction
 chooseTitle: Où est votre place ?
 chooseBusiness: Une entreprise
-chooseBusinessDesc: Une marque qui veut être vue
+chooseBusinessDesc: Prenez place dans le classement des entreprises. Dès {first} EUR.
 choosePerson: Une personne
-choosePersonDesc: Quelqu’un qui veut être vu
+choosePersonDesc: Votre propre classement, séparé des entreprises.
 chooseLater: Je jette juste un œil
 peopleNav: Personnes
 peopleTitleA: Votre place sur la
@@ -140,6 +140,27 @@ previewClear: Effacer le nom
 previewTryIt: Essayez avec le nom de votre entreprise
 previewShownHere: Affiché avec le nom de votre entreprise, sur votre écran uniquement.
 foundingOpen: Places Founding Ten libres
+heroEyebrow: SAISON FONDATRICE
+homeTitleA: Faites-vous remarquer
+homeTitleB: avant la concurrence.
+homeLede: Un classement sponsorisé d’entreprises : plus de soutien, meilleure position. La position s’achète, pas la qualité. Les Games seront différents : le talent décide, jamais l’argent.
+claim: Réserver votre place
+seeBoard: Voir le classement
+foundingTitle: Les {limit} premières entreprises dès {first} EUR. Puis {next}, puis {later}.
+foundingBody: Prix prévus : 25 EUR pour les 10 premières, 50 EUR pour les entreprises 11 à 100, puis 100 EUR. Le badge Founding Ten vous reste acquis, sans ajouter de rang. L’entrée minimale n’est pas une position garantie. Les conditions finales s’affichent avant le paiement.
+foundingLeft: Places restantes : {open} sur {limit}, à {price} EUR.
+foundingThen: Ensuite {next} EUR.
+foundingFull: Founding Ten est complet.
+foundingNow: Désormais {next} EUR.
+foundingRule: Une place compte une fois le paiement confirmé.
+chooseBusinessDescSoon: Prenez place dans le classement des entreprises. Entrée prévue dès {first} EUR.
+chooseBusinessDescBare: Prenez place dans le classement des entreprises.
+foundingTitleShort: Les {limit} premières entreprises dès {first} EUR. Ensuite le prix monte.
+foundingTitleSoon: Les {limit} premières entreprises à {first} EUR prévus. Ensuite le prix monte.
+foundingTitleBare: Les {limit} premières entreprises. Ensuite le prix monte.
+foundingSoon: Founding Ten : {taken} places sur {limit} occupées pour l’instant. Ouverture prochaine.
+emptyNote: Nous ne vous publions qu’après validation et paiement.
+emptyClaim: Prendre la première place dès {price} EUR
 rankHero: Un lieu où le monde vous voit.
 foundingHall: Dix places pour les premiers. Chacune garde le badge Founding Ten pour toujours : il distingue l’ordre d’arrivée, jamais la position dans le classement.
 perksTitle: Ce que vous apporte une place au classement

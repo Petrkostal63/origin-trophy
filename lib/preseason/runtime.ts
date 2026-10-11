@@ -29,13 +29,14 @@ const activePricing=cache(async()=>(await repository().pricing("preseason"))??la
  * before any is stored. Null when it cannot be read, and while the campaign
  * is closed: then no count is shown rather than places nobody can take.
  */
-export async function foundingPlaces():Promise<{limit:number;taken:number;open:number}|null> {
+export async function foundingPlaces():Promise<{limit:number;taken:number;open:number;tiers:readonly {throughOrdinal:number|null;minimumMinor:number}[]}|null> {
   try {
     const repo=repository();
     const [pricing,taken]=await Promise.all([activePricing(),repo.foundingTenTaken({campaignId:"preseason",mode:"live"})]);
     if(!campaignOpen(pricing,Date.now()))return null;
     const limit=pricing.foundingBadgeLimit;
-    return {limit,taken:Math.min(limit,taken),open:Math.max(0,limit-taken)};
+    const counted=Math.min(limit,taken);
+    return {limit,taken:counted,open:limit-counted,tiers:pricing.tiers.map(({throughOrdinal,minimumMinor})=>({throughOrdinal,minimumMinor}))};
   } catch {
     console.error("founding_places_unavailable");
     return null;

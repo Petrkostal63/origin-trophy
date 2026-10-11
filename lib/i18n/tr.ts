@@ -10,7 +10,7 @@ titleA: Dünya sahnesinde
 titleB: şirketiniz.
 hero: Dünya şirketinizi fark edecek. Soru şu: rakiplerinizden önce mi? Önce ücretli desteğe dayalı bir sıralama, sonra becerinin belirlediği yarışmalar.
 discover: Görünmek istiyorum
-preparing: Yakında başlıyoruz. Büyük işler biraz zaman alır.
+preparing: Yakında başlıyoruz. Ödemeler henüz açık değil, kuralları önceden göreceksin.
 ambition: TEK DÜNYA. TEK KÜRSÜ.
 storyNav: Hikâye
 storyTitle: Tek dünya. Tek kürsü.
@@ -30,7 +30,7 @@ explore: Kürsüye bakın
 board: Sponsorlu Kurucu Şirketler Sıralaması
 boardDesc: Onaylanmış uygun tanıtım desteğine göre küresel görünürlük.
 all: Tüm şirketler
-empty: Kürsü boş. Şimdilik.
+empty: Kürsü boş. Birinci yer serbest.
 emptyDesc: İlk şirketler onaylanıp ödeme yaptığında onları burada göreceksiniz. Kimseyi uydurmuyoruz, sıralamayı da.
 unavailable: Şu anda kullanılamıyor
 retry: Lütfen biraz sonra tekrar deneyin.
@@ -104,9 +104,9 @@ skip: Girişi atla
 replay: Girişi yeniden oynat
 chooseTitle: Yeriniz neresi?
 chooseBusiness: Bir şirket
-chooseBusinessDesc: Görülmek isteyen bir marka
+chooseBusinessDesc: Şirketler sıralamasında yerini al. {first} EUR’dan.
 choosePerson: Bir birey
-choosePersonDesc: Görülmek isteyen biri
+choosePersonDesc: Şirketlerden ayrı, kendi sıralaman.
 chooseLater: Sadece göz atıyorum
 peopleNav: Bireyler
 peopleTitleA: Dünya sahnesinde
@@ -140,6 +140,27 @@ previewClear: Adı temizle
 previewTryIt: Şirketinizin adıyla deneyin
 previewShownHere: Şirketinizin adıyla gösteriliyor, yalnızca sizin ekranınızda.
 foundingOpen: Boş Founding Ten yerleri
+heroEyebrow: KURUCU SEZON
+homeTitleA: Rakiplerinden önce
+homeTitleB: seni görsünler.
+homeLede: Şirketler için sponsorlu bir sıralama: daha çok destek, daha yüksek konum. Konumu satın alabilirsin, kaliteyi alamazsın. Games farklı olacak: beceri belirler, asla para.
+claim: Yerini al
+seeBoard: Sıralamaya bak
+foundingTitle: İlk {limit} şirket için {first} EUR’dan. Sonra {next}, sonra {later}.
+foundingBody: Planlanan fiyatlar: ilk 10 şirket için 25 EUR, 11 ile 100 arasındaki şirketler için 50 EUR, sonra 100 EUR. Founding Ten rozeti sende kalır, konum eklemez. Asgari giriş garanti bir konum değildir. Nihai koşulları ödemeden önce göreceksin.
+foundingLeft: {limit} yerin {open} tanesi kaldı, {price} EUR.
+foundingThen: Sonra {next} EUR.
+foundingFull: Founding Ten doldu.
+foundingNow: Şimdi {next} EUR.
+foundingRule: Bir yer, ödeme onaylandığında sayılır.
+chooseBusinessDescSoon: Şirketler sıralamasında yerini al. Planlanan giriş {first} EUR’dan.
+chooseBusinessDescBare: Şirketler sıralamasında yerini al.
+foundingTitleShort: İlk {limit} şirket {first} EUR’dan. Sonra fiyat artar.
+foundingTitleSoon: İlk {limit} şirket için planlanan {first} EUR. Sonra fiyat artar.
+foundingTitleBare: İlk {limit} şirket. Sonra fiyat artar.
+foundingSoon: Founding Ten: şimdilik {limit} yerin {taken} tanesi dolu. Yakında açılıyoruz.
+emptyNote: Seni yalnızca onay ve ödemeden sonra yayımlarız.
+emptyClaim: 1. yeri {price} EUR’dan al
 rankHero: Dünyanın sizi gördüğü yer.
 foundingHall: İlk gelenler için on yer. Her biri Founding Ten rozetini sonsuza dek korur: rozet sıralamadaki yeri değil, katılım sırasını onurlandırır.
 perksTitle: Sıralamada bir yer size ne kazandırır

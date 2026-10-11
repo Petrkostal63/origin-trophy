@@ -1,4 +1,6 @@
 import { SiteLink } from "@/components/site-link";
+import { FoundingCounter } from "@/components/founding-counter";
+import { foundingPlaces } from "@/lib/preseason/runtime";
 import { getLanguage } from "@/lib/i18n/server";
 import { businessJoinActionsFor } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
@@ -17,7 +19,7 @@ export const dynamic="force-dynamic";
  * forbids.
  */
 export default async function JoinPage() {
-  const [{t,f:flows},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const [{t,f:flows,locale},viewer,places]=await Promise.all([getLanguage(),readViewer(),foundingPlaces()]);
   const draft=viewer?await readDraftFor(viewer.accountId):null;
 
   // What the Business card offers is the step the server's own draft view says
@@ -32,6 +34,7 @@ export default async function JoinPage() {
     <section className="join-intro">
       <h1>{flows.joinTitleNew}</h1>
       <p className="profile-summary">{flows.joinIntroNew}</p>
+      <FoundingCounter places={places} t={t} locale={locale}/>
     </section>
 
     <div className="vertical-choice">

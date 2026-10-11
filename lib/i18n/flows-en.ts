@@ -91,8 +91,8 @@ export const flows={
   joinBusiness:"Business", joinBusinessDesc:"Companies, brands and organizations. This is the path that is open now.",
   joinBusinessCta:"Start a Business application",
   joinBusinessResume:"Resume your Business application",
-  joinPeople:"People", joinPeopleDesc:"Individuals, creators, athletes and public figures. Coming later — People onboarding is not open and nothing here can be started yet.",
-  joinPeopleBadge:"Coming later",
+  joinPeople:"People", joinPeopleDesc:"Individuals, creators, athletes and public figures. People is part of the launch: you can create an account now. Profile onboarding is the next step and is not open yet, so there is nothing to apply for here.",
+  joinPeopleBadge:"Opening soon",
   joinSignInFirst:"Sign in to start a Business application.",
   joinVerifyFirst:"Confirm your account email before starting a Business application.",
   // "Resume" is only true of an application that is still being written. A

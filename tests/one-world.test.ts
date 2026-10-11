@@ -181,7 +181,7 @@ test("a hero headline balances both its parts, and the companies' is capped besi
   assert.ok(read("lib/sky/scene.ts").includes("framedView(s.moon.direction,s.sun.direction,Math.min(vertical,across),4.6,undefined,shift!==0)"));
   // A line ending in a forced break is never balanced: the second part is a
   // block of its own, not the line after a <br>.
-  assert.match(read("app/page.tsx"),/<h1>\{t\.titleA\} <em>\{t\.titleB\}<\/em><\/h1>/);
+  assert.match(read("app/page.tsx"),/<h1>\{t\.homeTitleA\} <em>\{t\.homeTitleB\}<\/em><\/h1>/);
   assert.match(read("app/people/page.tsx"),/<h1>\{t\.peopleTitleA\} <em>\{t\.peopleTitleB\}<\/em><\/h1>/);
   const css=read("app/prestige.css");
   for(const rule of [".hero-content h1 em { display:block; }",

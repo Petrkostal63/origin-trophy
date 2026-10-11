@@ -35,13 +35,13 @@ async function load(source:string,exported="default") {
     bundle:true,write:false,format:"esm",platform:"node",target:"es2022",jsx:"automatic",tsconfig:"tsconfig.json",
     external:["react","react/jsx-runtime"],plugins:[{name:"support-route-boundaries",setup(build){
       build.onResolve({filter:/^(@\/lib\/(preseason\/runtime|business\/server|i18n\/server)|next\/navigation)$/},args=>({path:args.path,namespace:"support-harness"}));
-      build.onResolve({filter:/^(@\/components\/(share-card-actions|ui\/table)|\.\/podium-preview)$/},()=>({path:"unused",namespace:"support-harness"}));
+      build.onResolve({filter:/^(@\/components\/(share-card-actions|ui\/table)|\.\/podium-preview|\.\/empty-board-action)$/},()=>({path:"unused",namespace:"support-harness"}));
       build.onLoad({filter:/.*/,namespace:"support-harness"},args=>({loader:"js",contents:
         args.path.includes("preseason/runtime")?"export const publicBoard=()=>globalThis.__supportInfoHarness.board();"
         :args.path.includes("business/server")?"export const readPublicLogoFor=id=>globalThis.__supportInfoHarness.logo(id);"
         :args.path.includes("i18n/server")?"export const getLanguage=()=>globalThis.__supportInfoHarness.language();"
         :args.path==="next/navigation"?'export function notFound(){throw new Error("NEXT_NOT_FOUND");}'
-        :"export const ShareCardActions=()=>null,PodiumPreview=()=>null,Table=()=>null,TableHeader=()=>null,TableBody=()=>null,TableRow=()=>null,TableHead=()=>null,TableCell=()=>null;"}));
+        :"export const ShareCardActions=()=>null,PodiumPreview=()=>null,EmptyBoardAction=()=>null,Table=()=>null,TableHeader=()=>null,TableBody=()=>null,TableRow=()=>null,TableHead=()=>null,TableCell=()=>null;"}));
     }}]});
   const file=path.resolve(`.support-info-route-${process.pid}-${temp.length}.mjs`);writeFileSync(file,built.outputFiles[0].text);temp.push(file);
   return (await import(pathToFileURL(file).href)).render as (props?:unknown)=>Promise<React.ReactElement>;

@@ -17,8 +17,8 @@ const temporary:string[]=[];
 after(()=>{for(const file of temporary)fs.unlinkSync(file);if(previous===undefined)delete globals.__standingPageHarness;else globals.__standingPageHarness=previous;});
 async function page(source:string){
   const built=await esbuild.build({entryPoints:[source],bundle:true,write:false,format:"esm",platform:"node",target:"es2022",jsx:"automatic",tsconfig:"tsconfig.json",external:["react","react-dom","react/jsx-runtime"],plugins:[{name:"standing-page-read-boundaries",setup(build){
-    build.onResolve({filter:/^(@\/lib\/(preseason\/runtime|i18n\/server)|next\/headers)$/},args=>({path:args.path,namespace:"standing-harness"}));
-    build.onLoad({filter:/.*/,namespace:"standing-harness"},args=>({loader:"js",contents:args.path.includes("preseason/runtime")?"export const publicBoard=()=>globalThis.__standingPageHarness.board();":args.path.includes("i18n/server")?"export const getLanguage=()=>globalThis.__standingPageHarness.language();":"export const headers=async()=>new Headers({'cf-ipcountry':'CZ'});"}));
+    build.onResolve({filter:/^(@\/lib\/(preseason\/runtime|i18n\/server|auth\/viewer)|next\/headers)$/},args=>({path:args.path,namespace:"standing-harness"}));
+    build.onLoad({filter:/.*/,namespace:"standing-harness"},args=>({loader:"js",contents:args.path.includes("preseason/runtime")?"export const publicBoard=()=>globalThis.__standingPageHarness.board(),foundingPlaces=async()=>null;":args.path.includes("auth/viewer")?"export const readViewer=async()=>null;":args.path.includes("i18n/server")?"export const getLanguage=()=>globalThis.__standingPageHarness.language();":"export const headers=async()=>new Headers({'cf-ipcountry':'CZ'});"}));
   }}]});
   const file=path.resolve(`.standing-page-${process.pid}-${temporary.length}.mjs`);fs.writeFileSync(file,built.outputFiles[0].text);temporary.push(file);
   return (await import(pathToFileURL(file).href)).default as ()=>Promise<React.ReactElement>;

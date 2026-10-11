@@ -10,7 +10,7 @@ titleA: Sua empresa no
 titleB: palco mundial.
 hero: O mundo vai notar a sua empresa. A questão é se antes da sua concorrência. Primeiro, um ranking por apoio pago; depois, competições em que a habilidade decide.
 discover: Quero aparecer
-preparing: Lançamento em breve. Grandes coisas levam um momento.
+preparing: Lançamento em breve. Ainda sem pagamentos; vais ver as regras antes de pagar.
 ambition: UM MUNDO. UM PÓDIO.
 storyNav: História
 storyTitle: Um mundo. Um pódio.
@@ -30,7 +30,7 @@ explore: Ver o pódio
 board: Classificação patrocinada de empresas fundadoras
 boardDesc: Visibilidade global ordenada pelo apoio promocional elegível confirmado.
 all: Todas as empresas
-empty: O pódio está vazio. Por enquanto.
+empty: O pódio está vazio. O primeiro lugar está livre.
 emptyDesc: Assim que as primeiras empresas forem aprovadas e pagarem, você as verá aqui. Não inventamos ninguém, nem a ordem.
 unavailable: Indisponível no momento
 retry: Tente novamente em instantes.
@@ -104,9 +104,9 @@ skip: Pular introdução
 replay: Repetir introdução
 chooseTitle: Qual é o seu lugar?
 chooseBusiness: Uma empresa
-chooseBusinessDesc: Uma marca que quer ser vista
+chooseBusinessDesc: Ocupa um lugar no ranking de empresas. A partir de {first} EUR.
 choosePerson: Uma pessoa
-choosePersonDesc: Alguém que quer ser visto
+choosePersonDesc: O teu próprio ranking, separado das empresas.
 chooseLater: Só estou espiando
 peopleNav: Pessoas
 peopleTitleA: Seu lugar no
@@ -140,6 +140,27 @@ previewClear: Apagar o nome
 previewTryIt: Experimente com o nome da sua empresa
 previewShownHere: Com o nome da sua empresa, só na sua tela.
 foundingOpen: Vagas Founding Ten livres
+heroEyebrow: ÉPOCA FUNDADORA
+homeTitleA: Que te vejam
+homeTitleB: antes da concorrência.
+homeLede: Um ranking patrocinado de empresas: mais apoio, melhor posição. A posição compra-se, a qualidade não. Os Games serão diferentes: decide a competência, nunca o dinheiro.
+claim: Garantir o teu lugar
+seeBoard: Ver o ranking
+foundingTitle: As primeiras {limit} empresas a partir de {first} EUR. Depois {next}, depois {later}.
+foundingBody: Preços previstos: 25 EUR para as primeiras 10, 50 EUR para as empresas 11 a 100 e depois 100 EUR. O selo Founding Ten fica contigo e não acrescenta posição. A entrada mínima não é uma posição garantida. Vais ver as condições finais antes de pagar.
+foundingLeft: Restam {open} de {limit} lugares a {price} EUR.
+foundingThen: Depois, {next} EUR.
+foundingFull: O Founding Ten está esgotado.
+foundingNow: Agora, {next} EUR.
+foundingRule: Um lugar conta quando o pagamento é confirmado.
+chooseBusinessDescSoon: Ocupa um lugar no ranking de empresas. Entrada prevista a partir de {first} EUR.
+chooseBusinessDescBare: Ocupa um lugar no ranking de empresas.
+foundingTitleShort: As primeiras {limit} empresas a partir de {first} EUR. Depois o preço sobe.
+foundingTitleSoon: As primeiras {limit} empresas a {first} EUR previstos. Depois o preço sobe.
+foundingTitleBare: As primeiras {limit} empresas. Depois o preço sobe.
+foundingSoon: Founding Ten: até agora {taken} de {limit} ocupados. Abrimos em breve.
+emptyNote: Só te publicamos depois da aprovação e do pagamento.
+emptyClaim: Ocupar o primeiro lugar a partir de {price} EUR
 rankHero: Um lugar onde o mundo vê você.
 foundingHall: Dez vagas para os primeiros. Cada uma mantém para sempre o selo Founding Ten: ele reconhece a ordem de entrada, nunca a posição no ranking.
 perksTitle: O que uma vaga no ranking oferece

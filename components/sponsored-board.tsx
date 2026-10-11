@@ -5,6 +5,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import type { BoardRow } from "@/lib/preseason/rules";
 import { getLanguage } from "@/lib/i18n/server";
 import { PodiumPreview } from "./podium-preview";
+import { EmptyBoardAction } from "./empty-board-action";
 export const euro=(minor:number,locale="en")=>new Intl.NumberFormat(locale,{style:"currency",currency:"EUR"}).format(minor/100);
 export async function SponsoredDisclosure() {
   const {t,locale}=await getLanguage();
@@ -16,8 +17,9 @@ export async function SponsoredDisclosure() {
 export async function SponsoredBoard({rows,state,podium=false}:{rows:BoardRow[];state:"ready"|"unavailable";podium?:boolean}) {
   const {t,locale}=await getLanguage();
   if(state==="unavailable")return <div className="board-empty" role="status"><h2>{t.unavailable}</h2><p>{t.retry}</p></div>;
-  const emptyText=<><p className="eyebrow">{t.chapter}</p><h2>{t.empty}</h2><p>{t.emptyDesc}</p></>;
-  const join=<SiteLink className="nav-cta" href="/join">{experienceLabels(locale).join}</SiteLink>;
+  const emptyText=<><p className="eyebrow">{t.chapter}</p><h2>{t.empty}</h2><p>{t.emptyDesc}</p><p className="board-empty-note">{t.emptyNote}</p></>;
+  // The empty board invites; see EmptyBoardAction for when it may show a price.
+  const join=<EmptyBoardAction/>;
   // Where the podium would stand, the empty podium: the fact the copy states,
   // drawn - with a field to picture your own company on its first place, as a
   // preview on your own screen only. Only on the surface that shows a podium
