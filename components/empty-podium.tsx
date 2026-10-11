@@ -1,3 +1,6 @@
+import { nameFace, textWidth } from "@/lib/text-measure";
+import { FittedText } from "./fitted-text";
+
 /**
  * The podium as it honestly is before launch: three places, none of them taken
  * - staged like the moment before a ceremony. Three spotlights fall on three
@@ -36,9 +39,39 @@ const PEDESTALS=[
 const WIDTH=148;
 const FLOOR=362;
 const SEAT=62;
+/** The widest a claimant's plate may be: wider than the first place, short of the others' marks. */
+const PLATE=228;
 
 /** Where the first place's seat is centred, which is where a claimant lands. */
 const FIRST={x:246+WIDTH/2,y:184-24-SEAT/2};
+
+/**
+ * Roughly how wide a name sets on the plate, in viewBox units, with the
+ * plate's own letter-spacing (.06em): the shared estimate (lib/text-measure.ts).
+ * The browser then measures each line (FittedText), so the estimate only sizes
+ * the plate and the first frame.
+ */
+export function plateTextWidth(text:string,size:number):number {
+  return textWidth(text,size,.06);
+}
+
+/** A long name with a space breaks onto two lines nearest its middle; a single word stays whole. */
+export function plateLines(name:string):string[] {
+  const words=name.split(" ");
+  if([...name].length<=18||words.length<2)return [name];
+  let best=[name], gap=Infinity;
+  for(let i=1;i<words.length;i++){
+    const first=words.slice(0,i).join(" "), second=words.slice(i).join(" ");
+    const difference=Math.abs(plateTextWidth(first,1)-plateTextWidth(second,1));
+    if(difference<gap){ best=[first,second]; gap=difference; }
+  }
+  return best;
+}
+
+export { nameFace };
+
+/** Names on the plate stay as typed: page translators leave the picture alone. */
+export const NO_TRANSLATE={translate:"no"} as object;
 
 /** Stops for each metal: light, shadow, highlight, shadow, light. */
 const METALS={
@@ -57,7 +90,7 @@ function reserved(cx:number,cy:number,size:number,arm:number) {
 
 export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:string;tag?:string}) {
   const place=(rank:number)=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(rank);
-  return <svg className="empty-podium" viewBox="0 0 640 400" aria-hidden="true" focusable="false" direction="ltr">
+  return <svg className="empty-podium" viewBox="0 0 640 400" aria-hidden="true" focusable="false" direction="ltr" {...NO_TRANSLATE}>
     <defs>
       {Object.entries(METALS).map(([metal,[a,b,c,d,e]])=>
         <linearGradient key={metal} id={`ot-podium-${metal}`} x1="0" y1="0" x2="1" y2="1">
@@ -93,6 +126,10 @@ export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:strin
         <rect x="0" y={FLOOR} width="640" height={400-FLOOR} fill="url(#ot-podium-mirror)"/>
       </mask>
       <filter id="ot-podium-soft" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
+      <linearGradient id="ot-podium-sweep" x1="0" y1="0" x2="1" y2="0">
+        <stop stopColor="#fff3cf" stopOpacity="0"/><stop offset=".5" stopColor="#fff3cf" stopOpacity=".5"/>
+        <stop offset="1" stopColor="#fff3cf" stopOpacity="0"/>
+      </linearGradient>
     </defs>
     <ellipse cx="320" cy="150" rx="210" ry="175" fill="url(#ot-podium-light)" className="empty-podium-light"/>
     {/* The spotlights, and the pools of light they leave on each pedestal. */}
@@ -134,13 +171,16 @@ export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:strin
     {[[306,40,1.4],[331,78,1],[318,112,1.6],[296,150,.9],[343,136,1.2],[312,22,.8],[337,168,1]].map(([x,y,r],index)=>
       <circle key={index} className="empty-podium-mote" cx={x} cy={y} r={r} fill="#f7e4b3" style={{animationDelay:`${-index*1.3}s`}}/>)}
     {claimant&&(()=>{
-      // A plate as wide as the name needs, never wider than the first place;
-      // a name longer still is set narrower rather than cut.
-      const size=claimant.length>16?12:claimant.length>10?14:16;
-      const natural=claimant.length*size*0.62;
-      const width=Math.min(WIDTH,Math.max(SEAT,natural+28));
-      const fit=natural>width-20?{textLength:width-20,lengthAdjust:"spacingAndGlyphs" as const}:{};
+      // A plate as wide as the name needs - up to PLATE, so the name reads at
+      // phone size. A long name with a space sets on two lines; a name longer
+      // still is set narrower rather than cut, never past the plate.
+      const lines=plateLines(claimant);
+      const size=lines.length>1?18:[...claimant].length>14?20:24;
+      const widest=Math.max(...lines.map(line=>plateTextWidth(line,size)));
+      const width=Math.min(PLATE,Math.max(SEAT,widest+32));
+      const face=nameFace(claimant);
       return <g className="empty-podium-claimant">
+        <ellipse className="empty-podium-claim-glow" cx={FIRST.x} cy={FIRST.y} rx={width/2+46} ry="58" fill="url(#ot-podium-pool-gold)"/>
         <circle className="empty-podium-burst" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
           stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
         <circle className="empty-podium-burst empty-podium-burst-late" cx={FIRST.x} cy={FIRST.y} r="44" fill="none"
@@ -148,10 +188,17 @@ export function EmptyPodium({locale,claimant,tag}:{locale:string;claimant?:strin
         <g className="empty-podium-token">
           <rect x={FIRST.x-width/2} y={FIRST.y-SEAT/2} width={width} height={SEAT} fill="#16140f"
             stroke="url(#ot-podium-gold)" strokeWidth="1.5"/>
-          <text x={FIRST.x} y={FIRST.y+size*0.35} textAnchor="middle" fontSize={size} fontWeight="600"
-            fill="url(#ot-podium-gold)" className="empty-podium-claimant-name" {...fit}>{claimant}</text>
+          {lines.map((line,index)=><FittedText key={index} x={FIRST.x} y={FIRST.y+size*.35+(lines.length>1?(index?11:-11):0)}
+            textAnchor="middle" fontSize={size} fontWeight="600" fill="url(#ot-podium-gold)"
+            className="empty-podium-claimant-name" data-face={face} max={width-24} estimate={plateTextWidth(line,size)}>{line}</FittedText>)}
+          {/* A light passes over the plate each time the name changes, as if
+              the letters had just been cut; the nested viewport keeps it on
+              the plate. Stylesheet motion only, never under reduced motion. */}
+          <svg key={claimant} className="empty-podium-sweep" x={FIRST.x-width/2} y={FIRST.y-SEAT/2} width={width} height={SEAT} overflow="hidden">
+            <rect width="45%" height="100%" fill="url(#ot-podium-sweep)"/>
+          </svg>
         </g>
-        {tag&&<text x={FIRST.x} y={FIRST.y-SEAT/2-10} textAnchor="middle" fontSize="10" fontWeight="600"
+        {tag&&<text x={FIRST.x} y={FIRST.y-SEAT/2-12} textAnchor="middle" fontSize="18" fontWeight="600"
           fill="url(#ot-podium-gold)" className="empty-podium-tag">{tag}</text>}
       </g>;
     })()}

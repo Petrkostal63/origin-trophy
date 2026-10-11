@@ -134,6 +134,7 @@ function persistedBoard() {
   }
   const db:Database={prepare,async batch<T>(statements:Statement[]){return Promise.all(statements.map(s=>s.all<T>()));}};
   sql.prepare("INSERT INTO pricing_versions VALUES (?,?,?,?,?)").run(launchPricing.id,"preseason",JSON.stringify(launchPricing),1,1);
+  const ordinals={live:0,test:0};
   for(const id of ["live","rival","unverified","ineligible","zero","refunded","test-only"]) {
     sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,verification,ranking_eligible,created_at)
       VALUES (?,?,?,?,?,?,'CZ','Technology',?,?,1)`).run(id,id,id,id,id,id+".test",id==="unverified"?"pending":"verified",id==="ineligible"?0:1);
@@ -145,6 +146,12 @@ function persistedBoard() {
       VALUES (?,?,?,'preseason',?,'entry',2500,2500,'EUR',?,'founding-ten',1,1000)`).run("order-"+id,id,id,id==="test-only"?"test":"live",launchPricing.id);
     sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,occurred_at,recorded_at,payload_hash)
       VALUES (?,?,?,1,?,2500,?,10,10,'hash')`).run("event-"+id,"provider-"+id,"order-"+id,id==="refunded"?"refunded":"confirmed",id==="refunded"?2500:0);
+    // The board lists only companies holding a live founding entry (a fully refunded company's was removed).
+    if(id!=="refunded"){
+      const mode=id==="test-only"?"test":"live";
+      sql.prepare("INSERT INTO founding_entries(company_id,campaign_id,mode,ordinal,confirmed_at,order_id,founding_ten) VALUES (?,'preseason',?,?,1,?,1)")
+        .run(id,mode,++ordinals[mode],"order-"+id);
+    }
   }
   sql.prepare(`INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at)
     VALUES ('person','person','person','Person','CZ','Other','active','published','verified','clear',1,1,1)`).run();

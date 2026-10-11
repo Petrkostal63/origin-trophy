@@ -48,6 +48,8 @@ import type { Database, Statement } from "../lib/preseason/repository.ts";
  */
 function migratedDatabase() {
   const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+  // Default synthetic fixture epoch; explicit race clocks override this, and native expiry tests install no override.
+  installDatabaseClock(sql,()=>1_000);
   for(const file of readdirSync("drizzle").filter(file=>file.endsWith(".sql")).sort())
     sql.exec(readFileSync(`drizzle/${file}`,"utf8"));
   return sql;
@@ -739,12 +741,13 @@ test("the published document says the things the product actually does",()=>{
 });
 
 // 13
-test("no payment or checkout is enabled by accepting these terms",()=>{
-  assert.equal(PAYMENT_CHECKOUT_AVAILABLE,false,
-    "the participation terms do not open a checkout");
-  assert.ok(PAYMENT_PLATFORM_GAPS.includes("payment_terms_not_recorded"),
-    "payment/refund/cancellation terms still do not exist, and the gap must still say so");
-  assert.ok(PAYMENT_PLATFORM_GAPS.includes("checkout_not_implemented"));
+test("no payment is taken by accepting these terms: payment has its own, separate terms",()=>{
+  // The checkout exists (P0.5, test mode), and it asks for the separate payment
+  // terms - recorded per order, still a draft for legal review - never for these.
+  assert.equal(PAYMENT_CHECKOUT_AVAILABLE,true);
+  assert.ok(PAYMENT_PLATFORM_GAPS.includes("payment_terms_draft"),
+    "the payment terms are a draft, and the gap must still say so");
+  assert.ok(PAYMENT_PLATFORM_GAPS.includes("live_payments_not_enabled"));
   const text=BUSINESS_PARTICIPATION_TERMS.sections
     .flatMap(section=>section.points).join(" ").toLowerCase();
   assert.ok(text.includes("separate from this document"));

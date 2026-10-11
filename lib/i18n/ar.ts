@@ -6,12 +6,26 @@ countries: الدول
 sectors: القطاعات
 entry: الشركات المؤسسة
 chapter: فصل التأسيس
-titleA: مكانك على
+titleA: شركتك على
 titleB: الساحة العالمية.
-hero: سيلاحظك العالم. السؤال الوحيد: هل قبل منافسيك؟ أولاً ترتيب حسب الدعم المدفوع، ثم منافسات تحسمها المهارة.
+hero: سيلاحظ العالم شركتك. السؤال الوحيد: هل قبل منافسيك؟ أولاً ترتيب حسب الدعم المدفوع، ثم منافسات تحسمها المهارة.
 discover: أريد أن أُرى
 preparing: ننطلق قريباً. المدفوعات غير مفتوحة بعد، وسترى القواعد قبل الدفع.
-ambition: أسماء قليلة. منصة واحدة.
+ambition: عالم واحد. منصة واحدة.
+storyNav: القصة
+storyTitle: عالم واحد. منصة واحدة.
+storyLede: Origin Trophy مسرح عالمي واحد بترتيبين: واحد للشركات وآخر للأفراد. يبدأ بموسم تمهيدي يحدد فيه الدعم الترتيب، ثم يستمر بألعاب لا يُحسب فيها إلا النتائج.
+storyPreseasonTitle: الموسم التمهيدي
+storyPreseason: أولًا يأتي ما قبل الموسم بترتيبه المموّل. وحين يُفتح، سيمكن دعم مكان فيه، ونقولها بوضوح: إنه ظهور، لا حكم على الجودة. لا يُحتسب إلا الدعم المؤكد، والاسترداد يخصمه من جديد.
+storyGamesTitle: Origin Games
+storyGames: لاحقًا تأتي الألعاب. هناك لا تُشترى النتيجة: الأداء وحده يحسم. الترتيب المموّل ونتائج الألعاب لا يختلطان أبدًا.
+storyFoundingTitle: الفصل التأسيسي
+storyFounding: تحتفظ الشركات العشر الأولى بشارة Founding Ten إلى الأبد. تشير إلى ترتيب وصولها، لا إلى مكانها في الترتيب.
+storyRulesTitle: قواعد لا نحيد عنها
+storyRule1: الترتيب يتبع الدعم المؤكد؛ وعند التساوي يتقدّم من بلغه أولًا.
+storyRule2: لا شركات ولا أرقام ولا نشاط مختلق.
+storyRule3: نعرض الشعارات المعتمدة فقط.
+storyRule4: نتائج الألعاب لا تُشترى.
 explore: شاهد المنصة
 board: ترتيب الشركات المؤسسة برعاية مدفوعة
 boardDesc: ظهور عالمي مرتب حسب الدعم الترويجي المؤهل والمؤكد.
@@ -62,6 +76,25 @@ download: تنزيل بطاقة الظهور المدفوع
 verified: شركة موثقة
 countriesDesc: استكشف الظهور المدفوع المؤكد حسب دولة الشركة.
 sectorsDesc: استكشف الظهور المدفوع المؤكد حسب قطاع الشركة.
+leads: في الصدارة
+yourCountry: بلدك
+countryEmpty: {country}: لا توجد أي شركة في الترتيب بعد. أول شركة من هناك تظهر في الترتيب ستتصدر بلدها.
+noCountries: لا يوجد أي بلد في الترتيب بعد.
+noSectors: لا يوجد أي قطاع في الترتيب بعد. أول شركة تظهر في الترتيب ستتصدر قطاعها.
+countryPosition: في بلدها
+sectorPosition: في قطاعها
+placeAbove: مرتبة أعلى
+placeBelow: مرتبة أدنى
+supportGap: فرق الدعم
+share: مشاركة
+copyLink: نسخ الرابط
+linkCopied: تم نسخ الرابط
+badgeTitle: شارة لموقع الشركة
+badgeHelp: يمكن للشركة عرض مركزها المموّل على موقعها. الشارة تعيد الرابط إلى هنا وتتحدث تلقائيًا.
+badgeCopy: نسخ الرمز
+badgeCopied: تم نسخ الرمز
+newTab: يُفتح في علامة تبويب جديدة
+supportTie: الدعم نفسه: الشركة التي بلغته أولًا تأتي في مرتبة أعلى.
 install: إضافة إلى الشاشة الرئيسية
 installDesc: احتفظ بـ Origin Trophy على هاتفك.
 ios: في Safari افتح المشاركة ثم اختر إضافة إلى الشاشة الرئيسية.
@@ -76,6 +109,12 @@ choosePerson: فرد
 choosePersonDesc: ترتيب خاص بالأفراد، منفصل عن الشركات.
 chooseLater: أُلقي نظرة فقط
 peopleNav: الأفراد
+peopleTitleA: مكانك على
+peopleTitleB: الساحة العالمية.
+businessNav: الشركات
+siteDescription: التصنيف العالمي المدفوع للشركات والأفراد. عالم واحد. منصة واحدة.
+arrivalDesc: يحدد الترتيب الدعم المدفوع المؤكد. للشركات وللأفراد تصنيف خاص بكل منهما.
+iAmCompany: أنا هنا نيابةً عن شركة
 peopleHero: معظم الناس يكتفون بالمشاهدة. أنت لا. ترتيب للأفراد حسب الدعم المدفوع، منفصل عن الشركات.
 peopleBoard: الترتيب الممول للأفراد
 peopleEmpty: المركز الأول شاغر. ويا للمفاجأة.
@@ -96,6 +135,10 @@ previewPrompt: جرّب: اكتب اسم شركتك.
 previewPlaceholder: اسم الشركة
 previewNote: مجرد معاينة على شاشتك. لا يُحفظ ولا يُنشر أي شيء.
 previewTag: معاينة
+previewYourCompany: شركتك
+previewClear: امسح الاسم
+previewTryIt: جرّب باسم شركتك
+previewShownHere: باسم شركتك، على شاشتك فقط.
 foundingOpen: أماكن Founding Ten المتاحة
 heroEyebrow: موسم التأسيس
 homeTitleA: ليراك الناس
@@ -118,4 +161,82 @@ foundingTitleBare: أول {limit} شركات. بعدها يرتفع السعر.
 foundingSoon: Founding Ten: مُحتسب حتى الآن {taken} من {limit}. نفتح قريباً.
 emptyNote: لن ننشر اسمك إلا بعد الموافقة والدفع.
 emptyClaim: احجز المركز الأول من {price} EUR
+rankHero: مكان يراك فيه العالم.
+foundingHall: عشرة أماكن للأوائل. يحتفظ كل منها بشارة Founding Ten إلى الأبد: فهي تُقدّر ترتيب الانضمام، لا المركز في التصنيف.
+perksTitle: ما يمنحك إياه مكان في التصنيف
+perk1: في التصنيف العالمي
+perk1Desc: اسم شركتك في التصنيف العام، المتاح لأي شخص في أي مكان. الثلاثة الأوائل يقفون على المنصة.
+perk2: صفحة خاصة لشركتك
+perk2Desc: الشعار والوصف والبلد والقطاع في صفحة خاصة بك، مع علامة شركة تحققت منها المنصة.
+perk3: الأول في بلدك
+perk3Desc: يمكن عرض التصنيف حسب البلد والقطاع. أن تكون أول شركة من بلدك أو قطاعك يبدأ من هنا.
+perk4: بطاقة للمشاركة
+perk4Desc: صورة جاهزة لمركزك على LinkedIn أو موقعك أو في بيان صحفي. بنقرة واحدة.
+perk5: شارة Founding Ten
+perk5Desc: تحتفظ بها إلى الأبد الشركات العشر الأولى التي تدفع. إنها لمن وصل أولاً، لا لمن يدفع أكثر.
+perk6: بعشرين لغة
+perk6Desc: يتحدث Origin Trophy عشرين لغة، فيمكن للناس في كل أنحاء العالم العثور على شركتك.
+tiersTitle: كلما كان أبكر كان أفضل
+tierRange: الشركات من {from} إلى {through}
+tierOpen: ابتداءً من الشركة {from}
+tierFrom: ابتداءً من {price}
+tierBadge: + شارة Founding Ten إلى الأبد
+tierNote: مبالغ دخول دنيا مخطط لها. الحد الأدنى يضمن الدخول لا المركز: يتحدد الترتيب بإجمالي الدعم المؤهل المؤكد. سترى الشروط النهائية وقائمة الأسعار السارية قبل الدفع.
+flowAuthSignIn: تسجيل الدخول
+flowAuthSignUp: إنشاء حساب
+flowAuthRegister: التسجيل
+flowAuthEmail: البريد الإلكتروني
+flowAuthPassword: كلمة المرور
+flowAuthSignInTitle: تسجيل الدخول إلى Origin Trophy
+flowAuthSignInIntro: استخدم البريد الإلكتروني وكلمة المرور اللذين سجلت بهما.
+flowAuthSignUpTitle: إنشاء حسابك في Origin Trophy
+flowAuthSignUpIntro: يمكن أن يكون بريد الدخول شخصيًا. ستؤكد بريد عمل منفصلًا للشركة لاحقًا أثناء تقديم طلب الشركة.
+flowAuthPasswordHint: 12 حرفًا على الأقل. الطول أهم من الرموز.
+flowAuthSubmitting: جارٍ العمل…
+flowAuthSignInCta: تسجيل الدخول
+flowAuthSignUpCta: إنشاء حساب
+flowAuthHaveAccount: هل لديك حساب بالفعل؟
+flowAuthNoAccount: ليس لديك حساب بعد؟
+flowAuthSignUpAccepted: تحقق من بريدك الوارد. إذا لم يكن هذا العنوان مسجلًا بعد، فالتأكيد في طريقه إليك.
+flowAuthSignUpNeutral: نجيب بالطريقة نفسها سواء كان العنوان مسجلًا أم لا، لذا لا تكشف هذه الصفحة من لديه حساب.
+flowAuthInvalidCredentials: لم تُقبل هذه المجموعة من البريد الإلكتروني وكلمة المرور.
+flowAuthSecondFactor: رمز التحقق
+flowAuthSecondFactorHint: الرمز المكون من ستة أرقام من تطبيق المصادقة.
+flowAuthSecondFactorWanted: أدخل رمز التحقق من تطبيق المصادقة.
+flowAuthEmailRequired: أدخل عنوان البريد الإلكتروني لحسابك.
+flowAuthPasswordRequired: أدخل كلمة المرور.
+flowAuthPasswordTooShort: يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.
+flowAuthCredentialsRejected: لم يُقبل هذا البريد الإلكتروني أو كلمة المرور. استخدم عنوانًا صالحًا وكلمة مرور من 12 حرفًا على الأقل.
+flowAuthGenericFailure: حدث خطأ. لم يُحفظ شيء.
+flowAuthRateLimited: محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مجددًا.
+flowAuthOffline: تعذر الوصول إلى الخادم. تحقق من الاتصال ثم حاول مجددًا.
+flowAuthForgotPassword: نسيت كلمة المرور؟
+flowAuthMailDeferred: إرسال البريد الإلكتروني لم يُفعّل بعد، لذا لا يمكن إرسال رسالة الآن. هذا عمل مخطط له وليس خطأ من جانبك.
+flowAuthLocaleSaveFailed: أنت مسجل الدخول، لكن تعذر حفظ لغة رسائل بريدك.
+flowAuthContinueAccount: المتابعة إلى حسابك
+flowAuthRetryLocaleSave: إعادة محاولة حفظ اللغة
+flowAuthServiceUnavailable: تسجيل الدخول والتسجيل غير متاحين مؤقتًا. يرجى المحاولة لاحقًا.
+flowResetAccount: الحساب
+flowResetForgotTitle: إعادة تعيين كلمة المرور
+flowResetForgotIntro: أدخل البريد الإلكتروني الذي سجلت به. إذا كان مرتبطًا بحساب، نرسل رابطًا لاختيار كلمة مرور جديدة. يُستخدم الرابط مرة واحدة وتنتهي صلاحيته بعد ساعة.
+flowResetForgotCta: إرسال رابط إعادة التعيين
+flowResetResetRequested: إذا كان هذا العنوان مرتبطًا بحساب، فرابط إعادة التعيين في طريقه إليك. تحقق من صندوق الوارد، ثم مجلد الرسائل غير المرغوب فيها إن لم تجده.
+flowResetResetTitle: اختر كلمة مرور جديدة
+flowResetResetIntro: اختر كلمة مرور جديدة لحسابك. عند تغييرها، يتم تسجيل الخروج من جميع الجلسات النشطة.
+flowResetResetCodeLabel: رمز إعادة التعيين
+flowResetNewPassword: كلمة المرور الجديدة
+flowResetResetCta: حفظ كلمة المرور الجديدة
+flowResetResetDone: تم تغيير كلمة المرور وتسجيل الخروج من جميع الجلسات. سجّل الدخول بكلمة المرور الجديدة.
+flowResetResetInvalid: لم يعد هذا الرابط يعمل: استُخدم بالفعل، أو انتهت صلاحيته، أو حلّ محله رابط أحدث. اطلب رابطًا جديدًا.
+flowResetResetRequestAgain: طلب رابط جديد
+flowResetEmail: البريد الإلكتروني
+flowResetEmailRequired: أدخل عنوان البريد الإلكتروني لحسابك.
+flowResetPasswordTooShort: يجب أن تتكون كلمة المرور من 12 حرفًا على الأقل.
+flowResetPasswordHint: 12 حرفًا على الأقل. الطول أهم من الرموز.
+flowResetSubmitting: جارٍ العمل…
+flowResetSignInCta: تسجيل الدخول
+flowResetMailDeferred: إرسال البريد الإلكتروني لم يُفعّل بعد، لذا لا يمكن إرسال رسالة الآن. هذا عمل مخطط له وليس خطأ من جانبك.
+flowResetRateLimited: محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مجددًا.
+flowResetOffline: تعذر الوصول إلى الخادم. تحقق من الاتصال ثم حاول مجددًا.
+flowResetGenericFailure: حدث خطأ. لم يُحفظ شيء.
 `);

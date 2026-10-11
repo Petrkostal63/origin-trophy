@@ -3,7 +3,7 @@ import type { Database, Statement } from "../preseason/repository.ts";
 import { emailSchema } from "../auth/password.ts";
 import { normalizeCompanyDomain, type ApplicationState } from "../preseason/authorization.ts";
 import {
-  AuthTokenService, CONSUMABLE_GUARD, WORK_EMAIL_VERIFICATION_LIFETIME_MS,
+  AuthTokenService, WORK_EMAIL_VERIFICATION_LIFETIME_MS,
 } from "../auth/tokens.ts";
 import type { SecretProtector } from "../auth/secret-protector.ts";
 
@@ -680,7 +680,6 @@ export class BusinessOnboardingService {
     const inspected=await this.tokens.inspect(token,"work_email_verification",now);
     if(!inspected)return {status:"rejected"};
     const {tokenId,accountId}=inspected;
-    const guard=this.tokens.guardBindings(tokenId,accountId,"work_email_verification",now);
     // "This token is what the current claim is waiting on." Every dependent
     // write carries it, so a token for a superseded claim changes nothing at
     // all - not the draft, not the account standing, not the audit trail.
@@ -692,18 +691,18 @@ export class BusinessOnboardingService {
     const claimAwaits=`EXISTS (SELECT 1 FROM business_application_drafts
       WHERE account_id=? AND claim_token_id=?)`;
     const awaits=[accountId,tokenId];
-    const applied=await this.tokens.consumeWith(tokenId,accountId,"work_email_verification",now,[
+    const applied=await this.tokens.consumeWith(tokenId,accountId,"work_email_verification",now,({clause:consumable,bindings:guard})=>[
       this.db.prepare(`UPDATE business_application_drafts
         SET work_email_state='verified',work_email_verified_at=?,manual_review_reason=NULL,
           revision=revision+1,updated_at=?
         WHERE account_id=? AND claim_token_id=? AND work_email_state='pending'
-          AND work_email IS NOT NULL AND ${CONSUMABLE_GUARD}`)
+          AND work_email IS NOT NULL AND ${consumable}`)
         .bind(now,now,accountId,tokenId,...guard),
       this.db.prepare(`UPDATE accounts SET work_email_verified_at=COALESCE(work_email_verified_at,?)
-        WHERE id=? AND ${claimAwaits} AND ${CONSUMABLE_GUARD}`)
+        WHERE id=? AND ${claimAwaits} AND ${consumable}`)
         .bind(now,accountId,...awaits,...guard),
       this.db.prepare(`INSERT OR IGNORE INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-        SELECT ?,?,'business.work_email_verified',?,?,? WHERE ${claimAwaits} AND ${CONSUMABLE_GUARD}`)
+        SELECT ?,?,'business.work_email_verified',?,?,? WHERE ${claimAwaits} AND ${consumable}`)
         .bind(`work-email-verified:${tokenId}`,accountId,accountId,JSON.stringify({tokenId}),now,
           ...awaits,...guard),
     ]);

@@ -135,8 +135,13 @@ export const AUTH_RATE_RULES={
   // and supersedes the previous pending submission, so the budget is small: it
   // covers getting the picture right, not a loop.
   brandAssetSubmit:{limit:20,windowMs:60*60*1000},
+  // Starting or resuming a checkout, keyed on the account. Each attempt may ask
+  // the payment provider for a session, so the budget covers honest retries.
+  businessCheckout:{limit:20,windowMs:60*60*1000},
   // Reviewer decisions, keyed on the reviewer. A person working a queue makes
   // many of these in a sitting, so the budget is wide; it exists to bound a
   // stuck client, not to pace an operator.
   businessReview:{limit:120,windowMs:60*60*1000},
+  // Anonymous bearer-token consumption uses the same budget as reset completion.
+  verificationConsume:{limit:10,windowMs:60*60*1000},
 } as const satisfies Record<string,RateLimitRule>;

@@ -210,12 +210,31 @@ export class CompanyWorkflow {
     if(!reason.trim()||reason.length>2000)throw new Error("Reason required");
     const c=await this.db.prepare("SELECT verification FROM companies WHERE id=?").bind(companyId).first<{verification:string}>();
     if(!c||eligible&&c.verification!=="verified")throw new Error("Only verified companies are eligible");
-    await this.db.batch([
-      this.db.prepare("UPDATE companies SET ranking_eligible=? WHERE id=?").bind(eligible?1:0,companyId),
-      this.db.prepare("UPDATE participants SET ranking_eligible=?,updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?)")
-        .bind(eligible?1:0,now,companyId),
-      this.db.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,?,'company.eligibility',?,?,?)")
-        .bind(crypto.randomUUID(),accountId,companyId,JSON.stringify({eligible,reason}),now),
+    const mutationId=crypto.randomUUID();
+    const won="EXISTS (SELECT 1 FROM mutation_authorization_guards WHERE id=? AND allowed=1)";
+    const result=await this.db.batch<{id:string}>([
+      // The winning update checks current operator standing and the company.
+      // Revocation remains available for an unverified or suspended company;
+      // operator membership of the company is not restricted by this policy.
+      this.db.prepare(`UPDATE companies SET ranking_eligible=? WHERE id=?
+        AND (?=0 OR verification='verified')
+        AND EXISTS (SELECT 1 FROM platform_roles pr JOIN accounts a ON a.id=pr.account_id
+          WHERE pr.account_id=? AND pr.role='operator' AND a.disabled_at IS NULL
+            AND a.lifecycle_state='active' AND a.work_email_verified_at IS NOT NULL)
+        RETURNING id`).bind(eligible?1:0,companyId,eligible?1:0,accountId),
+      // Immediately capture this update's win. changes() belongs to the prior
+      // statement in this same batch; a zero-row update gets no permit, even
+      // if the company's eligibility already equals the requested value.
+      this.db.prepare("INSERT INTO mutation_authorization_guards(id,allowed) SELECT ?,1 WHERE changes()=1")
+        .bind(mutationId),
+      this.db.prepare(`UPDATE participants SET ranking_eligible=?,updated_at=?
+        WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND ${won}`)
+        .bind(eligible?1:0,now,companyId,mutationId),
+      this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'company.eligibility',?,?,? WHERE ${won}`)
+        .bind(mutationId,accountId,companyId,JSON.stringify({eligible,reason}),now,mutationId),
+      this.db.prepare("DELETE FROM mutation_authorization_guards WHERE id=?").bind(mutationId),
     ]);
+    if(result[0].results.length!==1)throw new Error("Eligibility authorization changed; reload before saving");
   }
 }
