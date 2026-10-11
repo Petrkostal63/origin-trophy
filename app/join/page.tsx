@@ -6,6 +6,8 @@ import { businessJoinActionsFor } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 import { readDraftFor } from "@/lib/business/server";
 import { businessJoinStep } from "@/lib/business/onboarding";
+import { WaitlistForm } from "@/components/waitlist-form";
+import { waitlistCopy } from "@/lib/waitlist/copy";
 export const dynamic="force-dynamic";
 
 /**
@@ -57,6 +59,12 @@ export default async function JoinPage() {
     <ol className="process-list">{[[t.step1,t.step1Desc],[t.step2,t.step2Desc],[t.step3,t.step3Desc]]
       .map(([title,text],index)=><li key={title}><span>0{index+1}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}
     </ol>
+
+    {/* The launch waitlist. No public count: TODO(founder decision, issue #6,
+        2026-10-05) until the number is real and the founder approves showing it. */}
+    <section className="waitlist-section" aria-labelledby="join-waitlist-title">
+      <WaitlistForm copy={waitlistCopy(t)} locale={locale} idPrefix="join-waitlist"/>
+    </section>
 
     {/* The old "registration is not open" block is gone. Account registration
         and the Business application ARE open on this page now, and leaving that

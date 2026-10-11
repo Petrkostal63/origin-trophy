@@ -41,8 +41,8 @@ async function showcase() {
 test("the tiers shown are the pricing's own ordinals and amounts, the badge only on the founding places",()=>{
   assert.deepEqual(tiersOf(launchPricing),[
     {from:1,through:10,minimumMinor:2500,badge:true},
-    {from:11,through:50,minimumMinor:5000,badge:false},
-    {from:51,through:null,minimumMinor:10000,badge:false},
+    {from:11,through:100,minimumMinor:5000,badge:false},
+    {from:101,through:null,minimumMinor:10000,badge:false},
   ]);
   // Each tier is what checkout would quote for its first entry.
   for(const tier of tiersOf(launchPricing))
@@ -83,7 +83,7 @@ test("every price shown is checkout's own, ordinal by ordinal, and the badge nev
   assert.deepEqual(tiersOf(configs[2]).map(row=>row.badge),[true,false,false],"a tier that runs past the limit carries no badge");
   assert.deepEqual(tiersOf(configs[3]).map(row=>row.badge),[false,false,false],"a limit inside the first tier promises nothing");
   assert.deepEqual(tiersOf(configs[4]).map(row=>row.badge),[false,false,false]);
-  assert.deepEqual(tiersOf(configs[5]).map(row=>row.badge),[true,true,false],"tiers wholly within the limit both carry it");
+  assert.deepEqual(tiersOf(configs[5]).map(row=>row.badge),[true,false,false],"only a tier wholly within the limit carries the badge (early founders now run to 100)");
 });
 
 test("a Founding Ten seat goes dark only for a confirmed entry, and the count is the open places",async()=>{
@@ -106,11 +106,11 @@ test("the tiers read in the visitor's language and money, from the pricing",asyn
   const copy=(t:Messages)=>({title:t.tiersTitle,range:t.tierRange,open:t.tierOpen,from:t.tierFrom,badge:t.tierBadge,note:t.tierNote});
   // Currency formatting puts a no-break space between amount and sign.
   const czech:string=html(EntryTiers,{tiers:tiersOf(launchPricing),copy:copy(cs),locale:"cs"}).replace(/[  ]/g," ");
-  for(const piece of ["1. až 10. firma","11. až 50. firma","Od 51. firmy","od 25 €","od 50 €","od 100 €",cs.tierBadge,cs.tierNote])
+  for(const piece of ["1. až 10. firma","11. až 100. firma","Od 101. firmy","od 25 €","od 50 €","od 100 €",cs.tierBadge,cs.tierNote])
     assert.ok(czech.includes(piece),piece);
   assert.equal(czech.split(cs.tierBadge).length-1,1,"the badge goes with the founding tier only");
   const english:string=html(EntryTiers,{tiers:tiersOf(launchPricing),copy:copy(en),locale:"en"}).replace(/[  ]/g," ");
-  for(const piece of ["Companies 1 to 10","From company 51","from €25"])assert.ok(english.includes(piece),piece);
+  for(const piece of ["Companies 1 to 10","From company 101","from €25"])assert.ok(english.includes(piece),piece);
   // A minimum that is not a whole euro keeps its cents.
   const cents:string=html(EntryTiers,{tiers:[{from:1,through:null,minimumMinor:2550,badge:false}],copy:copy(cs),locale:"cs"}).replace(/[  ]/g," ");
   assert.ok(cents.includes("od 25,50 €"),cents);

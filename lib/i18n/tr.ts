@@ -50,7 +50,7 @@ step3: Sponsorlu sıralamaya katılın
 step3Desc: Kabul edilen şirketler uygun ödeme onaylandıktan sonra görünür.
 closed: Kayıt henüz açılmadı
 closedDesc: Güvenli kayıt ve ödeme işlemleri hazırlanıyor. Bu site ödeme almıyor.
-prices: Planlanan asgari tutarlar: ilk 10 ödeme yapan şirkete 25 EUR, 11–50 arasına 50 EUR, sonrasında 100 EUR. Founding Ten sıralamayı değil giriş sırasını tanır; sıralama desteği veya Games avantajı sağlamaz. Ek uygun destek konumu iyileştirebilir. Nihai koşullar ve geçerli fiyat sürümü ödeme öncesi gösterilecek.
+prices: Planlanan asgari tutarlar: ilk 10 ödeme yapan şirkete 25 EUR, 11–100 arasına 50 EUR, sonrasında 100 EUR. Founding Ten sıralamayı değil giriş sırasını tanır; sıralama desteği veya Games avantajı sağlamaz. Ek uygun destek konumu iyileştirebilir. Nihai koşullar ve geçerli fiyat sürümü ödeme öncesi gösterilecek.
 terms: Katılım koşulları
 privacy: Gizlilik
 commercial: Ticari açıklama
@@ -161,6 +161,32 @@ foundingTitleBare: İlk {limit} şirket. Sonra fiyat artar.
 foundingSoon: Founding Ten: şimdilik {limit} yerin {taken} tanesi dolu. Yakında açılıyoruz.
 emptyNote: Seni yalnızca onay ve ödemeden sonra yayımlarız.
 emptyClaim: 1. yeri {price} EUR’dan al
+waitlistTitle: Founding Ten açıldığında tek bir e-posta.
+waitlistDesc: Ödemeler, duyurudan sonra bir lansman olayı olarak açılacak. E-postanızı bırakın, olduğunda size yazalım. Listeye katılmak ücretsizdir ve hiçbir şeyi ayırtmaz.
+waitlistEmail: E-posta
+waitlistKind: Ben
+waitlistKindCompany: Bir şirketim
+waitlistKindPerson: Bireyim
+waitlistCompany: Şirket adı (isteğe bağlı)
+waitlistConsent: Founding Ten açıldığında bana e-posta gönderin.
+waitlistSubmit: Bekleme listesine katıl
+waitlistSending: Gönderiliyor…
+waitlistThanks: Teşekkürler. Bu adrese bir onay bağlantısı göndereceğiz. Onayladığınızda listede olursunuz.
+waitlistInvalidEmail: Geçerli bir e-posta adresi girin.
+waitlistConsentNeeded: Size e-posta göndermemizi istiyorsanız kutuyu işaretleyin.
+waitlistFailed: Bir sorun oluştu ve hiçbir şey kaydedilmedi. Lütfen tekrar deneyin.
+waitlistBusy: Çok fazla deneme. Biraz bekleyip tekrar deneyin.
+waitlistNote: Adresinizi yalnızca Founding Ten’in açılışı hakkında yazmak için kullanırız ve her iletide abonelikten çıkma bağlantısı bulunur.
+waitlistConfirmTitle: E-postanızı onaylayın
+waitlistConfirmCta: E-postamı onayla
+waitlistConfirmed: Onaylandı. Founding Ten açıldığında size yazacağız.
+waitlistConfirmFailed: Bu bağlantı geçersiz, süresi dolmuş veya zaten kullanılmış.
+waitlistUnsubscribeTitle: Abonelikten çık
+waitlistUnsubscribeCta: Abonelikten çık
+waitlistUnsubscribed: Abonelikten çıktınız. Founding Ten hakkında artık yazmayacağız.
+waitlistUnsubscribeFailed: Bu abonelikten çıkma bağlantısı geçerli değil.
+waitlistUnsubscribeLink: Fikrinizi mi değiştirdiniz? Abonelikten çık
+waitlistPolicy: Bekleme listesi: Founding Ten açıldığında e-posta almak isterseniz e-posta adresinizi, şirket mi birey mi olduğunuzu, isteğe bağlı şirket adını, dilinizi ve onayı ne zaman, hangi metinle verdiğinizi saklarız. Bir onay e-postası göndeririz ve onayladıktan sonra açılış hakkında yazarız. Her iletide abonelikten çıkma bağlantısı bulunur. Abonelikten çıkmak sonraki e-postaları durdurur ve bunun yapıldığına dair bir kayıt tutarız. Nihai politika saklama sürelerini belirtecektir.
 rankHero: Dünyanın sizi gördüğü yer.
 foundingHall: İlk gelenler için on yer. Her biri Founding Ten rozetini sonsuza dek korur: rozet sıralamadaki yeri değil, katılım sırasını onurlandırır.
 perksTitle: Sıralamada bir yer size ne kazandırır

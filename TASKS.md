@@ -1,6 +1,6 @@
 # Origin Trophy — Execution Queue
 
-Last updated: 2026-09-23
+Last updated: 2026-10-05
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
@@ -2025,7 +2025,7 @@ model already carries both participant types and separate ranking universes.
 > dispute so `lost_minor` is populated.
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
-- [ ] Calculate configured Business entry tier server-side.
+- [ ] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
 - [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
 - [ ] Implement server-side checkout creation.
 - [ ] Implement payment success/return/cancel routes.
@@ -3447,3 +3447,78 @@ independent read before it counts as accepted.
 Local gates: check, lint (0 errors, 3 existing warnings), full test suite 788/788,
 build. Independent review pending; no push to `main`, no deployment, no production
 activation and no live-activity claim.
+
+
+## Resume point — launch waitlist and milestones (2026-10-05, branch claude/launch-waitlist, pending independent review)
+
+Founder decisions (issue #6, 2026-10-05): payments open as a launch event after the
+announcement; a real, consented waitlist on the site; milestones generated from real
+data as ready-to-post texts in the admin area, copied with one click. No social
+network API, no keys.
+
+Built on origin/main (migration 0032). Migration **0033** follows main's last one (0032, top-up cap exceptions).
+
+Done (local gates only; not independently reviewed, not deployed):
+
+- [x] Waitlist form on the home page (below the Founding Ten strip) and on `/join`: email,
+  company or individual, optional company name, an unticked consent checkbox with the
+  wording "Pošlete mi e-mail, až se otevře Founding Ten." / "Email me when Founding Ten
+  opens." and a link to the privacy text. Public copy in all 20 locales.
+- [x] `POST /api/waitlist`: Origin + session-bound CSRF gate, persistent per-client and
+  per-address rate limits, consent must be exactly `true`, one 202 answer for new,
+  pending, confirmed and unsubscribed addresses (no account/list enumeration).
+- [x] `waitlist_signups` (one row per normalized address; consent moment, consent text
+  version `waitlist-consent.v1`, locale shown; status pending/confirmed/unsubscribed;
+  confirmation secret stored as a hash; stable unsubscribe token). An existing row is never
+  rewritten by a repeat request; a fresh confirmation can be requested at most once a day.
+- [x] Double opt-in: confirmation mail projected from committed rows into a sealed
+  `waitlist_mail_outbox`, rendered with the existing `newsletter_confirmation` template (all
+  20 locales), sent through the existing provider boundary by the mail Worker's scheduled
+  drain; waits unsent while mail is switched off. Confirm and unsubscribe are buttons on
+  `/waitlist/confirm` and `/waitlist/unsubscribe` (a mail scanner opening the link changes
+  nothing). Unsubscribe is idempotent, cancels waiting mail, and an old confirmation link
+  cannot undo it. Delivery events (bounce, suppression) are matched to waitlist mail.
+- [x] No public waitlist count anywhere (TODO(founder decision, issue #6) comments at both
+  placements). The count exists only on the operator milestone page.
+- [x] `lib/launch/milestones.ts`: pure computation of reached milestones (Founding Ten full
+  at 10, 50 and 100 companies, the price change after company 10 and after company 100
+  taken from the pricing tiers, waitlist 100/500/1000) and honest Czech + English texts for
+  LinkedIn, X and Instagram. Tested at every boundary, for forbidden words, the paid-visibility
+  sentence, and X length.
+- [x] `/admin/milestones` (administrator only, `notFound()` for everyone else) with loading,
+  error-with-retry and empty states, a copy button per text, Czech/English operator copy.
+  `POST /api/admin/milestones` authorises on the server (active account, platform role
+  `admin`, CSRF, Origin, rate limit), records each reached milestone once
+  (`launch_milestones`, `INSERT OR IGNORE`, audit event with a fixed id, SQL re-check that the
+  actor is an enabled administrator). `reached_at` is the real confirmation time of the Nth
+  company or sign-up.
+- [x] Tier change: `launchPricing` early-founders `throughOrdinal` 50 to 100, master plan and
+  all 20 `prices` strings updated; boundaries company 10 = EUR 25, 11 = EUR 50, 100 = EUR 50,
+  101 = EUR 100 tested.
+- [x] Review fixes on PR #111 (pending re-review): waitlist mail drain re-reads outbox row,
+  signup (`pending`, same `confirm_requested_at`, token hash present) and the database clock
+  in one query just before `sender.send`, cancelling stale rows and expiring against the
+  stored `confirm_expires_at` and `handoffNow`, as the auth drain does. An unsubscribed
+  address re-requested by a stranger keeps its stored consent; the requested values wait in
+  `pending_*` columns (migration 0033) and are applied only by the confirmation link. A
+  recorded milestone whose live count is below its threshold shows as "no longer reached"
+  with a do-not-repost note (Czech and English).
+
+Not done / open (nothing here is claimed):
+
+- [ ] No launch announcement is sent to confirmed sign-ups. That needs the marketing
+  transport, which `MARKETING_ENABLED` keeps off, a sender identity, and the founder's
+  go-ahead. Only the double opt-in confirmation is sent.
+- [ ] The confirmation uses the transactional mail stream. The catalogue classes
+  `newsletter_confirmation` as marketing; founder/reviewer to confirm that sending a
+  user-requested confirmation on `mail.origintrophy.com` is acceptable.
+- [ ] Privacy text: `waitlistPolicy` is a draft paragraph on the draft privacy page. Controller
+  identity, retention period and the legal basis wording need legal review before launch.
+  The page is still marked as a pre-launch draft.
+- [ ] Milestones are recorded when an operator opens the page. A scheduled recording is not
+  built; the stored `reached_at` is still the real time, so nothing is lost by waiting.
+- [ ] Company milestones read `founding_entries` (live mode). Its writer belongs to P0.5 and is
+  not on main yet; until then no company milestone can be reached, which is the truth. If a
+  refund should un-count an entry, that rule belongs to P0.5 and the recorded milestone is
+  deliberately never removed.
+- [ ] Migration 0033 has not been applied to any remote database.

@@ -50,7 +50,7 @@ step3: 加入赞助排行榜
 step3Desc: 企业获批且合格付款确认后即可展示。
 closed: 注册尚未开放
 closedDesc: 安全注册和付款处理正在筹备。本网站目前不收取任何款项。
-prices: 计划最低金额：前 10 家付款企业为 25 EUR，第 11–50 家为 50 EUR，此后为 100 EUR。Founding Ten 表彰加入顺序，而非排名，不增加排名支持额或 Games 优势。追加合格支持可提高位置。最终条款及适用价格版本将在付款前显示。
+prices: 计划最低金额：前 10 家付款企业为 25 EUR，第 11–100 家为 50 EUR，此后为 100 EUR。Founding Ten 表彰加入顺序，而非排名，不增加排名支持额或 Games 优势。追加合格支持可提高位置。最终条款及适用价格版本将在付款前显示。
 terms: 参与条款
 privacy: 隐私
 commercial: 商业披露
@@ -161,6 +161,32 @@ foundingTitleBare: 前 {limit} 家企业。之后价格上涨。
 foundingSoon: Founding Ten：目前已占 {taken} 个，共 {limit} 个。即将开放。
 emptyNote: 只有在审核通过并付款后，我们才会公开展示你。
 emptyClaim: 占据第一名位置，{price} EUR 起
+waitlistTitle: Founding Ten 开放时，给您发一封邮件。
+waitlistDesc: 付款将在公告之后作为启动活动开放。留下您的邮箱，开放时我们会写信告知。加入名单不收费，也不保留任何名额。
+waitlistEmail: 邮箱
+waitlistKind: 我是
+waitlistKindCompany: 企业
+waitlistKindPerson: 个人
+waitlistCompany: 企业名称（选填）
+waitlistConsent: Founding Ten 开放时请给我发邮件。
+waitlistSubmit: 加入等候名单
+waitlistSending: 发送中…
+waitlistThanks: 谢谢。我们会向该地址发送确认链接。您确认后才会进入名单。
+waitlistInvalidEmail: 请输入有效的邮箱地址。
+waitlistConsentNeeded: 如果希望我们给您发邮件，请勾选此框。
+waitlistFailed: 出了点问题，未保存任何内容。请重试。
+waitlistBusy: 尝试次数过多。请稍等片刻再试。
+waitlistNote: 我们仅用您的地址通知 Founding Ten 开放事宜，每封邮件都附有退订链接。
+waitlistConfirmTitle: 确认您的邮箱
+waitlistConfirmCta: 确认我的邮箱
+waitlistConfirmed: 已确认。Founding Ten 开放时我们会给您发邮件。
+waitlistConfirmFailed: 此链接无效、已过期或已被使用。
+waitlistUnsubscribeTitle: 退订
+waitlistUnsubscribeCta: 退订
+waitlistUnsubscribed: 您已退订。我们不会再就 Founding Ten 给您发邮件。
+waitlistUnsubscribeFailed: 此退订链接无效。
+waitlistUnsubscribeLink: 改变主意了？退订
+waitlistPolicy: 等候名单：如果您要求在 Founding Ten 开放时收到邮件，我们会保存您的邮箱地址、您是企业还是个人、选填的企业名称、您的语言，以及您同意的时间和措辞。我们会发送一封确认邮件，您确认后，我们将就开放事宜给您写信。每封邮件都附有退订链接。退订后将不再发送邮件，我们会保留您已退订的记录。最终政策将说明保存期限。
 rankHero: 一个让世界看见你的地方。
 foundingHall: 十个名额，留给最早到来的企业。每一家都将永久保留 Founding Ten 徽章：它认可的是加入顺序，而非榜单名次。
 perksTitle: 登上榜单意味着什么

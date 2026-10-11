@@ -23,7 +23,7 @@ export type Pricing = z.infer<typeof pricingSchema>;
 export const launchPricing: Pricing = {
   id:"preseason-eur-v1",campaignId:"preseason",currency:"EUR",startsAt:0,endsAt:null,
   topupsEnabled:true,minimumTopupMinor:100/* individuals only; business top-ups use BUSINESS_TOPUP_MINIMUM_MINOR */,foundingBadgeLimit:10,
-  tiers:[{id:"founding-ten",throughOrdinal:10,minimumMinor:2500},{id:"early-founders",throughOrdinal:50,minimumMinor:5000},{id:"standard",throughOrdinal:null,minimumMinor:10000}],
+  tiers:[{id:"founding-ten",throughOrdinal:10,minimumMinor:2500},{id:"early-founders",throughOrdinal:100,minimumMinor:5000},{id:"standard",throughOrdinal:null,minimumMinor:10000}],
 };
 /**
  * The smallest top-up a BUSINESS may pay: EUR 10.00, founder-approved

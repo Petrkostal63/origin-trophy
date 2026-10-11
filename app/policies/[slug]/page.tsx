@@ -58,7 +58,7 @@ export default async function PolicyPage({params}:{params:Promise<{slug:string}>
   }
 
   const documents:Record<string,{title:string;text:string[]}>={
-    privacy:{title:t.privacy,text:[t.privacyText]},
+    privacy:{title:t.privacy,text:[t.privacyText,t.waitlistPolicy]},
     commercial:{title:t.commercial,text:[t.disclosure,t.adsText]},
     preseason:{title:t.preseason,text:[t.eligibilityText,t.disclosure,t.prices]},
     refunds:{title:t.refunds,text:[t.refundsText]},

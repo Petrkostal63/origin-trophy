@@ -50,7 +50,7 @@ step3: Entre na classificação patrocinada
 step3Desc: Empresas aprovadas aparecem após a confirmação de um pagamento elegível.
 closed: As inscrições ainda não estão abertas
 closedDesc: O cadastro seguro e os pagamentos estão em preparação. Este site não recebe pagamentos.
-prices: Mínimos previstos: 25 EUR para as primeiras 10 empresas pagantes, 50 EUR para empresas 11–50 e depois 100 EUR. Founding Ten reconhece a ordem de entrada, não a posição, e não concede crédito na classificação nem vantagem em Games. Apoio elegível adicional pode melhorar a posição. As condições finais e a versão de preços serão mostradas antes do pagamento.
+prices: Mínimos previstos: 25 EUR para as primeiras 10 empresas pagantes, 50 EUR para empresas 11–100 e depois 100 EUR. Founding Ten reconhece a ordem de entrada, não a posição, e não concede crédito na classificação nem vantagem em Games. Apoio elegível adicional pode melhorar a posição. As condições finais e a versão de preços serão mostradas antes do pagamento.
 terms: Condições de participação
 privacy: Privacidade
 commercial: Informação comercial
@@ -161,6 +161,32 @@ foundingTitleBare: As primeiras {limit} empresas. Depois o preço sobe.
 foundingSoon: Founding Ten: até agora {taken} de {limit} ocupados. Abrimos em breve.
 emptyNote: Só te publicamos depois da aprovação e do pagamento.
 emptyClaim: Ocupar o primeiro lugar a partir de {price} EUR
+waitlistTitle: Um e-mail quando o Founding Ten abrir.
+waitlistDesc: Os pagamentos abrem como um evento de lançamento, depois do anúncio. Deixe seu e-mail e escreveremos quando isso acontecer. Entrar na lista não cobra nada e não reserva nada.
+waitlistEmail: E-mail
+waitlistKind: Eu sou
+waitlistKindCompany: Uma empresa
+waitlistKindPerson: Uma pessoa
+waitlistCompany: Nome da empresa (opcional)
+waitlistConsent: Enviem-me um e-mail quando o Founding Ten abrir.
+waitlistSubmit: Entrar na lista de espera
+waitlistSending: Enviando…
+waitlistThanks: Obrigado. Enviaremos um link de confirmação para este endereço. Você entra na lista quando confirmar.
+waitlistInvalidEmail: Informe um endereço de e-mail válido.
+waitlistConsentNeeded: Marque a caixa se quiser que escrevamos para você.
+waitlistFailed: Algo deu errado e nada foi salvo. Tente novamente.
+waitlistBusy: Muitas tentativas. Aguarde um pouco e tente novamente.
+waitlistNote: Usamos seu endereço apenas para escrever sobre a abertura do Founding Ten, e cada mensagem traz um link para cancelar a inscrição.
+waitlistConfirmTitle: Confirme seu e-mail
+waitlistConfirmCta: Confirmar meu e-mail
+waitlistConfirmed: Confirmado. Escreveremos quando o Founding Ten abrir.
+waitlistConfirmFailed: Este link é inválido, expirou ou já foi usado.
+waitlistUnsubscribeTitle: Cancelar inscrição
+waitlistUnsubscribeCta: Cancelar inscrição
+waitlistUnsubscribed: Inscrição cancelada. Não escreveremos mais sobre o Founding Ten.
+waitlistUnsubscribeFailed: Este link de cancelamento não é válido.
+waitlistUnsubscribeLink: Mudou de ideia? Cancelar inscrição
+waitlistPolicy: Lista de espera: se você pedir para receber um e-mail quando o Founding Ten abrir, guardamos seu endereço de e-mail, se você é empresa ou pessoa, um nome de empresa opcional, seu idioma e quando e com qual texto você concordou. Enviamos um e-mail de confirmação e, depois que você confirmar, escreveremos sobre a abertura. Cada mensagem traz um link para cancelar a inscrição. O cancelamento interrompe novos e-mails e mantemos um registro de que ele ocorreu. A política final indicará os prazos de retenção.
 rankHero: Um lugar onde o mundo vê você.
 foundingHall: Dez vagas para os primeiros. Cada uma mantém para sempre o selo Founding Ten: ele reconhece a ordem de entrada, nunca a posição no ranking.
 perksTitle: O que uma vaga no ranking oferece

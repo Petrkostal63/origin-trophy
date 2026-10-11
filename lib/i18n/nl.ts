@@ -50,7 +50,7 @@ step3: Verschijn op de gesponsorde ranglijst
 step3Desc: Goedgekeurde bedrijven verschijnen na bevestiging van een meetellende betaling.
 closed: Registratie is nog niet geopend
 closedDesc: Veilige registratie en betalingen worden voorbereid. Deze website neemt geen betalingen aan.
-prices: Geplande minima: 25 EUR voor de eerste 10 betalende bedrijven, 50 EUR voor bedrijven 11–50, daarna 100 EUR. Founding Ten erkent de toetredingsvolgorde, niet de rang, zonder extra ranglijststeun of Games-voordeel. Extra meetellende steun kan de positie verbeteren. Definitieve voorwaarden en prijsversie worden vóór betaling getoond.
+prices: Geplande minima: 25 EUR voor de eerste 10 betalende bedrijven, 50 EUR voor bedrijven 11–100, daarna 100 EUR. Founding Ten erkent de toetredingsvolgorde, niet de rang, zonder extra ranglijststeun of Games-voordeel. Extra meetellende steun kan de positie verbeteren. Definitieve voorwaarden en prijsversie worden vóór betaling getoond.
 terms: Deelnamevoorwaarden
 privacy: Privacy
 commercial: Commerciële toelichting
@@ -161,6 +161,32 @@ foundingTitleBare: De eerste {limit} bedrijven. Daarna stijgt de prijs.
 foundingSoon: Founding Ten: tot nu toe {taken} van de {limit} bezet. We openen binnenkort.
 emptyNote: We publiceren je pas na goedkeuring en betaling.
 emptyClaim: Pak de eerste plek vanaf EUR {price}
+waitlistTitle: Eén e-mail wanneer Founding Ten opent.
+waitlistDesc: Betalingen openen als lanceringsmoment, na de aankondiging. Laat je e-mailadres achter en we schrijven je zodra het zover is. Op de lijst komen kost niets en reserveert niets.
+waitlistEmail: E-mail
+waitlistKind: Ik ben
+waitlistKindCompany: Een bedrijf
+waitlistKindPerson: Een particulier
+waitlistCompany: Bedrijfsnaam (optioneel)
+waitlistConsent: Stuur mij een e-mail wanneer Founding Ten opent.
+waitlistSubmit: Op de wachtlijst
+waitlistSending: Verzenden…
+waitlistThanks: Bedankt. We sturen een bevestigingslink naar dit adres. Je staat op de lijst zodra je bevestigt.
+waitlistInvalidEmail: Vul een geldig e-mailadres in.
+waitlistConsentNeeded: Vink het vakje aan als je wilt dat we je mailen.
+waitlistFailed: Er ging iets mis en er is niets opgeslagen. Probeer het opnieuw.
+waitlistBusy: Te veel pogingen. Wacht even en probeer het opnieuw.
+waitlistNote: We gebruiken je adres alleen om te schrijven over het openen van Founding Ten, en elk bericht bevat een afmeldlink.
+waitlistConfirmTitle: Bevestig je e-mail
+waitlistConfirmCta: Mijn e-mail bevestigen
+waitlistConfirmed: Bevestigd. We mailen je wanneer Founding Ten opent.
+waitlistConfirmFailed: Deze link is ongeldig, verlopen of al gebruikt.
+waitlistUnsubscribeTitle: Afmelden
+waitlistUnsubscribeCta: Afmelden
+waitlistUnsubscribed: Je bent afgemeld. We mailen je niet meer over Founding Ten.
+waitlistUnsubscribeFailed: Deze afmeldlink is niet geldig.
+waitlistUnsubscribeLink: Bedacht je je? Afmelden
+waitlistPolicy: Wachtlijst: als je vraagt om een e-mail wanneer Founding Ten opent, bewaren we je e-mailadres, of je een bedrijf of een particulier bent, een optionele bedrijfsnaam, je taal en wanneer en met welke tekst je toestemming gaf. We sturen één bevestigingsmail en schrijven je na bevestiging over de opening. Elk bericht bevat een afmeldlink. Afmelden stopt verdere e-mails en we bewaren een notitie dat je dat deed. Het definitieve beleid noemt de bewaartermijnen.
 rankHero: Een plek waar de wereld u ziet.
 foundingHall: Tien plaatsen voor de eersten. Elke houdt de Founding Ten-badge voorgoed: die erkent de volgorde van instappen, nooit de positie in de ranglijst.
 perksTitle: Wat een plaats in de ranglijst u oplevert

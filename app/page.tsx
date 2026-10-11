@@ -18,6 +18,8 @@ import { redirect } from "next/navigation";
 import { companiesMetadata } from "@/lib/i18n/metadata";
 import { WorldDoor } from "@/components/world-door";
 import { readWorld } from "@/lib/world";
+import { WaitlistForm } from "@/components/waitlist-form";
+import { waitlistCopy } from "@/lib/waitlist/copy";
 export const dynamic="force-dynamic";
 /** The companies' home describes itself to companies, in link previews too. */
 export async function generateMetadata():Promise<Metadata> {
@@ -92,6 +94,12 @@ export default async function Home() {
         <FoundingCounter places={places} t={t} locale={locale}/>
         <p>{t.foundingBody}</p></div>
       <SiteLink href="/join" className="nav-cta">{t.claim} <span aria-hidden="true">↗</span></SiteLink>
+    </section>
+    {/* The launch waitlist: a consented, double opt-in email for when Founding
+        Ten opens. TODO(founder decision, issue #6, 2026-10-05): show no public
+        waitlist count here until the number is real and the founder approves. */}
+    <section className="waitlist-section" aria-labelledby="home-waitlist-title">
+      <WaitlistForm copy={waitlistCopy(t)} locale={locale} idPrefix="home-waitlist"/>
     </section>
     {/* The fork the arrival's question offers, kept on the page for everyone
         who said "just looking" or never saw it: the companies' way in and the individuals' own board, in the
