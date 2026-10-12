@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
-import { flows as t, applicationStateLabels } from "@/lib/i18n/flows-en";
+import { flows, applicationStateLabelsFor, type FlowMessages } from "@/lib/i18n/flows-en";
+import {
+  confirmedClaimEdited, COUNTRY_PLACEHOLDER, DOMAIN_PLACEHOLDER, normalizeDomainInput,
+  normalizeWebsiteInput, normalizeWorkEmailInput, WEBSITE_PLACEHOLDER, WORK_EMAIL_PLACEHOLDER,
+} from "@/lib/business/input-normalization";
 import {
   ATTESTED_BUSINESS_DRAFT_FIELDS, canSubmitDraft, LOCKED_AFTER_SUBMISSION,
   type BusinessDraftView,
@@ -19,19 +23,44 @@ type Claim={kind:"idle"}|{kind:"working"}|{kind:"sent"}|{kind:"deferred"}
   |{kind:"error";message:string};
 type Submit={kind:"idle"}|{kind:"working"}|{kind:"error";message:string};
 
-const FIELDS=[
-  {name:"legalName",label:t.legalName,hint:t.legalNameHint,type:"text",autoComplete:"organization"},
-  {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,type:"text",autoComplete:"off"},
-  {name:"displayName",label:t.displayName,hint:t.displayNameHint,type:"text",autoComplete:"organization"},
-  {name:"domain",label:t.domain,hint:t.domainHint,type:"text",autoComplete:"url",inputMode:"url" as const},
-  {name:"workEmail",label:t.workEmail,hint:t.workEmailHint,type:"email",autoComplete:"email",inputMode:"email" as const},
-  {name:"country",label:t.country,hint:t.countryHint,type:"text",autoComplete:"country"},
-  {name:"sector",label:t.sector,hint:"",type:"text",autoComplete:"off"},
-  {name:"website",label:t.website,hint:t.websiteHint,type:"url",autoComplete:"url",inputMode:"url" as const},
-  {name:"summary",label:t.summary,hint:t.summaryHint,type:"textarea",autoComplete:"off"},
+/**
+ * The fields, in on-screen order, with their copy in the visitor's language.
+ *
+ * Placeholders are formats, not words, so they are the same in every language
+ * and come from `input-normalization.ts` beside the functions that clean up
+ * what is typed into them. `type="text"` is used for the domain and website
+ * rather than `url`: the browser's own URL check would refuse the bare
+ * `example.com` that these fields are meant to accept and tidy up.
+ */
+const fieldsFor=(t:FlowMessages)=>[
+  {name:"legalName",label:t.legalName,hint:t.legalNameHint,placeholder:"",type:"text",autoComplete:"organization"},
+  {name:"registrationNumber",label:t.registrationNumber,hint:t.registrationNumberHint,placeholder:"",type:"text",autoComplete:"off"},
+  {name:"displayName",label:t.displayName,hint:t.displayNameHint,placeholder:"",type:"text",autoComplete:"organization"},
+  {name:"domain",label:t.domain,hint:t.domainHint,placeholder:DOMAIN_PLACEHOLDER,type:"text",autoComplete:"url",inputMode:"url" as const},
+  {name:"workEmail",label:t.workEmail,hint:t.workEmailHint,placeholder:WORK_EMAIL_PLACEHOLDER,type:"email",autoComplete:"email",inputMode:"email" as const},
+  {name:"country",label:t.country,hint:t.countryHint,placeholder:COUNTRY_PLACEHOLDER,type:"text",autoComplete:"country"},
+  {name:"sector",label:t.sector,hint:"",placeholder:"",type:"text",autoComplete:"off"},
+  {name:"website",label:t.website,hint:t.websiteHint,placeholder:WEBSITE_PLACEHOLDER,type:"text",autoComplete:"url",inputMode:"url" as const},
+  {name:"summary",label:t.summary,hint:t.summaryHint,placeholder:"",type:"textarea",autoComplete:"off"},
 ] as const;
 
-type FieldName=(typeof FIELDS)[number]["name"];
+type FieldName=ReturnType<typeof fieldsFor>[number]["name"];
+
+/** When a save happened, read in an event handler only - never while rendering. */
+const clock=()=>Date.now();
+
+/** One list per language, built once: the copy is constant for a given language. */
+const fieldLists=new WeakMap<FlowMessages,ReturnType<typeof fieldsFor>>();
+function fieldsOf(t:FlowMessages) {
+  let list=fieldLists.get(t);
+  if(!list) { list=fieldsFor(t); fieldLists.set(t,list); }
+  return list;
+}
+
+/** Fields whose typed value is tidied when the person leaves them. */
+const TIDIED:Partial<Record<FieldName,(value:string)=>string>>={
+  domain:normalizeDomainInput, website:normalizeWebsiteInput, workEmail:normalizeWorkEmailInput,
+};
 
 /** The claim identity, straight from the server's own list - never a second copy. */
 const LOCKED=new Set<string>(LOCKED_AFTER_SUBMISSION);
@@ -51,8 +80,13 @@ const LOCKED=new Set<string>(LOCKED_AFTER_SUBMISSION);
 export function attestationOutOfDate(
   draft:BusinessDraftView|null,values:Record<string,string>):boolean {
   if(draft?.attestedAt==null)return false;
-  return ATTESTED_BUSINESS_DRAFT_FIELDS.some(
-    field=>(values[field]??"")!==(draft[field]??""));
+  // Compared the way the server compares them: after the same tidying. Retyping
+  // the domain as `https://WWW.Example.com/` is not a change of what was
+  // attested, and must not untick the box that the server would leave ticked.
+  return ATTESTED_BUSINESS_DRAFT_FIELDS.some(field=>{
+    const tidy=TIDIED[field as FieldName]??((value:string)=>value.trim());
+    return tidy(values[field]??"")!==(draft[field]??"");
+  });
 }
 
 const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
@@ -76,7 +110,11 @@ const valuesOf=(draft:BusinessDraftView|null):Record<FieldName,string>=>({
  * the server returned and offers the two paths the server actually supports:
  * ask for confirmation mail, or ask for manual review.
  */
-export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDraftView|null}) {
+export function BusinessApplicationForm({initialDraft,messages=flows}:
+  {initialDraft:BusinessDraftView|null;messages?:FlowMessages}) {
+  const t=messages;
+  const FIELDS=fieldsOf(t);
+  const applicationStateLabels=applicationStateLabelsFor(t);
   const [draft,setDraft]=useState<BusinessDraftView|null>(initialDraft);
   const [values,setValues]=useState(valuesOf(initialDraft));
   const [attested,setAttested]=useState(initialDraft?.attestedAt!=null);
@@ -116,7 +154,20 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   // control whose guard disagrees with its `disabled` is a control that silently
   // does nothing. The terms belong in it because a submission without them is a
   // refusal the person can see coming.
-  const maySubmit=canSubmitDraft(draft)&&termsAccepted;
+  //
+  // Also shut while a CONFIRMED claim detail has been edited and not yet
+  // confirmed again: the work-email proof covers one exact domain and mailbox,
+  // and what is typed no longer matches it. The server resets the proof when
+  // such an edit is saved and re-checks everything at submission; this only
+  // stops the button promising what the server would refuse.
+  const claimEdited=confirmedClaimEdited(workEmailState,draft,values);
+  const maySubmit=canSubmitDraft(draft)&&termsAccepted&&!claimEdited;
+  // The saved claim differs from the typed one, whatever its state. The
+  // confirmation mail goes to the SAVED address, so sending it before saving
+  // would confirm something other than what the form shows.
+  const claimUnsaved=draft!==null&&(
+    normalizeDomainInput(values.domain)!==(draft.domain??"")
+    ||normalizeWorkEmailInput(values.workEmail)!==(draft.workEmail??""));
 
   function set(name:FieldName,value:string) {
     // Functional, so a second field's event queued in the same batch cannot be
@@ -135,6 +186,12 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     if(attestationOutOfDate(draft,{...values,[name]:value})) {
       setAttested(false);setWithdrawn(true);
     }
+  }
+
+  /** Tidy a field when the person leaves it, so they see what will be saved. */
+  function tidy(name:FieldName) {
+    const fix=TIDIED[name];
+    if(fix&&values[name]!==fix(values[name]))set(name,fix(values[name]));
   }
 
   async function reload() {
@@ -157,7 +214,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     // what makes a half-finished form saveable at all; completeness is only
     // required at submission and is reported back as missingFields.
     const fields:Record<string,string|boolean>={};
-    for(const field of FIELDS)fields[field.name]=values[field.name];
+    for(const field of FIELDS)fields[field.name]=TIDIED[field.name]?.(values[field.name])??values[field.name];
     // The attestation is sent as it currently stands, so unticking it withdraws
     // it. The server withdraws it by itself when the details it covered change.
     fields.attested=attested;
@@ -172,7 +229,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       const recorded=result.data.draft.attestedAt!=null;
       setAttested(recorded);
       setWithdrawn(attested&&!recorded);
-      setSave({kind:"saved",at:Date.now()});
+      setSave({kind:"saved",at:clock()});
       return;
     }
     if(result.status===0) { setSave({kind:"error",message:t.offline}); return; }
@@ -207,7 +264,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
     if(reason.trim().length<20) { setManual({kind:"error",message:t.manualTooShort}); return; }
     setManual({kind:"working"});
     const result=await apiPost<{draft:BusinessDraftView}>("/api/business/application/manual-review",{reason});
-    if(result.ok) { setDraft(result.data.draft); setManual({kind:"saved",at:Date.now()}); return; }
+    if(result.ok) { setDraft(result.data.draft); setManual({kind:"saved",at:clock()}); return; }
     if(result.status===0) { setManual({kind:"error",message:t.offline}); return; }
     if(result.error==="rate_limited") { setManual({kind:"error",message:t.rateLimited}); return; }
     setManual({kind:"error",message:t.genericFailure});
@@ -297,6 +354,10 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
   </section>;
   }
 
+  const labelOf=(name:string)=>FIELDS.find(field=>field.name===name)?.label??name;
+  const invalidText=(name:string)=>name==="domain"?t.fieldInvalidDomain
+    :name==="website"?t.fieldInvalidWebsite:t.fieldInvalid;
+
   const claimPill=
     workEmailState==="verified"?{cls:"state-ok",label:t.claimVerified}:
     workEmailState==="pending"?{cls:"state-warn",label:t.claimPending}:
@@ -331,12 +392,18 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
               aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}/>
             :<input name={field.name} type={field.type} value={values[field.name]} disabled={disabled}
+              placeholder={field.placeholder||undefined}
               autoComplete={field.autoComplete} autoCapitalize="none" spellCheck={false}
               inputMode={"inputMode" in field?field.inputMode:undefined}
               aria-invalid={invalid||undefined}
-              onChange={event=>set(field.name,event.target.value)}/>}
+              onChange={event=>set(field.name,event.target.value)}
+              onBlur={()=>tidy(field.name)}/>}
           {locked?<small>{t.fieldLocked}</small>:field.hint&&<small>{field.hint}</small>}
-          {invalid&&<small className="flow-error" role="alert">{t.fieldInvalid}</small>}
+          {/* A confirmed detail says so beside itself, and says what editing it
+              costs, instead of leaving the person to discover that at submit. */}
+          {!locked&&workEmailState==="verified"&&(field.name==="domain"||field.name==="workEmail")
+            &&<small>{t.claimVerifiedField}</small>}
+          {invalid&&<small className="flow-error" role="alert">{invalidText(field.name)}</small>}
         </label>;
       })}
 
@@ -358,10 +425,10 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
         {t.conflict} <button type="button" className="flow-inline" onClick={reload}>{t.reload}</button>
       </p>}
       {save.kind==="error"&&<p className="flow-message flow-error" role="alert">{save.message}</p>}
-      {save.kind==="field"&&<p className="flow-message flow-error" role="alert">{t.fieldInvalid}</p>}
+      {save.kind==="field"&&<p className="flow-message flow-error" role="alert">{invalidText(save.field)}</p>}
 
       {draft&&draft.missingFields.length>0&&
-        <p className="flow-note">{t.missing} {draft.missingFields.join(", ")}</p>}
+        <p className="flow-note">{t.missing} {draft.missingFields.map(name=>labelOf(name)).join(", ")}</p>}
 
       <button type="submit" className="flow-primary" disabled={working}>
         {working?t.submitting:t.saveDraft}
@@ -374,11 +441,16 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       {claim.kind==="sent"&&<p className="flow-message flow-success" role="status">{t.claimSent}</p>}
       {claim.kind==="deferred"&&<p className="flow-message flow-warn" role="status">{t.mailDeferred}</p>}
       {claim.kind==="error"&&<p className="flow-message flow-error" role="alert">{claim.message}</p>}
-      <button type="button" className="flow-secondary" onClick={requestClaim}
-        disabled={claim.kind==="working"||workEmailState==="verified"||!draft?.workEmail}>
+      {/* Already confirmed and not edited: nothing to ask for, so the control is
+          not offered at all and the person is told they are done with this. */}
+      {workEmailState==="verified"&&!claimEdited&&<p className="flow-note">{t.claimAlreadyVerified}</p>}
+      {claimEdited&&<p className="flow-message flow-warn" role="status">{t.claimEditedReverify}</p>}
+      {(workEmailState!=="verified"||claimEdited)&&<button type="button" className="flow-secondary" onClick={requestClaim}
+        disabled={claim.kind==="working"||!draft?.workEmail||claimUnsaved}>
         {claim.kind==="working"?t.submitting:t.claimSend}
-      </button>
+      </button>}
       {!draft?.workEmail&&<p className="flow-note">{t.claimNeedsEmail}</p>}
+      {draft?.workEmail&&claimUnsaved&&<p className="flow-note">{t.claimEditedSaveFirst}</p>}
     </section>
 
     {workEmailState!=="verified"&&<section className="flow-panel">
@@ -406,7 +478,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
       <h2>{t.submitTitle}</h2>
       <p className="flow-note">{t.submitIntro}</p>
       <ul className="policy-points">
-        {BUSINESS_PARTICIPATION_TERMS.summary.map((point,index)=><li key={index}>{point}</li>)}
+        {BUSINESS_PARTICIPATION_TERMS.summary.map((point,index)=><li key={index} lang="en">{point}</li>)}
       </ul>
 
       {/* The participation terms, immediately before the control they are a
@@ -433,7 +505,7 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
         <input type="checkbox" name="termsAccepted" checked={termsAccepted}
           disabled={submitting||working}
           onChange={event=>setTermsAccepted(event.target.checked)}/>
-        <span>{BUSINESS_PARTICIPATION_TERMS_STATEMENT}</span>
+        <span lang="en">{BUSINESS_PARTICIPATION_TERMS_STATEMENT}</span>
       </label>
 
       {submit.kind==="error"&&<p className="flow-message flow-error" role="alert">{submit.message}</p>}
@@ -445,8 +517,9 @@ export function BusinessApplicationForm({initialDraft}:{initialDraft:BusinessDra
         disabled={submitting||working||!maySubmit}>
         {submitting?t.submitting:(submitted?t.resubmitCta:t.submitCta)}
       </button>
-      {draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
-      {draft?.readyToSubmit===true&&!termsAccepted&&
+      {claimEdited&&<p className="flow-note">{t.submitNeedsReverify}</p>}
+      {!claimEdited&&draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
+      {draft?.readyToSubmit===true&&!claimEdited&&!termsAccepted&&
         <p className="flow-note">{t.termsRequired}</p>}
     </section>
   </>;

@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { apiPost, forgetCsrfToken } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 
 /**
  * Signing out is a mutation, not a link: it revokes the session server-side and
  * clears the cookie. Clearing the cookie alone would leave a live session behind
  * and prove nothing, so this always goes through the reviewed endpoint.
  */
-export function SignOutButton({className}:{className?:string}) {
+export function SignOutButton({className,messages=flows}:{className?:string;messages?:FlowMessages}) {
+  const t=messages;
   const [working,setWorking]=useState(false);
   async function signOut() {
     if(working)return;

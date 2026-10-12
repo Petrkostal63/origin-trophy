@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { readViewer } from "@/lib/auth/viewer";
 import { canAdminister } from "@/lib/auth/roles";
+import { SiteLink } from "@/components/site-link";
 
 export const dynamic="force-dynamic";
 
@@ -26,10 +27,13 @@ export default async function AdminPage() {
       Signed in as <strong>{viewer.email}</strong> with the administrator role.
     </p>
     <p className="flow-intro">
-      This surface is deliberately empty. The operational tools that belong here -
+      This surface lists only the tools that exist. The others that belong here -
       the Business review queue, delivery and suppression state, the support
       ledger - are their own reviewed slices, and each will authorise on the
       server in its own endpoint rather than trusting this page.
     </p>
+    <ul className="flow-links">
+      <li><SiteLink href="/admin/milestones">Launch milestones</SiteLink></li>
+    </ul>
   </main>;
 }

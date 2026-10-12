@@ -1,9 +1,18 @@
 /**
- * English compatibility copy for account and Business screens.
- * Sign-in/sign-up now use auth-copy.ts and appended flowAuth catalog keys.
- * Reset, verification, Business, terms and account screens remain English here;
- * their separate localization slices do not translate legal acceptance text.
- * Existing values and unmigrated callers remain unchanged.
+ * Copy for the account and Business onboarding screens: the English source.
+ *
+ * English is the source of truth for every key. The other nineteen languages
+ * live beside this file (`flows-cs.ts`, `flows-de.ts`, ...), are gathered by
+ * `flows.ts` behind `flowsFor(locale)`, and are held to this key set - and to
+ * the same placeholders and numbers - by `tests/flows-i18n.test.ts`. Adding a
+ * key here without adding it everywhere fails type-checking and that test.
+ *
+ * Kept in its own module rather than in `en.ts` because these screens are a
+ * separate surface with their own review path. The versioned legal wording that
+ * these screens quote (participation terms statement, logo permission
+ * statement) is NOT copied here: it lives in `lib/business` and is recorded
+ * against a version, so it is translated only together with a reviewed new
+ * version, never by a catalogue edit.
  */
 import type { ApplicationState } from "../preseason/authorization.ts";
 import type { BusinessJoinStep } from "../business/onboarding.ts";
@@ -70,6 +79,8 @@ export const flows={
   resetRequestAgain:"Ask for a new link",
 
   mailDeferred:"Email delivery is not switched on yet, so no message can be sent at this moment. This is scheduled work, not an error on your side.",
+  signUpUnavailable:"Registration is temporarily unavailable. Please try again later.",
+  verificationMailDeferred:"Your account was created, but the confirmation email could not be sent right now. Sign in and use “Send a new confirmation” in your account.",
 
   accountTitle:"Your account",
   accountEmail:"Account email",
@@ -82,8 +93,8 @@ export const flows={
   joinBusiness:"Business", joinBusinessDesc:"Companies, brands and organizations. This is the path that is open now.",
   joinBusinessCta:"Start a Business application",
   joinBusinessResume:"Resume your Business application",
-  joinPeople:"People", joinPeopleDesc:"Individuals, creators, athletes and public figures. Coming later — People onboarding is not open and nothing here can be started yet.",
-  joinPeopleBadge:"Coming later",
+  joinPeople:"People", joinPeopleDesc:"Individuals, creators, athletes and public figures. People is part of the launch: you can create an account now. Profile onboarding is the next step and is not open yet, so there is nothing to apply for here.",
+  joinPeopleBadge:"Opening soon",
   joinSignInFirst:"Sign in to start a Business application.",
   joinVerifyFirst:"Confirm your account email before starting a Business application.",
   // "Resume" is only true of an application that is still being written. A
@@ -100,10 +111,10 @@ export const flows={
   registrationNumber:"Company registration number",
   registrationNumberHint:"The identifier the company is registered under, exactly as it appears on the register.",
   displayName:"Public display name", displayNameHint:"How the company appears on the board.",
-  domain:"Official company domain", domainHint:"For example acme.com, without https://",
+  domain:"Official company domain", domainHint:"Only the domain, for example example.com. If you paste a full address, we remove https://, www. and the path for you.",
   workEmail:"Work email on that domain", workEmailHint:"Must be a mailbox on the domain above. This is separate from your login email.",
   country:"Primary country", countryHint:"Two-letter country code, for example CZ.",
-  sector:"Sector", website:"Website", websiteHint:"Full address including https://",
+  sector:"Sector", website:"Website", websiteHint:"The full address, for example https://www.example.com. We add https:// if you leave it out.",
   summary:"Short public description", summaryHint:"Optional. Shown on the public profile once approved.",
   attestation:"I am authorised to represent this company and the details above are accurate.",
   attestationRecorded:"Representative attestation recorded",
@@ -338,9 +349,23 @@ export const flows={
   topupLeftNone:"No top-ups left today",
   unauthorized:"You need to be signed in to do that.",
   emailUnverifiedGate:"Confirm your account email first.",
+
+  // Added with the localisation of these screens: strings that used to be
+  // hard-coded English in the components, the application state names, and the
+  // guidance around the company domain, website and work-email confirmation.
+  stateDraft:"Not submitted", stateSubmitted:"Awaiting review", stateUnderReview:"Under review",
+  stateChangesRequested:"Changes requested", stateAccepted:"Accepted", stateRejected:"Not accepted",
+  fieldInvalidDomain:"Enter just the company domain, for example example.com.",
+  fieldInvalidWebsite:"Enter a full web address, for example https://www.example.com.",
+  claimAlreadyVerified:"The work email on this domain is already confirmed. You do not need to confirm it again.",
+  claimVerifiedField:"Confirmed. If you change it, the work email has to be confirmed again.",
+  claimEditedReverify:"You changed the company domain or the work email after it was confirmed. Save the draft, then confirm the work email again before submitting.",
+  claimEditedSaveFirst:"Save the draft first. The confirmation is sent to the saved work email.",
+  submitNeedsReverify:"The company domain or work email changed after it was confirmed. Confirm the work email again before submitting.",
 } as const;
 
-export type FlowMessages=typeof flows;
+/** The shape every language must fill: the same keys, free-text values. */
+export type FlowMessages={readonly [K in keyof typeof flows]:string};
 
 /**
  * What each application state is called on screen, keyed by the state the
@@ -352,17 +377,20 @@ export type FlowMessages=typeof flows;
  * announces a review that has not begun. Everything here reports a state, never
  * a promise about one.
  */
-export const applicationStateLabels:Record<ApplicationState,string>={
-  // `draft` is unreachable from this flow - an application is created already
-  // submitted - but the map is total so that a state added later cannot quietly
-  // fall through to whatever label happens to be nearby.
-  draft:"Not submitted",
-  submitted:"Awaiting review",
-  under_review:"Under review",
-  changes_requested:"Changes requested",
-  accepted:"Accepted",
-  rejected:"Not accepted",
-} as const;
+export function applicationStateLabelsFor(m:FlowMessages):Record<ApplicationState,string> {
+  return {
+    // `draft` is unreachable from this flow - an application is created already
+    // submitted - but the map is total so that a state added later cannot quietly
+    // fall through to whatever label happens to be nearby.
+    draft:m.stateDraft,
+    submitted:m.stateSubmitted,
+    under_review:m.stateUnderReview,
+    changes_requested:m.stateChangesRequested,
+    accepted:m.stateAccepted,
+    rejected:m.stateRejected,
+  };
+}
+export const applicationStateLabels:Record<ApplicationState,string>=applicationStateLabelsFor(flows);
 
 /**
  * Where `/join`'s Business call to action goes, and what it says, for each step
@@ -375,22 +403,25 @@ export const applicationStateLabels:Record<ApplicationState,string>={
  * that had been submitted, and one a reviewer had sent back, were both offered
  * as "Resume your Business application".
  */
-export const businessJoinActions:Record<BusinessJoinStep,
-  {href:`/${string}`;label:string;note:string|null}>={
-  sign_in:{href:"/sign-in",label:flows.signIn,note:flows.joinSignInFirst},
-  verify_email:{href:"/account",label:flows.verifyEmailCta,note:flows.joinVerifyFirst},
-  start:{href:"/join/business",label:flows.joinBusinessCta,note:null},
-  resume:{href:"/join/business",label:flows.joinBusinessResume,note:null},
-  // Submitted, but reopened: the applicant is the one holding this up, and the
-  // reviewer's own words are on the application page.
-  changes_requested:{href:"/join/business",label:flows.joinBusinessChanges,
-    note:flows.joinChangesNote},
-  // Submitted and closed, in any of its closed states - awaiting review, under
-  // review, accepted or not accepted. There is still somewhere to go, because
-  // the read-back, the logo and the payment step all live there, but nothing to
-  // resume; and the note names no outcome, because this step does not know which
-  // of those four states the application is in. The page itself does, and shows
-  // it.
-  submitted:{href:"/join/business",label:flows.joinBusinessView,
-    note:flows.joinSubmittedNote},
-} as const;
+export type BusinessJoinAction={href:`/${string}`;label:string;note:string|null};
+export function businessJoinActionsFor(m:FlowMessages):Record<BusinessJoinStep,BusinessJoinAction> {
+  return {
+    sign_in:{href:"/sign-in",label:m.signIn,note:m.joinSignInFirst},
+    verify_email:{href:"/account",label:m.verifyEmailCta,note:m.joinVerifyFirst},
+    start:{href:"/join/business",label:m.joinBusinessCta,note:null},
+    resume:{href:"/join/business",label:m.joinBusinessResume,note:null},
+    // Submitted, but reopened: the applicant is the one holding this up, and the
+    // reviewer's own words are on the application page.
+    changes_requested:{href:"/join/business",label:m.joinBusinessChanges,
+      note:m.joinChangesNote},
+    // Submitted and closed, in any of its closed states - awaiting review, under
+    // review, accepted or not accepted. There is still somewhere to go, because
+    // the read-back, the logo and the payment step all live there, but nothing to
+    // resume; and the note names no outcome, because this step does not know which
+    // of those four states the application is in. The page itself does, and shows
+    // it.
+    submitted:{href:"/join/business",label:m.joinBusinessView,
+      note:m.joinSubmittedNote},
+  };
+}
+export const businessJoinActions:Record<BusinessJoinStep,BusinessJoinAction>=businessJoinActionsFor(flows);

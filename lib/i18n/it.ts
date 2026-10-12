@@ -10,7 +10,7 @@ titleA: La tua azienda sulla
 titleB: scena mondiale.
 hero: Il mondo noterà la tua azienda. La domanda è se prima dei tuoi concorrenti. Prima una classifica per supporto pagato, poi competizioni in cui decide l’abilità.
 discover: Voglio farmi vedere
-preparing: Presto al via. Le grandi cose richiedono un attimo.
+preparing: Lancio in arrivo. Per ora nessun pagamento, vedrai le regole in anticipo.
 ambition: UN MONDO. UN PODIO.
 storyNav: Storia
 storyTitle: Un mondo. Un podio.
@@ -30,7 +30,7 @@ explore: Guarda il podio
 board: Classifica sponsorizzata delle aziende fondatrici
 boardDesc: Visibilità globale ordinata per sostegno promozionale ammissibile confermato.
 all: Tutte le aziende
-empty: Il podio è vuoto. Per ora.
+empty: Il podio è vuoto. Il primo posto è libero.
 emptyDesc: Appena le prime aziende saranno approvate e avranno pagato, le vedrai qui. Non inventiamo nessuno, né alcun ordine.
 unavailable: Momentaneamente non disponibile
 retry: Riprova tra poco.
@@ -50,7 +50,7 @@ step3: Entra nella classifica sponsorizzata
 step3Desc: Le aziende approvate appaiono dopo la conferma di un pagamento ammissibile.
 closed: Le iscrizioni non sono ancora aperte
 closedDesc: Registrazione sicura e pagamenti sono in preparazione. Questo sito non incassa pagamenti.
-prices: Minimi previsti: 25 EUR per le prime 10 aziende paganti, 50 EUR per le aziende 11–50, poi 100 EUR. Founding Ten riconosce l’ordine d’ingresso, non il rango, senza credito in classifica o vantaggi Games. Ulteriore sostegno ammissibile può migliorare la posizione. Condizioni finali e versione tariffaria saranno mostrate prima del pagamento.
+prices: Minimi previsti: 25 EUR per le prime 10 aziende paganti, 50 EUR per le aziende 11–100, poi 100 EUR. Founding Ten riconosce l’ordine d’ingresso, non il rango, senza credito in classifica o vantaggi Games. Ulteriore sostegno ammissibile può migliorare la posizione. Condizioni finali e versione tariffaria saranno mostrate prima del pagamento.
 terms: Condizioni di partecipazione
 privacy: Privacy
 commercial: Informativa commerciale
@@ -104,9 +104,9 @@ skip: Salta introduzione
 replay: Ripeti introduzione
 chooseTitle: Qual è il tuo posto?
 chooseBusiness: Un’azienda
-chooseBusinessDesc: Un marchio che vuole essere visto
+chooseBusinessDesc: Prendi posto nella classifica delle aziende. Da {first} EUR.
 choosePerson: Una persona
-choosePersonDesc: Qualcuno che vuole essere visto
+choosePersonDesc: La tua classifica, separata da quella delle aziende.
 chooseLater: Do solo un’occhiata
 peopleNav: Persone
 peopleTitleA: Il tuo posto sulla
@@ -140,6 +140,53 @@ previewClear: Cancella il nome
 previewTryIt: Prova con il nome della tua azienda
 previewShownHere: Con il nome della tua azienda, solo sul tuo schermo.
 foundingOpen: Posti Founding Ten liberi
+heroEyebrow: STAGIONE FONDATRICE
+homeTitleA: Fatti vedere
+homeTitleB: prima della concorrenza.
+homeLede: Una classifica sponsorizzata di aziende: più sostegno, posizione più alta. La posizione si compra, la qualità no. I Games saranno diversi: decide il talento, mai il denaro.
+claim: Ottieni il tuo posto
+seeBoard: Vedi la classifica
+foundingTitle: Le prime {limit} aziende da {first} EUR. Poi {next}, poi {later}.
+foundingBody: Prezzi previsti: 25 EUR per le prime 10, 50 EUR per le aziende dall’11ª alla 100ª, poi 100 EUR. Il badge Founding Ten resta tuo e non aggiunge posizione. L’ingresso minimo non è una posizione garantita. Vedrai le condizioni finali prima di pagare.
+foundingLeft: Posti rimasti: {open} su {limit} a {price} EUR.
+foundingThen: Poi {next} EUR.
+foundingFull: Founding Ten è al completo.
+foundingNow: Ora {next} EUR.
+foundingRule: Un posto conta quando il pagamento è confermato.
+chooseBusinessDescSoon: Prendi posto nella classifica delle aziende. Ingresso previsto da {first} EUR.
+chooseBusinessDescBare: Prendi posto nella classifica delle aziende.
+foundingTitleShort: Le prime {limit} aziende da {first} EUR. Poi il prezzo sale.
+foundingTitleSoon: Le prime {limit} aziende a {first} EUR previsti. Poi il prezzo sale.
+foundingTitleBare: Le prime {limit} aziende. Poi il prezzo sale.
+foundingSoon: Founding Ten: finora occupati {taken} su {limit}. Apriamo presto.
+emptyNote: Ti pubblichiamo solo dopo l’approvazione e il pagamento.
+emptyClaim: Prendi il primo posto da {price} EUR
+waitlistTitle: Una sola email quando Founding Ten apre.
+waitlistDesc: I pagamenti aprono come evento di lancio, dopo l’annuncio. Lascia la tua email e ti scriveremo quando accadrà. Iscriversi alla lista non costa nulla e non riserva nulla.
+waitlistEmail: Email
+waitlistKind: Sono
+waitlistKindCompany: Un’azienda
+waitlistKindPerson: Una persona
+waitlistCompany: Nome dell’azienda (facoltativo)
+waitlistConsent: Inviatemi un’email quando Founding Ten apre.
+waitlistSubmit: Iscriviti alla lista d’attesa
+waitlistSending: Invio…
+waitlistThanks: Grazie. Invieremo un link di conferma a questo indirizzo. Sarai nella lista quando lo confermerai.
+waitlistInvalidEmail: Inserisci un indirizzo email valido.
+waitlistConsentNeeded: Seleziona la casella se vuoi che ti scriviamo.
+waitlistFailed: Qualcosa è andato storto e non è stato salvato nulla. Riprova.
+waitlistBusy: Troppi tentativi. Attendi un po’ e riprova.
+waitlistNote: Usiamo il tuo indirizzo solo per scriverti dell’apertura di Founding Ten, e ogni messaggio contiene un link per annullare l’iscrizione.
+waitlistConfirmTitle: Conferma la tua email
+waitlistConfirmCta: Conferma la mia email
+waitlistConfirmed: Confermato. Ti scriveremo quando Founding Ten apre.
+waitlistConfirmFailed: Questo link non è valido, è scaduto o è già stato usato.
+waitlistUnsubscribeTitle: Annulla l’iscrizione
+waitlistUnsubscribeCta: Annulla l’iscrizione
+waitlistUnsubscribed: Iscrizione annullata. Non ti scriveremo più su Founding Ten.
+waitlistUnsubscribeFailed: Questo link di annullamento non è valido.
+waitlistUnsubscribeLink: Hai cambiato idea? Annulla l’iscrizione
+waitlistPolicy: Lista d’attesa: se chiedi di ricevere una email all’apertura di Founding Ten, conserviamo il tuo indirizzo email, se sei un’azienda o una persona, un nome d’azienda facoltativo, la tua lingua e quando e con quale testo hai dato il consenso. Inviamo una email di conferma e, dopo la conferma, ti scriveremo dell’apertura. Ogni messaggio contiene un link per annullare l’iscrizione. L’annullamento interrompe ulteriori email e conserviamo traccia che sia avvenuto. L’informativa definitiva indicherà i tempi di conservazione.
 rankHero: Un luogo dove il mondo ti vede.
 foundingHall: Dieci posti per i primi. Ognuno conserva per sempre il badge Founding Ten: premia l’ordine di ingresso, mai la posizione in classifica.
 perksTitle: Cosa ti dà un posto in classifica
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: Hai effettuato l’accesso, ma non è stato possibile 
 flowAuthContinueAccount: continua al tuo account
 flowAuthRetryLocaleSave: Riprova a salvare la lingua
 flowAuthServiceUnavailable: Accesso e registrazione sono temporaneamente non disponibili. Riprova più tardi.
+flowAuthSignUpUnavailable: La registrazione è temporaneamente non disponibile. Riprova più tardi.
+flowAuthVerificationMailDeferred: Il tuo account è stato creato, ma al momento non è stato possibile inviare l’email di conferma. Accedi e richiedi una nuova conferma dal tuo account.
 flowResetAccount: Account
 flowResetForgotTitle: Reimposta la password
 flowResetForgotIntro: Inserisci l’email usata per registrarti. Se appartiene a un account, inviamo un link per scegliere una nuova password. Il link funziona una sola volta e scade dopo un’ora.

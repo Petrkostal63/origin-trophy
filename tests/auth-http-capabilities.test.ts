@@ -247,7 +247,7 @@ test("the configured transports still work and hand off exactly once",async()=>{
   } finally {sql.close();}
 });
 
-test("sign-up, sign-in and sign-out need no mail or envelope capability at all",async()=>{
+test("sign-in and sign-out need no mail or envelope capability at all; sign-up needs the queue",async()=>{
   const {sql,context,clock}=setup();
   try {
     // Exactly the dependencies ordinary auth uses: no scheduler, no mail sink,
@@ -255,8 +255,12 @@ test("sign-up, sign-in and sign-out need no mail or envelope capability at all",
     const minimal:AuthContext={db:context.db,csrf:context.csrf,limiter:context.limiter,
       appOrigin:context.appOrigin,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value};
     const jar=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),minimal));
+    // Sign-up hands the first verification mail to the queue, so without one it
+    // answers 503 and creates nothing instead of promising mail.
     assert.equal((await handleSignUp(await post("/api/auth/sign-up",
-      {body:{email:EMAIL,password:PASSWORD},cookies:jar}),minimal)).status,202);
+      {body:{email:EMAIL,password:PASSWORD},cookies:jar}),minimal)).status,503);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts").get()?.n,0);
+    await new AccountService(minimal.db,ITERATIONS).signUp({email:EMAIL,password:PASSWORD},clock.value,"account-1");
     const signIn=await handleSignIn(await post("/api/auth/sign-in",
       {body:{email:EMAIL,password:PASSWORD},cookies:jar}),minimal);
     assert.equal(signIn.status,200,"sign-in must not depend on a mail path");

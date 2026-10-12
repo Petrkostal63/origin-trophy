@@ -171,7 +171,10 @@ test("the refusals that already had a message keep it",()=>{
   assert.equal(authErrorMessage("network_error",0),t.offline);
   assert.equal(authErrorMessage("rate_limited",429),t.rateLimited);
   assert.equal(authErrorMessage("invalid_credentials",401),t.invalidCredentials);
-  assert.equal(authErrorMessage("delivery_unavailable",503),t.mailDeferred);
+  assert.equal(authErrorMessage("delivery_unavailable",503),t.signUpUnavailable);
+  assert.equal(authErrorMessage("verification_mail_deferred",503),t.verificationMailDeferred);
+  assert.match(t.verificationMailDeferred,/account was created/i);
+  assert.doesNotMatch(t.verificationMailDeferred,/sign up again|register again/i);
   // An error nobody has written copy for still falls back rather than showing a
   // raw code.
   assert.equal(authErrorMessage("auth_unavailable",503),t.genericFailure);

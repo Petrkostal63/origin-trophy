@@ -967,3 +967,46 @@ html[dir="rtl"] :is(.story-hero h1,.story-number,.story-chapters h2,.story-rules
 .checkout-quote dt { color:var(--gold); font-size:.72rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
 .checkout-quote dd { margin:6px 0 0; color:#d9dae2; }
 .checkout-quote strong { color:#f4f2ed; font-size:1.25rem; font-variant-numeric:lining-nums; }
+
+/* Marketing slice: the Founding Ten counter (components/founding-counter.tsx)
+   and the one gold primary action in the hero. The counter sits above the
+   strip's body copy, so the body stays that block's last paragraph. */
+.founding-counter { margin:0 0 10px; font-size:.84rem; line-height:1.6; color:#aaaab6; }
+.founding-counter strong { font-weight:550; color:#f1e6c8; }
+.founding-counter span { display:inline-block; }
+.join-page .founding-counter { margin:14px 0 0; }
+@media (max-width:600px) { .founding-counter { grid-column:1 / -1; margin:2px 0 4px; } }
+.prestige-home .hero-entry { background:linear-gradient(125deg,#e6d7ad,#c7a95f); color:#19160e; border-color:#eddbab88; }
+.prestige-home .hero-entry:hover { background:linear-gradient(125deg,#f0e3bd,#d4b86f); color:#17130b; }
+.prestige-home .hero-secondary { text-decoration:underline; text-underline-offset:.3em; text-decoration-color:#c3c4ce55; }
+.prestige-home .hero-secondary:hover,.prestige-home .hero-secondary:focus-visible { color:#f4f0e6; text-decoration-color:currentColor; }
+
+/* The launch waitlist (components/waitlist-form.tsx): one calm card, shared by
+   the home page and /join. Plain controls, no motion. */
+.waitlist-section { margin:46px var(--space-page) 0; }
+.waitlist-box { max-width:640px; padding:30px 35px; border:1px solid #d8c08925; border-radius:14px; background:#12121670; }
+.waitlist-box h2 { margin:0 0 8px; font-size:clamp(1.4rem,2.2vw,1.9rem); letter-spacing:-.03em; font-weight:420; }
+.waitlist-desc { margin:0 0 18px; font-size:.85rem; line-height:1.7; color:#aaaab6; }
+.waitlist-kind { display:flex; flex-wrap:wrap; gap:6px 22px; margin:0; padding:0; border:0; }
+.waitlist-kind legend { padding:0; margin-bottom:6px; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted-foreground); }
+.waitlist-kind label,.waitlist-consent { display:flex; align-items:flex-start; gap:.6rem; font-size:.9rem; line-height:1.5; }
+.waitlist-kind input,.waitlist-consent input { flex:none; width:1.1rem; height:1.1rem; margin-top:.2rem; accent-color:var(--gold); }
+.waitlist-consent a { color:var(--gold-light); text-decoration:underline; text-underline-offset:3px; }
+.waitlist-note { margin:0; font-size:.78rem; line-height:1.6; color:#9c9da8; }
+@media (max-width:600px) { .waitlist-box { padding:22px 18px; } }
+
+/* Operator milestone board (components/launch-milestones-board.tsx). */
+.milestone-board { display:flex; flex-direction:column; gap:1.4rem; }
+.milestone-counts { display:flex; flex-wrap:wrap; gap:1rem 2.4rem; margin:0; }
+.milestone-counts dt { font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted-foreground); }
+.milestone-counts dd { margin:.2rem 0 0; font-size:1.8rem; font-variant-numeric:tabular-nums; }
+.milestone-card { padding:1.4rem 1.6rem; border:1px solid #d8c08925; border-radius:14px; background:#12121670; }
+.milestone-card h2 { margin:0 0 .3rem; font-size:1.3rem; font-weight:450; }
+.milestone-meta { margin:0 0 1rem; font-size:.8rem; color:#9c9da8; }
+.milestone-language h3 { margin:1rem 0 .5rem; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); }
+.milestone-post { display:flex; flex-direction:column; gap:.4rem; margin-bottom:1rem; }
+.milestone-post label { font-size:.8rem; color:var(--muted-foreground); }
+.milestone-post textarea { width:100%; padding:.7rem .8rem; border:1px solid #ffffff28; border-radius:7px; background:#09090d; color:inherit; font:inherit; line-height:1.5; resize:vertical; }
+.milestone-post-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; font-size:.8rem; color:#9c9da8; }
+.milestone-over { color:var(--destructive); }
+.milestone-upcoming ul { margin:.4rem 0 0; padding-left:1.2rem; line-height:1.8; color:#aaaab6; }

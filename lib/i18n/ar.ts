@@ -10,7 +10,7 @@ titleA: شركتك على
 titleB: الساحة العالمية.
 hero: سيلاحظ العالم شركتك. السؤال الوحيد: هل قبل منافسيك؟ أولاً ترتيب حسب الدعم المدفوع، ثم منافسات تحسمها المهارة.
 discover: أريد أن أُرى
-preparing: قريباً. الأشياء الكبيرة تحتاج وقتاً.
+preparing: ننطلق قريباً. المدفوعات غير مفتوحة بعد، وسترى القواعد قبل الدفع.
 ambition: عالم واحد. منصة واحدة.
 storyNav: القصة
 storyTitle: عالم واحد. منصة واحدة.
@@ -30,7 +30,7 @@ explore: شاهد المنصة
 board: ترتيب الشركات المؤسسة برعاية مدفوعة
 boardDesc: ظهور عالمي مرتب حسب الدعم الترويجي المؤهل والمؤكد.
 all: جميع الشركات
-empty: المنصة فارغة. حتى الآن.
+empty: المنصة فارغة. المركز الأول شاغر.
 emptyDesc: بمجرد اعتماد الشركات الأولى ودفعها، ستراها هنا. لا نختلق أحداً، ولا ترتيباً.
 unavailable: غير متاح حالياً
 retry: يرجى المحاولة بعد قليل.
@@ -50,7 +50,7 @@ step3: انضم إلى الترتيب المدفوع
 step3Desc: تظهر الشركات المعتمدة بعد تأكيد دفعة مؤهلة.
 closed: التسجيل لم يفتح بعد
 closedDesc: نجهز التسجيل الآمن ومعالجة المدفوعات. لا يتلقى هذا الموقع أي مدفوعات حالياً.
-prices: الحدود الدنيا المخططة: 25 EUR لأول 10 شركات تدفع، و50 EUR للشركات من 11 إلى 50، ثم 100 EUR. يكرّم Founding Ten ترتيب الانضمام لا المركز، ولا يمنح رصيد ترتيب أو ميزة في Games. قد يحسّن الدعم الإضافي المؤهل المركز. ستظهر الشروط النهائية ونسخة الأسعار المطبقة قبل الدفع.
+prices: الحدود الدنيا المخططة: 25 EUR لأول 10 شركات تدفع، و50 EUR للشركات من 11 إلى 100، ثم 100 EUR. يكرّم Founding Ten ترتيب الانضمام لا المركز، ولا يمنح رصيد ترتيب أو ميزة في Games. قد يحسّن الدعم الإضافي المؤهل المركز. ستظهر الشروط النهائية ونسخة الأسعار المطبقة قبل الدفع.
 terms: شروط المشاركة
 privacy: الخصوصية
 commercial: الإفصاح التجاري
@@ -104,9 +104,9 @@ skip: تخطي المقدمة
 replay: إعادة المقدمة
 chooseTitle: إلى أين تنتمي؟
 chooseBusiness: شركة
-chooseBusinessDesc: علامة تريد أن تُرى
+chooseBusinessDesc: احجز مكاناً في ترتيب الشركات. من {first} EUR.
 choosePerson: فرد
-choosePersonDesc: شخص يريد أن يُرى
+choosePersonDesc: ترتيب خاص بالأفراد، منفصل عن الشركات.
 chooseLater: أُلقي نظرة فقط
 peopleNav: الأفراد
 peopleTitleA: مكانك على
@@ -140,6 +140,53 @@ previewClear: امسح الاسم
 previewTryIt: جرّب باسم شركتك
 previewShownHere: باسم شركتك، على شاشتك فقط.
 foundingOpen: أماكن Founding Ten المتاحة
+heroEyebrow: موسم التأسيس
+homeTitleA: ليراك الناس
+homeTitleB: قبل منافسيك.
+homeLede: ترتيب مموَّل للشركات: دعم أكبر، مركز أعلى. المركز يُشترى، أما الجودة فلا. ستكون Games مختلفة: القدرة هي التي تحسم، وليس المال.
+claim: احجز مكانك
+seeBoard: عرض الترتيب
+foundingTitle: أول {limit} شركات من {first} EUR. ثم {next}، ثم {later}.
+foundingBody: الأسعار المخطط لها: 25 EUR لأول 10 شركات، و50 EUR للشركات من 11 إلى 100، ثم 100 EUR. تبقى شارة Founding Ten معك ولا تضيف أي مركز. الحد الأدنى للدخول ليس مركزاً مضموناً. سترى الشروط النهائية قبل الدفع.
+foundingLeft: المتبقي {open} من {limit} مكاناً بسعر {price} EUR.
+foundingThen: بعدها {next} EUR.
+foundingFull: اكتمل Founding Ten.
+foundingNow: الآن {next} EUR.
+foundingRule: يُحتسب المكان بعد تأكيد الدفع.
+chooseBusinessDescSoon: احجز مكاناً في ترتيب الشركات. الدخول المخطط له من {first} EUR.
+chooseBusinessDescBare: احجز مكاناً في ترتيب الشركات.
+foundingTitleShort: أول {limit} شركات من {first} EUR. بعدها يرتفع السعر.
+foundingTitleSoon: أول {limit} شركات بسعر مخطط {first} EUR. بعدها يرتفع السعر.
+foundingTitleBare: أول {limit} شركات. بعدها يرتفع السعر.
+foundingSoon: Founding Ten: مُحتسب حتى الآن {taken} من {limit}. نفتح قريباً.
+emptyNote: لن ننشر اسمك إلا بعد الموافقة والدفع.
+emptyClaim: احجز المركز الأول من {price} EUR
+waitlistTitle: رسالة بريد واحدة عند افتتاح Founding Ten.
+waitlistDesc: تُفتح المدفوعات كحدث إطلاق بعد الإعلان. اترك بريدك الإلكتروني وسنراسلك عند حدوث ذلك. الانضمام إلى القائمة لا يكلّف شيئًا ولا يحجز شيئًا.
+waitlistEmail: البريد الإلكتروني
+waitlistKind: أنا
+waitlistKindCompany: شركة
+waitlistKindPerson: فرد
+waitlistCompany: اسم الشركة (اختياري)
+waitlistConsent: أرسلوا لي رسالة بريد عند افتتاح Founding Ten.
+waitlistSubmit: انضم إلى قائمة الانتظار
+waitlistSending: جارٍ الإرسال…
+waitlistThanks: شكرًا لك. سنرسل رابط تأكيد إلى هذا العنوان. ستكون في القائمة بعد أن تؤكد.
+waitlistInvalidEmail: أدخل عنوان بريد إلكتروني صالحًا.
+waitlistConsentNeeded: ضع علامة في المربع إذا أردت أن نراسلك.
+waitlistFailed: حدث خطأ ولم يُحفظ شيء. حاول مرة أخرى.
+waitlistBusy: محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.
+waitlistNote: نستخدم عنوانك فقط لنكتب إليك عن افتتاح Founding Ten، وتحتوي كل رسالة على رابط لإلغاء الاشتراك.
+waitlistConfirmTitle: أكّد بريدك الإلكتروني
+waitlistConfirmCta: أكّد بريدي الإلكتروني
+waitlistConfirmed: تم التأكيد. سنراسلك عند افتتاح Founding Ten.
+waitlistConfirmFailed: هذا الرابط غير صالح أو منتهي الصلاحية أو سبق استخدامه.
+waitlistUnsubscribeTitle: إلغاء الاشتراك
+waitlistUnsubscribeCta: إلغاء الاشتراك
+waitlistUnsubscribed: تم إلغاء اشتراكك. لن نراسلك بعد الآن بشأن Founding Ten.
+waitlistUnsubscribeFailed: رابط إلغاء الاشتراك هذا غير صالح.
+waitlistUnsubscribeLink: غيّرت رأيك؟ إلغاء الاشتراك
+waitlistPolicy: قائمة الانتظار: إذا طلبت أن نراسلك عند افتتاح Founding Ten، نحفظ عنوان بريدك الإلكتروني، وما إذا كنت شركة أو فردًا، واسم الشركة الاختياري، ولغتك، ووقت موافقتك وصياغتها. نرسل رسالة تأكيد واحدة، وبعد التأكيد نكتب إليك عن الافتتاح. تحتوي كل رسالة على رابط لإلغاء الاشتراك. يوقف إلغاء الاشتراك الرسائل اللاحقة، ونحتفظ بسجل يفيد بحدوثه. ستحدد السياسة النهائية مدد الاحتفاظ.
 rankHero: مكان يراك فيه العالم.
 foundingHall: عشرة أماكن للأوائل. يحتفظ كل منها بشارة Founding Ten إلى الأبد: فهي تُقدّر ترتيب الانضمام، لا المركز في التصنيف.
 perksTitle: ما يمنحك إياه مكان في التصنيف
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: أنت مسجل الدخول، لكن تعذر حفظ 
 flowAuthContinueAccount: المتابعة إلى حسابك
 flowAuthRetryLocaleSave: إعادة محاولة حفظ اللغة
 flowAuthServiceUnavailable: تسجيل الدخول والتسجيل غير متاحين مؤقتًا. يرجى المحاولة لاحقًا.
+flowAuthSignUpUnavailable: التسجيل غير متاح مؤقتًا. يُرجى المحاولة لاحقًا.
+flowAuthVerificationMailDeferred: تم إنشاء حسابك، لكن تعذّر إرسال رسالة التأكيد الآن. سجّل الدخول واطلب رسالة تأكيد جديدة من حسابك.
 flowResetAccount: الحساب
 flowResetForgotTitle: إعادة تعيين كلمة المرور
 flowResetForgotIntro: أدخل البريد الإلكتروني الذي سجلت به. إذا كان مرتبطًا بحساب، نرسل رابطًا لاختيار كلمة مرور جديدة. يُستخدم الرابط مرة واحدة وتنتهي صلاحيته بعد ساعة.

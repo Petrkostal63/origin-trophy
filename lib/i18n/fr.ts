@@ -10,7 +10,7 @@ titleA: Votre société sur la
 titleB: scène mondiale.
 hero: Le monde remarquera votre entreprise. Reste à savoir si ce sera avant vos concurrents. D’abord un classement selon le soutien payé, puis des compétitions où le talent décide.
 discover: Je veux me montrer
-preparing: Lancement bientôt. Les grandes choses prennent un instant.
+preparing: Lancement bientôt. Aucun paiement pour l’instant, les règles vous seront montrées d’avance.
 ambition: UN MONDE. UN PODIUM.
 storyNav: Histoire
 storyTitle: Un monde. Un podium.
@@ -30,7 +30,7 @@ explore: Voir le podium
 board: Classement sponsorisé des entreprises fondatrices
 boardDesc: Une visibilité mondiale classée selon le soutien promotionnel admissible confirmé.
 all: Toutes les entreprises
-empty: Le podium est vide. Pour l’instant.
+empty: Le podium est vide. La première place est libre.
 emptyDesc: Dès que les premières entreprises seront approuvées et auront payé, vous les verrez ici. Nous n’inventons personne, ni aucun classement.
 unavailable: Indisponible pour le moment
 retry: Veuillez réessayer dans quelques instants.
@@ -50,7 +50,7 @@ step3: Rejoignez le classement sponsorisé
 step3Desc: Les entreprises approuvées apparaissent après confirmation d’un paiement admissible.
 closed: Les inscriptions ne sont pas encore ouvertes
 closedDesc: L’inscription sécurisée et les paiements sont en préparation. Ce site ne collecte aucun paiement.
-prices: Minimums prévus : 25 EUR pour les 10 premières entreprises payantes, 50 EUR pour les entreprises 11–50, puis 100 EUR. Founding Ten distingue l’ordre d’entrée, pas le rang, sans crédit de classement ni avantage Games. Un soutien admissible supplémentaire peut améliorer la position. Les conditions finales et la version tarifaire seront affichées avant paiement.
+prices: Minimums prévus : 25 EUR pour les 10 premières entreprises payantes, 50 EUR pour les entreprises 11–100, puis 100 EUR. Founding Ten distingue l’ordre d’entrée, pas le rang, sans crédit de classement ni avantage Games. Un soutien admissible supplémentaire peut améliorer la position. Les conditions finales et la version tarifaire seront affichées avant paiement.
 terms: Conditions de participation
 privacy: Confidentialité
 commercial: Information commerciale
@@ -104,9 +104,9 @@ skip: Passer l’introduction
 replay: Revoir l’introduction
 chooseTitle: Où est votre place ?
 chooseBusiness: Une entreprise
-chooseBusinessDesc: Une marque qui veut être vue
+chooseBusinessDesc: Prenez place dans le classement des entreprises. Dès {first} EUR.
 choosePerson: Une personne
-choosePersonDesc: Quelqu’un qui veut être vu
+choosePersonDesc: Votre propre classement, séparé des entreprises.
 chooseLater: Je jette juste un œil
 peopleNav: Personnes
 peopleTitleA: Votre place sur la
@@ -140,6 +140,53 @@ previewClear: Effacer le nom
 previewTryIt: Essayez avec le nom de votre entreprise
 previewShownHere: Affiché avec le nom de votre entreprise, sur votre écran uniquement.
 foundingOpen: Places Founding Ten libres
+heroEyebrow: SAISON FONDATRICE
+homeTitleA: Faites-vous remarquer
+homeTitleB: avant la concurrence.
+homeLede: Un classement sponsorisé d’entreprises : plus de soutien, meilleure position. La position s’achète, pas la qualité. Les Games seront différents : le talent décide, jamais l’argent.
+claim: Réserver votre place
+seeBoard: Voir le classement
+foundingTitle: Les {limit} premières entreprises dès {first} EUR. Puis {next}, puis {later}.
+foundingBody: Prix prévus : 25 EUR pour les 10 premières, 50 EUR pour les entreprises 11 à 100, puis 100 EUR. Le badge Founding Ten vous reste acquis, sans ajouter de rang. L’entrée minimale n’est pas une position garantie. Les conditions finales s’affichent avant le paiement.
+foundingLeft: Places restantes : {open} sur {limit}, à {price} EUR.
+foundingThen: Ensuite {next} EUR.
+foundingFull: Founding Ten est complet.
+foundingNow: Désormais {next} EUR.
+foundingRule: Une place compte une fois le paiement confirmé.
+chooseBusinessDescSoon: Prenez place dans le classement des entreprises. Entrée prévue dès {first} EUR.
+chooseBusinessDescBare: Prenez place dans le classement des entreprises.
+foundingTitleShort: Les {limit} premières entreprises dès {first} EUR. Ensuite le prix monte.
+foundingTitleSoon: Les {limit} premières entreprises à {first} EUR prévus. Ensuite le prix monte.
+foundingTitleBare: Les {limit} premières entreprises. Ensuite le prix monte.
+foundingSoon: Founding Ten : {taken} places sur {limit} occupées pour l’instant. Ouverture prochaine.
+emptyNote: Nous ne vous publions qu’après validation et paiement.
+emptyClaim: Prendre la première place dès {price} EUR
+waitlistTitle: Un seul e-mail à l’ouverture de Founding Ten.
+waitlistDesc: Les paiements ouvrent comme un événement de lancement, après l’annonce. Laissez votre adresse et nous vous écrirons à ce moment. L’inscription à la liste ne coûte rien et ne réserve rien.
+waitlistEmail: E-mail
+waitlistKind: Je suis
+waitlistKindCompany: Une entreprise
+waitlistKindPerson: Un particulier
+waitlistCompany: Nom de l’entreprise (facultatif)
+waitlistConsent: Envoyez-moi un e-mail à l’ouverture de Founding Ten.
+waitlistSubmit: Rejoindre la liste d’attente
+waitlistSending: Envoi…
+waitlistThanks: Merci. Nous enverrons un lien de confirmation à cette adresse. Vous serez sur la liste une fois la confirmation faite.
+waitlistInvalidEmail: Saisissez une adresse e-mail valide.
+waitlistConsentNeeded: Cochez la case si vous souhaitez que nous vous écrivions.
+waitlistFailed: Un problème est survenu et rien n’a été enregistré. Veuillez réessayer.
+waitlistBusy: Trop de tentatives. Patientez un peu puis réessayez.
+waitlistNote: Nous n’utilisons votre adresse que pour vous écrire au sujet de l’ouverture de Founding Ten, et chaque message contient un lien de désinscription.
+waitlistConfirmTitle: Confirmez votre e-mail
+waitlistConfirmCta: Confirmer mon e-mail
+waitlistConfirmed: Confirmé. Nous vous écrirons à l’ouverture de Founding Ten.
+waitlistConfirmFailed: Ce lien est invalide, expiré ou déjà utilisé.
+waitlistUnsubscribeTitle: Se désinscrire
+waitlistUnsubscribeCta: Se désinscrire
+waitlistUnsubscribed: Vous êtes désinscrit. Nous ne vous écrirons plus au sujet de Founding Ten.
+waitlistUnsubscribeFailed: Ce lien de désinscription n’est pas valide.
+waitlistUnsubscribeLink: Vous avez changé d’avis ? Se désinscrire
+waitlistPolicy: Liste d’attente : si vous demandez à être prévenu par e-mail à l’ouverture de Founding Ten, nous conservons votre adresse e-mail, votre statut d’entreprise ou de particulier, un nom d’entreprise facultatif, votre langue, ainsi que la date et la formulation de votre accord. Nous envoyons un e-mail de confirmation puis, une fois confirmé, nous vous écrirons au sujet de l’ouverture. Chaque message contient un lien de désinscription. La désinscription arrête les envois et nous en gardons une trace. La politique définitive indiquera les durées de conservation.
 rankHero: Un lieu où le monde vous voit.
 foundingHall: Dix places pour les premiers. Chacune garde le badge Founding Ten pour toujours : il distingue l’ordre d’arrivée, jamais la position dans le classement.
 perksTitle: Ce que vous apporte une place au classement
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: Vous êtes connecté, mais la langue de vos emails n�
 flowAuthContinueAccount: accéder à votre compte
 flowAuthRetryLocaleSave: Réessayer d’enregistrer la langue
 flowAuthServiceUnavailable: La connexion et l’inscription sont temporairement indisponibles. Veuillez réessayer plus tard.
+flowAuthSignUpUnavailable: L’inscription est temporairement indisponible. Veuillez réessayer plus tard.
+flowAuthVerificationMailDeferred: Votre compte a été créé, mais l’e-mail de confirmation n’a pas pu être envoyé pour le moment. Connectez-vous et demandez un nouvel e-mail de confirmation depuis votre compte.
 flowResetAccount: Compte
 flowResetForgotTitle: Réinitialiser votre mot de passe
 flowResetForgotIntro: Saisissez l’adresse e-mail utilisée à l’inscription. Si elle correspond à un compte, nous envoyons un lien pour choisir un nouveau mot de passe. Ce lien est à usage unique et expire au bout d’une heure.

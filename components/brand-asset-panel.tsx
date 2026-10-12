@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 import {
   BRAND_ASSET_LIMITS, BRAND_ASSET_PERMISSION_DISCLOSURE, BRAND_ASSET_PERMISSION_STATEMENT,
   BRAND_ASSET_PERMISSION_VERSION,
@@ -28,18 +28,18 @@ type Upload={kind:"idle"}|{kind:"working"}|{kind:"done"}|{kind:"error";message:s
 /** Fast, local, and not authoritative - the server sniffs the bytes itself. */
 const ACCEPT=BRAND_ASSET_LIMITS.mimeTypes.join(",");
 
-const stateLabels:Record<BrandAssetState,string>={
+const stateLabelsFor=(t:FlowMessages):Record<BrandAssetState,string>=>({
   pending:t.brandStatePending, approved:t.brandStateApproved,
   rejected:t.brandStateRejected, superseded:t.brandStateSuperseded,
-};
+});
 
-const failures:Record<string,string>={
+const failuresFor=(t:FlowMessages):Record<string,string>=>({
   empty:t.brandNoFile, too_large:t.brandTooLarge, unsupported_type:t.brandUnsupported,
   malformed:t.brandMalformed, invalid_encoding:t.brandMalformed, too_small:t.brandTooSmall,
   too_large_pixels:t.brandTooManyPixels, permission_required:t.brandPermissionRequired,
   permission_version_stale:t.brandStale, conflict:t.brandConflict,
   storage_unavailable:t.brandStorageDown,
-};
+});
 
 /** Base64 without building one enormous argument list, which blows the stack. */
 function toBase64(bytes:Uint8Array):string {
@@ -68,7 +68,7 @@ export function afterUpload(companyId:string,prior:BrandAssetStatus|null,asset:B
   return {...prior,current:asset};
 }
 
-function AssetSummary({asset}:{asset:BrandAssetView}) {
+function AssetSummary({asset,t}:{asset:BrandAssetView;t:FlowMessages}) {
   return <div className="brand-preview">
     {/* eslint-disable-next-line @next/next/no-img-element --
         The bytes come from our own authorization-checked route, and a pending
@@ -80,7 +80,10 @@ function AssetSummary({asset}:{asset:BrandAssetView}) {
   </div>;
 }
 
-export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initial:BrandAssetStatus|null}) {
+export function BrandAssetPanel({companyId,initial,messages=flows}:
+  {companyId:string|null;initial:BrandAssetStatus|null;messages?:FlowMessages}) {
+  const t=messages;
+  const stateLabels=stateLabelsFor(t), failures=failuresFor(t);
   const [brand,setBrand]=useState<BrandAssetStatus|null>(initial);
   const [file,setFile]=useState<File|null>(null);
   const [permitted,setPermitted]=useState(false);
@@ -131,7 +134,7 @@ export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initi
     <p className="flow-note">{t.brandIntro}</p>
 
     {current===null&&<p className="flow-note">{t.brandNone}</p>}
-    {current&&<AssetSummary asset={current}/>}
+    {current&&<AssetSummary asset={current} t={t}/>}
     {current?.state==="pending"&&<p className="flow-note">{t.brandPendingNote}</p>}
     {current?.state==="approved"&&<p className="flow-message flow-success" role="status">{t.brandApprovedNote}</p>}
     {current?.state==="rejected"&&<>
@@ -162,12 +165,12 @@ export function BrandAssetPanel({companyId,initial}:{companyId:string|null;initi
             person confirms about themselves and consents to once approved, and
             nothing more: it is not a licence, and it grants Origin Trophy no
             broader right. */}
-        <span>{BRAND_ASSET_PERMISSION_STATEMENT}</span>
+        <span lang="en">{BRAND_ASSET_PERMISSION_STATEMENT}</span>
       </label>
       {/* What the product then does with it, from the same source: what a
           reviewer decides, what approval publishes, and - plainly - that no
           brand-use agreement exists yet for this to be mistaken for. */}
-      <p className="flow-note">{BRAND_ASSET_PERMISSION_DISCLOSURE}</p>
+      <p className="flow-note" lang="en">{BRAND_ASSET_PERMISSION_DISCLOSURE}</p>
 
       {upload.kind==="done"&&<p className="flow-message flow-success" role="status">{t.brandSubmitted}</p>}
       {upload.kind==="error"&&<p className="flow-message flow-error" role="alert">{upload.message}</p>}

@@ -10,7 +10,7 @@ titleA: 让你的企业
 titleB: 站上世界舞台。
 hero: 世界终会注意到你的企业。问题只是：会不会比你的对手更早。先是按付费支持排序的榜单，之后是由实力决定的比赛。
 discover: 我想被看见
-preparing: 即将上线。好事不怕晚。
+preparing: 即将上线。目前尚未开放付款，规则会在付款前展示。
 ambition: 一个世界，一座领奖台。
 storyNav: 我们的故事
 storyTitle: 一个世界，一座领奖台。
@@ -30,7 +30,7 @@ explore: 看看领奖台
 board: 创始企业赞助排行榜
 boardDesc: 按已确认且符合条件的推广支持金额排列全球展示位置。
 all: 查看所有企业
-empty: 领奖台还空着。暂时。
+empty: 领奖台还空着。第一名的位置空缺。
 emptyDesc: 首批企业通过审核并付款后，你会在这里看到它们。我们不编造任何人，也不编造排名。
 unavailable: 暂时无法使用
 retry: 请稍后重试。
@@ -50,7 +50,7 @@ step3: 加入赞助排行榜
 step3Desc: 企业获批且合格付款确认后即可展示。
 closed: 注册尚未开放
 closedDesc: 安全注册和付款处理正在筹备。本网站目前不收取任何款项。
-prices: 计划最低金额：前 10 家付款企业为 25 EUR，第 11–50 家为 50 EUR，此后为 100 EUR。Founding Ten 表彰加入顺序，而非排名，不增加排名支持额或 Games 优势。追加合格支持可提高位置。最终条款及适用价格版本将在付款前显示。
+prices: 计划最低金额：前 10 家付款企业为 25 EUR，第 11–100 家为 50 EUR，此后为 100 EUR。Founding Ten 表彰加入顺序，而非排名，不增加排名支持额或 Games 优势。追加合格支持可提高位置。最终条款及适用价格版本将在付款前显示。
 terms: 参与条款
 privacy: 隐私
 commercial: 商业披露
@@ -104,9 +104,9 @@ skip: 跳过开场
 replay: 重播开场
 chooseTitle: 您属于哪一方？
 chooseBusiness: 企业
-chooseBusinessDesc: 想被看见的品牌
+chooseBusinessDesc: 在企业榜单上占一个位置。{first} EUR 起。
 choosePerson: 个人
-choosePersonDesc: 想被看见的人
+choosePersonDesc: 属于个人的独立榜单，与企业分开。
 chooseLater: 我只是看看
 peopleNav: 个人
 peopleTitleA: 在世界舞台上
@@ -140,6 +140,53 @@ previewClear: 清除名称
 previewTryIt: 用你的公司名称试试
 previewShownHere: 以你的公司名称展示，仅在你的屏幕上。
 foundingOpen: Founding Ten 剩余名额
+heroEyebrow: 创始赛季
+homeTitleA: 让人先看到你，
+homeTitleB: 而不是你的对手。
+homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。位置可以买到，品质买不到。Games 会不同：靠能力决定，绝不靠金钱。
+claim: 获得你的位置
+seeBoard: 查看榜单
+foundingTitle: 首批 {limit} 家企业 {first} EUR 起。之后 {next}，再之后 {later}。
+foundingBody: 计划价格：前 10 家 25 EUR，第 11 至 100 家 50 EUR，之后 100 EUR。Founding Ten 徽章归你所有，但不增加排名。最低入场不保证名次。最终条款会在付款前展示。
+foundingLeft: 共 {limit} 个席位，还剩 {open} 个，每个 {price} EUR。
+foundingThen: 之后 {next} EUR。
+foundingFull: Founding Ten 已满员。
+foundingNow: 现为 {next} EUR。
+foundingRule: 付款确认后，席位才会计入。
+chooseBusinessDescSoon: 在企业榜单上占一个位置。计划入场价 {first} EUR 起。
+chooseBusinessDescBare: 在企业榜单上占一个位置。
+foundingTitleShort: 前 {limit} 家企业 {first} EUR 起。之后价格上涨。
+foundingTitleSoon: 前 {limit} 家企业计划价 {first} EUR。之后价格上涨。
+foundingTitleBare: 前 {limit} 家企业。之后价格上涨。
+foundingSoon: Founding Ten：目前已占 {taken} 个，共 {limit} 个。即将开放。
+emptyNote: 只有在审核通过并付款后，我们才会公开展示你。
+emptyClaim: 占据第一名位置，{price} EUR 起
+waitlistTitle: Founding Ten 开放时，给您发一封邮件。
+waitlistDesc: 付款将在公告之后作为启动活动开放。留下您的邮箱，开放时我们会写信告知。加入名单不收费，也不保留任何名额。
+waitlistEmail: 邮箱
+waitlistKind: 我是
+waitlistKindCompany: 企业
+waitlistKindPerson: 个人
+waitlistCompany: 企业名称（选填）
+waitlistConsent: Founding Ten 开放时请给我发邮件。
+waitlistSubmit: 加入等候名单
+waitlistSending: 发送中…
+waitlistThanks: 谢谢。我们会向该地址发送确认链接。您确认后才会进入名单。
+waitlistInvalidEmail: 请输入有效的邮箱地址。
+waitlistConsentNeeded: 如果希望我们给您发邮件，请勾选此框。
+waitlistFailed: 出了点问题，未保存任何内容。请重试。
+waitlistBusy: 尝试次数过多。请稍等片刻再试。
+waitlistNote: 我们仅用您的地址通知 Founding Ten 开放事宜，每封邮件都附有退订链接。
+waitlistConfirmTitle: 确认您的邮箱
+waitlistConfirmCta: 确认我的邮箱
+waitlistConfirmed: 已确认。Founding Ten 开放时我们会给您发邮件。
+waitlistConfirmFailed: 此链接无效、已过期或已被使用。
+waitlistUnsubscribeTitle: 退订
+waitlistUnsubscribeCta: 退订
+waitlistUnsubscribed: 您已退订。我们不会再就 Founding Ten 给您发邮件。
+waitlistUnsubscribeFailed: 此退订链接无效。
+waitlistUnsubscribeLink: 改变主意了？退订
+waitlistPolicy: 等候名单：如果您要求在 Founding Ten 开放时收到邮件，我们会保存您的邮箱地址、您是企业还是个人、选填的企业名称、您的语言，以及您同意的时间和措辞。我们会发送一封确认邮件，您确认后，我们将就开放事宜给您写信。每封邮件都附有退订链接。退订后将不再发送邮件，我们会保留您已退订的记录。最终政策将说明保存期限。
 rankHero: 一个让世界看见你的地方。
 foundingHall: 十个名额，留给最早到来的企业。每一家都将永久保留 Founding Ten 徽章：它认可的是加入顺序，而非榜单名次。
 perksTitle: 登上榜单意味着什么
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: 你已登录，但无法保存邮件语言。
 flowAuthContinueAccount: 继续前往账户
 flowAuthRetryLocaleSave: 重试保存语言
 flowAuthServiceUnavailable: 登录和注册暂时不可用。请稍后再试。
+flowAuthSignUpUnavailable: 注册暂时不可用。请稍后再试。
+flowAuthVerificationMailDeferred: 你的账户已创建，但确认邮件目前无法发送。请登录后在账户中重新发送确认邮件。
 flowResetAccount: 账户
 flowResetForgotTitle: 重置密码
 flowResetForgotIntro: 输入注册时使用的电子邮箱。如果它属于某个账户，我们会发送用于设置新密码的链接。链接只能使用一次，一小时后失效。

@@ -10,7 +10,7 @@ titleA: Doanh nghiệp của bạn trên
 titleB: sân khấu thế giới.
 hero: Thế giới sẽ chú ý đến doanh nghiệp của bạn. Câu hỏi là: trước hay sau đối thủ của bạn? Trước hết là bảng xếp hạng theo hỗ trợ trả phí, sau đó là những cuộc thi nơi kỹ năng quyết định.
 discover: Tôi muốn được nhìn thấy
-preparing: Sắp ra mắt. Những điều lớn lao cần chút thời gian.
+preparing: Sắp ra mắt. Chưa nhận thanh toán, bạn sẽ thấy quy tắc trước.
 ambition: MỘT THẾ GIỚI. MỘT BỤC VINH QUANG.
 storyNav: Câu chuyện
 storyTitle: Một thế giới. Một bục vinh quang.
@@ -30,7 +30,7 @@ explore: Xem bục vinh quang
 board: Bảng xếp hạng tài trợ của doanh nghiệp sáng lập
 boardDesc: Hiển thị toàn cầu theo hỗ trợ quảng bá hợp lệ đã xác nhận.
 all: Tất cả doanh nghiệp
-empty: Bục vinh quang còn trống. Tạm thời thôi.
+empty: Bục vinh quang còn trống. Vị trí thứ nhất đang để ngỏ.
 emptyDesc: Khi những doanh nghiệp đầu tiên được duyệt và đã thanh toán, bạn sẽ thấy họ ở đây. Chúng tôi không bịa ra ai, cũng không bịa thứ hạng.
 unavailable: Hiện không khả dụng
 retry: Vui lòng thử lại sau ít phút.
@@ -50,7 +50,7 @@ step3: Vào bảng xếp hạng tài trợ
 step3Desc: Doanh nghiệp được duyệt xuất hiện khi thanh toán hợp lệ được xác nhận.
 closed: Chưa mở đăng ký
 closedDesc: Đang chuẩn bị đăng ký an toàn và xử lý thanh toán. Trang web này chưa thu tiền.
-prices: Mức tối thiểu dự kiến: 25 EUR cho 10 doanh nghiệp thanh toán đầu tiên, 50 EUR cho doanh nghiệp 11–50, sau đó 100 EUR. Founding Ten ghi nhận thứ tự tham gia, không phải thứ hạng, không cộng điểm xếp hạng hay lợi thế Games. Hỗ trợ hợp lệ bổ sung có thể cải thiện vị trí. Điều khoản cuối cùng và phiên bản giá sẽ hiển thị trước khi thanh toán.
+prices: Mức tối thiểu dự kiến: 25 EUR cho 10 doanh nghiệp thanh toán đầu tiên, 50 EUR cho doanh nghiệp 11–100, sau đó 100 EUR. Founding Ten ghi nhận thứ tự tham gia, không phải thứ hạng, không cộng điểm xếp hạng hay lợi thế Games. Hỗ trợ hợp lệ bổ sung có thể cải thiện vị trí. Điều khoản cuối cùng và phiên bản giá sẽ hiển thị trước khi thanh toán.
 terms: Điều khoản tham gia
 privacy: Quyền riêng tư
 commercial: Công bố thương mại
@@ -104,9 +104,9 @@ skip: Bỏ qua mở đầu
 replay: Phát lại mở đầu
 chooseTitle: Bạn thuộc về đâu?
 chooseBusiness: Doanh nghiệp
-chooseBusinessDesc: Thương hiệu muốn được nhìn thấy
+chooseBusinessDesc: Nhận một chỗ trên bảng xếp hạng doanh nghiệp. Từ {first} EUR.
 choosePerson: Cá nhân
-choosePersonDesc: Người muốn được nhìn thấy
+choosePersonDesc: Bảng xếp hạng riêng, tách khỏi doanh nghiệp.
 chooseLater: Chỉ ghé xem
 peopleNav: Cá nhân
 peopleTitleA: Vị trí của bạn trên
@@ -140,6 +140,53 @@ previewClear: Xóa tên
 previewTryIt: Thử với tên công ty của bạn
 previewShownHere: Hiển thị với tên công ty của bạn, chỉ trên màn hình của bạn.
 foundingOpen: Suất Founding Ten còn trống
+heroEyebrow: MÙA SÁNG LẬP
+homeTitleA: Để bạn được thấy
+homeTitleB: trước đối thủ.
+homeLede: Bảng xếp hạng doanh nghiệp có tài trợ: hỗ trợ nhiều hơn, vị trí cao hơn. Vị trí mua được, chất lượng thì không. Games sẽ khác: kỹ năng quyết định, không bao giờ là tiền.
+claim: Nhận chỗ của bạn
+seeBoard: Xem bảng xếp hạng
+foundingTitle: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó {next}, rồi {later}.
+foundingBody: Giá dự kiến: 25 EUR cho 10 doanh nghiệp đầu, 50 EUR cho doanh nghiệp thứ 11 đến 100, sau đó 100 EUR. Huy hiệu Founding Ten vẫn thuộc về bạn và không cộng thêm thứ hạng. Mức vào tối thiểu không phải vị trí được đảm bảo. Bạn sẽ thấy điều kiện cuối cùng trước khi thanh toán.
+foundingLeft: Còn {open} trên {limit} chỗ với giá {price} EUR.
+foundingThen: Sau đó {next} EUR.
+foundingFull: Founding Ten đã đủ chỗ.
+foundingNow: Nay là {next} EUR.
+foundingRule: Một chỗ được tính sau khi thanh toán được xác nhận.
+chooseBusinessDescSoon: Nhận một chỗ trên bảng xếp hạng doanh nghiệp. Dự kiến tham gia từ {first} EUR.
+chooseBusinessDescBare: Nhận một chỗ trên bảng xếp hạng doanh nghiệp.
+foundingTitleShort: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó giá tăng.
+foundingTitleSoon: {limit} doanh nghiệp đầu tiên với giá dự kiến {first} EUR. Sau đó giá tăng.
+foundingTitleBare: {limit} doanh nghiệp đầu tiên. Sau đó giá tăng.
+foundingSoon: Founding Ten: hiện đã có {taken} trên {limit} chỗ. Sắp mở.
+emptyNote: Chúng tôi chỉ đăng bạn sau khi được duyệt và thanh toán.
+emptyClaim: Nhận vị trí thứ nhất từ {price} EUR
+waitlistTitle: Một email khi Founding Ten mở.
+waitlistDesc: Thanh toán mở như một sự kiện ra mắt, sau thông báo. Hãy để lại email và chúng tôi sẽ viết khi điều đó xảy ra. Tham gia danh sách không mất phí và không giữ chỗ gì.
+waitlistEmail: Email
+waitlistKind: Tôi là
+waitlistKindCompany: Một doanh nghiệp
+waitlistKindPerson: Một cá nhân
+waitlistCompany: Tên doanh nghiệp (không bắt buộc)
+waitlistConsent: Hãy gửi email cho tôi khi Founding Ten mở.
+waitlistSubmit: Tham gia danh sách chờ
+waitlistSending: Đang gửi…
+waitlistThanks: Cảm ơn bạn. Chúng tôi sẽ gửi liên kết xác nhận đến địa chỉ này. Bạn có tên trong danh sách sau khi xác nhận.
+waitlistInvalidEmail: Hãy nhập địa chỉ email hợp lệ.
+waitlistConsentNeeded: Hãy chọn ô nếu bạn muốn chúng tôi gửi email.
+waitlistFailed: Đã xảy ra lỗi và chưa lưu gì. Vui lòng thử lại.
+waitlistBusy: Quá nhiều lần thử. Hãy đợi một lát rồi thử lại.
+waitlistNote: Chúng tôi chỉ dùng địa chỉ của bạn để viết về việc Founding Ten mở, và mỗi thư đều có liên kết hủy đăng ký.
+waitlistConfirmTitle: Xác nhận email của bạn
+waitlistConfirmCta: Xác nhận email của tôi
+waitlistConfirmed: Đã xác nhận. Chúng tôi sẽ viết khi Founding Ten mở.
+waitlistConfirmFailed: Liên kết này không hợp lệ, đã hết hạn hoặc đã được dùng.
+waitlistUnsubscribeTitle: Hủy đăng ký
+waitlistUnsubscribeCta: Hủy đăng ký
+waitlistUnsubscribed: Bạn đã hủy đăng ký. Chúng tôi sẽ không viết về Founding Ten nữa.
+waitlistUnsubscribeFailed: Liên kết hủy đăng ký này không hợp lệ.
+waitlistUnsubscribeLink: Đổi ý? Hủy đăng ký
+waitlistPolicy: Danh sách chờ: nếu bạn yêu cầu nhận email khi Founding Ten mở, chúng tôi lưu địa chỉ email, việc bạn là doanh nghiệp hay cá nhân, tên doanh nghiệp (nếu có), ngôn ngữ, cùng thời điểm và nội dung bạn đã đồng ý. Chúng tôi gửi một email xác nhận và sau khi bạn xác nhận sẽ viết về việc mở. Mỗi thư đều có liên kết hủy đăng ký. Hủy đăng ký sẽ dừng các thư tiếp theo và chúng tôi giữ ghi nhận rằng bạn đã hủy. Chính sách cuối cùng sẽ nêu thời hạn lưu trữ.
 rankHero: Nơi thế giới nhìn thấy bạn.
 foundingHall: Mười suất cho những người đến đầu tiên. Mỗi suất giữ huy hiệu Founding Ten mãi mãi: huy hiệu ghi nhận thứ tự gia nhập, không phải vị trí trên bảng xếp hạng.
 perksTitle: Một vị trí trên bảng xếp hạng mang lại gì cho bạn
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: Bạn đã đăng nhập nhưng không thể lưu ngô
 flowAuthContinueAccount: tiếp tục đến tài khoản
 flowAuthRetryLocaleSave: Thử lưu ngôn ngữ lại
 flowAuthServiceUnavailable: Đăng nhập và đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.
+flowAuthSignUpUnavailable: Đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.
+flowAuthVerificationMailDeferred: Tài khoản của bạn đã được tạo nhưng hiện chưa gửi được email xác nhận. Hãy đăng nhập và yêu cầu gửi lại xác nhận trong tài khoản của bạn.
 flowResetAccount: Tài khoản
 flowResetForgotTitle: Đặt lại mật khẩu
 flowResetForgotIntro: Nhập email bạn đã dùng để đăng ký. Nếu email thuộc một tài khoản, chúng tôi sẽ gửi liên kết để chọn mật khẩu mới. Liên kết chỉ dùng được một lần và hết hạn sau một giờ.

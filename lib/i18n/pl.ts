@@ -10,7 +10,7 @@ titleA: Twoja firma na
 titleB: światowej scenie.
 hero: Świat zauważy twoją firmę. Pytanie tylko, czy przed twoją konkurencją. Najpierw ranking według płatnego wsparcia, później rywalizacja, w której decydują umiejętności.
 discover: Chcę się pokazać
-preparing: Startujemy wkrótce. Wielkie rzeczy nie dzieją się od razu.
+preparing: Startujemy wkrótce. Płatności jeszcze nie ruszyły, zasady zobaczysz z góry.
 ambition: JEDEN ŚWIAT. JEDNO PODIUM.
 storyNav: Historia
 storyTitle: Jeden świat. Jedno podium.
@@ -30,7 +30,7 @@ explore: Zobacz podium
 board: Sponsorowany ranking firm założycielskich
 boardDesc: Globalna widoczność według potwierdzonego kwalifikowanego wsparcia promocyjnego.
 all: Wszystkie firmy
-empty: Podium jest puste. Na razie.
+empty: Podium jest puste. Pierwsze miejsce jest wolne.
 emptyDesc: Gdy pierwsze firmy przejdą weryfikację i zapłacą, zobaczysz je tutaj. Nikogo nie wymyślamy, kolejności też nie.
 unavailable: Obecnie niedostępne
 retry: Spróbuj ponownie za chwilę.
@@ -50,7 +50,7 @@ step3: Dołącz do sponsorowanego rankingu
 step3Desc: Zatwierdzone firmy pojawią się po potwierdzeniu kwalifikowanej płatności.
 closed: Rejestracja nie jest jeszcze otwarta
 closedDesc: Przygotowujemy bezpieczną rejestrację i płatności. Ta strona nie przyjmuje płatności.
-prices: Planowane minima: 25 EUR dla pierwszych 10 płacących firm, 50 EUR dla firm 11–50, następnie 100 EUR. Founding Ten wyróżnia kolejność wejścia, nie pozycję, i nie daje dodatkowego wsparcia rankingowego ani przewagi w Games. Dodatkowe kwalifikowane wsparcie może poprawić pozycję. Ostateczne warunki i wersja cennika pojawią się przed płatnością.
+prices: Planowane minima: 25 EUR dla pierwszych 10 płacących firm, 50 EUR dla firm 11–100, następnie 100 EUR. Founding Ten wyróżnia kolejność wejścia, nie pozycję, i nie daje dodatkowego wsparcia rankingowego ani przewagi w Games. Dodatkowe kwalifikowane wsparcie może poprawić pozycję. Ostateczne warunki i wersja cennika pojawią się przed płatnością.
 terms: Warunki uczestnictwa
 privacy: Prywatność
 commercial: Informacja handlowa
@@ -104,9 +104,9 @@ skip: Pomiń wstęp
 replay: Odtwórz wstęp ponownie
 chooseTitle: Gdzie jest twoje miejsce?
 chooseBusiness: Firma
-chooseBusinessDesc: Marka, która chce być widoczna
+chooseBusinessDesc: Zajmij miejsce w rankingu firm. Od {first} EUR.
 choosePerson: Osoba
-choosePersonDesc: Ktoś, kto chce być widoczny
+choosePersonDesc: Własny ranking, oddzielony od firm.
 chooseLater: Tylko zerkam
 peopleNav: Osoby
 peopleTitleA: Twoje miejsce na
@@ -140,6 +140,53 @@ previewClear: Wyczyść nazwę
 previewTryIt: Spróbuj z nazwą swojej firmy
 previewShownHere: Z nazwą twojej firmy, tylko na twoim ekranie.
 foundingOpen: Wolne miejsca Founding Ten
+heroEyebrow: SEZON ZAŁOŻYCIELSKI
+homeTitleA: Niech Cię zobaczą
+homeTitleB: przed konkurencją.
+homeLede: Sponsorowany ranking firm: większe wsparcie, wyższa pozycja. Pozycję można kupić, jakości nie. Games będą inne: o wyniku zdecydują umiejętności, nigdy pieniądze.
+claim: Zajmij swoje miejsce
+seeBoard: Zobacz ranking
+foundingTitle: Pierwsze {limit} firm od {first} EUR. Potem {next}, potem {later}.
+foundingBody: Planowane ceny: 25 EUR dla pierwszych 10 firm, 50 EUR dla firm od 11. do 100., potem 100 EUR. Odznaka Founding Ten zostaje przy Tobie i nie dodaje pozycji. Minimalne wejście nie gwarantuje pozycji. Ostateczne warunki zobaczysz przed płatnością.
+foundingLeft: Zostało {open} z {limit} miejsc po {price} EUR.
+foundingThen: Dalej {next} EUR.
+foundingFull: Founding Ten jest pełne.
+foundingNow: Teraz {next} EUR.
+foundingRule: Miejsce liczy się po potwierdzeniu płatności.
+chooseBusinessDescSoon: Zajmij miejsce w rankingu firm. Planowane wejście od {first} EUR.
+chooseBusinessDescBare: Zajmij miejsce w rankingu firm.
+foundingTitleShort: Pierwsze {limit} firm od {first} EUR. Potem cena rośnie.
+foundingTitleSoon: Pierwsze {limit} firm za planowane {first} EUR. Potem cena rośnie.
+foundingTitleBare: Pierwsze {limit} firm. Potem cena rośnie.
+foundingSoon: Founding Ten: na razie zajęto {taken} z {limit}. Wkrótce otwieramy.
+emptyNote: Opublikujemy Cię dopiero po zatwierdzeniu i płatności.
+emptyClaim: Zajmij 1. miejsce od {price} EUR
+waitlistTitle: Jeden e-mail, gdy otworzy się Founding Ten.
+waitlistDesc: Płatności otworzą się jako wydarzenie startowe, po ogłoszeniu. Zostaw e-mail, a napiszemy, gdy to nastąpi. Zapis na listę nic nie kosztuje i niczego nie rezerwuje.
+waitlistEmail: E-mail
+waitlistKind: Jestem
+waitlistKindCompany: Firmą
+waitlistKindPerson: Osobą prywatną
+waitlistCompany: Nazwa firmy (opcjonalnie)
+waitlistConsent: Wyślijcie mi e-mail, gdy otworzy się Founding Ten.
+waitlistSubmit: Zapisz się na listę
+waitlistSending: Wysyłanie…
+waitlistThanks: Dziękujemy. Wyślemy link potwierdzający na ten adres. Znajdziesz się na liście po potwierdzeniu.
+waitlistInvalidEmail: Podaj prawidłowy adres e-mail.
+waitlistConsentNeeded: Zaznacz pole, jeśli chcesz, byśmy do Ciebie pisali.
+waitlistFailed: Coś poszło nie tak i nic nie zostało zapisane. Spróbuj ponownie.
+waitlistBusy: Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.
+waitlistNote: Używamy Twojego adresu tylko po to, by napisać o otwarciu Founding Ten, a każda wiadomość zawiera link do rezygnacji.
+waitlistConfirmTitle: Potwierdź swój e-mail
+waitlistConfirmCta: Potwierdź mój e-mail
+waitlistConfirmed: Potwierdzono. Napiszemy, gdy otworzy się Founding Ten.
+waitlistConfirmFailed: Ten link jest nieprawidłowy, wygasł lub został już użyty.
+waitlistUnsubscribeTitle: Zrezygnuj z subskrypcji
+waitlistUnsubscribeCta: Zrezygnuj
+waitlistUnsubscribed: Zrezygnowano. Nie będziemy już pisać o Founding Ten.
+waitlistUnsubscribeFailed: Ten link do rezygnacji jest nieprawidłowy.
+waitlistUnsubscribeLink: Zmiana zdania? Zrezygnuj
+waitlistPolicy: Lista oczekujących: jeśli poprosisz o e-mail po otwarciu Founding Ten, zapiszemy Twój adres e-mail, informację, czy jesteś firmą, czy osobą prywatną, opcjonalną nazwę firmy, język oraz moment i brzmienie udzielonej zgody. Wyślemy jeden e-mail potwierdzający, a po potwierdzeniu napiszemy o otwarciu. Każda wiadomość zawiera link do rezygnacji. Rezygnacja wstrzymuje dalsze e-maile, a my zachowujemy zapis, że do niej doszło. Ostateczna polityka poda okresy przechowywania.
 rankHero: Miejsce, w którym widzi cię świat.
 foundingHall: Dziesięć miejsc dla pierwszych. Każde zachowuje na zawsze odznakę Founding Ten: wyróżnia kolejność wejścia, nigdy pozycję w rankingu.
 perksTitle: Co daje ci miejsce w rankingu
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: Jesteś zalogowany, ale nie udało się zapisać języ
 flowAuthContinueAccount: przejdź do swojego konta
 flowAuthRetryLocaleSave: Ponów zapis języka
 flowAuthServiceUnavailable: Logowanie i rejestracja są tymczasowo niedostępne. Spróbuj później.
+flowAuthSignUpUnavailable: Rejestracja jest tymczasowo niedostępna. Spróbuj później.
+flowAuthVerificationMailDeferred: Twoje konto zostało utworzone, ale nie udało się teraz wysłać e-maila z potwierdzeniem. Zaloguj się i poproś o nowe potwierdzenie w swoim koncie.
 flowResetAccount: Konto
 flowResetForgotTitle: Zresetuj hasło
 flowResetForgotIntro: Wpisz adres email użyty przy rejestracji. Jeśli należy do konta, wyślemy link do wybrania nowego hasła. Link działa raz i wygasa po godzinie.

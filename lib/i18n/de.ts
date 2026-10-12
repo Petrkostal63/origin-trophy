@@ -10,7 +10,7 @@ titleA: Ihr Unternehmen
 titleB: auf der Weltbühne.
 hero: Die Welt wird Ihr Unternehmen bemerken. Die Frage ist nur, ob vor Ihrer Konkurrenz. Zuerst eine Rangliste nach bezahlter Unterstützung, später Wettbewerbe, in denen Können entscheidet.
 discover: Ich will gesehen werden
-preparing: Bald geht es los. Große Dinge brauchen einen Moment.
+preparing: Bald geht es los. Zahlungen sind noch nicht möglich, die Regeln sehen Sie vorab.
 ambition: EINE WELT. EIN PODEST.
 storyNav: Geschichte
 storyTitle: Eine Welt. Ein Podest.
@@ -30,7 +30,7 @@ explore: Zum Podest
 board: Gesponserte Rangliste der Gründungsunternehmen
 boardDesc: Globale Sichtbarkeit nach bestätigter anrechenbarer Werbeunterstützung.
 all: Alle Unternehmen
-empty: Das Podest ist leer. Noch.
+empty: Das Podest ist leer. Der erste Platz ist frei.
 emptyDesc: Sobald die ersten Unternehmen freigegeben sind und bezahlt haben, sehen Sie sie hier. Wir erfinden niemanden, auch keine Reihenfolge.
 unavailable: Derzeit nicht verfügbar
 retry: Bitte versuchen Sie es in Kürze erneut.
@@ -50,7 +50,7 @@ step3: In die Rangliste eintreten
 step3Desc: Freigegebene Unternehmen erscheinen nach Bestätigung einer anrechenbaren Zahlung.
 closed: Anmeldung noch nicht geöffnet
 closedDesc: Sichere Anmeldung und Zahlungsabwicklung sind in Vorbereitung. Diese Website nimmt keine Zahlungen an.
-prices: Geplante Mindestbeträge: 25 EUR für die ersten 10 zahlenden Unternehmen, 50 EUR für Unternehmen 11–50, danach 100 EUR. Founding Ten würdigt die Eintrittsreihenfolge, nicht den Rang, und gewährt weder Ranglistenguthaben noch Games-Vorteile. Zusätzliche anrechenbare Unterstützung kann die Position verbessern. Endgültige Bedingungen und Preisversion werden vor Zahlung angezeigt.
+prices: Geplante Mindestbeträge: 25 EUR für die ersten 10 zahlenden Unternehmen, 50 EUR für Unternehmen 11–100, danach 100 EUR. Founding Ten würdigt die Eintrittsreihenfolge, nicht den Rang, und gewährt weder Ranglistenguthaben noch Games-Vorteile. Zusätzliche anrechenbare Unterstützung kann die Position verbessern. Endgültige Bedingungen und Preisversion werden vor Zahlung angezeigt.
 terms: Teilnahmebedingungen
 privacy: Datenschutz
 commercial: Kommerzielle Offenlegung
@@ -104,9 +104,9 @@ skip: Intro überspringen
 replay: Intro erneut abspielen
 chooseTitle: Wo gehören Sie hin?
 chooseBusiness: Ein Unternehmen
-chooseBusinessDesc: Eine Marke, die gesehen werden will
+chooseBusinessDesc: Sichern Sie sich einen Platz auf der Unternehmensrangliste. Ab {first} EUR.
 choosePerson: Eine Einzelperson
-choosePersonDesc: Ein Mensch, der gesehen werden will
+choosePersonDesc: Eine eigene Rangliste, getrennt von Unternehmen.
 chooseLater: Ich schaue nur
 peopleNav: Einzelpersonen
 peopleTitleA: Ihr Platz auf der
@@ -140,6 +140,53 @@ previewClear: Namen löschen
 previewTryIt: Probieren Sie es mit dem Namen Ihres Unternehmens
 previewShownHere: Mit dem Namen Ihres Unternehmens gezeigt, nur auf Ihrem Bildschirm.
 foundingOpen: Freie Founding-Ten-Plätze
+heroEyebrow: GRÜNDUNGSSAISON
+homeTitleA: Werden Sie gesehen,
+homeTitleB: bevor es die Konkurrenz wird.
+homeLede: Eine gesponserte Rangliste für Unternehmen: mehr Unterstützung, höherer Platz. Den Platz können Sie kaufen, Qualität nicht. Die Games werden anders: Können entscheidet, nie Geld.
+claim: Sichern Sie sich Ihren Platz
+seeBoard: Rangliste ansehen
+foundingTitle: Die ersten {limit} Unternehmen ab {first} EUR. Dann {next}, dann {later}.
+foundingBody: Geplante Preise: 25 EUR für die ersten 10, 50 EUR für Unternehmen 11 bis 100, danach 100 EUR. Das Founding-Ten-Abzeichen bleibt Ihnen, es verleiht keinen Rang. Der Mindesteinstieg ist kein garantierter Platz. Die endgültigen Bedingungen sehen Sie vor der Zahlung.
+foundingLeft: Noch {open} von {limit} Plätzen für {price} EUR.
+foundingThen: Danach {next} EUR.
+foundingFull: Founding Ten ist voll.
+foundingNow: Jetzt {next} EUR.
+foundingRule: Ein Platz zählt, sobald die Zahlung bestätigt ist.
+chooseBusinessDescSoon: Sichern Sie sich einen Platz auf der Unternehmensrangliste. Geplanter Einstieg ab {first} EUR.
+chooseBusinessDescBare: Sichern Sie sich einen Platz auf der Unternehmensrangliste.
+foundingTitleShort: Die ersten {limit} Unternehmen ab {first} EUR. Danach steigt der Preis.
+foundingTitleSoon: Die ersten {limit} Unternehmen zu geplanten {first} EUR. Danach steigt der Preis.
+foundingTitleBare: Die ersten {limit} Unternehmen. Danach steigt der Preis.
+foundingSoon: Founding Ten: bisher {taken} von {limit} vergeben. Wir öffnen bald.
+emptyNote: Wir veröffentlichen Sie erst nach Freigabe und Zahlung.
+emptyClaim: Ersten Platz sichern ab {price} EUR
+waitlistTitle: Eine E-Mail, wenn Founding Ten startet.
+waitlistDesc: Zahlungen öffnen als Startereignis nach der Ankündigung. Hinterlassen Sie Ihre E-Mail-Adresse, und wir schreiben Ihnen, sobald es soweit ist. Der Eintrag in die Liste kostet nichts und reserviert nichts.
+waitlistEmail: E-Mail
+waitlistKind: Ich bin
+waitlistKindCompany: Ein Unternehmen
+waitlistKindPerson: Eine Einzelperson
+waitlistCompany: Unternehmensname (optional)
+waitlistConsent: Schreiben Sie mir eine E-Mail, wenn Founding Ten startet.
+waitlistSubmit: Auf die Warteliste
+waitlistSending: Wird gesendet…
+waitlistThanks: Danke. Wir senden einen Bestätigungslink an diese Adresse. Auf der Liste stehen Sie, sobald Sie bestätigt haben.
+waitlistInvalidEmail: Geben Sie eine gültige E-Mail-Adresse ein.
+waitlistConsentNeeded: Setzen Sie das Häkchen, wenn wir Ihnen schreiben sollen.
+waitlistFailed: Etwas ist schiefgelaufen, nichts wurde gespeichert. Bitte versuchen Sie es erneut.
+waitlistBusy: Zu viele Versuche. Bitte warten Sie kurz und versuchen Sie es erneut.
+waitlistNote: Wir verwenden Ihre Adresse nur, um über den Start von Founding Ten zu schreiben, und jede Nachricht enthält einen Abmeldelink.
+waitlistConfirmTitle: E-Mail bestätigen
+waitlistConfirmCta: Meine E-Mail bestätigen
+waitlistConfirmed: Bestätigt. Wir schreiben Ihnen, wenn Founding Ten startet.
+waitlistConfirmFailed: Dieser Link ist ungültig, abgelaufen oder bereits verwendet.
+waitlistUnsubscribeTitle: Abmelden
+waitlistUnsubscribeCta: Abmelden
+waitlistUnsubscribed: Sie sind abgemeldet. Wir schreiben Ihnen nicht mehr zu Founding Ten.
+waitlistUnsubscribeFailed: Dieser Abmeldelink ist nicht gültig.
+waitlistUnsubscribeLink: Anders überlegt? Abmelden
+waitlistPolicy: Warteliste: Wenn Sie darum bitten, bei Start von Founding Ten per E-Mail informiert zu werden, speichern wir Ihre E-Mail-Adresse, ob Sie Unternehmen oder Einzelperson sind, einen optionalen Unternehmensnamen, Ihre Sprache sowie Zeitpunkt und Wortlaut Ihrer Einwilligung. Wir senden eine Bestätigungs-E-Mail und schreiben Ihnen nach der Bestätigung zum Start. Jede Nachricht enthält einen Abmeldelink. Die Abmeldung beendet weitere E-Mails, und wir behalten einen Vermerk darüber. Die endgültige Richtlinie nennt die Aufbewahrungsfristen.
 rankHero: Ein Ort, an dem die Welt Sie sieht.
 foundingHall: Zehn Plätze für die Ersten. Jeder behält das Founding-Ten-Abzeichen für immer: Es würdigt die Reihenfolge des Einstiegs, nie die Position in der Rangliste.
 perksTitle: Was Ihnen ein Platz in der Rangliste bringt
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: Sie sind angemeldet, aber Ihre E-Mail-Sprache konnte n
 flowAuthContinueAccount: weiter zu Ihrem Konto
 flowAuthRetryLocaleSave: Sprache erneut speichern
 flowAuthServiceUnavailable: Anmeldung und Registrierung sind vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.
+flowAuthSignUpUnavailable: Die Registrierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.
+flowAuthVerificationMailDeferred: Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail konnte gerade nicht gesendet werden. Melden Sie sich an und lassen Sie sich in Ihrem Konto eine neue Bestätigung senden.
 flowResetAccount: Konto
 flowResetForgotTitle: Passwort zurücksetzen
 flowResetForgotIntro: Gib die E-Mail-Adresse ein, mit der du dich registriert hast. Gehört sie zu einem Konto, senden wir einen Link für ein neues Passwort. Der Link funktioniert einmal und läuft nach einer Stunde ab.

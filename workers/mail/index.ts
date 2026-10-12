@@ -3,10 +3,11 @@ import { AesGcmSecretProtector } from "../../lib/auth/secret-protector.ts";
 import { BusinessOnboardingService } from "../../lib/business/onboarding.ts";
 import { createApplicationMailSender } from "../../lib/email/application-mail.ts";
 import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
+import { createWaitlistMailSender } from "../../lib/waitlist/mail.ts";
 import { SqlMailRequestStore } from "../../lib/email/provider-requests.ts";
 import { readMailConfig, type MailEnvironment } from "../../lib/email/config.ts";
 import {
-  drainApplicationMail, drainAuthMail, handleMailBatch, type MailServices,
+  drainApplicationMail, drainAuthMail, drainWaitlistMail, handleMailBatch, type MailServices,
 } from "../../lib/email/mail-consumer.ts";
 import type { Database } from "../../lib/preseason/repository.ts";
 
@@ -58,6 +59,7 @@ export async function mailWorkerSetup(env:MailWorkerEnv):Promise<MailWorkerSetup
     protector,
     sender:createAuthMailSender(env,{requests}),
     applicationSender:createApplicationMailSender(env,{requests}),
+    waitlistSender:createWaitlistMailSender(env,{requests}),
   }};
 }
 
@@ -95,5 +97,9 @@ export default {
       const drain=await drainApplicationMail(now,setup.services);
       console.log(JSON.stringify({event:"mail.application_drain",...drain}));
     } catch { console.error(JSON.stringify({event:"mail.application_drain.failed"})); }
+    try {
+      const drain=await drainWaitlistMail(now,setup.services);
+      console.log(JSON.stringify({event:"mail.waitlist_drain",...drain}));
+    } catch { console.error(JSON.stringify({event:"mail.waitlist_drain.failed"})); }
   },
 } satisfies ExportedHandler<MailWorkerEnv>;

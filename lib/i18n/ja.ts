@@ -10,7 +10,7 @@ titleA: 世界の舞台に、
 titleB: 御社の名前を。
 hero: 世界は御社に気づく。問題は、ライバルより先かどうかだ。まずは有料サポートによるランキング、やがて実力で決まる競技へ。
 discover: 見られたい
-preparing: まもなく始動。大きなことには少し時間がかかる。
+preparing: まもなく始動。支払いはまだ受け付けていない。ルールは事前に確認できる。
 ambition: ひとつの世界。ひとつの表彰台。
 storyNav: ストーリー
 storyTitle: ひとつの世界。ひとつの表彰台。
@@ -30,7 +30,7 @@ explore: 表彰台を見る
 board: 創設企業スポンサーランキング
 boardDesc: 確認済みの対象プロモーション支援額に基づく世界での表示順位。
 all: すべての企業
-empty: 表彰台はまだ空いている。今のところは。
+empty: 表彰台は空いている。1位の席は空席。
 emptyDesc: 最初の企業が承認され支払いを終えると、ここに表示されます。誰も、どんな順位も、でっち上げません。
 unavailable: 現在ご利用いただけません
 retry: しばらくしてから再度お試しください。
@@ -50,7 +50,7 @@ step3: スポンサーランキングに参加
 step3Desc: 承認企業は対象支払いの確認後に掲載されます。
 closed: 登録はまだ開始していません
 closedDesc: 安全な登録と決済を準備中です。このサイトでは現在支払いを受け付けていません。
-prices: 予定最低額：最初の支払企業10社は25 EUR、11～50社目は50 EUR、その後は100 EUR。Founding Tenは参加順を表すもので順位ではなく、ランキング支援額やGamesの優位性を付与しません。追加の対象支援で順位が上がる場合があります。最終条件と適用価格版は支払い前に表示されます。
+prices: 予定最低額：最初の支払企業10社は25 EUR、11～100社目は50 EUR、その後は100 EUR。Founding Tenは参加順を表すもので順位ではなく、ランキング支援額やGamesの優位性を付与しません。追加の対象支援で順位が上がる場合があります。最終条件と適用価格版は支払い前に表示されます。
 terms: 参加条件
 privacy: プライバシー
 commercial: 商業情報の開示
@@ -104,9 +104,9 @@ skip: イントロをスキップ
 replay: イントロを再生
 chooseTitle: あなたの居場所は？
 chooseBusiness: 企業
-chooseBusinessDesc: 見られたいブランド
+chooseBusinessDesc: 企業ランキングに席を確保する。{first} EURから。
 choosePerson: 個人
-choosePersonDesc: 見られたい人
+choosePersonDesc: 企業とは別の、個人だけのランキング。
 chooseLater: ちょっと覗くだけ
 peopleNav: 個人
 peopleTitleA: 世界の舞台に、
@@ -140,6 +140,53 @@ previewClear: 名前を消去
 previewTryIt: 自社の名前で試してみる
 previewShownHere: 御社の名前で表示しています。この画面の中だけです。
 foundingOpen: Founding Ten の空き枠
+heroEyebrow: 創設シーズン
+homeTitleA: 競合より先に、
+homeTitleB: あなたが見つかる。
+homeLede: 企業のスポンサー付きランキング。支援が多いほど、順位は上がる。買えるのは順位であって、品質ではない。Games は別物。決めるのは実力で、お金ではない。
+claim: 席を確保する
+seeBoard: ランキングを見る
+foundingTitle: 最初の{limit}社は{first} EURから。次は{next}、その次は{later}。
+foundingBody: 予定価格：最初の10社は25 EUR、11〜100社目は50 EUR、その後は100 EUR。Founding Ten バッジは手元に残るが、順位は加わらない。最低エントリーは順位の保証ではない。最終条件は支払い前に確認できる。
+foundingLeft: 全{limit}枠のうち残り{open}枠、{price} EUR。
+foundingThen: 次は{next} EUR。
+foundingFull: Founding Ten は満席。
+foundingNow: 現在は{next} EUR。
+foundingRule: 席は支払いが確認された時点で数える。
+chooseBusinessDescSoon: 企業ランキングに席を確保する。参加費は{first} EURからの予定。
+chooseBusinessDescBare: 企業ランキングに席を確保する。
+foundingTitleShort: 最初の{limit}社は{first} EURから。その後は価格が上がる。
+foundingTitleSoon: 最初の{limit}社は予定価格{first} EUR。その後は価格が上がる。
+foundingTitleBare: 最初の{limit}社。その後は価格が上がる。
+foundingSoon: Founding Ten：現時点で{limit}枠のうち{taken}枠が確定。まもなく開始。
+emptyNote: 掲載は、承認と支払いのあとから。
+emptyClaim: 1位の席を{price} EURから
+waitlistTitle: Founding Ten の開始時に、メールを1通お送りします。
+waitlistDesc: お支払いは、発表後に開始イベントとして開きます。メールアドレスを残していただければ、その時にご連絡します。リストへの登録は無料で、何も確保されません。
+waitlistEmail: メールアドレス
+waitlistKind: 区分
+waitlistKindCompany: 企業
+waitlistKindPerson: 個人
+waitlistCompany: 企業名（任意）
+waitlistConsent: Founding Ten が始まったらメールを送ってください。
+waitlistSubmit: 待機リストに登録
+waitlistSending: 送信中…
+waitlistThanks: ありがとうございます。このアドレスに確認リンクをお送りします。確認が完了するとリストに載ります。
+waitlistInvalidEmail: 有効なメールアドレスを入力してください。
+waitlistConsentNeeded: メールを希望する場合はチェックを入れてください。
+waitlistFailed: 問題が発生し、何も保存されていません。もう一度お試しください。
+waitlistBusy: 試行回数が多すぎます。しばらく待ってからもう一度お試しください。
+waitlistNote: アドレスは Founding Ten の開始のご連絡にのみ使用し、すべてのメールに配信停止リンクを付けます。
+waitlistConfirmTitle: メールアドレスの確認
+waitlistConfirmCta: メールアドレスを確認する
+waitlistConfirmed: 確認しました。Founding Ten が始まったらご連絡します。
+waitlistConfirmFailed: このリンクは無効か、期限切れ、または使用済みです。
+waitlistUnsubscribeTitle: 配信停止
+waitlistUnsubscribeCta: 配信を停止する
+waitlistUnsubscribed: 配信を停止しました。今後 Founding Ten についてのメールは送りません。
+waitlistUnsubscribeFailed: この配信停止リンクは無効です。
+waitlistUnsubscribeLink: 気が変わりましたか？配信停止
+waitlistPolicy: 待機リスト：Founding Ten の開始時にメールを希望された場合、メールアドレス、企業か個人か、任意の企業名、言語、同意した日時と文言を保存します。確認メールを1通お送りし、確認後に開始のご連絡をします。すべてのメールに配信停止リンクがあります。配信停止すると以後のメールは止まり、停止した記録は保管します。最終的なポリシーで保存期間を明記します。
 rankHero: 世界があなたを見つける場所。
 foundingHall: 最初の企業のための10の枠。各社は Founding Ten バッジを永久に保持します。バッジが示すのは参加の順番であり、ランキングの順位ではありません。
 perksTitle: ランキングに載ることで得られるもの
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: サインイン済みですが、メールの言語を
 flowAuthContinueAccount: アカウントへ進む
 flowAuthRetryLocaleSave: 言語の保存を再試行
 flowAuthServiceUnavailable: サインインと登録は一時的に利用できません。後で再試行してください。
+flowAuthSignUpUnavailable: 登録は一時的に利用できません。後でもう一度お試しください。
+flowAuthVerificationMailDeferred: アカウントは作成されましたが、確認メールを今は送信できませんでした。サインインして、アカウントから確認メールを再送してください。
 flowResetAccount: アカウント
 flowResetForgotTitle: パスワードをリセット
 flowResetForgotIntro: 登録に使ったメールアドレスを入力してください。アカウントに紐づく場合、新しいパスワードを設定するリンクを送信します。リンクは一度だけ使え、1時間で期限切れになります。

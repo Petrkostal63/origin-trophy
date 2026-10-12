@@ -1,13 +1,13 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 import type { EntryQuote } from "@/lib/business/checkout";
 import { euroToMinor, formatEuro } from "@/lib/money";
 
 type Quotable=Extract<EntryQuote,{status:"quotable"}>;
 
-const errors:Record<string,string>={
+const errorsFor=(t:FlowMessages):Record<string,string>=>({
   amount_below_minimum:t.checkoutErrorBelowMinimum,amount_too_large:t.checkoutErrorTooLarge,
   terms_required:t.checkoutErrorTerms,terms_version_stale:t.checkoutErrorStale,
   quote_changed:t.checkoutErrorQuoteChanged,provider_unavailable:t.checkoutErrorProvider,
@@ -15,12 +15,12 @@ const errors:Record<string,string>={
   entered:t.checkoutErrorEntered,campaign_closed:t.checkoutClosed,pricing_missing:t.checkoutPricingMissing,
   rate_limited:t.checkoutErrorRateLimited,too_many_attempts:t.checkoutErrorTooMany,payment_settling:t.checkoutErrorSettling,
   reentry_needs_approval:t.checkoutErrorReentry,
-};
+});
 /** One time for server and browser alike, so the page hydrates as it rendered. */
 export const checkoutTime=(at:number)=>new Intl.DateTimeFormat("en",{hour:"2-digit",minute:"2-digit",timeZone:"UTC",timeZoneName:"short"}).format(at);
 
-const tierNames:Record<string,string>={"founding-ten":t.checkoutTierFoundingTen,"early-founders":t.checkoutTierEarlyFounders,
-  standard:t.checkoutTierStandard};
+const tierNamesFor=(t:FlowMessages):Record<string,string>=>({"founding-ten":t.checkoutTierFoundingTen,"early-founders":t.checkoutTierEarlyFounders,
+  standard:t.checkoutTierStandard});
 
 /**
  * The entry checkout: the tier and its minimum as the server quoted them, the
@@ -28,8 +28,10 @@ const tierNames:Record<string,string>={"founding-ten":t.checkoutTierFoundingTen,
  * The browser decides nothing: the server checks the amount, the terms and who
  * may pay again, and only an address it returns is followed.
  */
-export function CheckoutForm({companyId,quote,terms}:{companyId:string;quote:Quotable;
-  terms:{version:string;statement:string;summary:readonly string[]}}) {
+export function CheckoutForm({companyId,quote,terms,messages=flows}:{companyId:string;quote:Quotable;
+  terms:{version:string;statement:string;summary:readonly string[]};messages?:FlowMessages}) {
+  const t=messages;
+  const errors=errorsFor(t),tierNames=tierNamesFor(t);
   const [current,setCurrent]=useState(quote);
   const [amount,setAmount]=useState(String(quote.minimumMinor/100));
   const [accepted,setAccepted]=useState(false);

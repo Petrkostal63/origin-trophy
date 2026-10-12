@@ -999,3 +999,71 @@ export const mailProviderRequests=sqliteTable("mail_provider_requests",{
 export const mutationAuthorizationGuards=sqliteTable("mutation_authorization_guards",{
   id:text("id").primaryKey(),allowed:integer("allowed").notNull(),
 },t=>[check("mutation_authorization_allowed",sql`${t.allowed} = 1`)]);
+
+// Launch waitlist (migration 0033). One row per normalized address, so a repeated
+// sign-up is idempotent. The row keeps the consent that was given: when, the
+// version of the consent text that was shown, and in which locale. `status`
+// reaches 'confirmed' only through the double opt-in link. The confirmation
+// secret is stored as a hash; `unsubscribe_token` is a stable random capability
+// that can only unsubscribe its own row, kept as is because every later message
+// to the address has to carry the same link.
+export const waitlistSignups=sqliteTable("waitlist_signups",{
+  id:text("id").primaryKey(),emailNormalized:text("email_normalized").notNull(),email:text("email").notNull(),
+  kind:text("kind").notNull(),companyName:text("company_name"),locale:text("locale").notNull().default("en"),
+  consentTextVersion:text("consent_text_version").notNull(),consentedAt:integer("consented_at").notNull(),
+  status:text("status").notNull().default("pending"),
+  confirmRequestedAt:integer("confirm_requested_at").notNull(),confirmProjectedAt:integer("confirm_projected_at"),
+  confirmTokenHash:text("confirm_token_hash"),confirmExpiresAt:integer("confirm_expires_at"),
+  confirmedAt:integer("confirmed_at"),unsubscribeToken:text("unsubscribe_token").notNull(),
+  unsubscribedAt:integer("unsubscribed_at"),
+  pendingKind:text("pending_kind"),pendingCompanyName:text("pending_company_name"),
+  pendingLocale:text("pending_locale"),pendingConsentTextVersion:text("pending_consent_text_version"),
+  pendingConsentedAt:integer("pending_consented_at"),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("waitlist_signups_email").on(t.emailNormalized),
+  uniqueIndex("waitlist_signups_unsubscribe_token").on(t.unsubscribeToken),
+  index("waitlist_signups_confirmed_at").on(t.confirmedAt),
+  index("waitlist_signups_pending").on(t.status,t.confirmRequestedAt),
+  check("waitlist_signups_kind",sql`${t.kind} IN ('company','individual')`),
+  check("waitlist_signups_status",sql`${t.status} IN ('pending','confirmed','unsubscribed')`),
+  check("waitlist_signups_locale",sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`),
+  check("waitlist_signups_company_name",sql`${t.companyName} IS NULL OR (${t.kind} = 'company' AND length(${t.companyName}) BETWEEN 1 AND 120)`),
+  check("waitlist_signups_normalized",sql`${t.emailNormalized} = lower(${t.emailNormalized}) AND length(${t.emailNormalized}) BETWEEN 3 AND 254`),
+  check("waitlist_signups_confirmed",sql`${t.status} != 'confirmed' OR ${t.confirmedAt} IS NOT NULL`),
+  check("waitlist_signups_unsubscribed",sql`${t.status} != 'unsubscribed' OR ${t.unsubscribedAt} IS NOT NULL`)]);
+
+// Double opt-in confirmation mail. The link is sealed, as in `auth_mail_outbox`;
+// the delivery key is unique per request generation (signup + requested_at), so
+// a retry repeats the same message and a re-request is a new, rate-limited one.
+export const waitlistMailOutbox=sqliteTable("waitlist_mail_outbox",{
+  id:text("id").primaryKey(),signupId:text("signup_id").notNull().references(()=>waitlistSignups.id),
+  requestedAt:integer("requested_at").notNull(),purpose:text("purpose").notNull(),
+  recipientEmail:text("recipient_email").notNull(),locale:text("locale").notNull().default("en"),
+  deliveryKey:text("delivery_key").notNull(),
+  envelopeVersion:text("envelope_version").notNull(),envelopeKeyId:text("envelope_key_id").notNull(),
+  envelopeNonce:text("envelope_nonce").notNull(),envelopeCiphertext:text("envelope_ciphertext").notNull(),
+  state:text("state").notNull().default("pending"),attempts:integer("attempts").notNull().default(0),
+  lastErrorAt:integer("last_error_at"),deliveredAt:integer("delivered_at"),
+  providerMessageId:text("provider_message_id"),templateVersion:text("template_version"),
+  deliveryStatus:text("delivery_status"),deliveryStatusAt:integer("delivery_status_at"),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("waitlist_mail_outbox_delivery_key").on(t.deliveryKey),
+  uniqueIndex("waitlist_mail_outbox_generation").on(t.signupId,t.requestedAt),
+  index("waitlist_mail_outbox_pending").on(t.state,t.createdAt),
+  index("waitlist_mail_outbox_provider_message").on(t.providerMessageId),
+  check("waitlist_mail_outbox_purpose",sql`${t.purpose} IN ('newsletter_confirmation')`),
+  check("waitlist_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','cancelled','expired')`),
+  check("waitlist_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("waitlist_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// When each launch milestone was first reached (migration 0033). `reached_at` is
+// taken from the real data (the confirmation time of the Nth company or sign-up),
+// `recorded_at` is when an operator's page first saw it. One row per milestone
+// for ever: recording is INSERT OR IGNORE and audited under a fixed event id.
+export const launchMilestones=sqliteTable("launch_milestones",{
+  id:text("id").primaryKey(),kind:text("kind").notNull(),threshold:integer("threshold").notNull(),
+  reachedAt:integer("reached_at").notNull(),reachedCount:integer("reached_count").notNull(),
+  recordedAt:integer("recorded_at").notNull(),recordedBy:text("recorded_by").references(()=>accounts.id),
+},t=>[check("launch_milestones_kind",sql`${t.kind} IN ('founding_ten_full','companies','price_change','waitlist')`),
+  check("launch_milestones_threshold",sql`${t.threshold} > 0`),
+  check("launch_milestones_count",sql`${t.reachedCount} >= ${t.threshold}`)]);

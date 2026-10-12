@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiPost } from "@/lib/client/api";
-import { flows as t } from "@/lib/i18n/flows-en";
+import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 import type { TopupQuote } from "@/lib/business/topup";
 import type { ProvisionalRankEffect } from "@/lib/preseason/rules";
 import { BUSINESS_TOPUP_PRESETS_MINOR, BUSINESS_TOPUP_SUGGESTED_MINOR } from "@/lib/business/topup-presets";
@@ -10,7 +10,7 @@ import { checkoutTime } from "./checkout-form";
 
 type Quotable=Extract<TopupQuote,{status:"quotable"}>;
 
-const errors:Record<string,string>={
+const errorsFor=(t:FlowMessages):Record<string,string>=>({
   amount_below_minimum:t.topupErrorBelowMinimum,amount_too_large:t.checkoutErrorTooLarge,
   terms_required:t.checkoutErrorTerms,terms_version_stale:t.checkoutErrorStale,
   quote_changed:t.topupErrorQuoteChanged,provider_unavailable:t.checkoutErrorProvider,
@@ -19,7 +19,7 @@ const errors:Record<string,string>={
   pricing_missing:t.topupPricingMissing,rate_limited:t.checkoutErrorRateLimited,
   too_many_attempts:t.topupErrorTooMany,payment_settling:t.checkoutErrorSettling,
   dispute_open:t.topupErrorDisputeOpen,topup_daily_cap:t.topupErrorDailyCap,reentry_needs_approval:t.checkoutErrorReentry,
-};
+});
 
 /**
  * The one-click amounts: 25 / 50 / 100 / 250 EUR, never below the SERVER's
@@ -41,16 +41,16 @@ export function topupPresets(minimumMinor:number):{presets:number[];suggested:nu
  * flips to that top-up's own amount and says so, rather than leaving the typed
  * amount on screen as if it would be charged. Continuing is then explicit.
  */
-export function refusalView(error:string,quoted:TopupQuote|undefined,typed:string):
+export function refusalView(error:string,quoted:TopupQuote|undefined,typed:string,t:FlowMessages=flows):
   {quote:Quotable|null;amount:string;message:string} {
   const quote=quoted?.status==="quotable"?quoted:null;
   const pendingDiffers=error==="quote_changed"&&quote?.pending!=null;
   return {quote,
     amount:quote&&!quote.pending?String(topupPresets(quote.minimumMinor).initialMinor/100):typed,
-    message:pendingDiffers?t.topupErrorPendingDiffers:(errors[error]??t.checkoutErrorGeneric)};
+    message:pendingDiffers?t.topupErrorPendingDiffers:(errorsFor(t)[error]??t.checkoutErrorGeneric)};
 }
 
-const place=(rank:number|null)=>rank===null?t.topupNoPosition:`#${rank}`;
+const place=(rank:number|null,t:FlowMessages)=>rank===null?t.topupNoPosition:`#${rank}`;
 
 /**
  * The top-up: the company's current support, the amount, the server's
@@ -59,8 +59,9 @@ const place=(rank:number|null)=>rank===null?t.topupNoPosition:`#${rank}`;
  * minimum, who may pay and the daily limit are all the server's, and only an
  * address it returns is followed.
  */
-export function TopupForm({companyId,quote,terms}:{companyId:string;quote:Quotable;
-  terms:{version:string;statement:string;summary:readonly string[]}}) {
+export function TopupForm({companyId,quote,terms,messages=flows}:{companyId:string;quote:Quotable;
+  terms:{version:string;statement:string;summary:readonly string[]};messages?:FlowMessages}) {
+  const t=messages;
   const [current,setCurrent]=useState(quote);
   const [amount,setAmount]=useState(String(topupPresets(quote.minimumMinor).initialMinor/100));
   const [accepted,setAccepted]=useState(false);
@@ -113,7 +114,7 @@ export function TopupForm({companyId,quote,terms}:{companyId:string;quote:Quotab
     <h3 className="flow-subhead">{t.topupTitle}</h3>
     <dl className="checkout-quote">
       <div><dt>{t.topupCurrent}</dt><dd><strong>{formatEuro(current.standing.currentSupportMinor)}</strong></dd></div>
-      <div><dt>{t.topupCurrentRank}</dt><dd><strong>{current.standing.listable?place(current.standing.currentRank):t.topupNotListed}</strong></dd></div>
+      <div><dt>{t.topupCurrentRank}</dt><dd><strong>{current.standing.listable?place(current.standing.currentRank,t):t.topupNotListed}</strong></dd></div>
       <div><dt>{t.topupMinimum}</dt><dd><strong>{formatEuro(current.minimumMinor)}</strong></dd></div>
     </dl>
     {resume
@@ -144,8 +145,8 @@ export function TopupForm({companyId,quote,terms}:{companyId:string;quote:Quotab
           <div><dt>{t.topupProposed}</dt><dd><strong>{formatEuro(effect.amountMinor)}</strong></dd></div>
           <div><dt>{t.topupAfter}</dt><dd><strong>{formatEuro(effect.projectedSupportMinor)}</strong></dd></div>
           {effect.listable
-            ?<><div><dt>{t.topupRankNow}</dt><dd><strong>{place(effect.currentRank)}</strong></dd></div>
-              <div><dt>{t.topupRankAfter}</dt><dd><strong>{place(effect.projectedRank)}</strong></dd></div></>
+            ?<><div><dt>{t.topupRankNow}</dt><dd><strong>{place(effect.currentRank,t)}</strong></dd></div>
+              <div><dt>{t.topupRankAfter}</dt><dd><strong>{place(effect.projectedRank,t)}</strong></dd></div></>
             :<div><dd>{t.topupNotListed}</dd></div>}
         </dl>
         <p className="flow-note">{t.topupProvisional}</p>

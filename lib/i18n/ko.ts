@@ -10,7 +10,7 @@ titleA: 세계 무대 위,
 titleB: 당신의 회사.
 hero: 세상은 당신의 회사를 알아볼 것입니다. 문제는 경쟁자보다 먼저냐는 것이죠. 먼저 유료 후원에 따른 순위, 이후에는 실력이 결정하는 대회.
 discover: 주목받고 싶어요
-preparing: 곧 시작합니다. 큰일은 한순간에 이루어지지 않죠.
+preparing: 곧 시작합니다. 아직 결제는 열리지 않았고, 규칙은 미리 확인할 수 있습니다.
 ambition: 하나의 세계. 하나의 시상대.
 storyNav: 이야기
 storyTitle: 하나의 세계. 하나의 시상대.
@@ -30,7 +30,7 @@ explore: 시상대 보기
 board: 창립 기업 후원 순위
 boardDesc: 확인된 적격 홍보 지원금에 따른 글로벌 노출 순위입니다.
 all: 모든 기업 보기
-empty: 시상대는 비어 있습니다. 아직은.
+empty: 시상대가 비어 있습니다. 1위 자리는 비어 있습니다.
 emptyDesc: 첫 기업들이 승인을 받고 결제를 마치면 이곳에서 보게 됩니다. 우리는 누구도, 어떤 순위도 지어내지 않습니다.
 unavailable: 현재 이용할 수 없습니다
 retry: 잠시 후 다시 시도해 주세요.
@@ -50,7 +50,7 @@ step3: 후원 순위 참여
 step3Desc: 승인 기업은 적격 결제가 확인된 후 표시됩니다.
 closed: 아직 등록이 시작되지 않았습니다
 closedDesc: 안전한 등록 및 결제 처리를 준비 중입니다. 이 사이트는 현재 결제를 받지 않습니다.
-prices: 예정 최소 금액: 첫 결제 기업 10곳은 25 EUR, 11–50번째 기업은 50 EUR, 이후는 100 EUR입니다. Founding Ten은 순위가 아닌 참여 순서를 인정하며 순위 지원금이나 Games 혜택을 부여하지 않습니다. 추가 적격 지원금은 순위를 높일 수 있습니다. 최종 약관과 적용 가격 버전은 결제 전에 표시됩니다.
+prices: 예정 최소 금액: 첫 결제 기업 10곳은 25 EUR, 11–100번째 기업은 50 EUR, 이후는 100 EUR입니다. Founding Ten은 순위가 아닌 참여 순서를 인정하며 순위 지원금이나 Games 혜택을 부여하지 않습니다. 추가 적격 지원금은 순위를 높일 수 있습니다. 최종 약관과 적용 가격 버전은 결제 전에 표시됩니다.
 terms: 참여 약관
 privacy: 개인정보
 commercial: 상업적 고지
@@ -104,9 +104,9 @@ skip: 소개 건너뛰기
 replay: 소개 다시 보기
 chooseTitle: 당신의 자리는 어디인가요?
 chooseBusiness: 기업
-chooseBusinessDesc: 주목받고 싶은 브랜드
+chooseBusinessDesc: 기업 순위에 자리를 확보하세요. {first} EUR부터.
 choosePerson: 개인
-choosePersonDesc: 주목받고 싶은 사람
+choosePersonDesc: 기업과 분리된 개인만의 순위.
 chooseLater: 잠깐 구경만
 peopleNav: 개인
 peopleTitleA: 세계 무대 위,
@@ -140,6 +140,53 @@ previewClear: 이름 지우기
 previewTryIt: 회사 이름으로 해 보기
 previewShownHere: 회사 이름으로 보여 드립니다. 이 화면에서만요.
 foundingOpen: 남은 Founding Ten 자리
+heroEyebrow: 창립 시즌
+homeTitleA: 경쟁사보다 먼저
+homeTitleB: 눈에 띄세요.
+homeLede: 기업을 위한 후원 순위입니다. 후원이 많을수록 순위가 높아집니다. 순위는 살 수 있지만 품질은 살 수 없습니다. Games는 다릅니다. 실력이 결정하며, 돈은 결정하지 않습니다.
+claim: 자리 확보하기
+seeBoard: 순위 보기
+foundingTitle: 첫 {limit}개 기업은 {first} EUR부터. 이후 {next}, 그다음 {later}.
+foundingBody: 예정 가격: 첫 10개 기업은 25 EUR, 11~100번째 기업은 50 EUR, 이후 100 EUR입니다. Founding Ten 배지는 계속 남지만 순위를 더하지는 않습니다. 최소 참가금은 순위를 보장하지 않습니다. 최종 조건은 결제 전에 확인할 수 있습니다.
+foundingLeft: 총 {limit}자리 중 {open}자리 남음, {price} EUR.
+foundingThen: 다음은 {next} EUR.
+foundingFull: Founding Ten은 마감되었습니다.
+foundingNow: 지금은 {next} EUR.
+foundingRule: 자리는 결제가 확인된 뒤에 계산됩니다.
+chooseBusinessDescSoon: 기업 순위에 자리를 확보하세요. 예정 참가비는 {first} EUR부터.
+chooseBusinessDescBare: 기업 순위에 자리를 확보하세요.
+foundingTitleShort: 첫 {limit}개 기업은 {first} EUR부터. 이후 가격이 오릅니다.
+foundingTitleSoon: 첫 {limit}개 기업은 예정가 {first} EUR. 이후 가격이 오릅니다.
+foundingTitleBare: 첫 {limit}개 기업. 이후 가격이 오릅니다.
+foundingSoon: Founding Ten: 현재 {limit}자리 중 {taken}자리 확정. 곧 열립니다.
+emptyNote: 승인과 결제가 끝난 뒤에만 게시합니다.
+emptyClaim: 1위 자리 {price} EUR부터
+waitlistTitle: Founding Ten이 열리면 이메일 한 통을 보내 드립니다.
+waitlistDesc: 결제는 발표 이후 출시 이벤트로 열립니다. 이메일을 남겨 주시면 그때 안내드립니다. 목록에 등록해도 비용은 없고 아무것도 예약되지 않습니다.
+waitlistEmail: 이메일
+waitlistKind: 구분
+waitlistKindCompany: 기업
+waitlistKindPerson: 개인
+waitlistCompany: 기업명(선택)
+waitlistConsent: Founding Ten이 열리면 이메일을 보내 주세요.
+waitlistSubmit: 대기 목록 등록
+waitlistSending: 보내는 중…
+waitlistThanks: 감사합니다. 이 주소로 확인 링크를 보내 드립니다. 확인하셔야 목록에 등록됩니다.
+waitlistInvalidEmail: 올바른 이메일 주소를 입력해 주세요.
+waitlistConsentNeeded: 이메일을 받으려면 체크박스를 선택해 주세요.
+waitlistFailed: 문제가 발생하여 아무것도 저장되지 않았습니다. 다시 시도해 주세요.
+waitlistBusy: 시도 횟수가 너무 많습니다. 잠시 후 다시 시도해 주세요.
+waitlistNote: 주소는 Founding Ten 오픈 안내에만 사용하며, 모든 메일에 수신 거부 링크가 포함됩니다.
+waitlistConfirmTitle: 이메일 확인
+waitlistConfirmCta: 내 이메일 확인
+waitlistConfirmed: 확인되었습니다. Founding Ten이 열리면 안내드리겠습니다.
+waitlistConfirmFailed: 이 링크는 유효하지 않거나 만료되었거나 이미 사용되었습니다.
+waitlistUnsubscribeTitle: 수신 거부
+waitlistUnsubscribeCta: 수신 거부
+waitlistUnsubscribed: 수신 거부되었습니다. Founding Ten에 관한 메일을 더 보내지 않습니다.
+waitlistUnsubscribeFailed: 이 수신 거부 링크는 유효하지 않습니다.
+waitlistUnsubscribeLink: 마음이 바뀌셨나요? 수신 거부
+waitlistPolicy: 대기 목록: Founding Ten이 열릴 때 이메일을 요청하시면 이메일 주소, 기업 또는 개인 여부, 선택 입력한 기업명, 언어, 동의한 시점과 문구를 저장합니다. 확인 메일을 한 통 보내며, 확인 후 오픈 소식을 안내드립니다. 모든 메일에 수신 거부 링크가 있습니다. 수신 거부 시 이후 메일은 중단되며, 거부했다는 기록은 보관합니다. 최종 정책에 보관 기간을 명시합니다.
 rankHero: 세상이 당신을 보는 곳.
 foundingHall: 가장 먼저 온 기업을 위한 열 자리. 각 기업은 Founding Ten 배지를 영구히 간직합니다. 이 배지는 순위가 아니라 참여 순서를 기립니다.
 perksTitle: 랭킹에 오르면 얻는 것
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: 로그인되었지만 이메일 언어를 저장하지
 flowAuthContinueAccount: 계정으로 계속 이동
 flowAuthRetryLocaleSave: 언어 저장 다시 시도
 flowAuthServiceUnavailable: 로그인과 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도하세요.
+flowAuthSignUpUnavailable: 가입을 일시적으로 이용할 수 없습니다. 나중에 다시 시도해 주세요.
+flowAuthVerificationMailDeferred: 계정은 만들어졌지만 지금은 확인 이메일을 보낼 수 없었습니다. 로그인한 뒤 계정에서 확인 메일을 다시 요청해 주세요.
 flowResetAccount: 계정
 flowResetForgotTitle: 비밀번호 재설정
 flowResetForgotIntro: 가입할 때 사용한 이메일을 입력하세요. 계정에 연결된 주소라면 새 비밀번호를 설정할 링크를 보내드립니다. 링크는 한 번만 사용할 수 있으며 한 시간 후 만료됩니다.

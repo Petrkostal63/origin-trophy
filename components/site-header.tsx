@@ -1,6 +1,5 @@
 import { SiteLink } from "@/components/site-link";
 import { getLanguage } from "@/lib/i18n/server";
-import { flows } from "@/lib/i18n/flows-en";
 import { readViewer } from "@/lib/auth/viewer";
 import { LanguagePicker } from "./language-picker";
 import { SignOutButton } from "./sign-out-button";
@@ -10,7 +9,7 @@ import { cookies } from "next/headers";
 import { offersCompanyEntry, readWorld, worldHome } from "@/lib/world";
 import { NavCurrent } from "./nav-current";
 export async function SiteHeader() {
-  const [{locale,t},viewer,jar]=await Promise.all([getLanguage(),readViewer(),cookies()]);
+  const [{locale,t,f:flows},viewer,jar]=await Promise.all([getLanguage(),readViewer(),cookies()]);
   // Home is the visitor's own world (lib/world.ts): the individuals' page for
   // an individual, who is not offered the companies' gold way in either.
   const world=readWorld(jar.get("ot-world")?.value);
@@ -23,7 +22,7 @@ export async function SiteHeader() {
         was `t.rankings`, which named one of its destinations and told a
         screen-reader user this was a rankings menu. A correct name would have to
         be a new catalogue key in all twenty languages, and a wrong name is worse
-        than none - see the note at the top of `lib/i18n/flows-en.ts`. */}
+        than none. */}
     <div className="header-controls"><nav>
       {/* The two boards by whom they rank - companies, individuals - so
           neither reads as the other's: the companies' board with its country
@@ -39,7 +38,7 @@ export async function SiteHeader() {
             <span className="account-chip-label">{flows.account}</span>
             <span className="account-chip-email">{viewer.email}</span>
             {!viewer.emailVerified&&<span className="account-chip-flag">{flows.accountNotVerified}</span>}
-          </SiteLink><SignOutButton className="header-signout"/></>
+          </SiteLink><SignOutButton className="header-signout" messages={flows}/></>
         :<><SiteLink href="/sign-in" className="header-signin">{sound.signIn}</SiteLink>
           <SiteLink href="/sign-up" className="header-register">{sound.register}</SiteLink></>}
     </div>

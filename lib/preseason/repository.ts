@@ -37,6 +37,22 @@ export class PreseasonRepository {
       .bind(scope.campaignId,scope.mode).first<{taken:number}>();
     return Number(row?.taken??0);
   }
+  /**
+   * Companies with a confirmed founding entry in a campaign, whatever tier they
+   * entered in: the real count the launch milestones are measured against.
+   */
+  async confirmedEntryCount(scope:{campaignId:string;mode:"test"|"live"}):Promise<number> {
+    const row=await this.db.prepare("SELECT COUNT(*) AS n FROM founding_entries WHERE campaign_id = ? AND mode = ?")
+      .bind(scope.campaignId,scope.mode).first<{n:number}>();
+    return Number(row?.n??0);
+  }
+  /** When the Nth company's entry was confirmed (1-based), or null while fewer than N have been. */
+  async nthEntryConfirmedAt(scope:{campaignId:string;mode:"test"|"live"},n:number):Promise<number|null> {
+    if(!Number.isSafeInteger(n)||n<1)return null;
+    const row=await this.db.prepare(`SELECT confirmed_at AS at FROM founding_entries WHERE campaign_id = ? AND mode = ?
+      ORDER BY ordinal LIMIT 1 OFFSET ?`).bind(scope.campaignId,scope.mode,n-1).first<{at:number}>();
+    return row?Number(row.at):null;
+  }
   async pricing(campaignId:string):Promise<Pricing|null> {
     const row=await this.db.prepare("SELECT config_json FROM pricing_versions WHERE campaign_id = ? AND active = 1").bind(campaignId).first<{config_json:string}>();
     return row?pricingSchema.parse(JSON.parse(row.config_json)):null;

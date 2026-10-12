@@ -10,7 +10,7 @@ titleA: Perusahaan Anda di
 titleB: panggung dunia.
 hero: Dunia akan memperhatikan perusahaan Anda. Pertanyaannya, apakah lebih dulu daripada pesaing Anda. Pertama peringkat berdasarkan dukungan berbayar, kemudian kompetisi yang ditentukan oleh keterampilan.
 discover: Saya ingin terlihat
-preparing: Segera diluncurkan. Hal besar butuh waktu.
+preparing: Segera diluncurkan. Pembayaran belum dibuka, aturannya bisa kamu lihat lebih dulu.
 ambition: SATU DUNIA. SATU PODIUM.
 storyNav: Kisah
 storyTitle: Satu dunia. Satu podium.
@@ -30,7 +30,7 @@ explore: Lihat podium
 board: Peringkat Bersponsor Perusahaan Pendiri
 boardDesc: Visibilitas global berdasarkan dukungan promosi yang memenuhi syarat dan telah dikonfirmasi.
 all: Semua perusahaan
-empty: Podium masih kosong. Untuk saat ini.
+empty: Podium masih kosong. Posisi pertama masih terbuka.
 emptyDesc: Begitu perusahaan pertama disetujui dan membayar, Anda akan melihatnya di sini. Kami tidak mengarang siapa pun, begitu pula urutannya.
 unavailable: Saat ini tidak tersedia
 retry: Silakan coba lagi sebentar.
@@ -50,7 +50,7 @@ step3: Masuk ke peringkat bersponsor
 step3Desc: Perusahaan yang disetujui tampil setelah pembayaran yang memenuhi syarat dikonfirmasi.
 closed: Pendaftaran belum dibuka
 closedDesc: Pendaftaran aman dan pemrosesan pembayaran sedang disiapkan. Situs ini tidak menerima pembayaran.
-prices: Minimum rencana: 25 EUR untuk 10 perusahaan pembayar pertama, 50 EUR untuk perusahaan 11–50, lalu 100 EUR. Founding Ten mengakui urutan masuk, bukan peringkat, tanpa kredit peringkat atau keuntungan Games. Dukungan tambahan yang memenuhi syarat dapat meningkatkan posisi. Ketentuan akhir dan versi harga akan ditampilkan sebelum pembayaran.
+prices: Minimum rencana: 25 EUR untuk 10 perusahaan pembayar pertama, 50 EUR untuk perusahaan 11–100, lalu 100 EUR. Founding Ten mengakui urutan masuk, bukan peringkat, tanpa kredit peringkat atau keuntungan Games. Dukungan tambahan yang memenuhi syarat dapat meningkatkan posisi. Ketentuan akhir dan versi harga akan ditampilkan sebelum pembayaran.
 terms: Ketentuan partisipasi
 privacy: Privasi
 commercial: Pengungkapan komersial
@@ -104,9 +104,9 @@ skip: Lewati pembuka
 replay: Putar ulang pembuka
 chooseTitle: Di mana tempat Anda?
 chooseBusiness: Perusahaan
-chooseBusinessDesc: Merek yang ingin terlihat
+chooseBusinessDesc: Ambil tempat di peringkat perusahaan. Mulai EUR {first}.
 choosePerson: Individu
-choosePersonDesc: Seseorang yang ingin terlihat
+choosePersonDesc: Peringkat sendiri, terpisah dari perusahaan.
 chooseLater: Hanya mengintip
 peopleNav: Individu
 peopleTitleA: Tempat Anda di
@@ -140,6 +140,53 @@ previewClear: Hapus nama
 previewTryIt: Coba dengan nama perusahaan Anda
 previewShownHere: Ditampilkan dengan nama perusahaan Anda, hanya di layar Anda.
 foundingOpen: Tempat Founding Ten yang tersisa
+heroEyebrow: MUSIM PENDIRI
+homeTitleA: Terlihat lebih dulu
+homeTitleB: daripada pesaingmu.
+homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih tinggi. Posisi bisa dibeli, kualitas tidak. Games akan berbeda: kemampuan yang menentukan, bukan uang.
+claim: Ambil tempatmu
+seeBoard: Lihat peringkat
+foundingTitle: {limit} perusahaan pertama mulai EUR {first}. Lalu {next}, lalu {later}.
+foundingBody: Harga yang direncanakan: EUR 25 untuk 10 pertama, EUR 50 untuk perusahaan ke-11 sampai ke-100, lalu EUR 100. Lencana Founding Ten tetap milikmu dan tidak menambah posisi. Masuk minimum bukan posisi yang dijamin. Ketentuan akhir bisa kamu lihat sebelum membayar.
+foundingLeft: Tersisa {open} dari {limit} tempat seharga EUR {price}.
+foundingThen: Berikutnya EUR {next}.
+foundingFull: Founding Ten sudah penuh.
+foundingNow: Sekarang EUR {next}.
+foundingRule: Satu tempat dihitung setelah pembayaran dikonfirmasi.
+chooseBusinessDescSoon: Ambil tempat di peringkat perusahaan. Rencana masuk mulai EUR {first}.
+chooseBusinessDescBare: Ambil tempat di peringkat perusahaan.
+foundingTitleShort: {limit} perusahaan pertama mulai EUR {first}. Setelah itu harga naik.
+foundingTitleSoon: {limit} perusahaan pertama dengan rencana harga EUR {first}. Setelah itu harga naik.
+foundingTitleBare: {limit} perusahaan pertama. Setelah itu harga naik.
+foundingSoon: Founding Ten: sejauh ini terisi {taken} dari {limit}. Segera dibuka.
+emptyNote: Kami baru menampilkanmu setelah persetujuan dan pembayaran.
+emptyClaim: Ambil posisi pertama mulai EUR {price}
+waitlistTitle: Satu email saat Founding Ten dibuka.
+waitlistDesc: Pembayaran dibuka sebagai acara peluncuran, setelah pengumuman. Tinggalkan email Anda dan kami akan menulis saat itu tiba. Bergabung dengan daftar tidak dikenai biaya dan tidak memesan apa pun.
+waitlistEmail: Email
+waitlistKind: Saya
+waitlistKindCompany: Perusahaan
+waitlistKindPerson: Individu
+waitlistCompany: Nama perusahaan (opsional)
+waitlistConsent: Kirimi saya email saat Founding Ten dibuka.
+waitlistSubmit: Gabung daftar tunggu
+waitlistSending: Mengirim…
+waitlistThanks: Terima kasih. Kami akan mengirim tautan konfirmasi ke alamat ini. Anda masuk daftar setelah mengonfirmasi.
+waitlistInvalidEmail: Masukkan alamat email yang valid.
+waitlistConsentNeeded: Centang kotak jika Anda ingin kami mengirim email.
+waitlistFailed: Terjadi kesalahan dan tidak ada yang tersimpan. Silakan coba lagi.
+waitlistBusy: Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.
+waitlistNote: Kami hanya memakai alamat Anda untuk menulis tentang dibukanya Founding Ten, dan setiap pesan memuat tautan berhenti berlangganan.
+waitlistConfirmTitle: Konfirmasikan email Anda
+waitlistConfirmCta: Konfirmasi email saya
+waitlistConfirmed: Terkonfirmasi. Kami akan menulis saat Founding Ten dibuka.
+waitlistConfirmFailed: Tautan ini tidak valid, kedaluwarsa, atau sudah dipakai.
+waitlistUnsubscribeTitle: Berhenti berlangganan
+waitlistUnsubscribeCta: Berhenti berlangganan
+waitlistUnsubscribed: Anda telah berhenti berlangganan. Kami tidak akan menulis lagi tentang Founding Ten.
+waitlistUnsubscribeFailed: Tautan berhenti berlangganan ini tidak valid.
+waitlistUnsubscribeLink: Berubah pikiran? Berhenti berlangganan
+waitlistPolicy: Daftar tunggu: jika Anda meminta email saat Founding Ten dibuka, kami menyimpan alamat email Anda, apakah Anda perusahaan atau individu, nama perusahaan opsional, bahasa Anda, serta kapan dan dengan redaksi apa Anda menyetujui. Kami mengirim satu email konfirmasi dan, setelah Anda mengonfirmasi, kami akan menulis tentang pembukaan. Setiap pesan memuat tautan berhenti berlangganan. Berhenti berlangganan menghentikan email berikutnya, dan kami menyimpan catatan bahwa hal itu dilakukan. Kebijakan final akan menyebutkan masa penyimpanan.
 rankHero: Tempat dunia melihat Anda.
 foundingHall: Sepuluh tempat untuk yang pertama. Masing-masing menyimpan lencana Founding Ten selamanya: lencana ini menghargai urutan bergabung, bukan posisi di peringkat.
 perksTitle: Apa yang Anda dapat dari tempat di peringkat
@@ -195,6 +242,8 @@ flowAuthLocaleSaveFailed: Anda sudah masuk, tetapi bahasa email tidak dapat disi
 flowAuthContinueAccount: lanjut ke akun Anda
 flowAuthRetryLocaleSave: Coba simpan bahasa lagi
 flowAuthServiceUnavailable: Proses masuk dan pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
+flowAuthSignUpUnavailable: Pendaftaran sementara tidak tersedia. Silakan coba lagi nanti.
+flowAuthVerificationMailDeferred: Akun Anda sudah dibuat, tetapi email konfirmasi belum dapat dikirim saat ini. Masuk dan minta konfirmasi baru dari akun Anda.
 flowResetAccount: Akun
 flowResetForgotTitle: Atur ulang kata sandi
 flowResetForgotIntro: Masukkan email yang digunakan saat mendaftar. Jika email tersebut terhubung ke akun, kami mengirim tautan untuk memilih kata sandi baru. Tautan hanya dapat digunakan sekali dan kedaluwarsa dalam satu jam.

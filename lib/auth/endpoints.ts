@@ -9,7 +9,7 @@ import { SESSION_LIFETIME_MS } from "./session.ts";
 import { clearedSessionCookie, sessionCookie } from "./cookies.ts";
 import { CsrfProtection, csrfCookie, ANONYMOUS_BINDING } from "./csrf.ts";
 import {
-  authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity,
+  authError, authResponse, authorizationResponse, capabilityUnavailable, clientIdentity, verificationMailDeferred,
   guardMutation, mutationHandler, guardRate, readField, readJsonBody, type AuthContext,
 } from "./http.ts";
 
@@ -50,16 +50,26 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
+  // Refused before any account-dependent work, on a static server fact, exactly
+  // like the reset and resend routes: "verification_pending" must never be
+  // promised, and no account created, when there is no queue to carry the mail.
+  if(!context.verificationScheduler)return capabilityUnavailable();
   const { accounts }=services(context);
+  let result;
   try {
     // Neutral by construction: the service returns the same result whether or
-    // not the address was taken, so there is nothing here to branch on.
-    await accounts.signUp({email:readField(body,"email"),password:readField(body,"password"),
-      locale:chooseLocale(readCookie(request,"ot-language")??undefined,request.headers.get("accept-language")??"")},context.now());
+    // not the address was taken. A new account's verification request goes to
+    // the queue after the account commits; an existing address schedules nothing.
+    result=await accounts.signUp({email:readField(body,"email"),password:readField(body,"password"),
+      locale:chooseLocale(readCookie(request,"ot-language")??undefined,request.headers.get("accept-language")??"")},
+      context.now(),undefined,context.verificationScheduler);
   } catch(error) {
     if(error instanceof MutationPermissionError)throw error;
     return authError("invalid_request",400);
   }
+  // A queue that refused the request after the account committed is a distinct
+  // 503: the copy must send the person to resend, not to sign up again.
+  if(result.status==="verification_mail_deferred")return verificationMailDeferred();
   return authResponse({status:"verification_pending"},202);
 }
 

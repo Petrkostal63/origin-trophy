@@ -1,6 +1,6 @@
 # Origin Trophy — Execution Queue
 
-Last updated: 2026-09-23
+Last updated: 2026-10-05
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
@@ -883,12 +883,12 @@ operator overrides in P0.7. Do not widen this exception.
 > staging-only test mechanism is provided. **A production verification bypass
 > must not be added.**
 >
-> **Deferred localisation:** the new account and onboarding screens are English
-> only. The twenty-language catalogue is enforced key-for-key by a test, and the
-> ~50 new strings would have meant inventing ~950 translations including the
-> representative attestation, with no native reviewer. They live in
-> `lib/i18n/flows-en.ts`, outside that enforced contract, so the public marketing
-> surface keeps its full localisation.
+> **Localisation (updated 2026-10-06):** this slice shipped the account and
+> onboarding screens English-only. They are now localised in all twenty languages
+> by the flows catalogue slice recorded under "Resume point — Flows localisation"
+> at the end of this file. The versioned legal wording (participation terms and
+> the logo permission statement) is still English only and is still not
+> translated by a catalogue edit.
 >
 > **P0.3 roles slice (Owner/Admin/Viewer consolidation), independently accepted
 > at exact code HEAD `62288a9db01213626636314767a9947573564d50` on
@@ -1511,11 +1511,11 @@ operator overrides in P0.7. Do not widen this exception.
 > `disabled` and the click guard, for the reason `canSubmitDraft` exists.
 >
 > **Known limits, written down rather than implied.** The document is English
-> only, deliberately, for the reason the rest of the onboarding flow copy is:
-> the twenty-language catalogue is enforced key-for-key and inventing nineteen
-> translations of conditions people are asked to ACCEPT, with no native
-> reviewer, would be worse than one honest language - localisation of the flow
-> copy stays tracked as deferred work. The client holds the version as a
+> only, deliberately: inventing nineteen translations of conditions people are
+> asked to ACCEPT, with no counsel-reviewed text and no native reviewer, would be
+> worse than one honest language. (The copy AROUND it - the labels, the link, the
+> acceptance prompts - is now localised; the statement and summary points are
+> rendered verbatim and marked `lang="en"`.) The client holds the version as a
 > compile-time constant, so a version change takes effect for open pages on the
 > next deployment and any older page is refused rather than silently recorded.
 > There is still no reviewer UI, no checkout, and no ownership transfer, and
@@ -1837,6 +1837,43 @@ model already carries both participant types and separate ranking universes.
 > No checkbox changes. #79's renderer can adopt the layout with one call in
 > place of its HTML.
 
+> **Sign-up verification hand-off fix (2026-10-11, branch
+> `claude/signup-verification-mail`, issue #6; awaiting independent review).**
+> Founder-confirmed on the private preview 2026-10-07: after sign-up no
+> verification mail arrived, but "resend verification" on `/account` did send
+> one. Cause: `AccountService.signUp` only created the account and never gave the
+> mail queue an intent (`handleSignUp` did not even pass the scheduler), so the
+> working queue, consumer and provider had nothing to do. Fix: after the account
+> batch commits, `signUp` schedules the same `email_verification_request` intent
+> as resend (account id plus a fresh request id), so the consumer's existing
+> atomic path (token, audit and encrypted outbox row in one transaction,
+> idempotent by request id) serves both. Behaviour: no verification queue bound
+> returns 503 before anything is created; a queue that refuses the intent returns
+> the same generic 503 as resend (the account exists and the person can sign in
+> and resend, and no 202 is promised); an already-registered address still
+> returns the neutral 202 and schedules nothing. Residual, stated plainly: a
+> queue outage is visible only on a new address, so it is a weak enumeration
+> signal during an outage only. Not yet proven on the preview: a real sign-up
+> mail through Resend after deploy. Tests:
+> `tests/auth-signup-verification-handoff.test.ts`. No checkbox changes.
+>
+> Review follow-up (same branch). The two 503s now differ. No scheduler:
+> `delivery_unavailable`, nothing created, copy "Registration is temporarily
+> unavailable". Queue refused after commit: `verification_mail_deferred` (503,
+> Retry-After 300), copy says the account exists and to sign in and resend, never
+> to sign up again (a repeat returns the neutral 202 and sends no mail). Both
+> strings are in all 20 catalogs (`flowAuthSignUpUnavailable`,
+> `flowAuthVerificationMailDeferred`). A refused schedule logs
+> `auth.signup.verification_schedule_failed` with the error name only.
+>
+> Accepted residuals, recorded on purpose:
+> 1. Timing: a new address pays one extra queue round trip that an existing
+>    address does not; mitigated by the sign-up rate limits.
+> 2. Outage-only 503 oracle: while the queue is down only new addresses get a
+>    503. Preferred over a dishonest 202 that promises mail which will not come.
+>    Suggested, not built: a metric or alert on sign-up schedule failures (the
+>    log line above is the hook), so an outage is noticed by operators.
+
 ## P0.5 — Business payments, support ledger and launch pricing
 
 > **Payment-line audit corrections — 2026-10-07, codex/p05-preview-integrity:** full main-to-top-ups review found top-up authority/SQL-expiry, lost-top-up-dispute scope and re-entry audit replay gaps. This branch integrates pinned narrow corrections #113 (2aa4d6e), #116 (3083ad3), #117 (63fbf96) and #119 (9739bd1), then repairs those remaining findings. Entry/top-up handoffs now carry current authenticated account, company/participant standing and original-session guards at hold extension, pre-provider and canonical response checkpoints, with strict execution-clock expiry. Company-wide lost entry/top-up disputes require an audited operator approval. Approval/replay requires the canonical complete audit pair in the same guarded batch; conflicting or missing evidence fails closed. The HTTP top-up boundary returns 409 approval-required. Historical cap tests align their explicit SQL clock; native delayed-expiry regressions stay unmocked. Worker targeted tests:351/351; re-entry service/HTTP:49/49; payment HTTP:9/9. Full combined gates, actual CI and non-author exact-HEAD re-review remain required. No schema change, live money/payout, product pricing change, remote operation or deployment is claimed by these local repairs. Founder authorization controls final merge; production remains outside this task.
@@ -2025,7 +2062,7 @@ model already carries both participant types and separate ranking universes.
 > dispute so `lost_minor` is populated.
 
 - [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
-- [ ] Calculate configured Business entry tier server-side.
+- [ ] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
 - [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
 - [ ] Implement server-side checkout creation.
 - [ ] Implement payment success/return/cancel routes.
@@ -3336,3 +3373,189 @@ safeguards. Local gates passed: targeted 48/48, full 777/777, check, lint
 (0 errors/3 existing warnings), build and diff-check. Exact-source independent
 review remains pending; parent owns push, actual CI and deployment. No production
 activation or deployed screenshot acceptance is claimed.
+
+## Resume point — Flows localisation (2026-10-06, pending independent review)
+
+Branch `claude/localize-flows`. Reported by the founder: switching the site to
+Czech left every account/onboarding form in English.
+
+**Done (code, tests and gates; not yet independently reviewed or merged):**
+
+- [x] Per-language catalogues for all account and Business onboarding copy:
+  `lib/i18n/flows-<locale>.ts` for the 19 non-English languages, `flows-en.ts`
+  stays the typed source (232 keys), `lib/i18n/flows.ts` gathers them as
+  `flowCatalogs` / `flowsFor(locale)` (English for any unknown locale),
+  `parseFlows` in `lib/i18n/parse.ts` refuses a missing, duplicate, unknown or
+  empty key at import time, and `getLanguage()` now also returns `f`, the
+  visitor's flows catalogue.
+- [x] Every importer uses the visitor's language: server pages read `f` from
+  `getLanguage()`; client components take a `messages` prop (default English, so
+  no existing caller changed) - the browser never receives all twenty languages.
+  `credentialProblem` / `authErrorMessage` take an optional catalogue. Covered:
+  sign-up, sign-in, forgot/reset password, verify e-mail, account, join,
+  join/business (+ verify), site header sign-out, auth form, password forms, token
+  consumer, verify panel, application form, logo panel, payment step panel.
+  Strings that were hard-coded English in `AuthForm` and the raw field keys in the
+  "still needed" line are now catalogue copy / on-screen labels. There is no
+  `checkout-form` component in the repository yet and `/review` does not use this
+  catalogue, so neither needed changing.
+- [x] Application form: format placeholders (`example.com`,
+  `https://www.example.com`, `name@example.com`, `CZ`) and hints; domain and
+  website tidied on blur and when saved, on the client and - authoritatively - on
+  the server (`lib/business/input-normalization.ts`, applied by the draft schemas
+  before the unchanged strict rules); a confirmed work e-mail is not asked for
+  again; editing a confirmed domain/work e-mail disables submit and sending until
+  saved and confirmed again; field-specific refusal messages.
+- [x] Tests: `tests/flows-i18n.test.ts` (completeness for 20 languages,
+  placeholder/number/URL/product-name parity, not-English and script checks,
+  rendered Czech/English pages), `tests/business-input-normalization.test.ts`,
+  `tests/business-application-form-interactive.test.ts`. Two existing tests that
+  asserted "a bare domain is a refused website" now assert the new behaviour
+  (completed to `https://`), and two source-shape assertions follow the pages.
+
+**Honest limits - not claimed done:**
+
+- [ ] The 19 translations were written without a native reviewer. Czech was
+  written with the most care (informal "ty", gender-neutral where possible);
+  the rest are competent but unreviewed. The legal-adjacent strings (attestation,
+  terms prompts, payment/refund disclosures, logo and role copy) should get a
+  native/legal read before launch.
+- [ ] Versioned legal wording stays English: `BUSINESS_PARTICIPATION_TERMS`
+  (statement, summary, document) and the logo permission statement/disclosure,
+  each recorded against a version. Translating them needs counsel-reviewed text
+  and a new version, not a catalogue edit. They render verbatim, `lang="en"`.
+- [ ] Mail templates, the review workspace and the policy pages are outside this
+  slice (they have their own catalogues).
+- Review required before merge: authorization/verification/claim flows and the
+  server-side normalisation of the claim identity (a domain pasted as a full
+  address must not roll the claim generation when it is the same domain).
+- Gates on this branch: `npm run check`, `npm run lint` (0 errors, 3 existing
+  warnings), `npm test` and `npm run build` pass.
+
+## Resume point — marketing home, Founding Ten counter and empty-board invitation (2026-10-05, pending review)
+
+Branch `claude/marketing-home` (from `origin/main` @ cdfeb29). Implements slices 1, 2
+and 7 of the conversion/copy audit, plus the copy-table rows for the home page, the
+"Kam patříš?" fork, Founding Ten and the empty board/podium. Marketing copy and
+public UI only: no money, ranking, auth or database change. It still touches the
+public Founding Ten count and the "payments open" decision, so it asks for an
+independent read before it counts as accepted.
+
+- [x] One primary gold CTA "Získat místo na pódiu" / "Claim your place" to `/join`
+  with a text link "Podívat se na žebříček" to `/rankings`; the duplicate hero-bottom
+  link is gone; the home CTAs (hero, Founding Ten strip, entry section, phone card)
+  all use the same label.
+- [x] Concrete hero headline and lede, eyebrow "ZAKLADATELSKÁ SEZÓNA". New keys
+  `homeTitleA/B` and `homeLede` so the People page, which shares `titleA/titleB`,
+  keeps its own headline.
+- [x] Honest pre-launch trust line (`preparing`): payments are not taken yet, rules
+  are shown first. No Stripe or refund claim anywhere; the Stripe/refund trust line
+  stays blocked on live checkout and the final refund policy.
+- [x] Founding Ten strip directly under the hero, price in its headline
+  ("Prvních 10 firem od 25 EUR. Pak 50, pak 100.").
+- [x] Founding Ten counter and next-tier price (`lib/founding-counter.ts`,
+  `components/founding-counter.tsx`) on the home page and in the `/join` header,
+  from the confirmed count and the active tier configuration only
+  (`foundingPlaces()` now also returns the tiers). Hidden when the data is unreadable
+  or inconsistent; states "Místo se počítá po potvrzené platbě."; no timers, no
+  invented counts. Sold-out says "Nově 50 EUR" and deliberately gives no remaining
+  count for the later tiers (founder approval for showing it is still open).
+- [x] Fork copy: company "Obsaď místo na žebříčku firem. Od 25 EUR.", individual
+  "Vlastní žebříček, oddělený od firem. Od 10 EUR." (the EUR 10 minimum is the
+  founder answer of 2026-09-23).
+- [x] Empty board and podium invite: "Pódium je prázdné. První místo je volné." and
+  "Zveřejníme tě až po schválení a platbě." The CTA shows a price only when payments
+  are open (`lib/preseason/payments-open.ts`, derived from `PAYMENT_PLATFORM_GAPS`,
+  so it is false today); otherwise "Vytvořit účet" (or the entry page for a signed-in
+  visitor). No fake rows.
+- [x] `/join` People badge no longer says "Coming later": "Opening soon", with text
+  that says an account can be created now and profile onboarding is not open.
+- [x] All new and changed keys exist in all 20 locales (Czech and English written
+  carefully; the other 18 translated, each in the register that catalog already uses).
+  Tests: `tests/founding-counter.test.ts` (hidden when unreadable or inconsistent,
+  open/next-tier text from config, sold-out text, rule line, all 20 locales,
+  placeholder parity, empty-board action, payments closed), voice test extended,
+  entry-choice order test updated for the new section order.
+- [ ] Not in this slice (audit slices 3-6, 8, 9): top-up panel, outbid mail, join and
+  checkout copy localisation, share/badge loops, rank-gap cues, FAQ. The board's
+  "Způsobilá podpora" label rename and the 20-locale `/join` flow copy remain open.
+- [ ] Native review of the 18 non-cs/en translations is still outstanding.
+
+Local gates: check, lint (0 errors, 3 existing warnings), full test suite 788/788,
+build. Independent review pending; no push to `main`, no deployment, no production
+activation and no live-activity claim.
+
+
+## Resume point — launch waitlist and milestones (2026-10-05, branch claude/launch-waitlist, pending independent review)
+
+Founder decisions (issue #6, 2026-10-05): payments open as a launch event after the
+announcement; a real, consented waitlist on the site; milestones generated from real
+data as ready-to-post texts in the admin area, copied with one click. No social
+network API, no keys.
+
+Built on origin/main (migration 0032). Migration **0033** follows main's last one (0032, top-up cap exceptions).
+
+Done (local gates only; not independently reviewed, not deployed):
+
+- [x] Waitlist form on the home page (below the Founding Ten strip) and on `/join`: email,
+  company or individual, optional company name, an unticked consent checkbox with the
+  wording "Pošlete mi e-mail, až se otevře Founding Ten." / "Email me when Founding Ten
+  opens." and a link to the privacy text. Public copy in all 20 locales.
+- [x] `POST /api/waitlist`: Origin + session-bound CSRF gate, persistent per-client and
+  per-address rate limits, consent must be exactly `true`, one 202 answer for new,
+  pending, confirmed and unsubscribed addresses (no account/list enumeration).
+- [x] `waitlist_signups` (one row per normalized address; consent moment, consent text
+  version `waitlist-consent.v1`, locale shown; status pending/confirmed/unsubscribed;
+  confirmation secret stored as a hash; stable unsubscribe token). An existing row is never
+  rewritten by a repeat request; a fresh confirmation can be requested at most once a day.
+- [x] Double opt-in: confirmation mail projected from committed rows into a sealed
+  `waitlist_mail_outbox`, rendered with the existing `newsletter_confirmation` template (all
+  20 locales), sent through the existing provider boundary by the mail Worker's scheduled
+  drain; waits unsent while mail is switched off. Confirm and unsubscribe are buttons on
+  `/waitlist/confirm` and `/waitlist/unsubscribe` (a mail scanner opening the link changes
+  nothing). Unsubscribe is idempotent, cancels waiting mail, and an old confirmation link
+  cannot undo it. Delivery events (bounce, suppression) are matched to waitlist mail.
+- [x] No public waitlist count anywhere (TODO(founder decision, issue #6) comments at both
+  placements). The count exists only on the operator milestone page.
+- [x] `lib/launch/milestones.ts`: pure computation of reached milestones (Founding Ten full
+  at 10, 50 and 100 companies, the price change after company 10 and after company 100
+  taken from the pricing tiers, waitlist 100/500/1000) and honest Czech + English texts for
+  LinkedIn, X and Instagram. Tested at every boundary, for forbidden words, the paid-visibility
+  sentence, and X length.
+- [x] `/admin/milestones` (administrator only, `notFound()` for everyone else) with loading,
+  error-with-retry and empty states, a copy button per text, Czech/English operator copy.
+  `POST /api/admin/milestones` authorises on the server (active account, platform role
+  `admin`, CSRF, Origin, rate limit), records each reached milestone once
+  (`launch_milestones`, `INSERT OR IGNORE`, audit event with a fixed id, SQL re-check that the
+  actor is an enabled administrator). `reached_at` is the real confirmation time of the Nth
+  company or sign-up.
+- [x] Tier change: `launchPricing` early-founders `throughOrdinal` 50 to 100, master plan and
+  all 20 `prices` strings updated; boundaries company 10 = EUR 25, 11 = EUR 50, 100 = EUR 50,
+  101 = EUR 100 tested.
+- [x] Review fixes on PR #111 (pending re-review): waitlist mail drain re-reads outbox row,
+  signup (`pending`, same `confirm_requested_at`, token hash present) and the database clock
+  in one query just before `sender.send`, cancelling stale rows and expiring against the
+  stored `confirm_expires_at` and `handoffNow`, as the auth drain does. An unsubscribed
+  address re-requested by a stranger keeps its stored consent; the requested values wait in
+  `pending_*` columns (migration 0033) and are applied only by the confirmation link. A
+  recorded milestone whose live count is below its threshold shows as "no longer reached"
+  with a do-not-repost note (Czech and English).
+
+Not done / open (nothing here is claimed):
+
+- [ ] No launch announcement is sent to confirmed sign-ups. That needs the marketing
+  transport, which `MARKETING_ENABLED` keeps off, a sender identity, and the founder's
+  go-ahead. Only the double opt-in confirmation is sent.
+- [ ] The confirmation uses the transactional mail stream. The catalogue classes
+  `newsletter_confirmation` as marketing; founder/reviewer to confirm that sending a
+  user-requested confirmation on `mail.origintrophy.com` is acceptable.
+- [ ] Privacy text: `waitlistPolicy` is a draft paragraph on the draft privacy page. Controller
+  identity, retention period and the legal basis wording need legal review before launch.
+  The page is still marked as a pre-launch draft.
+- [ ] Milestones are recorded when an operator opens the page. A scheduled recording is not
+  built; the stored `reached_at` is still the real time, so nothing is lost by waiting.
+- [ ] Company milestones read `founding_entries` (live mode). Its writer belongs to P0.5 and is
+  not on main yet; until then no company milestone can be reached, which is the truth. If a
+  refund should un-count an entry, that rule belongs to P0.5 and the recorded milestone is
+  deliberately never removed.
+- [ ] Migration 0033 has not been applied to any remote database.

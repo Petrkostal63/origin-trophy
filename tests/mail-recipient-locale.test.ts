@@ -63,7 +63,7 @@ async function fixture() {
   await accounts.signUp({email:EMAIL,password:PASSWORD,locale:"cs"},NOW,"actor");
   const session=await new SessionService(db).create("actor",NOW-1000);
   const token=await csrf.issue(session.sessionId);
-  const context:AuthContext={db,csrf,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,
+  const context:AuthContext={db,csrf,limiter:new PersistentRateLimiter(db),verificationScheduler:{schedule:async()=>{}},appOrigin:ORIGIN,
     secureCookies:true,iterations:MINIMUM_ITERATIONS,now:()=>clock.value};
   function request(body:unknown,options:{method?:string;origin?:string;cookie?:string;csrf?:string}={}) {
     const method=options.method??"POST";

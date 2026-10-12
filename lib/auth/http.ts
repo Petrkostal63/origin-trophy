@@ -48,6 +48,14 @@ export type AuthContext={
 export const capabilityUnavailable=()=>authError("delivery_unavailable",503,{"Retry-After":"300"});
 
 /**
+ * Sign-up only: the account was committed but the queue refused the first
+ * verification mail. Distinct from `delivery_unavailable`, which at sign-up
+ * means nothing was created, because the recovery differs (sign in and resend,
+ * never sign up again).
+ */
+export const verificationMailDeferred=()=>authError("verification_mail_deferred",503,{"Retry-After":"300"});
+
+/**
  * Every auth response is private and uncacheable. These bodies describe account
  * state and some carry a Set-Cookie; a shared cache holding one would serve one
  * person's session state to the next.
