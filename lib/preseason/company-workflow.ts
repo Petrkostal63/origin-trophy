@@ -177,8 +177,11 @@ export class CompanyWorkflow {
         .bind(mutationId,accountId,JSON.stringify({from:application.state,to,notes:options.notes??null,checks:options.checks??null}),now,application.id,mutationId),
     ];
     if(to==="accepted") {
-      statements.push(this.db.prepare("UPDATE companies SET verification='verified' WHERE id=? AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)").bind(companyId,application.id,mutationId));
-      statements.push(this.db.prepare("UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)")
+      // Approval makes the company ranking-eligible too: until 2026-10-14 nothing
+      // ever set that flag (setEligibility had no caller), so an approved, paid
+      // company never reached the board. An operator can still withdraw it.
+      statements.push(this.db.prepare("UPDATE companies SET verification='verified',ranking_eligible=1 WHERE id=? AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)").bind(companyId,application.id,mutationId));
+      statements.push(this.db.prepare("UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',ranking_eligible=1,updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND EXISTS(SELECT 1 FROM applications WHERE id=? AND mutation_id=?)")
         .bind(now,companyId,application.id,mutationId));
     }
     const result=await this.db.batch<{id:string}>(statements);

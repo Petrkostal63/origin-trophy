@@ -194,6 +194,7 @@ const STUBS:Record<string,string>={
     export async function readEntryQuoteFor(){ return null; }
     export async function readTopupQuoteFor(){ return null; }`,
   "@/lib/business/reviewer-server":`export async function canReviewFor(){ return false; }`,
+  "@/lib/business/rank-server":`export async function readRankFor(){ return null; }`,
   "@/lib/people/reservation-server":`export async function readReservationFor(){ return null; } export async function reservationCount(){ return null; }`,
   // The join page shows the Founding Ten counter; with no readable count it renders nothing.
   "@/lib/preseason/runtime":`export async function foundingPlaces(){ return null; }`,
@@ -201,7 +202,7 @@ const STUBS:Record<string,string>={
 
 async function loadPage(relative:string) {
   const stubPlugin:esbuild.Plugin={name:"edges",setup(build) {
-    build.onResolve({filter:/^(next\/headers|next\/navigation|@\/lib\/auth\/viewer|@\/lib\/business\/server|@\/lib\/business\/reviewer-server|@\/lib\/people\/reservation-server|@\/lib\/preseason\/runtime)$/},
+    build.onResolve({filter:/^(next\/headers|next\/navigation|@\/lib\/auth\/viewer|@\/lib\/business\/server|@\/lib\/business\/reviewer-server|@\/lib\/people\/reservation-server|@\/lib\/business\/rank-server|@\/lib\/preseason\/runtime)$/},
       args=>({path:args.path,namespace:"stub"}));
     build.onLoad({filter:/.*/,namespace:"stub"},args=>({contents:STUBS[args.path],loader:"js"}));
   }};

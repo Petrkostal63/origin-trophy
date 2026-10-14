@@ -1074,3 +1074,39 @@ body { isolation:isolate; }
 @media(max-width:850px) { .site-sky { opacity:.6; } .site-sky::after { background:linear-gradient(0deg,#06070bf0 0%,#06070bb3 60%,#06070b80 100%); } }
 /* Sections that painted their own black would hide the sky behind them. */
 .people-page .preseason-hero { background:transparent; }
+
+/* The reveal after a confirmed entry (components/rank-reveal.tsx). */
+.rank-reveal-replay { margin-top:12px; }
+.rank-reveal { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:24px 16px;
+  background:radial-gradient(ellipse at 50% 40%,#151826f0,#04050af7 70%); overflow:auto; animation:rank-fade .5s ease both; }
+.rank-reveal-canvas { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+.rank-reveal-stage { position:relative; width:min(520px,100%); text-align:center; }
+.rank-reveal-kicker { margin:0 0 14px; font:500 .72rem var(--font-sans); letter-spacing:.32em; text-transform:uppercase; color:#d8b36a; }
+.rank-reveal-card { display:flex; flex-direction:column; align-items:center; gap:4px; min-height:150px; justify-content:center;
+  padding:18px 20px; border:1px solid #e2c88799; border-radius:16px; background:linear-gradient(160deg,#1d1a12e6,#0c0d12f0);
+  box-shadow:0 0 60px #d8b36a40,inset 0 0 30px #d8b36a14; }
+.rank-reveal-rank { font:400 clamp(3rem,10vw,4.6rem)/1 var(--font-display); color:#f1d9a4; text-shadow:0 0 30px #f1d9a480; }
+.rank-reveal-name { font:500 1.25rem var(--font-display); color:#f4f0e6; overflow-wrap:anywhere; }
+.rank-reveal-of { font-size:.8rem; color:#b9b9c4; }
+.rank-reveal-rows { list-style:none; padding:0; margin:18px 0 0; display:grid; gap:6px; }
+.rank-reveal-rows li { display:grid; grid-template-columns:3.5em minmax(0,1fr) auto; gap:10px; align-items:center; padding:9px 14px;
+  border:1px solid #ffffff14; border-radius:10px; background:#0b0c11b8; text-align:start; font-size:.88rem; color:#c9c9d2; }
+.rank-reveal-rows li strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+.rank-reveal-rows li.own { border-color:#e2c887; color:#f4f0e6; background:#1a160cd9; }
+.rank-reveal-rows em { font-style:normal; font-variant-numeric:tabular-nums; }
+.rank-reveal-facts { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 18px; margin:16px 0 0; font-size:.88rem; color:#d9d9e0; }
+.rank-reveal-badge { padding:4px 10px; border:1px solid #e2c88780; border-radius:999px; color:#f1d9a4; }
+.rank-reveal-test { margin:12px 0 0; font-size:.8rem; color:#f0b37a; }
+.rank-reveal-note { margin:10px 0 18px; font-size:.74rem; color:#9c9ca8; }
+.rank-reveal .flow-actions { justify-content:center; }
+@media (prefers-reduced-motion:no-preference) {
+  .rank-reveal-gather .rank-reveal-stage>* { opacity:0; }
+  .rank-reveal-card .rank-reveal-name,.rank-reveal-card .rank-reveal-of { animation:rank-rise .8s .2s ease both; }
+  .rank-reveal-card { animation:rank-card .9s ease both; }
+  .rank-reveal-card+.rank-reveal-rows { animation:rank-rise .8s .5s ease both; }
+  .rank-reveal-done .rank-reveal-facts,.rank-reveal-done .rank-reveal-note,.rank-reveal-done .rank-reveal-test,.rank-reveal-done .flow-actions { animation:rank-rise .7s ease both; }
+  .rank-reveal-card:not(.rank-reveal-done *) ~ .rank-reveal-facts { opacity:0; }
+}
+@keyframes rank-fade { from { opacity:0; } to { opacity:1; } }
+@keyframes rank-card { from { opacity:0; transform:scale(.92); filter:blur(8px); } to { opacity:1; transform:none; filter:none; } }
+@keyframes rank-rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
