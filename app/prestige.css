@@ -1049,3 +1049,13 @@ footer .operator-line a { color:inherit; }
 .reservation-name { margin:6px 0 0; font:400 clamp(1.6rem,4vw,2.4rem)/1.15 var(--font-display); color:#f1d9a4; overflow-wrap:anywhere; }
 .reservation-badge { margin:12px 0 0; font-weight:600; color:#e2c887; }
 .reservation-badge small { display:block; margin-top:4px; font-weight:400; color:#c2c2ca; }
+
+/* Logo review on /review (components/brand-asset-review.tsx). */
+.logo-review { margin-top:48px; }
+.logo-review-item { display:grid; grid-template-columns:160px minmax(0,1fr); gap:20px; padding:18px 0; border-top:1px solid #ffffff1a; }
+.logo-review-image { display:grid; place-items:center; width:160px; height:160px; border-radius:12px;
+  background:repeating-conic-gradient(#2a2c35 0% 25%,#1c1d24 0% 50%) 50% / 16px 16px; overflow:hidden; }
+.logo-review-image img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+.logo-review-body h3 { margin:0 0 4px; }
+.logo-review-meta { margin:0 0 12px; color:#a9abb6; font-size:.82rem; overflow-wrap:anywhere; }
+@media(max-width:600px) { .logo-review-item { grid-template-columns:1fr; } }

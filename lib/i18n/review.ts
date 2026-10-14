@@ -18,7 +18,10 @@ const en={
   notes_required:"Provide valid review notes. Change requests need at least 20 characters.",
   not_reviewable:"This application is not in a state that permits this decision.",
   generic:"The result could not be confirmed. Reload the queue before retrying.",
-  revision:"Revision"
+  revision:"Revision",
+  logos:"Logos to review",logosEmpty:"No logos are waiting for review.",logoApprove:"Approve logo",logoReject:"Reject logo",
+  logoNotesHelp:"Approving needs a short note; rejecting needs at least 20 characters the company can act on.",
+  logoSize:"Size",logoDone:"Logo decision saved. An approved logo appears on the board and the company page."
 };
 type ReviewCopy={ [K in keyof typeof en]:string };
 const cs:ReviewCopy={
@@ -41,6 +44,9 @@ const cs:ReviewCopy={
   notes_required:"Vyplň platné poznámky. Požadavek na opravy musí mít alespoň 20 znaků.",
   not_reviewable:"Stav žádosti toto rozhodnutí neumožňuje.",
   generic:"Výsledek se nepodařilo potvrdit. Před dalším pokusem obnov frontu.",
-  revision:"Revize"
+  revision:"Revize",
+  logos:"Loga ke schválení",logosEmpty:"Žádné logo nečeká na schválení.",logoApprove:"Schválit logo",logoReject:"Zamítnout logo",
+  logoNotesHelp:"Ke schválení stačí krátká poznámka; zamítnutí vysvětli alespoň 20 znaky, aby firma věděla, co opravit.",
+  logoSize:"Velikost",logoDone:"Rozhodnutí o logu je uložené. Schválené logo se objeví v žebříčku a na stránce firmy."
 };
 export const reviewCopy=(locale:string):ReviewCopy=>locale==="cs"?cs:en;

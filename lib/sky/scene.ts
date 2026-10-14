@@ -319,6 +319,8 @@ export function createSkyScene({reducedMotion,onReady}:{reducedMotion:boolean;on
   // at its real speed, once a day.
   let orbit=0;
   const ORBIT_SPEED=0.05, POLE=new THREE.Vector3(0,1,0);
+  // Where the orbit sways: radians past the subsolar meridian, and how far either way.
+  const DAY_SIDE_OFFSET=0.45, DAY_SIDE_SWAY=0.55;
   // -Infinity forces the next frame to recompute the sky; a 0 here would wait
   // ten seconds after page load, because performance.now() starts near zero.
   let lastSky=-Infinity;
@@ -370,8 +372,17 @@ export function createSkyScene({reducedMotion,onReady}:{reducedMotion:boolean;on
     // The orbit and the visitor's turn both swing the whole camera rig round
     // the Earth's centre, so the Earth keeps its place on the screen while it
     // shows another side.
-    if(orbit!==0) {
-      const q=new THREE.Quaternion().setFromAxisAngle(POLE,orbit);
+    // The slow orbit sways over the DAY side instead of circling all the way
+    // round. The composed view stands opposite the Moon, so near a new Moon it
+    // looked straight at the night side and the Earth read as a black disc
+    // (founder report, 2026-10-14). Swaying round the Sun's meridian, a little
+    // towards the evening, keeps the lit Earth and its terminator in view at
+    // every Moon phase; a drag (yaw) still reaches the night side and its lights.
+    {
+      const sunNow=earthMaterial.uniforms.sunDirection.value as THREE.Vector3;
+      const azimuth=(v:THREE.Vector3)=>Math.atan2(v.x,v.z);
+      const desired=azimuth(sunNow)+DAY_SIDE_OFFSET+DAY_SIDE_SWAY*Math.sin(orbit);
+      const q=new THREE.Quaternion().setFromAxisAngle(POLE,desired-azimuth(position));
       position.applyQuaternion(q); target.applyQuaternion(q); up.applyQuaternion(q);
     }
     if(yaw!==0||pitch!==0) {
