@@ -116,3 +116,13 @@ export async function readPublicLogoFor(companyId:string):Promise<PublicBrandLog
   try { return await new BrandAssetService(db,new DatabaseBrandAssetStore(db)).publicLogo(companyId); }
   catch { console.error("public_brand_logo_unavailable");return null; }
 }
+
+/**
+ * The approved logos of the companies a board page shows, by company id: each
+ * read through readPublicLogoFor, so a board never shows more than a profile
+ * would, and a company without an approved logo is simply absent.
+ */
+export async function readPublicLogosFor(companyIds:readonly string[]):Promise<Record<string,PublicBrandLogo>> {
+  const logos=await Promise.all(companyIds.map(async id=>[id,await readPublicLogoFor(id)] as const));
+  return Object.fromEntries(logos.filter((entry):entry is readonly [string,PublicBrandLogo]=>entry[1]!==null));
+}

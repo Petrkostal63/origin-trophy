@@ -38,6 +38,17 @@ export class PreseasonRepository {
     return Number(row?.taken??0);
   }
   /**
+   * Who holds each Founding Ten seat, in seat order: the companies of the
+   * confirmed founding entries flagged founding_ten. The page shows a name only
+   * for a holder that is also on the public board (lib/rankings/view.ts), so a
+   * refunded entry never names anyone.
+   */
+  async foundingTenHolders(scope:{campaignId:string;mode:"test"|"live"}):Promise<{ordinal:number;companyId:string}[]> {
+    const rows=await this.db.prepare("SELECT ordinal, company_id AS companyId FROM founding_entries WHERE campaign_id = ? AND mode = ? AND founding_ten = 1 ORDER BY ordinal")
+      .bind(scope.campaignId,scope.mode).all<{ordinal:number;companyId:string}>();
+    return rows.results.map(row=>({ordinal:Number(row.ordinal),companyId:row.companyId}));
+  }
+  /**
    * Companies with a confirmed founding entry in a campaign, whatever tier they
    * entered in: the real count the launch milestones are measured against.
    */

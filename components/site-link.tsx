@@ -19,7 +19,7 @@ export function isSitePath(href:unknown):href is SitePath {
 }
 
 type SiteLinkProps={href:SitePath}&Pick<ComponentPropsWithoutRef<"a">,
-  "className"|"title"|"aria-label"|"translate"|"children"|"onClick">;
+  "className"|"title"|"aria-label"|"translate"|"children"|"onClick">&{"data-nav"?:string};
 
 /**
  * Every first-party navigation link: a plain `<a>`, so a click is an ordinary

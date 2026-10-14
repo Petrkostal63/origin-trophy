@@ -30,11 +30,13 @@ const reducedMotion=()=>typeof matchMedia==="function"&&matchMedia("(prefers-red
  * and the whole name under the seats.
  * With every seat taken there is no next seat, and nothing is previewed.
  */
-export function FoundingSeats(props:{limit:number;taken:number;tag:string;locale:string}) {
+export function FoundingSeats(props:{limit:number;taken:number;tag:string;locale:string;holders?:readonly (string|null)[]}) {
   return <FoundingSeatsView {...props} name={usePreviewName()}/>;
 }
 
-export function FoundingSeatsView({limit,taken,tag,locale,name}:{limit:number;taken:number;tag:string;locale:string;name:string}) {
+export function FoundingSeatsView({limit,taken,tag,locale,name,holders=[]}:{limit:number;taken:number;tag:string;locale:string;name:string;
+  /** The company in each taken seat, in seat order; null leaves a seat unnamed. */
+  holders?:readonly (string|null)[]}) {
   const number=new Intl.NumberFormat(locale);
   const yours=name&&taken<limit?taken:-1;
   // The seat is too small for a readable tag in every language, so the seat
@@ -42,6 +44,7 @@ export function FoundingSeatsView({limit,taken,tag,locale,name}:{limit:number;ta
   return <><ol className="founding-hall-seats" aria-hidden="true">
     {Array.from({length:limit},(_,index)=>
       <li key={index} className={index<taken?"taken":index===yours?"yours":undefined} style={{"--i":index} as CSSProperties}>
+        {index<taken&&holders[index]&&<b className="seat-initials" translate="no" data-face={nameFace(holders[index]!)}>{previewInitials(holders[index]!,locale)}</b>}
         {index===yours&&<b className="seat-initials" translate="no" data-face={nameFace(name)}>{previewInitials(name,locale)}</b>}
         <span>{number.format(index+1)}</span>
       </li>)}

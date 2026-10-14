@@ -30,8 +30,8 @@ export function worldCookie(world:World,secure:boolean):string {
 }
 
 /** The pages a choice of world may lead to: each world's own, nothing else. */
-export type Door="/"|"/join"|"/people";
-const DOORS:Record<"business"|"person",readonly Door[]>={business:["/","/join"],person:["/people"]};
+export type Door="/"|"/join"|"/rankings"|"/people";
+const DOORS:Record<"business"|"person",readonly Door[]>={business:["/","/join","/rankings"],person:["/people"]};
 
 /**
  * The address that makes a choice of world: a plain link to /world/<world>,
@@ -44,6 +44,16 @@ export function worldPath(world:"business"|"person",next:Door):`/world/${string}
 /** Where /world/<world> sends the visitor: the requested page if it is that world's, else its home. */
 export function worldDestination(world:"business"|"person",next:string|null):Door {
   return DOORS[world].find(door=>door===next)??worldHome(world);
+}
+
+/**
+ * Where the header's "Companies" link goes. For someone who said they are an
+ * individual it also switches their world to the companies' one, so the
+ * companies' home is reachable again instead of always sending them back to
+ * /people (found 2026-10-14: the choice locked the visitor out of "/").
+ */
+export function companiesNavHref(world:World|null):"/rankings"|`/world/${string}` {
+  return world==="person"?worldPath("business","/rankings"):"/rankings";
 }
 
 /** Whether the companies' gold way in belongs in this visitor's header. */
