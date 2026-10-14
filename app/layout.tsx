@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { InstallApp } from "@/components/install-app";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SiteSky } from "@/components/site-sky";
+import { experienceLabels } from "@/lib/i18n/experience";
 import { getLanguage } from "@/lib/i18n/server";
 import { sharedMetadata } from "@/lib/i18n/metadata";
 import "./globals.css";
@@ -27,5 +29,6 @@ export async function generateMetadata():Promise<Metadata> {
 export const viewport:Viewport={themeColor:"#080808"};
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>) {
   const {locale,dir,t}=await getLanguage();
-  return <html lang={locale} dir={dir}><body><SiteHeader/>{children}<CursorGlow/><InstallApp labels={{install:t.install,installDesc:t.installDesc,ios:t.ios,installed:t.installed,installLater:t.installLater}}/><SiteFooter/></body></html>;
+  const experience=experienceLabels(locale);
+  return <html lang={locale} dir={dir}><body><SiteSky pause={experience.pause} resume={experience.resume}/><SiteHeader/>{children}<CursorGlow/><InstallApp labels={{install:t.install,installDesc:t.installDesc,ios:t.ios,installed:t.installed,installLater:t.installLater}}/><SiteFooter/></body></html>;
 }
