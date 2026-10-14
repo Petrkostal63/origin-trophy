@@ -803,12 +803,14 @@ test("final approval uses the submitted evidence, changes verification atomicall
     assert.deepEqual(await review.finalize("reviewer",companyId,3,"accepted","Evidence checked",FINAL_CHECKS,3_200),
       {status:"decided",decision:"accepted",companyId,revision:4});
     assert.deepEqual(row(sql,"SELECT verification,ranking_eligible FROM companies WHERE id=?",companyId),
-      Object.assign(Object.create(null),{verification:"verified",ranking_eligible:0}));
+      Object.assign(Object.create(null),{verification:"verified",ranking_eligible:1}));
     const participant=row(sql,`SELECT p.verification_state,p.publication_state,p.ranking_eligible FROM participants p
       JOIN business_participants bp ON bp.participant_id=p.id WHERE bp.company_id=?`,companyId)!;
     assert.equal(participant.verification_state,"verified");
     assert.equal(participant.publication_state,"published");
-    assert.equal(participant.ranking_eligible,0);
+    // Approval makes it ranking-eligible (2026-10-14); it still credits no money,
+    // so the board lists it only once a confirmed payment exists.
+    assert.equal(participant.ranking_eligible,1);
     for(const table of ["payment_orders","support_records","commercial_ledger_entries"])
       assert.equal(count(sql,`SELECT COUNT(*) AS n FROM ${table}`),0,table);
     const audit=row(sql,"SELECT details_json FROM audit_events WHERE action='application.transition' ORDER BY created_at DESC LIMIT 1")!;

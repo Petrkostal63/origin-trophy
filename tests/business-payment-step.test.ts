@@ -566,10 +566,10 @@ test("the real reviewer transition is what opens the step, end to end",async()=>
     const unlocked=await view(fixture,"owner-acme","acme");
     assert.equal(unlocked.unlocked,true);
     assert.deepEqual(unlocked.blockers,[]);
-    // Acceptance alone did not make the company ranking-eligible or paid, and
-    // the unlock deliberately does not depend on either.
+    // Acceptance makes the company ranking-eligible (2026-10-14) but pays for
+    // nothing: no order and no support exist, so it is not on the board yet.
     assert.equal((fixture.sql.prepare("SELECT ranking_eligible AS eligible FROM companies WHERE id='acme'")
-      .get() as {eligible:number}).eligible,0);
+      .get() as {eligible:number}).eligible,1);
     assert.deepEqual(commercialCounts(fixture.sql).payment_orders,0);
     assert.deepEqual(commercialCounts(fixture.sql).support_records,0);
   } finally {fixture.sql.close();}

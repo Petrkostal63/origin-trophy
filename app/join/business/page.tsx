@@ -1,6 +1,9 @@
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
+import { readRankFor } from "@/lib/business/rank-server";
+import { revealCopy } from "@/lib/i18n/rank-reveal";
+import { RankReveal } from "@/components/rank-reveal";
 import { readViewer } from "@/lib/auth/viewer";
 import { readBrandAssetFor, readDraftFor, readEntryQuoteFor, readPaymentStepFor, readTopupQuoteFor } from "@/lib/business/server";
 import { TopupPanel } from "@/components/topup-panel";
@@ -18,7 +21,7 @@ export const dynamic="force-dynamic";
  * instead of showing a form whose every save would be refused.
  */
 export default async function BusinessApplicationPage({searchParams}:{searchParams:Promise<{payment?:string}>}) {
-  const [viewer,{f:t}]=await Promise.all([readViewer(),getLanguage()]);
+  const [viewer,{f:t,locale}]=await Promise.all([readViewer(),getLanguage()]);
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
   const draft=await readDraftFor(viewer.accountId);
@@ -46,6 +49,9 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
     ?await readTopupQuoteFor(viewer.accountId,draft.companyId)
     :null;
   const returned=paymentReturnOf((await searchParams).payment);
+  // Once the entry is confirmed, where the company now stands - for the reveal.
+  const rank=draft?.companyId&&payment?.unlocked?await readRankFor(draft.companyId):null;
+  const ownName=rank?.rows.find(row=>row.own)?.name??null;
 
   // A submitted application is no longer a form, so the page stops describing
   // itself as one rather than inviting somebody to come back and keep editing -
@@ -72,6 +78,7 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
         the test-mode checkout when the server says it may open, and plainly
         what is still missing when it may not. */}
     <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t}/>
+    {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}/>}
 
     <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t}/>
 
