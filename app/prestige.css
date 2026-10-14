@@ -1135,3 +1135,22 @@ body { isolation:isolate; }
 tr[data-own] { background:#d2b9761f; box-shadow:inset 3px 0 0 var(--gold); }
 tr[data-own] .company-link { color:var(--gold-light); }
 :target { scroll-margin-top:120px; }
+
+/* One surface over the sky (founder, 2026-10-14: the Earth was cut into
+   strips by sections and cards that each painted their own black). Over the
+   site sky, page-wide sections are see-through, and every card, table and
+   field is the same dark glass: the planet shows softly and evenly behind all
+   of them, and the text keeps its contrast. */
+body:has(.site-sky) :is(.rank-hero,.entry-section,.preseason-hero,.inner-page,.flow-page,.company-page,.rank-board,.rank-perks,.rank-steps) { background:transparent; }
+body:has(.site-sky) :is(.podium-card,.podium-card:first-child,.founding-hall,.table-shell,.profile-grid,.rank-perks li,.entry-tiers li,
+  .method-note,.board-empty,.rank-own,.flow-page form,.flow-page section,.flow-page fieldset) {
+  background:linear-gradient(160deg,#16151299,#0a0b10b8 60%);
+  -webkit-backdrop-filter:blur(14px) saturate(115%); backdrop-filter:blur(14px) saturate(115%);
+}
+body:has(.site-sky) .podium-card:first-child { background:radial-gradient(at 80% 0,#dcbf6a1f,transparent 70%),linear-gradient(160deg,#16151299,#0a0b10b8 60%); }
+body:has(.site-sky) .founding-hall-seats li.taken { background:#0d0d10b3; }
+body:has(.site-sky) .site-header { background:#0a0a0cb8; -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
+body:has(.site-sky) :is(input,select,textarea):not([type=checkbox]):not([type=radio]) { background-color:#0b0d14cc; }
+/* A calmer veil: dark where the words are, the Earth clear only at the edge. */
+.site-sky::after { background:radial-gradient(ellipse 70% 90% at 30% 45%,#06070bd9 0%,#06070b99 55%,transparent 100%),linear-gradient(0deg,#06070bb3,transparent 40%); }
+@media(max-width:850px) { .site-sky::after { background:linear-gradient(0deg,#06070bf0 0%,#06070bb3 60%,#06070b80 100%); } }
