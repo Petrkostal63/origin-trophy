@@ -58,3 +58,9 @@ export async function entryTiers():Promise<EntryTier[]|null> {
     return null;
   }
 }
+
+/** The Founding Ten seat holders of the live campaign, or none when they cannot be read. */
+export async function foundingHolders():Promise<{ordinal:number;companyId:string}[]> {
+  try { return await repository().foundingTenHolders({campaignId:"preseason",mode:"live"}); }
+  catch { console.error("founding_holders_unavailable"); return []; }
+}

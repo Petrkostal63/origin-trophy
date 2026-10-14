@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { catalogs } from "../lib/i18n/catalogs.ts";
 import { companiesMetadata, individualsMetadata, sharedMetadata, SITE } from "../lib/i18n/metadata.ts";
-import { currentNav, currentNavHref, offersCompanyEntry, readWorld, worldCookie, worldDestination, worldHome, worldPath } from "../lib/world.ts";
+import { companiesNavHref, currentNav, currentNavHref, offersCompanyEntry, readWorld, worldCookie, worldDestination, worldHome, worldPath } from "../lib/world.ts";
 import esbuild from "esbuild";
 import { pathToFileURL } from "node:url";
 import { experienceLabels } from "../lib/i18n/experience.ts";
@@ -94,7 +94,7 @@ test("each visitor's home is their own world's, and an individual is not offered
 
 test("the navigation names both boards by whom they rank and marks the page's board, for sight and for screen readers",()=>{
   const header=read("components/site-header.tsx");
-  assert.ok(header.includes(`<SiteLink href="/rankings" className="nav-business">{t.businessNav}</SiteLink><SiteLink href="/countries" className="nav-business-view">{t.countries}</SiteLink><SiteLink href="/sectors" className="nav-business-view">{t.sectors}</SiteLink><SiteLink href="/people" className="nav-people">{t.peopleNav}</SiteLink>`));
+  assert.ok(header.includes(`<SiteLink href={companiesNavHref(world)} data-nav="/rankings" className="nav-business">{t.businessNav}</SiteLink><SiteLink href="/countries" className="nav-business-view">{t.countries}</SiteLink><SiteLink href="/sectors" className="nav-business-view">{t.sectors}</SiteLink><SiteLink href="/people" className="nav-people">{t.peopleNav}</SiteLink>`));
   assert.equal(catalogs.cs.businessNav,"Firmy");
   assert.equal(catalogs.cs.peopleNav,"Jednotlivci");
   assert.equal(currentNavHref("/"),"/rankings","the companies' home belongs to their board");
@@ -131,6 +131,12 @@ test("a door to a world works as a plain link: the server remembers the choice a
   assert.equal(worldDestination("business","/join"),"/join");
   assert.equal(worldDestination("business","/"),"/");
   assert.equal(worldDestination("person","/people"),"/people");
+  assert.equal(worldDestination("business","/rankings"),"/rankings");
+  // An individual is never locked out of the companies' world: the header's
+  // "Companies" link switches them over (found 2026-10-14).
+  assert.equal(companiesNavHref("person"),"/world/business?next=%2Frankings");
+  assert.equal(companiesNavHref("business"),"/rankings");
+  assert.equal(companiesNavHref(null),"/rankings");
   for(const next of ["/people","https://example.com","//example.com","/join?x",null])assert.equal(worldDestination("business",next),"/",String(next));
   for(const next of ["/","/join","https://example.com",null])assert.equal(worldDestination("person",next),"/people",String(next));
   const built=await esbuild.build({entryPoints:[path.join(root,"app/world/[world]/route.ts")],bundle:true,write:false,format:"esm",platform:"node",target:"es2022",tsconfig:path.join(root,"tsconfig.json")});

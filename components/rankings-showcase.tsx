@@ -1,3 +1,4 @@
+import { SiteLink } from "@/components/site-link";
 import type { EntryTier } from "@/lib/preseason/rules";
 import { foundingMeter } from "@/lib/founding-meter";
 import { FoundingSeats, TryItButton } from "./name-preview";
@@ -32,15 +33,20 @@ export const FOUNDING_TEN=10;
  * panel rather than drawing something else. A name the visitor previews takes
  * the first open seat (components/name-preview.tsx).
  */
-export function FoundingHall({places,openLabel,note,tag,locale}:{
+export function FoundingHall({places,openLabel,note,tag,locale,holders=[]}:{
   places:{limit:number;taken:number;open:number};openLabel:string;note:string;tag?:string;locale:string;
+  /** Who sits in each taken seat, in seat order (seatNames, lib/rankings/view.ts). */
+  holders?:readonly ({name:string;slug:string}|null)[];
 }) {
   const seats=places.limit===FOUNDING_TEN?foundingMeter(places.limit,places.taken):[];
   if(!seats.length)return null;
   const number=new Intl.NumberFormat(locale);
   return <aside className="founding-hall" aria-label="Founding Ten">
     <p className="founding-hall-kicker" translate="no">FOUNDING TEN</p>
-    <FoundingSeats limit={places.limit} taken={places.taken} tag={tag??""} locale={locale}/>
+    <FoundingSeats limit={places.limit} taken={places.taken} tag={tag??""} locale={locale} holders={holders.map(holder=>holder?.name??null)}/>
+    {/* The seats are pictures; the names are said here, each linking to its company. */}
+    {holders.some(Boolean)&&<ol className="founding-hall-names">{holders.map((holder,index)=>holder&&<li key={holder.slug} value={index+1}>
+      <SiteLink href={`/companies/${encodeURIComponent(holder.slug)}`}><bdi translate="no">{holder.name}</bdi></SiteLink></li>)}</ol>}
     <p className="founding-hall-count">
       <strong dir="ltr">{number.format(places.open)}<span> / {number.format(places.limit)}</span></strong>
       <span>{openLabel}</span>

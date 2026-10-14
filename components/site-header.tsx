@@ -6,7 +6,7 @@ import { SignOutButton } from "./sign-out-button";
 import { InterfaceSound } from "./interface-sound";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { cookies } from "next/headers";
-import { offersCompanyEntry, readWorld, worldHome } from "@/lib/world";
+import { companiesNavHref, offersCompanyEntry, readWorld, worldHome } from "@/lib/world";
 import { NavCurrent } from "./nav-current";
 export async function SiteHeader() {
   const [{locale,t,f:flows},viewer,jar]=await Promise.all([getLanguage(),readViewer(),cookies()]);
@@ -28,7 +28,7 @@ export async function SiteHeader() {
           neither reads as the other's: the companies' board with its country
           and sector views together, then the individuals' own. The page's
           board is marked: coloured by the stylesheet, announced by NavCurrent. */}
-      <SiteLink href="/rankings" className="nav-business">{t.businessNav}</SiteLink><SiteLink href="/countries" className="nav-business-view">{t.countries}</SiteLink><SiteLink href="/sectors" className="nav-business-view">{t.sectors}</SiteLink><SiteLink href="/people" className="nav-people">{t.peopleNav}</SiteLink>{entry&&<SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>}
+      <SiteLink href={companiesNavHref(world)} data-nav="/rankings" className="nav-business">{t.businessNav}</SiteLink><SiteLink href="/countries" className="nav-business-view">{t.countries}</SiteLink><SiteLink href="/sectors" className="nav-business-view">{t.sectors}</SiteLink><SiteLink href="/people" className="nav-people">{t.peopleNav}</SiteLink>{entry&&<SiteLink href="/join" className="nav-cta">{sound.join}</SiteLink>}
     </nav><NavCurrent/>
     {/* Rendered from the resolved session, so it can never show a sign-in the
         server would not honour, and never shows an action the API would refuse. */}
