@@ -1067,3 +1067,19 @@ export const launchMilestones=sqliteTable("launch_milestones",{
 },t=>[check("launch_milestones_kind",sql`${t.kind} IN ('founding_ten_full','companies','price_change','waitlist')`),
   check("launch_milestones_threshold",sql`${t.threshold} > 0`),
   check("launch_milestones_count",sql`${t.reachedCount} >= ${t.threshold}`)]);
+
+// People name reservations (migration 0034). A private claim on the public
+// display name an adult will use on the People board once its payments open: one
+// active reservation per account and per folded name; the first 100 get the
+// non-ranking Founding Member ordinal, never reissued. No rank, support or payment.
+export const personNameReservations=sqliteTable("person_name_reservations",{
+  id:text("id").primaryKey(),accountId:text("account_id").notNull().references(()=>accounts.id),
+  displayName:text("display_name").notNull(),nameKey:text("name_key").notNull(),
+  adultAttestedAt:integer("adult_attested_at").notNull(),foundingOrdinal:integer("founding_ordinal"),
+  createdAt:integer("created_at").notNull(),releasedAt:integer("released_at"),
+},t=>[uniqueIndex("person_name_reservations_account").on(t.accountId).where(sql`${t.releasedAt} IS NULL`),
+  uniqueIndex("person_name_reservations_key").on(t.nameKey).where(sql`${t.releasedAt} IS NULL`),
+  uniqueIndex("person_name_reservations_founding").on(t.foundingOrdinal).where(sql`${t.foundingOrdinal} IS NOT NULL`),
+  check("person_name_reservations_name",sql`length(${t.displayName}) BETWEEN 2 AND 40 AND length(${t.nameKey}) BETWEEN 2 AND 40`),
+  check("person_name_reservations_founding",sql`${t.foundingOrdinal} IS NULL OR ${t.foundingOrdinal} BETWEEN 1 AND 100`),
+]);

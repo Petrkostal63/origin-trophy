@@ -150,6 +150,9 @@ export const AUTH_RATE_RULES={
   waitlistSignup:{limit:10,windowMs:60*60*1000},
   waitlistSignupPerEmail:{limit:3,windowMs:24*60*60*1000},
   waitlistToken:{limit:30,windowMs:60*60*1000},
+  // People name reservation, keyed on the account: a handful of tries to find
+  // a free name, not a way to probe which names are taken.
+  peopleNameReservation:{limit:20,windowMs:60*60*1000},
   // Operator page: the milestone sync, keyed on the administrator.
   launchMilestones:{limit:60,windowMs:60*60*1000},
   // Anonymous bearer-token consumption uses the same budget as reset completion.
