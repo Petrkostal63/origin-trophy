@@ -406,3 +406,22 @@ phase is deployed.
   founder decision and never automatic. The preview has its own database, so the
   same applies there with `origin-trophy-preview` and `cf:preview:migrate` -
   take the bookmark for the database you are about to migrate, not the other one.
+
+## Local end-to-end runs
+
+`npm run dev` can run the whole journey on one machine: sign-up, the
+verification mail, the work-mailbox proof, application, review and approval.
+Create an ignored `.env` with `LOCAL_E2E=true` and local test values for
+`APP_ENV=development`, `APP_BASE_URL`, `AUTH_CSRF_SECRET`,
+`AUTH_MAIL_ENVELOPE_KEY(_ID)`, `MAIL_ENABLED=true`, `MAIL_PROVIDER=capture`
+and `COMPANY_EMAIL_READY=true`.
+
+- **Mail.** `vite.config.ts` adds the mail queue and the local mail Worker
+  (`workers/mail/dev.ts`) under `vite dev` only. Mail to `.test` addresses is
+  printed to the dev server log between `DEV-MAIL` markers. Capture refuses any
+  other address and refuses to run in production, so nothing can leave the
+  machine.
+- **Database.** Apply the migrations to the local D1 first with
+  `wrangler d1 migrations apply DB --local --persist-to .wrangler/state` and a
+  config that names `site-creator-d1`, the placeholder ID and `drizzle/` as
+  `migrations_dir`.

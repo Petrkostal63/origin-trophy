@@ -183,3 +183,31 @@ wrong second-factor code is refused with the same neutral rejection shape as a w
 
 If you lose the second factor, re-run the bootstrap. There is deliberately no
 "disable the second factor" switch reachable from the application.
+
+## Company reviewers (`account:grant-role`)
+
+Approving a company needs the `reviewer` role in `platform_roles` on an
+ordinary, signed-up account. That account must also hold a verified work
+mailbox. Nothing in the product grants that role. Before 2026-10-14 the only way
+was a raw database edit; the local end-to-end run found this gap. The trusted
+manual CLI does it now, in one atomic import with its audit event:
+
+```bash
+npm run account:grant-role -- --email founder@example.com --role reviewer --database origin-trophy-preview --operator "Your name" --reason "First company reviewer"
+```
+
+- **Before you run it.** The account must exist, have a verified e-mail and a
+  verified work mailbox. To get the work mailbox, verify one in a Business
+  application draft (`/join/business`, "Send confirmation to the work e-mail").
+  The draft never needs to be submitted. The script states which condition is
+  missing before asking anything.
+- **Revoking.** Add `--revoke` to take the role away. `--role operator` grants
+  the operator tools (re-entry, top-up caps) the same way.
+- **Audit.** Each run writes one `platform_role.granted` or
+  `platform_role.revoked` audit event with ID `platform-role:<operation UUID>`.
+  If the account does not qualify, nothing is written at all.
+- **Where to use it.** Run it only in a real terminal, signed in to Wrangler
+  4.92.0. For production, use `--database origin-trophy-production`.
+
+The reviewer then sees a Business review link on `/account` and works at
+`/review`.

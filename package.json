@@ -25,7 +25,8 @@
     "cf:mail:deploy": "npm run cf:config && wrangler deploy --config dist/mail/wrangler.production.json",
     "cf:mail:preview:deploy": "npm run cf:preview:config && wrangler deploy --config dist/mail/wrangler.preview.json",
     "cf:verify-gate": "node --experimental-strip-types scripts/verify-access-gate.ts",
-    "account:bootstrap": "node --experimental-strip-types scripts/bootstrap-operational-account.ts"
+    "account:bootstrap": "node --experimental-strip-types scripts/bootstrap-operational-account.ts",
+    "account:grant-role": "node --experimental-strip-types scripts/grant-platform-role.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
