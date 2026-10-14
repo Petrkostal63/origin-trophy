@@ -1,10 +1,11 @@
 import { SiteLink } from "@/components/site-link";
 import { EmptyPodium } from "@/components/empty-podium";
 import { getLanguage } from "@/lib/i18n/server";
-import { readViewer } from "@/lib/auth/viewer";
 import type { Metadata } from "next";
 import { individualsMetadata } from "@/lib/i18n/metadata";
 import { WorldDoor } from "@/components/world-door";
+import { reserveCopy, fill } from "@/lib/i18n/people-reserve";
+import { reservationCount } from "@/lib/people/reservation-server";
 export const dynamic="force-dynamic";
 /** The individuals' page describes itself to individuals, in link previews too. */
 export async function generateMetadata():Promise<Metadata> {
@@ -24,7 +25,8 @@ export async function generateMetadata():Promise<Metadata> {
  * for a person.
  */
 export default async function PeoplePage() {
-  const [{t,locale},viewer]=await Promise.all([getLanguage(),readViewer()]);
+  const [{t,locale},reserved]=await Promise.all([getLanguage(),reservationCount()]);
+  const reserve=reserveCopy(locale);
   return <main className="people-page">
     <section className="preseason-hero people-hero">
       <div className="hero-content">
@@ -32,9 +34,12 @@ export default async function PeoplePage() {
         {/* The individuals' own title: the companies' home speaks to companies. */}
         <h1>{t.peopleTitleA} <em>{t.peopleTitleB}</em></h1>
         <p className="lede">{t.peopleHero}</p>
-        {/* Signed-in visitors already have the only thing there is to create. */}
-        {!viewer&&<SiteLink href="/sign-up" className="nav-cta hero-entry">{t.peopleCta}<span aria-hidden="true">↗</span></SiteLink>}
-        <p className="hero-note">{t.peopleOpening}</p>
+        {/* Until payments for individuals open, the one real step is reserving
+            the public name (founder decision 2026-10-14); the page explains
+            the rest to signed-out visitors. The count is real or not shown. */}
+        <SiteLink href="/people/reserve" className="nav-cta hero-entry">{reserve.cta}<span aria-hidden="true">↗</span></SiteLink>
+        <p className="hero-note">{reserve.lead}</p>
+        {reserved!==null&&reserved>0&&<p className="hero-note">{fill(reserve.count,reserved,locale)}</p>}
         {/* For anyone here for a company - chosen by mistake, or a year ago:
             the way to the companies' home, remembered like the question. */}
         <WorldDoor world="business" href="/" className="people-switch">{t.iAmCompany} <span aria-hidden="true">↗</span></WorldDoor>

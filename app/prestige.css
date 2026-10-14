@@ -1043,3 +1043,9 @@ html[dir="rtl"] :is(.story-hero h1,.story-number,.story-chapters h2,.story-rules
 footer .operator-line { flex-basis:100%; margin:14px 0 0; font-size:.68rem; letter-spacing:.02em; color:#8d90a0; }
 footer .operator-line a { color:inherit; }
 .legal-document p { margin:0 0 .9em; line-height:1.65; }
+
+/* People name reservation (app/people/reserve, the account page). */
+.reservation-card { margin:24px 0; padding:20px 22px; border:1px solid #d8b36a55; border-radius:14px; background:#0d0e14b8; }
+.reservation-name { margin:6px 0 0; font:400 clamp(1.6rem,4vw,2.4rem)/1.15 var(--font-display); color:#f1d9a4; overflow-wrap:anywhere; }
+.reservation-badge { margin:12px 0 0; font-weight:600; color:#e2c887; }
+.reservation-badge small { display:block; margin-top:4px; font-weight:400; color:#c2c2ca; }

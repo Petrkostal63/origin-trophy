@@ -5,6 +5,8 @@ import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { readViewer } from "@/lib/auth/viewer";
 import { VerifyEmailPanel } from "@/components/verify-email-panel";
+import { readReservationFor } from "@/lib/people/reservation-server";
+import { reserveCopy, fill } from "@/lib/i18n/people-reserve";
 export const dynamic="force-dynamic";
 
 /**
@@ -16,7 +18,9 @@ export const dynamic="force-dynamic";
 export default async function AccountPage() {
   const viewer=await readViewer();
   if(!viewer)redirect("/sign-in");
-  const [mayReview,{locale,f:t}]=await Promise.all([viewer.emailVerified?canReviewFor(viewer.accountId):false,getLanguage()]);
+  const [mayReview,{locale,f:t},reservation]=await Promise.all([viewer.emailVerified?canReviewFor(viewer.accountId):false,getLanguage(),
+    viewer.emailVerified?readReservationFor(viewer.accountId):null]);
+  const reserve=reserveCopy(locale);
   return <main className="flow-page">
     <div className="page-kicker">{t.account}</div>
     <h1>{t.accountTitle}</h1>
@@ -37,8 +41,16 @@ export default async function AccountPage() {
 
     {!viewer.emailVerified&&<VerifyEmailPanel messages={t}/>}
 
+    {/* The People name reservation, with the Founding Member number when there is one. */}
+    {reservation&&<div className="reservation-card">
+      <p className="page-kicker">{reserve.yours}</p>
+      <p className="reservation-name">{reservation.displayName}</p>
+      {reservation.foundingOrdinal!==null&&<p className="reservation-badge">{fill(reserve.founding,reservation.foundingOrdinal,locale)}<small>{reserve.foundingNote}</small></p>}
+    </div>}
+
     <div className="flow-actions">
       {mayReview&&<SiteLink href="/review" className="flow-primary-link">{reviewCopy(locale).title}</SiteLink>}
+      {viewer.emailVerified&&!reservation&&<SiteLink href="/people/reserve" className="flow-primary-link">{reserve.cta}</SiteLink>}
       <SiteLink href="/join" className="flow-primary-link">{t.joinBusinessCta}</SiteLink>
     </div>
   </main>;

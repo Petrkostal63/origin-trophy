@@ -3559,3 +3559,33 @@ Not done / open (nothing here is claimed):
   refund should un-count an entry, that rule belongs to P0.5 and the recorded milestone is
   deliberately never removed.
 - [ ] Migration 0033 has not been applied to any remote database.
+
+## Resume point — People name reservation (2026-10-14, founder decision)
+
+The founder chose to keep individuals engaged from day one: they reserve their
+public name now, and payments for individuals open 1–2 weeks after the company
+launch.
+
+Done (local gates and a local browser run):
+- [x] Migration `0034_person_name_reservations`:
+  - one active reservation per account and per folded name (case, diacritics
+    and punctuation ignored);
+  - adult (18+) attestation recorded;
+  - the first 100 get the non-ranking Founding Member ordinal, never reissued;
+  - an audit event per reservation.
+- [x] `lib/people/name-reservation.ts`: cleaning and folding, blocked platform
+  names, the concurrency-safe ordinal. `/api/people/reservation`: GET, and POST
+  with CSRF, a verified e-mail and a rate limit.
+- [x] `/people/reserve`, the People hero CTA with a real reservation count, and
+  the reservation with its badge on `/account`. Copy in all 20 locales
+  (`lib/i18n/people-reserve.ts`; Czech and English by hand, the rest
+  unreviewed).
+- [x] Tests: `tests/name-reservation.test.ts`.
+
+Open:
+- [ ] Releasing a reservation (impersonation reports): needs an
+  operator/reviewer action with a reason and audit. Until then it is a
+  documented manual operation.
+- [ ] Individuals' payments, public profiles and moderation: the second wave.
+- [ ] The account page still offers "start a company application" to
+  individuals; the copy could be split by world.
