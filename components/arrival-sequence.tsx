@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { OrbitalPlanet } from "./orbital-planet";
+import { CinematicFlight } from "./cinematic-flight";
 import { createArrivalClock } from "@/lib/arrival-clock";
 import { InterfaceAudio } from "@/lib/interface-audio";
-import { arrivalApproach, arrivalFrame, ARRIVAL_DURATION_MS, POPULATION_ESTIMATE } from "@/lib/arrival-timeline";
+import { arrivalFrame, ARRIVAL_DURATION_MS, POPULATION_ESTIMATE } from "@/lib/arrival-timeline";
 export type ArrivalCopy = {
   locale:string; imagine:string; people:string; one:string; invitation:string;
   proceed:string; skip:string; pause:string; resume:string; disclosure:string; sound:string; unavailable:string;
@@ -22,7 +22,6 @@ const SKY_WAIT_MS=1500;
 /** A skippable artistic metaphor. Never a launch timer, reservation or site-member count. */
 export function ArrivalSequence({copy,onProceed,choice}:{copy:ArrivalCopy;onProceed:()=>void;choice?:ArrivalChoice}) {
   const [frame,setFrame]=useState(()=>arrivalFrame(0));
-  const [approach,setApproach]=useState(0);
   // Seconds into the arrival, for the sky's opening (lib/sky/origin.ts); Infinity once landed.
   const [originAt,setOriginAt]=useState(0);
   // Whether the sky can draw yet, and whether the clock has started.
@@ -39,10 +38,10 @@ export function ArrivalSequence({copy,onProceed,choice}:{copy:ArrivalCopy;onProc
     const query=matchMedia("(prefers-reduced-motion: reduce)");
     const finish=()=>{
       begun=true;clearTimeout(waiting);setRunning(true);
-      setFrame(arrivalFrame(ARRIVAL_DURATION_MS));setApproach(1);setOriginAt(Infinity);engine.play("metal",performance.now(),!document.hidden);
+      setFrame(arrivalFrame(ARRIVAL_DURATION_MS));setOriginAt(Infinity);engine.play("metal",performance.now(),!document.hidden);
     };
     const timer=createArrivalClock({requestFrame:requestAnimationFrame,cancelFrame:cancelAnimationFrame,
-      onTick:elapsed=>{setFrame(arrivalFrame(elapsed));setApproach(arrivalApproach(elapsed));setOriginAt(elapsed/1000);},
+      onTick:elapsed=>{setFrame(arrivalFrame(elapsed));setOriginAt(elapsed/1000);},
       onFinish:finish});
     clock.current=timer;
     const change=()=>{if(query.matches)timer.finish();};
@@ -62,6 +61,9 @@ export function ArrivalSequence({copy,onProceed,choice}:{copy:ArrivalCopy;onProc
   useEffect(()=>{if(live)begin.current();},[live]);
   useEffect(()=>{clock.current?.setPaused(paused);},[paused]);
   const finished=frame.phase==="landed", asking=Boolean(choice);
+  // The film speaks twice before it lands: "imagine" while the galaxy rises,
+  // then "only one will be first" from the sunrise on (lib/sky/cinematic.ts).
+  const act=finished||originAt>=5.4?2:originAt<4.6?1:0;
   // Where there is a question, skipping or Escape goes to it, never past it:
   // the first press lands the arrival and shows the question, and Escape at
   // the question means "just looking", as it did on its old page.
@@ -85,15 +87,13 @@ export function ArrivalSequence({copy,onProceed,choice}:{copy:ArrivalCopy;onProc
     const ready=await audio.current?.enable();setSound(Boolean(ready));setSoundError(!ready);
     if(ready)audio.current?.play("glass",performance.now());
   }
-  return <div className={"arrival-sequence arrival-"+frame.phase+(running?"":" arrival-waiting")+(live?" arrival-live":"")+(asking?" arrival-asking":"")+(paused?" arrival-paused":"")}>
+  return <div className={"arrival-sequence arrival-"+frame.phase+" arrival-cinematic arrival-act-"+act+(running?"":" arrival-waiting")+(live?" arrival-live":"")+(asking?" arrival-asking":"")+(paused?" arrival-paused":"")}>
     {/* The gold seed: a stand-in while the sky loads, and the whole opening where it cannot draw. */}
     <div className="origin-birth" aria-hidden="true"><span/><i/><b/></div>
-    <OrbitalPlanet pause={copy.pause} resume={copy.resume} priority={1} approach={approach} centre origin={originAt} onLive={setLive} onPauseChange={setPaused}/>
+    <CinematicFlight elapsed={originAt} pause={copy.pause} resume={copy.resume} onLive={setLive} onPauseChange={setPaused}/>
     <div className="arrival-content">
       <p className="arrival-brand" translate="no">ORIGIN TROPHY</p>
-      <h2 id="arrival-title" tabIndex={-1}>{copy.imagine}</h2>
-      <p className="arrival-label">{finished?copy.one:frame.phase==="population"?copy.people:"\u00a0"}</p>
-      <p className="arrival-number" dir="ltr" aria-hidden="true">{frame.phase==="population"?"≈ ":""}{new Intl.NumberFormat(copy.locale).format(frame.value)}</p>
+      <h2 id="arrival-title" tabIndex={-1}>{act===2?copy.one:copy.imagine}</h2>
       <p className="sr-only">{copy.people}: ≈ {new Intl.NumberFormat(copy.locale).format(POPULATION_ESTIMATE)}. {copy.one}</p>
       <div className="arrival-reveal" aria-hidden={!finished} inert={!finished}>
         <p className="arrival-invitation">{copy.invitation}</p>
@@ -109,6 +109,11 @@ export function ArrivalSequence({copy,onProceed,choice}:{copy:ArrivalCopy;onProc
             </div>
           :<button type="button" className="nav-cta" onClick={onProceed}>{copy.proceed}<span aria-hidden="true">↗</span></button>}
       </div>
+    </div>
+    {/* The count, small, under the film: eight billion people down to the one. */}
+    <div className="arrival-count" aria-hidden="true">
+      <p className="arrival-label">{finished?"\u00a0":copy.people}</p>
+      <p className="arrival-number" dir="ltr">{frame.phase==="population"?"≈ ":""}{new Intl.NumberFormat(copy.locale).format(frame.value)}</p>
     </div>
     <a className="arrival-source" href="https://population.un.org/wpp/" target="_blank" rel="noreferrer">UN · 2024 · ≈ 8.2 × 10⁹</a>
     <div className="arrival-controls">
