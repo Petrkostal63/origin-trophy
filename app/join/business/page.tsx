@@ -52,7 +52,11 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
   // unless a reviewer has asked for changes, which reopens it on purpose.
   const submitted=draft?.submitted===true;
   const reopened=submitted&&draft?.editable===true;
-  const lead=reopened?t.changesLead:submitted?t.submittedLead:t.applicationIntro;
+  // Once a reviewer approves, "waiting to be reviewed" is no longer true: the
+  // lead says what the server's own unlock decision says (found by the local
+  // end-to-end run of 2026-10-14).
+  const approved=submitted&&payment?.unlocked===true;
+  const lead=reopened?t.changesLead:approved?t.paymentUnlockedIntro:submitted?t.submittedLead:t.applicationIntro;
 
   return <main className="flow-page flow-wide">
     <div className="page-kicker">{t.joinBusiness}</div>
