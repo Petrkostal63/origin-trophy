@@ -1032,3 +1032,14 @@ html[dir="rtl"] :is(.story-hero h1,.story-number,.story-chapters h2,.story-rules
   .arrival-count { bottom:142px; }
 }
 @media(prefers-reduced-motion:reduce) { .arrival-cinematic .arrival-content h2,.arrival-count { transition:none; } }
+
+/* Published legal documents (components/legal-document.tsx) and the operator line in the footer. */
+.legal-document { max-width:72ch; }
+.legal-document h2 { margin-top:2.2em; }
+.legal-table { overflow-x:auto; margin:1.2em 0; border:1px solid #ffffff1f; border-radius:10px; }
+.legal-table table { width:100%; min-width:640px; border-collapse:collapse; font-size:.86rem; line-height:1.5; }
+.legal-table :is(th,td) { padding:10px 12px; text-align:start; vertical-align:top; border-bottom:1px solid #ffffff14; }
+.legal-table th { color:#e2c887; font-weight:500; }
+footer .operator-line { flex-basis:100%; margin:14px 0 0; font-size:.68rem; letter-spacing:.02em; color:#8d90a0; }
+footer .operator-line a { color:inherit; }
+.legal-document p { margin:0 0 .9em; line-height:1.65; }

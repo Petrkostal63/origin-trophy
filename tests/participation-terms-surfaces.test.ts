@@ -176,7 +176,11 @@ test("the terms page no longer presents this document as missing or draft",async
 });
 
 test("every other policy page is still honestly marked as a pre-launch draft",async()=>{
-  for(const slug of ["privacy","commercial","preseason","refunds","verification"]) {
+  // Privacy is published (lib/legal/privacy.ts), with its operator and effective date.
+  const privacy=await policyMarkup("privacy");
+  assert.ok(!privacy.includes(esc(en.draft)));
+  assert.ok(privacy.includes("09724184")&&privacy.includes("office@origintrophy.com"));
+  for(const slug of ["commercial","preseason","refunds","verification"]) {
     const markup=await policyMarkup(slug);
     assert.ok(markup.includes(esc(en.draft)),`${slug} must still say it is a draft`);
     assert.ok(markup.includes(esc(en.draftDesc)),slug);
