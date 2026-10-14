@@ -21,7 +21,7 @@ export function preflightWrangler(root:URL=packageRoot):void {
 export function runWrangler(args:string[],runner:Runner=execFileSync,entry=wranglerEntry):string {
   try {
     return runner(process.execPath,[entry,...args],{
-      encoding:"utf8",shell:false,windowsHide:true,stdio:["ignore","pipe","pipe"],
+      encoding:"utf8",shell:false,windowsHide:true,stdio:["pipe","pipe","pipe"],input:"",
       env:{...process.env,WRANGLER_WRITE_LOGS:"false",WRANGLER_LOG_SANITIZE:"true",WRANGLER_SEND_METRICS:"false"},
     });
   } catch {throw new BootstrapError("Wrangler execution failed; check database access and operation ID before retrying");}

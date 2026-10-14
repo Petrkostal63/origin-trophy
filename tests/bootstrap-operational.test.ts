@@ -121,7 +121,9 @@ test("real shell-free Node argv preserves complete SELECT SQL and paths containi
       const output=runWrangler(args,(executable,argv,options)=>{
         assert.equal(executable,process.execPath);assert.equal(argv[0],entry);
         assert.equal(options.shell,false);assert.equal(options.windowsHide,true);
-        assert.deepEqual(options.stdio,["ignore","pipe","pipe"]);
+        // An empty piped stdin, not "ignore": with no stdin handle, Node aborts on Windows
+        // consoles (libuv UV_HANDLE_CLOSING assertion), found running the CLI in PowerShell.
+        assert.deepEqual(options.stdio,["pipe","pipe","pipe"]);assert.equal(options.input,"");
         assert.equal(options.env?.WRANGLER_WRITE_LOGS,"false");
         assert.equal(options.env?.WRANGLER_LOG_SANITIZE,"true");
         assert.equal(options.env?.WRANGLER_SEND_METRICS,"false");
