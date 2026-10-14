@@ -173,7 +173,7 @@ function find(tree:NodeView,predicate:(node:NodeView)=>boolean):NodeView|undefin
 
 let bundleId=0;
 async function components() {
-  const result=await build({stdin:{contents:'export { ArrivalSequence } from "./components/arrival-sequence"; export { OrbitalPlanet } from "./components/orbital-planet";',resolveDir:process.cwd(),loader:"tsx"},
+  const result=await build({stdin:{contents:'export { ArrivalSequence } from "./components/arrival-sequence"; export { OrbitalPlanet } from "./components/orbital-planet"; export { CinematicFlight } from "./components/cinematic-flight";',resolveDir:process.cwd(),loader:"tsx"},
     bundle:true,write:false,format:"esm",platform:"node",target:"es2022",jsx:"automatic",external:["three"],tsconfig:"tsconfig.json",
     plugins:[{name:"lifecycle-boundaries",setup(build){
       build.onResolve({filter:/^react(?:\/jsx-runtime)?$/},args=>({path:args.path,namespace:"hooks"}));
@@ -194,18 +194,18 @@ test("ArrivalSequence's child pause event freezes all actual parent state until 
   const env=environment(),bundle=await components();
   const copy={locale:"en",imagine:"Imagine",people:"People",one:"One",invitation:"Enter",proceed:"Proceed",skip:"Skip",pause:"Pause",resume:"Resume",disclosure:"Art",sound:"Sound",unavailable:"Unavailable"};
   const hooks=new Hooks(()=>bundle.exports.ArrivalSequence({copy,onProceed:()=>{}}));fixtures.__sceneHooks=hooks;
-  const planet=()=>find(hooks.tree,node=>node.type===bundle.exports.OrbitalPlanet)!;
+  const planet=()=>find(hooks.tree,node=>node.type===bundle.exports.CinematicFlight)!;
   try {
     hooks.flush();(planet().props.onLive as (value:boolean)=>void)(true);hooks.flush();
     env.frames.step();hooks.flush();env.frames.step(3200);hooks.flush();
-    const frozen={approach:planet().props.approach,origin:planet().props.origin,className:hooks.tree.props.className};
+    const frozen={elapsed:planet().props.elapsed,className:hooks.tree.props.className};
     (planet().props.onPauseChange as (value:boolean)=>void)(true);hooks.flush();
     assert.equal(env.frames.pending.size,0);env.frames.step(30_000);hooks.flush();
-    assert.equal(planet().props.approach,frozen.approach);assert.equal(planet().props.origin,frozen.origin);
+    assert.equal(planet().props.elapsed,frozen.elapsed);
     assert.match(hooks.tree.props.className as string,/arrival-countdown.*arrival-paused/);
     (planet().props.onPauseChange as (value:boolean)=>void)(false);hooks.flush();env.frames.step();hooks.flush();
-    assert.equal(planet().props.origin,frozen.origin);env.frames.step(100);hooks.flush();
-    assert.equal(planet().props.origin,3.3);
+    assert.equal(planet().props.elapsed,frozen.elapsed);env.frames.step(100);hooks.flush();
+    assert.equal(planet().props.elapsed,3.3);
     env.motion.set(true);hooks.flush();assert.match(hooks.tree.props.className as string,/arrival-landed/);
     assert.equal(env.frames.pending.size,0);
   } finally {hooks.dispose();bundle.cleanup();delete fixtures.__sceneHooks;delete fixtures.__sceneHost;env.restore();}
