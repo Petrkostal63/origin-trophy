@@ -1154,3 +1154,26 @@ body:has(.site-sky) :is(input,select,textarea):not([type=checkbox]):not([type=ra
 /* A calmer veil: dark where the words are, the Earth clear only at the edge. */
 .site-sky::after { background:radial-gradient(ellipse 70% 90% at 30% 45%,#06070bd9 0%,#06070b99 55%,transparent 100%),linear-gradient(0deg,#06070bb3,transparent 40%); }
 @media(max-width:850px) { .site-sky::after { background:linear-gradient(0deg,#06070bf0 0%,#06070bb3 60%,#06070b80 100%); } }
+
+/* How it works (app/how-it-works/page.tsx): the house rules, in the house look. */
+.site-header nav .nav-how { margin-inline-start:6px; padding-inline-start:16px; border-inline-start:1px solid #ffffff22; }
+body:has(.how-page) .site-header .nav-how { color:var(--gold); }
+.how-page { max-width:1120px; margin:0 auto; padding:clamp(48px,8vw,96px) var(--space-page) 80px; }
+.how-hero { max-width:760px; margin-bottom:clamp(40px,6vw,72px); }
+.how-hero .page-kicker { color:var(--gold); letter-spacing:.24em; text-transform:uppercase; }
+.how-hero h1 { margin:12px 0 18px; font-family:var(--font-mark); font-size:clamp(2.2rem,5vw,3.6rem); line-height:1.05; }
+.how-lede { font-size:1.12rem; line-height:1.6; color:var(--muted-foreground); }
+.how-section { margin:0 0 clamp(48px,7vw,80px); }
+.how-section h2 { margin:0 0 22px; font-family:var(--font-mark); font-size:clamp(1.6rem,3vw,2.2rem); }
+.how-principles,.how-steps { list-style:none; margin:0 0 20px; padding:0; display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); }
+.how-principles li,.how-steps li { position:relative; padding:24px 22px 22px; border:1px solid #e2c88726; border-radius:16px;
+  background:linear-gradient(160deg,#16151299,#0a0b10b8 60%); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+.how-principles li:nth-child(-n+3) { border-color:#e2c88766; }
+.how-number { display:block; margin-bottom:10px; font:600 .78rem var(--font-sans); letter-spacing:.2em; color:var(--gold); }
+.how-principles h3,.how-steps h3 { margin:0 0 8px; font-size:1.08rem; color:var(--gold-light); }
+.how-principles p,.how-steps p { margin:0; line-height:1.55; color:#d9d6cf; }
+.how-points { margin:0 0 20px; padding-inline-start:1.2em; display:grid; gap:10px; line-height:1.6; max-width:760px; }
+.how-points li::marker { color:var(--gold); }
+.how-more ul { list-style:none; margin:0 0 16px; padding:0; display:flex; flex-wrap:wrap; gap:10px 22px; }
+.how-more a { color:var(--gold); text-underline-offset:4px; }
+.how-contact { color:var(--muted-foreground); }
