@@ -300,7 +300,17 @@ test("the committed descriptors are safe to commit, agree with each other, and f
   // One Worker and the same runtime mode; the preview differs from production in
   // its address and its database.
   assert.equal(founderOnly.workerName,live.workerName);
-  assert.deepEqual({...founderOnly.vars,APP_BASE_URL:undefined},{...live.vars,APP_BASE_URL:undefined});
+  // ...and in one switch: test checkout exists on the preview alone (2026-10-15).
+  assert.deepEqual({...founderOnly.vars,APP_BASE_URL:undefined,CHECKOUT_MODE:undefined},{...live.vars,APP_BASE_URL:undefined,CHECKOUT_MODE:undefined});
+  assert.equal(founderOnly.vars.CHECKOUT_MODE,"test");
+  assert.equal(live.vars.CHECKOUT_MODE,undefined,"production never offers a test-card payment");
+  // The domain phase (2026-10-15): production answers on the apex and www.
+  assert.deepEqual(live.customDomains,["origintrophy.com","www.origintrophy.com"]);
+  assert.equal(founderOnly.customDomains,undefined);
+  assert.deepEqual(productionWranglerConfig(generated(),live,"production").routes,
+    [{pattern:"origintrophy.com",custom_domain:true},{pattern:"www.origintrophy.com",custom_domain:true}]);
+  assert.throws(()=>productionWranglerConfig(generated(),{...live,customDomains:["evil.example"]},"production"),/customDomains/);
+  assert.throws(()=>productionWranglerConfig(generated(),{...founderOnly,customDomains:["origintrophy.com"]},"preview"),/customDomains/);
   // Separate databases, and not by accident. The preview is where smoke tests
   // run, so it writes real rows: accounts, tokens, outbox entries, audit events.
   // While it shared production's database those rows landed in production data,
@@ -326,18 +336,19 @@ test("the committed descriptors are safe to commit, agree with each other, and f
   // Both phases share one mail Worker, and each phase's switch is its own
   // reviewed change to these files, made once the gates in docs/EMAIL.md are met
   // for that phase. The founder-only preview was switched on on 2026-09-29;
-  // production stays off until it has been exercised there.
+  // production was switched on for launch on 2026-10-15, after the preview had
+  // exercised every mail on the same Worker, queue and sending domain.
   assert.equal(founderOnly.mail?.workerName,live.mail?.workerName);
   assert.equal(founderOnly.mail?.queue,live.mail?.queue);
   assert.equal(founderOnly.mail?.deadLetterQueue,live.mail?.deadLetterQueue);
-  assert.deepEqual(live.mail,mailOff());
+  assert.deepEqual(live.mail,mailOn());
   assert.deepEqual(founderOnly.mail,mailOn());
   // Whatever either switch says, no secret is ever committed, both phases stay
   // deployable, and the queue bindings follow that phase's own switch: they
   // exist only where mail is on, and always on the one mail queue.
   for(const descriptor of [live,founderOnly]) {
     const on=descriptor.mail?.vars.MAIL_ENABLED==="true";
-    assert.equal(on,descriptor.target==="preview",`${descriptor.target} switch`);
+    assert.equal(on,true,`${descriptor.target} switch`);
     for(const name of Object.keys(descriptor.mail?.vars??{}))
       assert.ok(!/SECRET|TOKEN|PASSWORD/i.test(name)&&!/_KEY$/i.test(name),`${name} must not be committed`);
     assert.ok(mailWorkerWranglerConfig(generated(),descriptor,descriptor.target));
