@@ -13,6 +13,10 @@ import type { CheckoutProvider } from "./checkout.ts";
  * never the request's Host header.
  */
 export function stripeTestSecret():string|null {
+  // Test checkout belongs to the preview alone (deploy/cloudflare.preview.json
+  // sets CHECKOUT_MODE=test). Production carries the same Worker secrets, so
+  // without this a public visitor could be offered a test-card payment.
+  if((env as {CHECKOUT_MODE?:string}).CHECKOUT_MODE!=="test")return null;
   const secret=(env as {STRIPE_TEST_SECRET_KEY?:string}).STRIPE_TEST_SECRET_KEY;
   return typeof secret==="string"&&secret.startsWith("sk_test_")?secret:null;
 }

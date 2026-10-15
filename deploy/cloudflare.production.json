@@ -10,14 +10,18 @@
     "APP_BASE_URL": "https://origintrophy.com",
     "APP_ENV": "production"
   },
+  "customDomains": [
+    "origintrophy.com",
+    "www.origintrophy.com"
+  ],
   "mail": {
     "workerName": "origin-trophy-mail",
     "queue": "origin-trophy-mail",
     "deadLetterQueue": "origin-trophy-mail-dlq",
     "vars": {
-      "MAIL_ENABLED": "false",
+      "MAIL_ENABLED": "true",
       "MAIL_PROVIDER": "resend",
-      "COMPANY_EMAIL_READY": "false",
+      "COMPANY_EMAIL_READY": "true",
       "AUTH_MAIL_ENVELOPE_KEY_ID": "k1"
     }
   }

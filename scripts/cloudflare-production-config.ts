@@ -55,6 +55,12 @@ export type ProductionDescriptor={
   workersDevSubdomain?:string;
   d1:{binding:string;databaseName:string;databaseId:string};
   vars:Record<string,string>;
+  /**
+   * Production only: the hostnames attached to the Worker as Cloudflare custom
+   * domains - the apex of APP_BASE_URL and, optionally, its www. Wrangler
+   * creates their DNS records and certificates on deploy.
+   */
+  customDomains?:string[];
   /** The phase's mail Worker, when it has one. */
   mail?:MailDescriptor;
 };
@@ -210,6 +216,13 @@ export function productionWranglerConfig(generated:GeneratedConfig,descriptor:Pr
   }
   if(descriptor.vars.APP_ENV!=="production")
     throw new Error("APP_ENV must be production");
+  const domains=descriptor.customDomains??[];
+  if(target==="preview"&&domains.length)
+    throw new Error("The preview answers on workers.dev only; remove customDomains");
+  for(const domain of domains)
+    if(domain!==origin.hostname&&domain!==`www.${origin.hostname}`)
+      throw new Error(`customDomains may only name ${origin.hostname} and www.${origin.hostname}`);
+  if(new Set(domains).size!==domains.length)throw new Error("customDomains lists a domain twice");
   const mail=validatedMail(descriptor);
 
   return {
@@ -232,6 +245,7 @@ export function productionWranglerConfig(generated:GeneratedConfig,descriptor:Pr
     // has none. Per-version preview URLs stay off in both: each would be an
     // origin the Origin check refuses, so they could only ever half-work.
     workers_dev:target==="preview",
+    ...(domains.length?{routes:domains.map(pattern=>({pattern,custom_domain:true}))}:{}),
     preview_urls:false,
     observability:{enabled:true},
   };
