@@ -12,26 +12,33 @@ It is **not ownership** and not land. The 1967 Outer Space Treaty rules out appr
 
 | Body | Price per place (start) | Places (proposed) |
 |---|---|---|
-| Moon | €1,000 | 100 |
-| Mars | €2,000 | 10 |
+| Moon | €1,000 | 127 |
+| Mars | €2,000 | 73 |
 
 - The prices are the founder's starting prices.
-- The place counts were proposed in the founder conversation and not objected to. They must be confirmed before build.
+- The founder set the place counts on 18 October 2026.
+- **Fixed price per place.** No auction.
 
 ## Rules (same invariants as the board)
 
-- Only verified companies with an approved logo can hold a place. Whether individuals may buy is **open, founder decision pending**.
+- **Everyone can buy**, companies and individuals (founder decision, 18 October 2026).
+  - A company shows its approved logo.
+  - A person shows their reserved public name. Any picture is subject to the same approval as logos.
+- **The buyer chooses the spot** on the surface. Spots cannot overlap.
+  - A spot is held during checkout and released if the payment is not confirmed.
+  - Only a confirmed payment keeps it.
+- Individuals are consumers, so the 14-day withdrawal right applies to them. Before paying they must explicitly ask for the service to start at once and acknowledge the consequence for withdrawal. The refund terms must cover this before individual sales open.
 - A place is held only on a **confirmed** payment.
 - A full refund or a lost dispute releases the place. The payment history stays in the ledger and is never shown publicly.
 - Moon/Mars sales live in **their own product and ledger entries**. They never add to Sponsored Founding Board support and never move a company on the board, unless a later founder decision says otherwise and the disclosure says so.
 - Idempotent, audited provider events, as for board payments.
 - A share card for each place, for example "Our company has a place on the Moon #27".
 
-## Open founder decisions
+## Founder decisions (18 October 2026)
 
-1. Companies only, or individuals too?
-2. Fixed price per place, or an auction for the best spots (for example on Mars)?
-3. Can the holder choose where the place is, or is it assigned in order?
-4. Confirm the place counts (100 / 10).
+1. Everyone can buy: companies and individuals.
+2. Fixed price per place: Moon €1,000, Mars €2,000.
+3. The buyer chooses the spot.
+4. Moon 127 places, Mars 73 places.
 
 The founder's 1 October preference was the OT company look rather than cosmic themes. The founder chose this feature knowingly on 18 October. The selling surfaces keep the night, gold and serif look.
