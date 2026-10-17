@@ -2457,10 +2457,10 @@ Do not start this phase at the expense of incomplete Business P0.
 
 See docs/MOON_MARS_PLACES.md. Second wave, with the coin collection; not P0.
 
-- [x] Founder decisions (2026-10-18): everyone can buy; fixed price; buyer chooses the spot; Moon 127 places, Mars 73.
+- [x] Founder decisions (2026-10-18): everyone can buy; rising published price ladder from Moon €1,000 / Mars €2,000 (ladder awaiting confirmation); buyer chooses the spot; Moon 127 places, Mars 73.
 - [ ] Spot picker on the 3D surface with non-overlapping spots held during checkout and released unless confirmed.
 - [ ] Consumer (individual) purchases: explicit request to start at once and withdrawal acknowledgement before payment; refund terms updated.
-- [ ] Separate product and ledger entries (Moon €1,000, Mars €2,000 per place at start); never board support.
+- [ ] Separate product and ledger entries with the price-ladder step fixed at checkout; never board support.
 - [ ] Places pinned to the 3D Moon/Mars in lib/sky/scene.ts with name and approved logo.
 - [ ] "Symbolic place, not ownership of land" disclosure on every selling and display surface.
 - [ ] Confirmed-payment-only holding; full refund or lost dispute releases the place; audited, idempotent events.
