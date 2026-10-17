@@ -2453,6 +2453,18 @@ Do not start this phase at the expense of incomplete Business P0.
 - [ ] Keep paid position disclosed as promotional visibility, not objective fame/talent/worth.
 - [ ] Run check/lint/build and commit.
 
+## P1.2M — Places on the Moon and Mars (founder decision, 2026-10-18; after launch)
+
+See docs/MOON_MARS_PLACES.md. Second wave, with the coin collection; not P0.
+
+- [ ] Founder decisions: buyers (companies only or individuals too), fixed price or auction, chosen or assigned spot, place counts (proposed 100 Moon / 10 Mars).
+- [ ] Separate product and ledger entries (Moon €1,000, Mars €2,000 per place at start); never board support.
+- [ ] Places pinned to the 3D Moon/Mars in lib/sky/scene.ts with name and approved logo.
+- [ ] "Symbolic place, not ownership of land" disclosure on every selling and display surface.
+- [ ] Confirmed-payment-only holding; full refund or lost dispute releases the place; audited, idempotent events.
+- [ ] Share card per place.
+- [ ] Run check/lint/build and commit.
+
 ## P1.3 — Non-paid achievements and retention
 
 - [ ] Add achievement framework separate from sponsored-rank calculation.
