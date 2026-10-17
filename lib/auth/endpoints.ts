@@ -50,6 +50,13 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
+  // The human check (Turnstile) comes before any account work, so a bot learns
+  // nothing about which addresses exist and creates nothing.
+  if(context.humanCheck) {
+    const ip=request.headers.get("cf-connecting-ip");
+    if(!await context.humanCheck(readField(body,"turnstileToken"),ip&&ip.length<=64?ip:null))
+      return authError("human_check_failed",400);
+  }
   // Refused before any account-dependent work, on a static server fact, exactly
   // like the reset and resend routes: "verification_pending" must never be
   // promised, and no account created, when there is no queue to carry the mail.

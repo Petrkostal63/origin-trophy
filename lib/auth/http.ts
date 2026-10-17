@@ -42,6 +42,12 @@ export type AuthContext={
    * locks the administrator out rather than waving the second factor through.
    */
   protector?:SecretProtector;
+  /**
+   * The human check on sign-up (lib/auth/turnstile.ts). Absent means it is not
+   * configured for this deployment; present, a sign-up without a confirmed
+   * token is refused.
+   */
+  humanCheck?:(token:string,remoteIp:string|null)=>Promise<boolean>;
 };
 
 /** Uniform, account-independent refusal when a transport is not configured. */

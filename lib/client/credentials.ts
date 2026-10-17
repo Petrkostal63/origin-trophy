@@ -97,6 +97,8 @@ export function authErrorMessage(code:string,status:number,copy:AuthErrorCopy=t)
   if(code==="rate_limited")return copy.rateLimited;
   if(code==="invalid_credentials")return copy.invalidCredentials;
   if(code==="invalid_request")return copy.credentialsRejected;
+  // The human check failed or expired: a fresh one is drawn, then try again.
+  if(code==="human_check_failed")return copy.humanCheckFailed??copy.genericFailure;
   // At sign-up the two 503s mean different things: no scheduler (nothing was
   // created, try again later) and a refused first mail (the account exists).
   if(code==="delivery_unavailable")return copy.signUpUnavailable;

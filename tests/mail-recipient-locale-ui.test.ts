@@ -27,7 +27,7 @@ async function load(component:string) {
         build.onResolve({filter:/^@\/components\/(ui\/select|site-link)$/},()=>({path:"controls",namespace:"locale-harness"}));
         build.onResolve({filter:/^lucide-react$/},()=>({path:"icons",namespace:"locale-harness"}));
         build.onLoad({filter:/.*/,namespace:"locale-harness"},args=>({contents:args.path==="react"
-          ?"export const useState=v=>globalThis.__mailLocaleHarness.state(v); export const useRef=v=>({current:v});"
+          ?"export const useState=v=>globalThis.__mailLocaleHarness.state(v); export const useRef=v=>({current:v}); export const useEffect=()=>{};"
           :args.path==="api"?"export const apiPost=(p,v)=>globalThis.__mailLocaleHarness.post(p,v); export const forgetCsrfToken=()=>globalThis.__mailLocaleHarness.forget();"
           :"export const Select=()=>null,SelectContent=()=>null,SelectItem=()=>null,SelectTrigger=()=>null,SelectValue=()=>null,SiteLink=()=>null,Globe2=()=>null;",loader:"js"}));
       },

@@ -32,9 +32,10 @@ async function load(source:string,exported="default") {
   const built=await esbuild.build({stdin:{contents:`export {${exported} as render} from ${JSON.stringify("./"+source)};`,resolveDir:process.cwd()},
     bundle:true,write:false,format:"esm",platform:"node",target:"es2022",jsx:"automatic",tsconfig:"tsconfig.json",metafile:true,
     external:["react/jsx-runtime"],plugins:[{name:"auth-copy-boundaries",setup(build){
-      build.onResolve({filter:/^(react|@\/lib\/(client\/api|auth\/viewer|i18n\/server)|next\/navigation)$/},args=>({path:args.path,namespace:"auth-copy-harness"}));
+      build.onResolve({filter:/^(react|@\/lib\/(client\/api|auth\/viewer|i18n\/server)|next\/navigation|cloudflare:workers)$/},args=>({path:args.path,namespace:"auth-copy-harness"}));
       build.onLoad({filter:/.*/,namespace:"auth-copy-harness"},args=>({loader:"js",contents:
-        args.path==="react"?"export const useState=v=>globalThis.__authCopyHarness.state(v),useRef=v=>({current:v});"
+        args.path==="cloudflare:workers"?"export const env={};"
+        :args.path==="react"?"export const useState=v=>globalThis.__authCopyHarness.state(v),useRef=v=>({current:v}),useEffect=()=>{};"
         :args.path.includes("client/api")?"export const apiPost=(p,v)=>globalThis.__authCopyHarness.post(p,v);export const forgetCsrfToken=()=>globalThis.__authCopyHarness.forget();"
         :args.path.includes("auth/viewer")?"export const readViewer=()=>globalThis.__authCopyHarness.viewer();"
         :args.path.includes("i18n/server")?"export const getLanguage=()=>globalThis.__authCopyHarness.language();"
