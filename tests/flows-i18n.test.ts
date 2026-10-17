@@ -182,6 +182,7 @@ const state=globalThis as unknown as Globals;
  * page, its components, the copy and the layout classes are the real ones.
  */
 const STUBS:Record<string,string>={
+  "cloudflare:workers":"export const env={};",
   "next/headers":`
     export async function cookies(){ const v=globalThis.__otLang; return {get:n=>n==="ot-language"&&v?{value:v}:undefined}; }
     export async function headers(){ return {get:()=>""}; }`,
@@ -202,7 +203,7 @@ const STUBS:Record<string,string>={
 
 async function loadPage(relative:string) {
   const stubPlugin:esbuild.Plugin={name:"edges",setup(build) {
-    build.onResolve({filter:/^(next\/headers|next\/navigation|@\/lib\/auth\/viewer|@\/lib\/business\/server|@\/lib\/business\/reviewer-server|@\/lib\/people\/reservation-server|@\/lib\/business\/rank-server|@\/lib\/preseason\/runtime)$/},
+    build.onResolve({filter:/^(next\/headers|next\/navigation|@\/lib\/auth\/viewer|@\/lib\/business\/server|@\/lib\/business\/reviewer-server|@\/lib\/people\/reservation-server|@\/lib\/business\/rank-server|@\/lib\/preseason\/runtime|cloudflare:workers)$/},
       args=>({path:args.path,namespace:"stub"}));
     build.onLoad({filter:/.*/,namespace:"stub"},args=>({contents:STUBS[args.path],loader:"js"}));
   }};

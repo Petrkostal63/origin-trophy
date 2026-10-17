@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { turnstileCheck } from "./turnstile.ts";
 import { AesGcmSecretProtector } from "./secret-protector.ts";
 import type { Database } from "../preseason/repository.ts";
 import { CsrfProtection } from "./csrf.ts";
@@ -29,6 +30,8 @@ type AuthEnvironment={
    */
   AUTH_MAIL_ENVELOPE_KEY?:string;
   AUTH_MAIL_ENVELOPE_KEY_ID?:string;
+  TURNSTILE_SITE?:string;
+  TURNSTILE_SECRET_KEY?:string;
 };
 
 function fromBase64(value:string):Uint8Array {
@@ -97,6 +100,7 @@ export async function authContext():Promise<AuthContext|null> {
         ?await AesGcmSecretProtector.fromBase64Key(config.AUTH_MAIL_ENVELOPE_KEY_ID??"k1",
           config.AUTH_MAIL_ENVELOPE_KEY)
         :undefined,
+      humanCheck:turnstileCheck(config,new URL(appOrigin).hostname)??undefined,
     };
   } catch { return null; }
 }

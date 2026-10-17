@@ -9,6 +9,8 @@ import {
 } from "@/lib/client/credentials";
 import { flows } from "@/lib/i18n/flows-en";
 import type { AuthCopy } from "@/lib/i18n/auth-copy";
+import type { HumanCheckCopy } from "@/lib/i18n/human-check";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 // Compatibility default for isolated existing callers; both public pages pass
 // complete server-resolved copy. Catalogs are never imported by this client.
@@ -27,7 +29,12 @@ type State={kind:"locale-error"}|{kind:"idle"}|{kind:"working"}|{kind:"error";me
  * and invent nothing: sign-up is answered the same way for a new and an existing
  * address, so the copy says "check your inbox" either way and explains why.
  */
-export function AuthForm({mode,locale="en",copy:t=englishAuthCopy}:{mode:Mode;locale?:string;copy?:AuthCopy}) {
+export function AuthForm({mode,locale="en",copy:t=englishAuthCopy,turnstileSiteKey=null,humanCheck}:{mode:Mode;locale?:string;copy?:AuthCopy;
+  /** Sign-up only: the Turnstile site key when the human check is on (lib/auth/turnstile.ts). */
+  turnstileSiteKey?:string|null;humanCheck?:HumanCheckCopy}) {
+  const checking=mode==="sign-up"&&turnstileSiteKey!==null;
+  const [humanToken,setHumanToken]=useState("");
+  const [humanReset,setHumanReset]=useState(0);
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [state,setState]=useState<State>({kind:"idle"});
@@ -79,10 +86,16 @@ export function AuthForm({mode,locale="en",copy:t=englishAuthCopy}:{mode:Mode;lo
       (found.field==="email"?emailRef:passwordRef).current?.focus();
       return;
     }
+    if(checking&&!humanToken) {
+      setState({kind:"error",message:humanCheck?.humanCheckWaiting??t.genericFailure});
+      return;
+    }
     setState({kind:"working"});
     const path=mode==="sign-in"?"/api/auth/sign-in":"/api/auth/sign-up";
     const result=await apiPost<{status?:string}>(path,
-      secondFactor?{email,password,totpCode}:{email,password});
+      secondFactor?{email,password,totpCode}:checking?{email,password,turnstileToken:humanToken}:{email,password});
+    // A Turnstile token is single-use: whatever the answer, draw a fresh one.
+    if(checking)setHumanReset(count=>count+1);
     if(!result.ok) {
       // The server asks for a code only when the password was right, so this is
       // the one refusal that reveals the next step rather than hiding it. The
@@ -93,7 +106,7 @@ export function AuthForm({mode,locale="en",copy:t=englishAuthCopy}:{mode:Mode;lo
         setState({kind:"error",message:t.secondFactorWanted});
         return;
       }
-      setState({kind:"error",message:authErrorMessage(result.error,result.status,t)});
+      setState({kind:"error",message:authErrorMessage(result.error,result.status,{...t,humanCheckFailed:humanCheck?.humanCheckFailed})});
       return;
     }
     // The session identity just changed, so the token bound to the old one is
@@ -133,6 +146,8 @@ export function AuthForm({mode,locale="en",copy:t=englishAuthCopy}:{mode:Mode;lo
         onChange={event=>setTotpCode(event.target.value.replace(/[^0-9]/g,""))}/>
       <small>{t.secondFactorHint}</small>
     </label>}
+
+    {checking&&state.kind!=="done"&&<TurnstileWidget siteKey={turnstileSiteKey} locale={locale} onToken={setHumanToken} resetKey={humanReset}/>}
 
     {state.kind==="error"&&<p id={errorId} className="flow-message flow-error" role="alert">{state.message}</p>}
     {state.kind==="locale-error"&&<p className="flow-message flow-error" role="alert">{t.localeSaveFailed} <SiteLink href="/account">{t.continueAccount}</SiteLink></p>}

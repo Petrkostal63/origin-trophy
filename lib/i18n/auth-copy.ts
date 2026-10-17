@@ -4,7 +4,7 @@ import type { Messages } from "./en.ts";
  * or language inference in this module, and no legal/reset/Business migration. */
 export type AuthCopy={ [K in "signIn"|"signUp"|"register"|"email"|"password"|"signInTitle"|"signInIntro"|"signUpTitle"|"signUpIntro"|"passwordHint"|"submitting"|"signInCta"|"signUpCta"|"haveAccount"|"noAccount"|"signUpAccepted"|"signUpNeutral"|"invalidCredentials"|"secondFactor"|"secondFactorHint"|"secondFactorWanted"|"emailRequired"|"passwordRequired"|"passwordTooShort"|"credentialsRejected"|"genericFailure"|"rateLimited"|"offline"|"forgotPassword"|"mailDeferred"|"localeSaveFailed"|"continueAccount"|"retryLocaleSave"|"serviceUnavailable"|"signUpUnavailable"|"verificationMailDeferred"]:string };
 export type CredentialCopy=Pick<AuthCopy,"emailRequired"|"passwordRequired"|"passwordTooShort">;
-export type AuthErrorCopy=Pick<AuthCopy,"offline"|"rateLimited"|"invalidCredentials"|"credentialsRejected"|"mailDeferred"|"genericFailure"|"signUpUnavailable"|"verificationMailDeferred"> & {serviceUnavailable?:string};
+export type AuthErrorCopy=Pick<AuthCopy,"offline"|"rateLimited"|"invalidCredentials"|"credentialsRejected"|"mailDeferred"|"genericFailure"|"signUpUnavailable"|"verificationMailDeferred"> & {serviceUnavailable?:string;humanCheckFailed?:string};
 export const authCatalogKeys={
   signIn: "flowAuthSignIn",
   signUp: "flowAuthSignUp",
