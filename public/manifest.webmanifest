@@ -1,18 +1,80 @@
 {
-  "id":"/",
-  "name":"Origin Trophy",
-  "short_name":"Origin Trophy",
-  "description":"The Origin Trophy sponsored pre-season.",
-  "start_url":"/",
-  "scope":"/",
-  "display":"standalone",
-  "background_color":"#080808",
-  "theme_color":"#080808",
-  "lang":"en",
-  "icons":[
-    {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
-    {"src":"/icons/maskable-192.png","sizes":"192x192","type":"image/png","purpose":"maskable"},
-    {"src":"/icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  "id": "/",
+  "name": "Origin Trophy",
+  "short_name": "Origin Trophy",
+  "description": "The world board of companies and people. Sponsored positions, clear rules.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "business",
+    "social"
+  ],
+  "shortcuts": [
+    {
+      "name": "Companies board",
+      "short_name": "Board",
+      "url": "/rankings",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "People",
+      "short_name": "People",
+      "url": "/people",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "How it works",
+      "short_name": "Rules",
+      "url": "/how-it-works",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
