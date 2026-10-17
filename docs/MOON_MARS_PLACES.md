@@ -17,7 +17,19 @@ It is **not ownership** and not land. The 1967 Outer Space Treaty rules out appr
 
 - The prices are the founder's starting prices.
 - The founder set the place counts on 18 October 2026.
-- **Fixed price per place.** No auction.
+- **The price rises as places sell** (founder decision, 18 October 2026: "it should get more expensive; those amounts were only the start"). No auction.
+- The whole ladder is published up front. Each buyer pays the price of the step the place falls in, fixed at checkout, and it never changes afterwards.
+- No invented scarcity: only real, confirmed sales move the price.
+
+Proposed ladder, awaiting founder confirmation:
+
+| Moon places | Price | Mars places | Price |
+|---|---|---|---|
+| 1-27 | €1,000 | 1-13 | €2,000 |
+| 28-54 | €1,500 | 14-33 | €3,000 |
+| 55-81 | €2,000 | 34-53 | €5,000 |
+| 82-108 | €3,000 | 54-73 | €8,000 |
+| 109-127 | €5,000 | | |
 
 ## Rules (same invariants as the board)
 
@@ -37,7 +49,7 @@ It is **not ownership** and not land. The 1967 Outer Space Treaty rules out appr
 ## Founder decisions (18 October 2026)
 
 1. Everyone can buy: companies and individuals.
-2. Fixed price per place: Moon €1,000, Mars €2,000.
+2. Price rises as places sell, starting at Moon €1,000 and Mars €2,000. The ladder is proposed above and awaits confirmation.
 3. The buyer chooses the spot.
 4. Moon 127 places, Mars 73 places.
 
