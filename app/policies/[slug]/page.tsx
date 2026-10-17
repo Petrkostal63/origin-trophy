@@ -4,6 +4,7 @@ import { getLanguage } from "@/lib/i18n/server";
 import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms";
 import { LegalDocument } from "@/components/legal-document";
 import { PRIVACY_CS, PRIVACY_EN } from "@/lib/legal/privacy";
+import { isPolicySlug, policySource } from "@/lib/legal/policies";
 
 /**
  * The policy surfaces.
@@ -18,12 +19,9 @@ import { PRIVACY_CS, PRIVACY_EN } from "@/lib/legal/privacy";
  * `/policies/privacy` is published too (lib/legal/privacy.ts, founder
  * decision of 2026-10-14, operator identity and retention filled in).
  *
- * Every OTHER page here stays a pre-launch draft, and says so, because it still
- * is one: the commercial disclosure page, the pre-season rules, the
- * refund/cancellation terms and the verification explanation are P0.11 work and
- * none of them has been written or reviewed. Marking them complete because a
- * neighbouring page became real is exactly the kind of quiet untruth this
- * repository is not allowed to tell.
+ * The commercial disclosure, the pre-season rules, the refund/cancellation
+ * terms and the verification explanation are published too
+ * (lib/legal/policies.ts, founder decision of 2026-10-15, no lawyer review).
  *
  * The participation terms are English-only, deliberately, for the reason the
  * onboarding flow copy is: the twenty-language catalogue is enforced key-for-key
@@ -72,12 +70,11 @@ export default async function PolicyPage({params}:{params:Promise<{slug:string}>
     </main>;
   }
 
-  const documents:Record<string,{title:string;text:string[]}>={
-    commercial:{title:t.commercial,text:[t.disclosure,t.adsText]},
-    preseason:{title:t.preseason,text:[t.eligibilityText,t.disclosure,t.prices]},
-    refunds:{title:t.refunds,text:[t.refundsText]},
-    verification:{title:t.verification,text:[t.verificationText]},
-  };
-  const policy=documents[slug];if(!policy)notFound();
-  return <main className="inner-page policy-page"><SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink><p className="page-kicker">{t.draft}</p><h1>{policy.title}</h1><p>{t.draftDesc}</p>{policy.text.map((text,i)=><p key={i}>{text}</p>)}</main>;
+  // The four remaining policies, published 2026-10-15 (lib/legal/policies.ts).
+  if(!isPolicySlug(slug))notFound();
+  const {source,lang}=policySource(slug,locale);
+  return <main className="inner-page policy-page">
+    <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
+    <LegalDocument source={source} lang={lang}/>
+  </main>;
 }

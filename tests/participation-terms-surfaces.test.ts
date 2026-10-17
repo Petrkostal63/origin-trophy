@@ -175,22 +175,17 @@ test("the terms page no longer presents this document as missing or draft",async
     "the accepted document contains only its canonical wording, not a second policy summary");
 });
 
-test("every other policy page is still honestly marked as a pre-launch draft",async()=>{
-  // Privacy is published (lib/legal/privacy.ts), with its operator and effective date.
-  const privacy=await policyMarkup("privacy");
-  assert.ok(!privacy.includes(esc(en.draft)));
-  assert.ok(privacy.includes("09724184")&&privacy.includes("office@origintrophy.com"));
-  for(const slug of ["commercial","preseason","refunds","verification"]) {
+test("every footer policy is published, and none borrows the accepted terms version",async()=>{
+  // Privacy (2026-10-14) and the four remaining policies (lib/legal/policies.ts, 2026-10-15).
+  for(const slug of ["privacy","commercial","preseason","refunds","verification"]) {
     const markup=await policyMarkup(slug);
-    assert.ok(markup.includes(esc(en.draft)),`${slug} must still say it is a draft`);
-    assert.ok(markup.includes(esc(en.draftDesc)),slug);
-    assert.ok(!markup.includes(BUSINESS_PARTICIPATION_TERMS_VERSION),
-      `${slug} must not borrow the participation-terms version`);
+    assert.ok(!markup.includes(esc(en.draft)),slug+" is no longer a draft");
+    assert.ok(!markup.includes(BUSINESS_PARTICIPATION_TERMS_VERSION),slug+" must not borrow the participation-terms version");
   }
-  // The refund/cancellation terms in particular: the participation terms say
-  // they do not exist, and this page must not start claiming they do.
+  for(const slug of ["privacy","commercial","refunds"])assert.ok((await policyMarkup(slug)).includes("09724184"),slug+" names the operator");
+  // The refund terms say what the reconciliation does: a full refund ends the founding place.
   const refunds=await policyMarkup("refunds");
-  assert.ok(refunds.includes(esc(en.refundsText)));
+  assert.ok(refunds.includes("Founding Ten")&&refunds.includes("office@origintrophy.com"));
 });
 
 /* ------------------------------------------------------------------ */
