@@ -45,3 +45,10 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# Temporary bundles written by tests
+.support-info-route-*.mjs
+.auth-copy-test-*.mjs
+.flows-page-test-*.mjs
+.world-route-test-*.mjs
+.ranking-query-*.mjs

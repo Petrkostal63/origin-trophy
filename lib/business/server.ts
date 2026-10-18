@@ -3,6 +3,7 @@ import type { Database } from "../preseason/repository.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
 import { BrandAssetService, type BrandAssetStatus, type PublicBrandLogo } from "./brand-assets.ts";
 import { DatabaseBrandAssetStore } from "./brand-storage.ts";
+import { CompanyProfileService, type CompanyProfile, type PublicCompanyProfile } from "./profile.ts";
 import { BusinessPaymentStepService, type PaymentStepView } from "./payment-step.ts";
 import { BusinessCheckoutService, type EntryQuote } from "./checkout.ts";
 import { BusinessTopupService, type TopupQuote } from "./topup.ts";
@@ -125,4 +126,31 @@ export async function readPublicLogoFor(companyId:string):Promise<PublicBrandLog
 export async function readPublicLogosFor(companyIds:readonly string[]):Promise<Record<string,PublicBrandLogo>> {
   const logos=await Promise.all(companyIds.map(async id=>[id,await readPublicLogoFor(id)] as const));
   return Object.fromEntries(logos.filter((entry):entry is readonly [string,PublicBrandLogo]=>entry[1]!==null));
+}
+
+/** The company profile editor's initial state for a representative, or null. */
+export async function readCompanyProfileFor(accountId:string,companyId:string):Promise<{profile:CompanyProfile;verified:boolean;slug:string|null}|null> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return null;
+  try {
+    const result=await new CompanyProfileService(config.DB as unknown as Database).read(accountId,companyId);
+    return result.status==="ok"?result:null;
+  } catch { return null; }
+}
+
+/** Whether this account may moderate company profiles. */
+export async function isProfileReviewer(accountId:string):Promise<boolean> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return false;
+  try { return await new CompanyProfileService(config.DB as unknown as Database).isReviewer(accountId); }
+  catch { return false; }
+}
+
+/** What a visitor sees of a company's own profile; empty when it cannot be read. */
+export async function readPublicCompanyProfile(companyId:string):Promise<PublicCompanyProfile> {
+  const empty:PublicCompanyProfile={whyHere:"",about:"",links:[],entry:null,hidden:false};
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return empty;
+  try { return await new CompanyProfileService(config.DB as unknown as Database).publicProfile(companyId); }
+  catch { console.error("company_profile_unavailable"); return empty; }
 }

@@ -190,6 +190,7 @@ const STUBS:Record<string,string>={
   "@/lib/auth/viewer":`export async function readViewer(){ return globalThis.__otViewer??null; }`,
   "@/lib/business/server":`
     export async function readDraftFor(){ return null; }
+    export async function readCompanyProfileFor(){ return null; }
     export async function readBrandAssetFor(){ return null; }
     export async function readPaymentStepFor(){ return null; }
     export async function readEntryQuoteFor(){ return null; }
