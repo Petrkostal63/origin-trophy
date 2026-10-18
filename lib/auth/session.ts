@@ -96,6 +96,14 @@ export class SessionService {
     return {token:sessionId+"."+secret,sessionId,expiresAt};
   }
 
+  /** Ends the session a cookie names, whoever owns it; used when a new sign-in replaces it. */
+  async revokeByCookie(cookieValue:string,now:number):Promise<void> {
+    const parsed=parseSessionCookie(cookieValue);
+    if(!parsed)return;
+    await this.db.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason='rotated' WHERE id=? AND token_hash=? AND revoked_at IS NULL")
+      .bind(now,parsed.id,await hashToken(parsed.secret)).all();
+  }
+
   /**
    * A session for a sign-in with Google or Apple (lib/auth/federated.ts). The
    * SQL itself rechecks what that sign-in may open: the identity is linked to

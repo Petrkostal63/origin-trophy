@@ -8,6 +8,7 @@ import { PersistentRateLimiter } from "../lib/auth/rate-limit.ts";
 import { AccountService } from "../lib/auth/accounts.ts";
 import { MINIMUM_ITERATIONS } from "../lib/auth/password.ts";
 import { SessionService } from "../lib/auth/session.ts";
+import { AesGcmSecretProtector } from "../lib/auth/secret-protector.ts";
 import { handleFederatedCallback, handleFederatedStart, BINDING_COOKIE } from "../lib/auth/federated-endpoints.ts";
 import { base64url, clearJwksCache, offeredProviders, SPECS, type OidcEnvironment, type Provider } from "../lib/auth/oidc.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
@@ -231,4 +232,140 @@ test("an unconfigured or unknown provider sends the person back without starting
   assert.equal(response.headers.get("location"),"/sign-in?oauth=unavailable");
   const none=await handleFederatedStart(new Request(`${ORIGIN}/api/auth/oauth/google/start`),context,{},"google");
   assert.equal(none.headers.get("location"),"/sign-in?oauth=unavailable");
+});
+
+// ---- Review follow-ups (independent review of PR #149) ----
+const PROTECTOR=await AesGcmSecretProtector.fromRawKey("test-key-1",new Uint8Array(32).fill(7));
+const count=(sql:DatabaseSync,query:string,...args:SQLInputValue[])=>(sql.prepare(query).get(...args) as {n:number}).n;
+
+async function googleOnlyAccount() {
+  const env=setup();
+  const s=await start(env.context,"google");
+  await callback(env.context,"google",s,provider(googleClaims(s.nonce)).fetcher);
+  return {...env,id:(env.sql.prepare("SELECT id FROM accounts").get() as {id:string}).id};
+}
+
+test("an account opened with Google can set a password through a reset, then sign in with it",async()=>{
+  const {sql,db,id}=await googleOnlyAccount();
+  const accounts=new AccountService(db,MINIMUM_ITERATIONS);
+  const requestId="reset-request-0001";
+  assert.deepEqual(await accounts.preparePasswordResetFulfilment({kind:"password_reset_request",requestId,
+    email:"jana@example.test",requestedAt:NOW},NOW,PROTECTOR),{status:"prepared"});
+  const row=sql.prepare(`SELECT envelope_ciphertext AS ciphertext,envelope_nonce AS nonce,envelope_key_id AS keyId,
+    envelope_version AS version FROM auth_mail_outbox WHERE request_id=?`).get(requestId) as Record<string,unknown>;
+  const opened=await PROTECTOR.open({version:String(row.version),keyId:String(row.keyId),nonce:String(row.nonce),ciphertext:String(row.ciphertext)},requestId);
+  const token=(JSON.parse(opened!) as {token:string}).token;
+  assert.deepEqual(await accounts.completePasswordReset(token,"a brand new long password",NOW+1000),{status:"reset"});
+  assert.equal(count(sql,"SELECT COUNT(*) AS n FROM account_credentials WHERE account_id=?",id),1);
+  const signedIn=await accounts.signIn({email:"jana@example.test",password:"a brand new long password"},NOW+2000);
+  assert.equal(signedIn.status,"authenticated");
+});
+
+test("an unverified, passwordless address gets no reset link",async()=>{
+  const {sql,db}=setup();
+  sql.prepare("INSERT INTO accounts(id,provider,subject,email,created_at) VALUES ('acc-x','google','g-x','nobody@example.test',?)").run(NOW);
+  const accounts=new AccountService(db,MINIMUM_ITERATIONS);
+  assert.deepEqual(await accounts.preparePasswordResetFulfilment({kind:"password_reset_request",requestId:"reset-request-0002",
+    email:"nobody@example.test",requestedAt:NOW},NOW,PROTECTOR),{status:"discarded"});
+});
+
+test("disabled or inactive accounts are refused and audited, and nothing is deleted",async()=>{
+  for(const state of ["disabled","deactivated"]) {
+    const {sql,db,context}=setup();
+    await new AccountService(db,MINIMUM_ITERATIONS).signUp({email:"jana@example.test",password:"correct horse battery staple"},NOW-1000);
+    if(state==="disabled")sql.prepare("UPDATE accounts SET disabled_at=?").run(NOW-10);
+    else sql.prepare("UPDATE accounts SET lifecycle_state='self_deactivated',disabled_at=?").run(NOW-10);
+    const s=await start(context,"google");
+    const response=await callback(context,"google",s,provider(googleClaims(s.nonce)).fetcher);
+    assert.equal(response.headers.get("location"),"/sign-in?oauth=unavailable",state);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM account_credentials"),1,state);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM account_identities"),0,state);
+    assert.equal(count(sql,"SELECT COUNT(*) AS n FROM audit_events WHERE action='account.signin_rejected'"),1,state);
+  }
+});
+
+test("a role granted after linking stops provider sign-in; the subject wins over a changed email",async()=>{
+  const {sql,context,id}=await googleOnlyAccount();
+  const s=await start(context,"google");
+  const moved=await callback(context,"google",s,provider(googleClaims(s.nonce,{email:"jana.new@example.test"})).fetcher);
+  assert.equal(moved.headers.get("location"),"/account","same subject, new address: same account");
+  assert.equal(count(sql,"SELECT COUNT(*) AS n FROM accounts"),1);
+  sql.prepare("INSERT INTO platform_roles(account_id,role,created_at) VALUES (?,?,?)").run(id,"reviewer",NOW);
+  const t=await start(context,"google");
+  const refused=await callback(context,"google",t,provider(googleClaims(t.nonce)).fetcher);
+  assert.equal(refused.headers.get("location"),"/sign-in?oauth=unavailable");
+  assert.ok(!refused.headers.getSetCookie().some(value=>value.startsWith("ot_session=")));
+});
+
+test("a refused privileged address keeps its password and links nothing",async()=>{
+  const {sql,db,context}=setup();
+  await new AccountService(db,MINIMUM_ITERATIONS).signUp({email:"jana@example.test",password:"correct horse battery staple"},NOW-1000);
+  sql.prepare("UPDATE accounts SET totp_secret='x',totp_enrolled_at=?").run(NOW);
+  const s=await start(context,"google");
+  await callback(context,"google",s,provider(googleClaims(s.nonce)).fetcher);
+  assert.equal(count(sql,"SELECT COUNT(*) AS n FROM account_credentials"),1);
+  assert.equal(count(sql,"SELECT COUNT(*) AS n FROM account_identities"),0);
+});
+
+test("callback edge cases fail neutrally: provider error, wrong content type, oversized body",async()=>{
+  const {context}=setup();
+  const s=await start(context,"google");
+  const error=await handleFederatedCallback(new Request(`${ORIGIN}/api/auth/oauth/google/callback?error=access_denied&state=${s.state}`,
+    {headers:{cookie:`${BINDING_COOKIE}=${s.binding}`}}),context,ENV,"google",provider(googleClaims(s.nonce)).fetcher);
+  assert.equal(error.headers.get("location"),"/sign-in?oauth=failed");
+  const a=await start(context,"apple");
+  const wrongType=await handleFederatedCallback(new Request(`${ORIGIN}/api/auth/oauth/apple/callback`,{method:"POST",
+    headers:{cookie:`${BINDING_COOKIE}=${a.binding}`,"content-type":"application/json"},body:"{}"}),context,ENV,"apple");
+  assert.equal(wrongType.headers.get("location"),"/sign-in?oauth=failed");
+  const big=await handleFederatedCallback(new Request(`${ORIGIN}/api/auth/oauth/apple/callback`,{method:"POST",
+    headers:{cookie:`${BINDING_COOKIE}=${a.binding}`,"content-type":"application/x-www-form-urlencoded","content-length":"99999"},
+    body:"x=".padEnd(99999,"y")}),context,ENV,"apple");
+  assert.equal(big.headers.get("location"),"/sign-in?oauth=failed");
+});
+
+test("ID-token claims: array audience accepted; a string-false email and a future iat refused; a rotated key is fetched",async()=>{
+  {
+    const {context}=setup();
+    const s=await start(context,"google");
+    const ok=await callback(context,"google",s,provider(googleClaims(s.nonce,{aud:["other","google-client"]})).fetcher);
+    assert.equal(ok.headers.get("location"),"/account");
+  }
+  for(const extra of [{email_verified:"false"},{iat:NOW/1000+3600}]) {
+    const {context}=setup();
+    const s=await start(context,"google");
+    assert.equal((await callback(context,"google",s,provider(googleClaims(s.nonce,extra)).fetcher)).headers.get("location"),"/sign-in?oauth=failed");
+  }
+  // The cache holds k1 only; a token signed with a newly published k2 triggers one refetch.
+  const {context}=setup();
+  const warm=await start(context,"google");
+  await callback(context,"google",warm,provider(googleClaims(warm.nonce)).fetcher);
+  const rotatedJwk={...await crypto.subtle.exportKey("jwk",otherRsa.publicKey),kid:"k2",alg:"RS256"};
+  const s=await start(context,"google");
+  const token=await idToken(googleClaims(s.nonce),otherRsa.privateKey,"k2");
+  const fetcher=async(url:string)=>url===SPECS.google.token?new Response(JSON.stringify({id_token:token}))
+    :new Response(JSON.stringify({keys:[publicJwk,rotatedJwk]}));
+  assert.equal((await callback(context,"google",s,fetcher)).headers.get("location"),"/account");
+});
+
+test("a malformed Apple key: Apple is not offered, and a callback fails neutrally instead of crashing",async()=>{
+  const broken={...ENV,APPLE_PRIVATE_KEY:"-----BEGIN PRIVATE KEY-----\nnot-a-key\n-----END PRIVATE KEY-----"};
+  assert.deepEqual(offeredProviders(broken),["google"]);
+  const {context}=setup();
+  const s=await start(context,"apple");
+  const garbage={...ENV,APPLE_PRIVATE_KEY:"-----BEGIN PRIVATE KEY-----\n"+"A".repeat(200)+"\n-----END PRIVATE KEY-----"};
+  const response=await handleFederatedCallback(new Request(`${ORIGIN}/api/auth/oauth/apple/callback`,{method:"POST",
+    headers:{cookie:`${BINDING_COOKIE}=${s.binding}`,"content-type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({code:"abc",state:s.state})}),context,garbage,"apple",provider({}).fetcher);
+  assert.equal(response.status,303);
+  assert.equal(response.headers.get("location"),"/sign-in?oauth=failed");
+  assert.match(response.headers.getSetCookie().join("\n"),new RegExp(`${BINDING_COOKIE}=;.*Max-Age=0`));
+});
+
+test("a sign-in replaces and revokes the session this browser already had",async()=>{
+  const {sql,db,context,id}=await googleOnlyAccount();
+  const old=await new SessionService(db).create(id,NOW);
+  const s=await start(context,"google");
+  await handleFederatedCallback(new Request(`${ORIGIN}/api/auth/oauth/google/callback?code=abc&state=${s.state}`,
+    {headers:{cookie:`${BINDING_COOKIE}=${s.binding}; ot_session=${old.token}`}}),context,ENV,"google",provider(googleClaims(s.nonce)).fetcher);
+  assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_sessions WHERE id=? AND revoked_at IS NOT NULL",old.sessionId),1);
 });

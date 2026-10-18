@@ -44,7 +44,13 @@ export function clientId(provider:Provider,env:OidcEnvironment):string|null {
   if(provider==="google")return env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET?env.GOOGLE_CLIENT_ID:null;
   return env.APPLE_CLIENT_ID&&env.APPLE_TEAM_ID&&env.APPLE_SIGNER_ID&&env.APPLE_PRIVATE_KEY?env.APPLE_CLIENT_ID:null;
 }
-export const offeredProviders=(env:OidcEnvironment):Provider[]=>PROVIDERS.filter(provider=>clientId(provider,env)!==null);
+export const offeredProviders=(env:OidcEnvironment):Provider[]=>PROVIDERS.filter(provider=>clientId(provider,env)!==null
+  &&(provider!=="apple"||applePemLooksValid(env.APPLE_PRIVATE_KEY??"")));
+/** A PEM body that decodes - catches the common "literal \\n" paste before any visitor sees an Apple button. */
+export function applePemLooksValid(pem:string):boolean {
+  const body=pem.replace(/\\n/g,"\n").replace(/-----[^-]+-----/g,"").replace(/\s+/g,"");
+  try { return body.length>100&&atob(body).length>60; } catch { return false; }
+}
 
 export const callbackUrl=(appOrigin:string,provider:Provider)=>`${appOrigin}/api/auth/oauth/${provider}/callback`;
 
@@ -82,7 +88,7 @@ export async function authorizeUrl(provider:Provider,input:{clientId:string;appO
 
 /** Apple's client secret: a short-lived ES256 JWT signed with the .p8 key. */
 export async function appleClientSecret(env:OidcEnvironment,nowMs:number):Promise<string> {
-  const pem=(env.APPLE_PRIVATE_KEY??"").replace(/-----[^-]+-----/g,"").replace(/\s+/g,"");
+  const pem=(env.APPLE_PRIVATE_KEY??"").replace(/\\n/g,"\n").replace(/-----[^-]+-----/g,"").replace(/\s+/g,"");
   const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),
     {name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   const encode=(value:object)=>base64url(new TextEncoder().encode(JSON.stringify(value)));

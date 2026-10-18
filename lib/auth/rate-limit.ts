@@ -100,6 +100,9 @@ export function trustedClientIdentity(request:Request):string {
 export const AUTH_RATE_RULES={
   signUp:{limit:5,windowMs:60*60*1000},
   signIn:{limit:10,windowMs:15*60*1000},
+  // Starting a Google/Apple sign-in, per client: its own budget, so it never
+  // locks a person out of password sign-in or the other way round.
+  federatedStart:{limit:20,windowMs:15*60*1000},
   // Keyed on the identifier typed into the form rather than on the source, so
   // guesses against one account are capped however many sources they come from.
   // Tighter than the per-source limit because a real person signing in to the

@@ -569,8 +569,12 @@ export class AccountService {
     // unique index and commits with the token, so a replay finds the first
     // fulfilment and stops before a second token, audit event or mail exists.
     if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
+    // An account opened with Google or Apple has no password yet; a reset is
+    // how it gets one (and with it deactivation and deletion), but only once the
+    // address itself is verified - the provider verified it at sign-in.
     const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
-      JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
+      LEFT JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL
+        AND (c.account_id IS NOT NULL OR a.email_verified_at IS NOT NULL)`)
       .bind(parsed.data).first<{id:string;email:string}>();
     if(!account)return {status:"discarded"};
 

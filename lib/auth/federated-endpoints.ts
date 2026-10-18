@@ -1,6 +1,6 @@
 import { chooseLocale } from "../i18n/locales.ts";
 import { clientIdentity, guardRate, readCookie, type AuthContext } from "./http.ts";
-import { sessionCookie } from "./cookies.ts";
+import { readSessionCookie, sessionCookie } from "./cookies.ts";
 import { csrfCookie } from "./csrf.ts";
 import { SESSION_LIFETIME_MS } from "./session.ts";
 import { FederatedSignInService, STATE_LIFETIME_MS } from "./federated.ts";
@@ -36,7 +36,7 @@ export async function handleFederatedStart(request:Request,context:AuthContext,e
   if(!isProvider(providerName))return redirect(failed("unavailable"));
   const id=clientId(providerName,env);
   if(!id)return redirect(failed("unavailable"));
-  const limited=await guardRate(context,"signIn",clientIdentity(request));
+  const limited=await guardRate(context,"federatedStart",clientIdentity(request));
   if(limited)return redirect(failed("failed"));
   const binding=randomToken();
   const {state,nonce,verifier}=await new FederatedSignInService(context.db).begin(providerName,binding,context.now());
@@ -46,6 +46,18 @@ export async function handleFederatedStart(request:Request,context:AuthContext,e
 
 export async function handleFederatedCallback(request:Request,context:AuthContext,env:OidcEnvironment,providerName:string,
   fetcher:Fetch=fetch):Promise<Response> {
+  // Any error after this point - a malformed provider key, a database that
+  // threw - lands on the same neutral failure, never a 500 with the binding
+  // cookie left behind. Nothing is signed in by an exception.
+  try { return await callbackSteps(request,context,env,providerName,fetcher); }
+  catch {
+    const clear=isProvider(providerName)?[bindingCookie(providerName,"",context.secureCookies,0)]:[];
+    return redirect(failed("failed"),clear);
+  }
+}
+
+async function callbackSteps(request:Request,context:AuthContext,env:OidcEnvironment,providerName:string,
+  fetcher:Fetch):Promise<Response> {
   if(!isProvider(providerName))return redirect(failed("unavailable"));
   const provider=providerName;
   const id=clientId(provider,env);
@@ -55,6 +67,8 @@ export async function handleFederatedCallback(request:Request,context:AuthContex
   if(request.method==="POST") {
     const type=request.headers.get("content-type")??"";
     if(!type.startsWith("application/x-www-form-urlencoded"))return redirect(failed("failed"),[clear]);
+    const declared=Number(request.headers.get("content-length")??"0");
+    if(!Number.isFinite(declared)||declared>16384)return redirect(failed("failed"),[clear]);
     const text=await request.text();
     if(text.length>16384)return redirect(failed("failed"),[clear]);
     params=new URLSearchParams(text);
@@ -74,7 +88,14 @@ export async function handleFederatedCallback(request:Request,context:AuthContex
   const result=await service.resolve(identity,locale,now);
   if(result.status!=="ok")return redirect(failed(result.reason),[clear]);
   const session=await service.sessions.createFederated(result.accountId,provider,identity.subject,now);
-  if(!session)return redirect(failed("unavailable"),[clear]);
+  if(!session) {
+    await service.refused(provider,result.accountId,"session_refused",now);
+    return redirect(failed("unavailable"),[clear]);
+  }
+  // The session this browser held before, if any, ends here rather than
+  // living on unseen behind the replaced cookie.
+  const previous=readSessionCookie(request.headers.get("cookie"));
+  if(previous)await service.sessions.revokeByCookie(previous,now);
   const rotated=await context.csrf.issue(session.sessionId);
   return redirect("/account",[clear,
     sessionCookie({APP_ENV:context.secureCookies?"production":"development",APP_BASE_URL:context.appOrigin},
