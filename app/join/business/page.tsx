@@ -5,6 +5,9 @@ import { readRankFor } from "@/lib/business/rank-server";
 import { revealCopy } from "@/lib/i18n/rank-reveal";
 import { RankReveal } from "@/components/rank-reveal";
 import { readViewer } from "@/lib/auth/viewer";
+import { readCompanyProfileFor } from "@/lib/business/server";
+import { profileCopy } from "@/lib/i18n/profile-copy";
+import { CompanyProfileEditor } from "@/components/company-profile-editor";
 import { readBrandAssetFor, readDraftFor, readEntryQuoteFor, readPaymentStepFor, readTopupQuoteFor } from "@/lib/business/server";
 import { TopupPanel } from "@/components/topup-panel";
 import { BusinessApplicationForm } from "@/components/business-application-form";
@@ -52,6 +55,8 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
   // Once the entry is confirmed, where the company now stands - for the reveal.
   const rank=draft?.companyId&&payment?.unlocked?await readRankFor(draft.companyId):null;
   const ownName=rank?.rows.find(row=>row.own)?.name??null;
+  // The company's own public profile, once it is approved (lib/business/profile.ts).
+  const profile=draft?.companyId?await readCompanyProfileFor(viewer.accountId,draft.companyId):null;
 
   // A submitted application is no longer a form, so the page stops describing
   // itself as one rather than inviting somebody to come back and keep editing -
@@ -73,6 +78,9 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
     <BusinessApplicationForm initialDraft={draft} messages={t}/>
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand} messages={t}/>
+
+    {profile&&draft?.companyId&&<CompanyProfileEditor companyId={draft.companyId} slug={profile.slug} initial={profile.profile}
+      verified={profile.verified} copy={profileCopy(locale)}/>}
 
     {/* The payment step, reported from the server's own unlock decision, with
         the test-mode checkout when the server says it may open, and plainly

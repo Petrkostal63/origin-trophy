@@ -1097,3 +1097,12 @@ export const oauthStates=sqliteTable("oauth_states",{
   verifier:text("verifier").notNull(),bindingHash:text("binding_hash").notNull(),
   createdAt:integer("created_at").notNull(),expiresAt:integer("expires_at").notNull(),
 },t=>[index("oauth_states_expiry").on(t.expiresAt),check("oauth_states_provider",sql`${t.provider} IN ('google','apple')`)]);
+
+// A company's own profile (migration 0036): why it is here, a description and
+// validated links (lib/business/profile.ts). Written by its representatives.
+export const companyProfiles=sqliteTable("company_profiles",{
+  companyId:text("company_id").primaryKey().references(()=>companies.id),
+  whyHere:text("why_here").notNull().default(""),about:text("about").notNull().default(""),
+  linksJson:text("links_json").notNull().default("[]"),
+  updatedBy:text("updated_by").notNull().references(()=>accounts.id),updatedAt:integer("updated_at").notNull(),
+},t=>[check("company_profiles_lengths",sql`length(${t.whyHere})<=160 AND length(${t.about})<=2000 AND length(${t.linksJson})<=4000`)]);
