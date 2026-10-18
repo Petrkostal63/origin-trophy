@@ -6,10 +6,10 @@ import type { Locale } from "./locales.ts";
  */
 export type RevealCopy={kicker:string;place:string;of:string;founding:string;support:string;board:string;close:string;replay:string;test:string;note:string};
 
-const en:RevealCopy={kicker:"You are on the board",place:"#{n}",of:"of {n} companies",founding:"Founding Ten · place {n}",
+const en:RevealCopy={kicker:"Welcome among the founders",place:"#{n}",of:"of {n} companies",founding:"Founding company no. {n} of 10",
   support:"Your confirmed support",board:"See the board",close:"Close",replay:"Show my place",
   test:"Test payment: this place is on the test board only.",note:"Sponsored position, ordered by confirmed support. It is not a quality rating."};
-const cs:RevealCopy={kicker:"Jsi na žebříčku",place:"#{n}",of:"z {n} firem",founding:"Founding Ten · místo {n}",
+const cs:RevealCopy={kicker:"Vítejte mezi zakladateli",place:"#{n}",of:"z {n} firem",founding:"Zakládající firma č. {n} z 10",
   support:"Tvoje potvrzená podpora",board:"Zobrazit žebříček",close:"Zavřít",replay:"Ukázat mé místo",
   test:"Testovací platba: toto místo je jen v testovacím žebříčku.",note:"Sponzorovaná pozice podle potvrzené podpory. Není to hodnocení kvality."};
 
