@@ -159,7 +159,7 @@ export const en = {
   perk1: "On the world board",
   perk1Desc: "Your company’s name on the public board, open to anyone, anywhere. The top three stand on the podium.",
   perk2: "Your own company page",
-  perk2Desc: "Logo, description, country and sector on a page of your own, marked as a company the platform has verified.",
+  perk2Desc: "Logo, description, country and sector on a page of your own, showing how the company was verified.",
   perk3: "First at home",
   perk3Desc: "The board can be viewed by country and by sector. Being the first company from your country or your field starts here.",
   perk4: "A card to share",

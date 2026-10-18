@@ -143,4 +143,18 @@ test("the public basis: a person's review, the register, or only the domain - un
   assert.equal((await service.publicProfile("co")).basis,"domain","an unrecognised basis is the weakest");
   accept("e4","stranger",{notes:"Checked by hand"},NOW+3);
   assert.equal((await service.publicProfile("co")).basis,"review","the latest approval decides");
+  accept("e5",null,{auto:true,basis:"domain"},NOW+4);
+  assert.equal((await service.publicProfile("co")).basis,"domain","also when a later automatic approval follows a person's");
+});
+
+test("each basis has its own words, and only a person's review is a plain verified company",async()=>{
+  const {profileCopy}=await import("../lib/i18n/profile-copy.ts");
+  for(const locale of ["cs","en"] as const) {
+    const copy=profileCopy(locale);
+    assert.ok(copy.domainVerified&&copy.domainVerifiedNote&&copy.registerVerified&&copy.registerVerifiedNote,locale);
+    assert.notEqual(copy.domainVerified,copy.registerVerified);
+  }
+  assert.match(profileCopy("cs").registerVerified,/ARES/,"ARES, not the commercial register: it lists sole traders too");
+  const page=readFileSync("app/companies/[slug]/page.tsx","utf8");
+  assert.ok(page.includes("pcopy.domainVerifiedNote")&&page.includes("pcopy.registerVerifiedNote"));
 });
