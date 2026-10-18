@@ -14,6 +14,7 @@ export function CompanyProfilePublic({profile,copy,locale}:{profile:PublicCompan
   return <section className="company-profile" aria-label={copy.whyHereLabel}>
     {entry&&<p className="company-entry">{(entry.foundingTen?copy.foundingEntry:copy.entry)
       .replace("{n}",new Intl.NumberFormat(locale).format(entry.ordinal)).replace("{date}",date)}</p>}
+    {(whyHere||about||links.length>0)&&<p className="company-own-words">{copy.ownWords}</p>}
     {whyHere&&<blockquote className="company-why" dir="auto">„{whyHere}“</blockquote>}
     {about&&<div className="company-about" dir="auto">{about.split("\n\n").map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div>}
     {links.length>0&&<ul className="company-links" aria-label={copy.linksLabel}>

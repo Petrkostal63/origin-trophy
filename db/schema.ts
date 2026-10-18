@@ -1105,4 +1105,5 @@ export const companyProfiles=sqliteTable("company_profiles",{
   whyHere:text("why_here").notNull().default(""),about:text("about").notNull().default(""),
   linksJson:text("links_json").notNull().default("[]"),
   updatedBy:text("updated_by").notNull().references(()=>accounts.id),updatedAt:integer("updated_at").notNull(),
+  hiddenAt:integer("hidden_at"),hiddenBy:text("hidden_by"),hiddenReason:text("hidden_reason"),
 },t=>[check("company_profiles_lengths",sql`length(${t.whyHere})<=160 AND length(${t.about})<=2000 AND length(${t.linksJson})<=4000`)]);

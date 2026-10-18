@@ -138,9 +138,17 @@ export async function readCompanyProfileFor(accountId:string,companyId:string):P
   } catch { return null; }
 }
 
+/** Whether this account may moderate company profiles. */
+export async function isProfileReviewer(accountId:string):Promise<boolean> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return false;
+  try { return await new CompanyProfileService(config.DB as unknown as Database).isReviewer(accountId); }
+  catch { return false; }
+}
+
 /** What a visitor sees of a company's own profile; empty when it cannot be read. */
 export async function readPublicCompanyProfile(companyId:string):Promise<PublicCompanyProfile> {
-  const empty:PublicCompanyProfile={whyHere:"",about:"",links:[],entry:null};
+  const empty:PublicCompanyProfile={whyHere:"",about:"",links:[],entry:null,hidden:false};
   const config=env as {DB?:D1Database};
   if(!config.DB)return empty;
   try { return await new CompanyProfileService(config.DB as unknown as Database).publicProfile(companyId); }

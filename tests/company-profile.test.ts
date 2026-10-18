@@ -37,23 +37,30 @@ function seed(sql:DatabaseSync,verification="verified") {
 }
 
 test("links: https on the network's own host, never a look-alike",()=>{
-  assert.deepEqual(cleanLink("linkedin","https://www.linkedin.com/company/kovarna"),{network:"linkedin",url:"https://www.linkedin.com/company/kovarna"});
-  assert.equal(cleanLink("instagram","instagram.com/kovarna")?.url,"https://instagram.com/kovarna","a bare host gets https");
+  assert.deepEqual(cleanLink("linkedin","https://www.linkedin.com/company/kovarna","kovarna.cz"),{network:"linkedin",url:"https://www.linkedin.com/company/kovarna"});
+  assert.equal(cleanLink("instagram","instagram.com/kovarna","kovarna.cz")?.url,"https://instagram.com/kovarna","a bare host gets https");
   for(const [network,url] of [["linkedin","https://linkedin.com.evil.example/x"],["linkedin","http://linkedin.com/company/x"],
     ["facebook","https://facebook.com/"],["x","javascript:alert(1)"],["website","https://user:pass@kovarna.cz"],
     ["youtube","https://youtube.com:8443/@x"],["myspace","https://myspace.com/x"],["website","https://10.0.0.1/"]] as const)
-    assert.equal(cleanLink(network,url),null,`${network} ${url}`);
-  assert.equal(cleanLink("website","https://kovarna.cz")?.url,"https://kovarna.cz/");
-  assert.deepEqual(readLinks("not json"),[]);
+    assert.equal(cleanLink(network,url,"kovarna.cz"),null,`${network} ${url}`);
+  assert.equal(cleanLink("website","https://kovarna.cz","kovarna.cz")?.url,"https://kovarna.cz/");
+  assert.deepEqual(readLinks("not json","kovarna.cz"),[]);
+  // The website must be the company's own domain; no punycode; no redirectors (review of #152).
+  assert.equal(cleanLink("website","https://accounts-google.com.login.example/x","kovarna.cz"),null);
+  assert.equal(cleanLink("website","https://shop.kovarna.cz/","kovarna.cz")?.url,"https://shop.kovarna.cz/");
+  assert.equal(cleanLink("instagram","https://instagram.com/xn--pple-43d","kovarna.cz")?.network,"instagram","a path may look like anything");
+  assert.equal(cleanLink("website","https://xn--kovrna-wta.cz/","xn--kovrna-wta.cz"),null,"punycode hosts are refused");
+  assert.equal(cleanLink("facebook","https://l.facebook.com/l.php?u=https%3A%2F%2Fevil.example","kovarna.cz"),null);
+  assert.equal(cleanLink("youtube","https://www.youtube.com/redirect?q=https://evil.example","kovarna.cz"),null);
 });
 
 test("validation: lengths, link count, invisible characters stripped",()=>{
-  assert.equal(validateProfile({whyHere:"x".repeat(141)}).status,"rejected");
-  assert.equal(validateProfile({about:"x".repeat(1501)}).status,"rejected");
+  assert.equal(validateProfile({whyHere:"x".repeat(141)},"kovarna.cz").status,"rejected");
+  assert.equal(validateProfile({about:"x".repeat(1501)},"kovarna.cz").status,"rejected");
   const many=Array.from({length:MAX_LINKS+1},(_,i)=>({network:"website",url:`https://a${i}.cz`}));
-  assert.deepEqual(validateProfile({links:many}),{status:"rejected",reason:"too_many_links"});
-  assert.deepEqual(validateProfile({links:[{network:"linkedin",url:"https://evil.example/x"}]}),{status:"rejected",reason:"invalid_link"});
-  const ok=validateProfile({whyHere:"  Kovárna ‮od 1994  ",about:"A\r\n\r\n\r\nB",links:[{network:"website",url:""},{network:"website",url:"https://kovarna.cz"}]});
+  assert.deepEqual(validateProfile({links:many},"kovarna.cz"),{status:"rejected",reason:"too_many_links"});
+  assert.deepEqual(validateProfile({links:[{network:"linkedin",url:"https://evil.example/x"}]},"kovarna.cz"),{status:"rejected",reason:"invalid_link"});
+  const ok=validateProfile({whyHere:"  Kovárna ‮od 1994﻿  ",about:"A\r\n\r\n\r\nB",links:[{network:"website",url:""},{network:"website",url:"https://kovarna.cz"}]},"kovarna.cz");
   assert.ok(ok.status==="ok");
   assert.equal(ok.profile.whyHere,"Kovárna od 1994");
   assert.equal(ok.profile.about,"A\n\nB");
@@ -94,4 +101,28 @@ test("the public profile carries the live entry number and date",async()=>{
     VALUES ('co','preseason','live',7,?,'o1',1)`).run(NOW);
   const shown=await new CompanyProfileService(adapter(sql)).publicProfile("co");
   assert.deepEqual(shown.entry,{ordinal:7,confirmedAt:NOW,foundingTen:true});
+});
+
+test("a reviewer hides a profile and brings it back; the company cannot unhide it; strangers cannot hide",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare("INSERT INTO accounts(id,provider,subject,email,email_verified_at,work_email_verified_at,created_at) VALUES ('rev','password','r@ot.test','r@ot.test',?,?,?)").run(NOW,NOW,NOW);
+  sql.prepare("INSERT INTO platform_roles(account_id,role,created_at) VALUES ('rev','reviewer',?)").run(NOW);
+  const service=new CompanyProfileService(adapter(sql));
+  await service.save("owner","co",{whyHere:"Nejlepší kvalita na světě!"},NOW);
+  assert.deepEqual(await service.setHidden("stranger","co",true,"spam text",NOW),{status:"rejected",reason:"forbidden"});
+  assert.deepEqual(await service.setHidden("rev","co",true,"x",NOW),{status:"rejected",reason:"reason_required"});
+  assert.deepEqual(await service.setHidden("rev","co",true,"Quality claim on a sponsored board",NOW+1),{status:"done"});
+  const hidden=await service.publicProfile("co");
+  assert.equal(hidden.hidden,true);assert.equal(hidden.whyHere,"");assert.deepEqual(hidden.links,[]);
+  await service.save("owner","co",{whyHere:"Changed"},NOW+2);
+  assert.equal((await service.publicProfile("co")).whyHere,"","the company's save does not unhide it");
+  assert.deepEqual(await service.setHidden("rev","co",false,"",NOW+3),{status:"done"});
+  assert.equal((await service.publicProfile("co")).whyHere,"Changed");
+  assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action IN ('company.profile_hidden','company.profile_restored')").get() as {n:number}).n,2);
+});
+
+test("a viewer-role member cannot save",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare("UPDATE memberships SET role='viewer'").run();
+  assert.deepEqual(await new CompanyProfileService(adapter(sql)).save("owner","co",{whyHere:"No"},NOW),{status:"rejected",reason:"forbidden"});
 });
