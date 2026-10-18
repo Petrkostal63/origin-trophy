@@ -51,3 +51,38 @@ export async function lookupAres(ico:string,fetcher:Fetch=fetch):Promise<AresRes
     return company?{status:"found",company}:{status:"not_found"};
   } catch { return {status:"unavailable"}; }
 }
+
+/** The statistical register (ARES RES): the company's employee-count category, as the CZSO code. */
+export const ARES_RES_URL="https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-res/";
+
+/**
+ * The CZSO employee category of a company: a code (e.g. 330 = 250-499
+ * employees, 510 = 10,000+), null when the register holds none, or
+ * "unavailable" when the register could not be read. Callers must treat
+ * "unavailable" as unknown, never as small (independent review of #153).
+ */
+export type AresSize={status:"found";code:number|null}|{status:"unavailable"};
+export async function lookupAresSize(ico:string,fetcher:Fetch=fetch):Promise<AresSize> {
+  if(!isCzechIco(ico))return {status:"unavailable"};
+  try {
+    const response=await fetcher(ARES_RES_URL+ico,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
+    if(response.status===404)return {status:"found",code:null};
+    if(!response.ok)return {status:"unavailable"};
+    const body=await response.json() as {zaznamy?:{primarniZaznam?:unknown;statistickeUdaje?:{kategoriePoctuPracovniku?:unknown}}[]};
+    if(!Array.isArray(body.zaznamy))return {status:"unavailable"};
+    const record=body.zaznamy.find(item=>item?.primarniZaznam===true)??body.zaznamy[0];
+    if(!record)return {status:"found",code:null};
+    const raw=record.statistickeUdaje?.kategoriePoctuPracovniku;
+    if(raw===undefined||raw===null||raw==="")return {status:"found",code:null};
+    const code=Number(raw);
+    // "000" (no employees) is a known category: the smallest companies.
+    return Number.isInteger(code)&&code>=0?{status:"found",code}:{status:"unavailable"};
+  } catch { return {status:"unavailable"}; }
+}
+
+/**
+ * Small enough to be approved through its imprint: a known category under 250
+ * employees (CZSO codes below 330). Large companies, an unknown category
+ * (no record, or 990 "not stated") and an unreadable register all go to a person.
+ */
+export const isSmallCompany=(size:AresSize)=>size.status==="found"&&size.code!==null&&size.code<330;

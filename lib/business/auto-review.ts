@@ -1,6 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
-import { isCzechIco, lookupAres, normalizeIco } from "./ares.ts";
+import { isCzechIco, isSmallCompany, lookupAres, lookupAresSize, normalizeIco } from "./ares.ts";
 
 /**
  * Automatic approval of clear-cut company applications (founder decision,
@@ -16,9 +16,14 @@ import { isCzechIco, lookupAres, normalizeIco } from "./ares.ts";
  * 2. business  - the domain is an ordinary company domain: not a public or ISP
  *                mailbox provider, not shared hosting, not academic, ASCII.
  * 3. website   - the company's website is on that domain.
- * 4. brand     - the domain's name IS the company's name: its registrable label
- *                appears in the display or legal name (or the other way round),
- *                so claiming "Škoda Auto" needs control of Škoda's own domain.
+ * 4. brand     - the domain is tied to the company, one of two ways:
+ *                a) its registrable label IS the folded legal name
+ *                   (skoda-auto.cz for ŠKODA AUTO a.s.), or
+ *                b) Czech companies whose website is named differently: the
+ *                   site's own pages (imprint, contact, terms) show the exact
+ *                   legal name AND IČO, ARES confirms them, and the company has
+ *                   fewer than 250 employees - large, well-known companies are
+ *                   the ones worth impersonating, so they always go to a person.
  * 5. name      - the public display name matches the legal name.
  * 6. unique    - no other verified company already holds that name or domain.
  * 7. age       - the domain was registered at least 180 days ago (RDAP).
@@ -34,7 +39,7 @@ import { isCzechIco, lookupAres, normalizeIco } from "./ares.ts";
  */
 export const MIN_DOMAIN_AGE_DAYS=180;
 
-export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry";
+export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry"|"imprint"|"size"|"history"|"cap";
 export type Signal={name:SignalName;passed:boolean|null;detail:string};
 export type Evaluation={eligible:boolean;signals:Signal[]};
 export type AutoReviewMode="on"|"cz"|"off";
@@ -159,6 +164,129 @@ export async function siteAnswers(domain:string,fetcher:Fetch):Promise<boolean> 
   } catch { return false; }
 }
 
+/** The pages where companies publish their legal identity; all are read in parallel. */
+export const IMPRINT_PATHS=["/","/kontakt","/kontakty","/o-nas","/impressum","/imprint","/obchodni-podminky","/vop","/contact","/about","/legal"];
+const MAX_PAGE_BYTES=512*1024;
+/** The imprint must have been public this long: a planted IČO cannot be backdated in the archive. */
+export const MIN_IMPRINT_HISTORY_DAYS=180;
+/** At most this many automatic approvals per 24 hours; the rest wait for a person. */
+export const AUTO_APPROVALS_PER_DAY=10;
+
+const NBSP=String.fromCharCode(160);
+const NAMED_ENTITIES:Record<string,string>={nbsp:" ",amp:"&",quot:'"',apos:"'",lt:"<",gt:">",
+  aacute:"á",eacute:"é",iacute:"í",oacute:"ó",uacute:"ú",yacute:"ý",ecaron:"ě",scaron:"š",ccaron:"č",rcaron:"ř",
+  zcaron:"ž",dcaron:"ď",tcaron:"ť",ncaron:"ň",uring:"ů",Aacute:"Á",Eacute:"É",Iacute:"Í",Oacute:"Ó",Uacute:"Ú",
+  Yacute:"Ý",Ecaron:"Ě",Scaron:"Š",Ccaron:"Č",Rcaron:"Ř",Zcaron:"Ž",Dcaron:"Ď",Tcaron:"Ť",Ncaron:"Ň",Uring:"Ů",
+  auml:"ä",ouml:"ö",uuml:"ü",szlig:"ß",Auml:"Ä",Ouml:"Ö",Uuml:"Ü"};
+
+/** Page text: scripts and tags removed, entities decoded (named, decimal and hex). */
+export function pageText(html:string):string {
+  return html.replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi," ").replace(/<[^>]+>/g," ")
+    .replace(/&#x([0-9a-f]{1,6});/gi,(_,hex:string)=>{const code=parseInt(hex,16);return code>0&&code<0x110000?String.fromCodePoint(code):" ";})
+    .replace(/&#([0-9]{1,7});/g,(_,dec:string)=>{const code=Number(dec);return code>0&&code<0x110000?String.fromCodePoint(code):" ";})
+    .replace(/&([a-z]+);/gi,(_,name:string)=>NAMED_ENTITIES[name]??" ")
+    .split(NBSP).join(" ");
+}
+
+/**
+ * The IČOs a page states: every standalone 8-digit number, and a number written
+ * with spaces or dots right after an "IČ"/"IČO"/"ID" label (IČO: 261 68 685).
+ * Digits are never glued to a following number such as a phone.
+ */
+export function icosOnPage(text:string):Set<string> {
+  const found=new Set<string>();
+  for(const match of text.matchAll(/(?<!\d)\d{8}(?!\d)/g))found.add(match[0]);
+  const folded=text.normalize("NFD").replace(/\p{M}/gu,"");
+  for(const match of folded.matchAll(/\b(?:IC|ICO|ID)\b\s*[:.]?\s*((?:\d[ .]?){7}\d)(?![\d])/gi))
+    found.add(match[1].replace(/[ .]/g,""));
+  return found;
+}
+
+/** The legal name and the IČO both appear in the text. */
+export function imprintShows(text:string,legalName:string,ico:string):boolean {
+  const name=foldCompanyName(legalName);
+  if(name.length<5||!/^\d{8}$/.test(ico))return false;
+  const folded=text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  return folded.includes(name)&&icosOnPage(text).has(ico);
+}
+
+/** Reads at most MAX_PAGE_BYTES of a body, whatever the server says about its length. */
+async function readLimited(response:Response):Promise<string|null> {
+  if(!response.body)return null;
+  const reader=response.body.getReader();
+  const chunks:Uint8Array[]=[];let total=0;
+  try {
+    for(;;) {
+      const {done,value}=await reader.read();
+      if(done)break;
+      total+=value.byteLength;
+      if(total>MAX_PAGE_BYTES){await reader.cancel().catch(()=>{});break;}
+      chunks.push(value);
+    }
+  } catch { return null; }
+  const bytes=new Uint8Array(Math.min(total,MAX_PAGE_BYTES));
+  let offset=0;for(const chunk of chunks){bytes.set(chunk.subarray(0,bytes.length-offset),offset);offset+=chunk.byteLength;if(offset>=bytes.length)break;}
+  return new TextDecoder("utf-8",{fatal:false}).decode(bytes);
+}
+
+async function readPage(url:string,domain:string,fetcher:Fetch,hops=1):Promise<string|null> {
+  try {
+    const response=await fetcher(url,{redirect:"manual",signal:AbortSignal.timeout(6000),
+      headers:{"User-Agent":"OriginTrophy-Verification/1.0 (+https://origintrophy.com/policies/verification)"}});
+    if(response.status>=300&&response.status<400&&hops>0) {
+      const location=response.headers.get("location");
+      if(!location)return null;
+      const next=new URL(location,url).toString();
+      return websiteOnDomain(next,domain)&&next.startsWith("https://")?readPage(next,domain,fetcher,hops-1):null;
+    }
+    if(!response.ok||!/html|text/i.test(response.headers.get("content-type")??"text/html"))return null;
+    return await readLimited(response);
+  } catch { return null; }
+}
+
+/** The first imprint path whose page shows the legal name and IČO, read in parallel; or null. */
+export async function findImprint(domain:string,legalName:string,ico:string,fetcher:Fetch):Promise<string|null> {
+  if(!plainHostname(domain))return null;
+  const pages=await Promise.all(IMPRINT_PATHS.map(path=>readPage(`https://${domain}${path}`,domain,fetcher)));
+  const index=pages.findIndex(html=>html!==null&&imprintShows(pageText(html),legalName,ico));
+  return index<0?null:IMPRINT_PATHS[index];
+}
+
+const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
+
+/**
+ * The imprint was already public at least MIN_IMPRINT_HISTORY_DAYS ago: the
+ * Internet Archive's snapshot of the same page from before that date shows
+ * the same legal name and IČO. Someone who plants another company's identity
+ * on their own page today cannot backdate the archive. No snapshot, or an
+ * archive that does not answer, means no.
+ */
+export async function imprintHistory(domain:string,path:string,legalName:string,ico:string,now:number,
+  registeredAt:number|null,fetcher:Fetch):Promise<string|null> {
+  // The snapshot must be from the domain's CURRENT registration: a dropped
+  // domain re-registered by someone else still carries the old company's
+  // archived imprint (review of #153, finding 1).
+  if(!plainHostname(domain)||registeredAt===null)return null;
+  const cutoff=now-MIN_IMPRINT_HISTORY_DAYS*86_400_000;
+  try {
+    const lookup=await fetcher(`https://archive.org/wayback/available?url=${encodeURIComponent(domain+path)}&timestamp=${ymd(cutoff)}`,
+      {signal:AbortSignal.timeout(6000)});
+    if(!lookup.ok)return null;
+    const closest=((await lookup.json()) as {archived_snapshots?:{closest?:{available?:unknown;timestamp?:unknown;status?:unknown}}})
+      .archived_snapshots?.closest;
+    const stamp=typeof closest?.timestamp==="string"&&/^\d{14}$/.test(closest.timestamp)?closest.timestamp:null;
+    if(!closest||closest.available!==true||!stamp||String(closest.status??"200")!=="200")return null;
+    const taken=Date.UTC(+stamp.slice(0,4),+stamp.slice(4,6)-1,+stamp.slice(6,8),+stamp.slice(8,10),+stamp.slice(10,12),+stamp.slice(12,14));
+    if(!(taken<=cutoff&&taken>=registeredAt))return null;
+    const snapshot=await fetcher(`https://web.archive.org/web/${stamp}id_/https://${domain}${path}`,
+      {redirect:"manual",signal:AbortSignal.timeout(8000)});
+    // No redirect to another capture is followed: it might be a different date or page.
+    if(!snapshot.ok)return null;
+    const html=await readLimited(snapshot);
+    return html&&imprintShows(pageText(html),legalName,ico)?`${domain}${path} archived ${stamp.slice(0,8)}`:null;
+  } catch { return null; }
+}
+
 export type CompanyFacts={state:string;attested:boolean;domain:string;website:string|null;country:string;
   displayName:string;legalName:string;registrationNumber:string;claimDomain:string|null;claimEmail:string|null;
   /** Another verified company already holds this name or domain. */
@@ -177,15 +305,19 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
   add("business",business,business?`${domain} is an ordinary company domain`:`${domain} is a public, hosting, academic or non-ASCII domain`);
   const site=websiteOnDomain(facts.website,domain);
   add("website",site,site?`website ${facts.website} is on ${domain}`:`website ${facts.website??"(none)"} is not on ${domain}`);
-  const brand=brandMatches(domain,facts.legalName);
-  add("brand",brand,brand?`${domain} carries the legal name`:`${domain} does not carry the legal name "${facts.legalName}"`);
+  const brandByName=brandMatches(domain,facts.legalName);
   const named=namesAgree(facts.displayName,facts.legalName);
   add("name",named,named?"display name matches the legal name":`display name "${facts.displayName}" differs from legal name "${facts.legalName}"`);
   add("unique",!facts.duplicate,facts.duplicate?"another verified company holds this name or domain":"no other company holds this name or domain");
   const czech=facts.country==="CZ";
   const allowed=mode==="on"||(mode==="cz"&&czech);
-  if(!(allowed&&facts.state==="submitted"&&facts.attested&&!facts.humanDecided&&claimed&&business&&site&&brand&&named&&!facts.duplicate))
+  // The name-to-domain tie decides whether there is a way at all: by the
+  // domain's own name anywhere, or by the imprint route for Czech companies.
+  const tiePossible=brandByName||czech;
+  if(!(allowed&&facts.state==="submitted"&&facts.attested&&!facts.humanDecided&&claimed&&business&&site&&named&&!facts.duplicate&&tiePossible)) {
+    add("brand",brandByName,brandByName?`${domain} carries the legal name`:`${domain} does not carry the legal name "${facts.legalName}"`);
     return {eligible:false,signals};
+  }
   const [registered,live]=await Promise.all([domainRegisteredAt(domain,fetcher),siteAnswers(domain,fetcher)]);
   const days=registered===null?null:Math.floor((now-registered)/86_400_000);
   add("age",days===null?null:days>=MIN_DOMAIN_AGE_DAYS,days===null?"registration date unknown (RDAP)":`domain registered ${days} days ago`);
@@ -202,6 +334,25 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
       } else add("registry",found.status==="not_found"?false:null,found.status==="not_found"?"IČO not in ARES":"ARES did not answer");
     }
   } else add("registry",true,"no automatic register for this country; approved on the domain and name checks");
+  if(brandByName)add("brand",true,`${domain} carries the legal name`);
+  else {
+    // The imprint route (Czech only): the company's own site names it, ARES
+    // confirms it, and it is not a large company.
+    const ico=normalizeIco(facts.registrationNumber);
+    const [path,size]=await Promise.all([findImprint(domain,facts.legalName,ico,fetcher),lookupAresSize(ico,fetcher)]);
+    add("imprint",path!==null,path?`https://${domain}${path} shows "${facts.legalName}" and IČO ${ico}`:`no page on ${domain} shows the legal name and IČO together`);
+    const small=isSmallCompany(size);
+    add("size",small,size.status==="unavailable"?"ARES employee register did not answer"
+      :size.code===null?"no employee category in ARES":size.code>=330?`employee category ${size.code} (ARES): 250 or more, a well-known company goes to a person`
+      :`employee category ${size.code} (ARES)`);
+    // The imprint must not be new: the archived page from before the cutoff
+    // shows the same identity (independent review of #153, finding 2).
+    const history=path!==null&&small?await imprintHistory(domain,path,facts.legalName,ico,now,registered,fetcher):null;
+    add("history",history!==null,history?`${history} shows the same legal name and IČO`
+      :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago shows the legal name and IČO`);
+    const tied=path!==null&&small&&history!==null;
+    add("brand",tied,tied?`${domain} is tied to the company by its long-standing imprint`:`${domain} is not tied to "${facts.legalName}"`);
+  }
   return {eligible:signals.every(signal=>signal.passed===true),signals};
 }
 
@@ -244,6 +395,16 @@ export class AutoReviewService {
     const facts=await this.#facts(companyId);
     if(!facts)return {status:"manual",signals:[]};
     const evaluation=await evaluate(facts,now,mode,fetcher);
+    if(evaluation.eligible) {
+      // A ceiling on automatic approvals, so a flaw or an attack cannot pass
+      // in bulk before a person notices; beyond it, applications wait.
+      const recent=await this.#db.prepare(`SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'
+        AND actor_id IS NULL AND created_at>? AND json_extract(details_json,'$.auto')=1`).bind(now-86_400_000).first<{n:number}>();
+      if(Number(recent?.n??0)>=AUTO_APPROVALS_PER_DAY) {
+        evaluation.eligible=false;
+        evaluation.signals.push({name:"cap",passed:false,detail:`daily limit of ${AUTO_APPROVALS_PER_DAY} automatic approvals reached`});
+      }
+    }
     if(evaluation.eligible) {
       const accepted=await new CompanyWorkflow(this.#db).systemAccept(companyId,facts.revision,
         {notes:"Automatically approved: "+evaluation.signals.map(signal=>signal.detail).join("; "),signals:evaluation.signals},now);

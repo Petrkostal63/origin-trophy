@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
+import { findImprint, imprintShows, pageText } from "../lib/business/auto-review.ts";
 import { AutoReviewService, autoReviewMode, brandMatches, domainRegisteredAt, evaluate, foldCompanyName, isPublicMailDomain,
   namesAgree, plainHostname, registrableLabel, sameLegalName, siteAnswers, websiteOnDomain, MIN_DOMAIN_AGE_DAYS,
   type CompanyFacts } from "../lib/business/auto-review.ts";
@@ -77,7 +78,7 @@ test("helpers: names, labels, hostnames and public domains",()=>{
 test("a clear-cut Czech company passes every check",async()=>{
   const result=await evaluate(facts(),NOW,"on",world());
   assert.equal(result.eligible,true,JSON.stringify(result.signals));
-  assert.deepEqual(result.signals.map(signal=>signal.name),["claim","business","website","brand","name","unique","age","live","registry"]);
+  assert.deepEqual(result.signals.map(signal=>signal.name),["claim","business","website","name","unique","age","live","registry","brand"]);
 });
 
 test("outside Czechia: approved with mode on, left for a person with mode cz",async()=>{
@@ -219,4 +220,99 @@ test("another pending application with the same name or domain label sends both 
 test("RDAP without the domain's own name is not trusted (finding D)",async()=>{
   const nameless=async()=>new Response(JSON.stringify({events:[{eventAction:"registration",eventDate:"2000-01-01T00:00:00Z"}]}));
   assert.equal(await domainRegisteredAt("kovarna-novak.cz",nameless),null);
+});
+
+/** A Czech company whose website is named differently: novak-a-syn s.r.o. at kovarna-brno.cz. */
+const other=(over:Partial<CompanyFacts>={})=>facts({domain:"kovarna-brno.cz",website:"https://www.kovarna-brno.cz",
+  displayName:"Novák a syn",legalName:"Novák a syn s.r.o.",claimDomain:"kovarna-brno.cz",claimEmail:"jan@kovarna-brno.cz",...over});
+function site(pages:Record<string,string>,options:{size?:string|null|"down";ares?:string;archive?:"old"|"recent"|"none"|"other"|"predates"|"redirect"}={}) {
+  const base=world({ares:{legalName:options.ares??"Novák a syn s.r.o."}});
+  const archive=options.archive??"old";
+  return async(url:string)=>{
+    if(url.startsWith("https://archive.org/wayback/available")) {
+      if(archive==="none")return new Response(JSON.stringify({archived_snapshots:{}}));
+      // The domain was registered 900 days before NOW (mid 2024); the cutoff is 180 days before NOW.
+      const stamp=archive==="recent"?"20270101000000":archive==="predates"?"20230115093000":"20250315093000";
+      return new Response(JSON.stringify({archived_snapshots:{closest:{available:true,status:"200",timestamp:stamp,url:"x"}}}));
+    }
+    if(url.startsWith("https://web.archive.org/web/"))
+      return archive==="redirect"?new Response(null,{status:302,headers:{location:"https://web.archive.org/web/20260101000000id_/https://kovarna-brno.cz/"}})
+        :new Response(archive==="other"?"<p>Jiná firma</p>":imprint,{headers:{"content-type":"text/html"}});
+    if(url.startsWith("https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-res/"))
+      return options.size==="down"?new Response("",{status:503}):options.size===null?new Response("",{status:404})
+        :new Response(JSON.stringify({zaznamy:[{statistickeUdaje:{kategoriePoctuPracovniku:options.size??"220"}}]}));
+    const path=url.startsWith("https://kovarna-brno.cz")?new URL(url).pathname:null;
+    if(path==="/"&&!("/" in pages))return new Response("<p>Vítejte</p>",{headers:{"content-type":"text/html"}});
+    if(path!==null&&!url.startsWith("https://rdap"))return path in pages
+      ?new Response(pages[path],{headers:{"content-type":"text/html"}}):new Response("",{status:404});
+    return base(url);
+  };
+}
+const imprint="<footer>Novák a syn, s. r. o. &nbsp;|&nbsp; IČO: 261 68 685 | Brno</footer>";
+
+test("imprint: name and IČO found in page text, spacing and entities tolerated",()=>{
+  assert.ok(imprintShows(pageText(imprint),"Novák a syn s.r.o.","26168685"));
+  assert.ok(!imprintShows(pageText("<p>Novák a syn s.r.o.</p>"),"Novák a syn s.r.o.","26168685"),"the IČO is required");
+  assert.ok(!imprintShows(pageText("<p>IČO 126168685 Novák a syn</p>"),"Novák a syn s.r.o.","26168685"),"part of a longer number is not the IČO");
+  assert.ok(!imprintShows(pageText("<script>Novák a syn 26168685</script>"),"Novák a syn s.r.o.","26168685"),"scripts are not page text");
+});
+
+test("a Czech company with a differently named website is approved through its imprint",async()=>{
+  const result=await evaluate(other(),NOW,"cz",site({"/kontakt":imprint}));
+  assert.equal(result.eligible,true,JSON.stringify(result.signals));
+  assert.ok(result.signals.some(s=>s.name==="imprint"&&s.passed===true));
+  assert.ok(result.signals.some(s=>s.name==="history"&&s.passed===true));
+});
+
+test("the imprint route refuses: no imprint, a large company, ARES disagreeing, a foreign company",async()=>{
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":"<p>Vítejte</p>"}))).eligible,false,"no imprint");
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{size:"510"}))).eligible,false,"10,000+ employees");
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{ares:"Úplně jiná s.r.o."}))).eligible,false,"ARES name differs");
+  assert.equal((await evaluate(other({country:"DE"}),NOW,"on",site({"/":imprint}))).eligible,false,"no register outside Czechia");
+});
+
+test("imprint pages are read on the domain only: a redirect elsewhere is not followed",async()=>{
+  const away=async(url:string)=>url.startsWith("https://kovarna-brno.cz")
+    ?new Response(null,{status:302,headers:{location:"https://elsewhere.example/"}}):new Response(imprint);
+  assert.equal(await findImprint("kovarna-brno.cz","Novák a syn s.r.o.","26168685",away),null);
+});
+
+test("imprint route fails closed: register down, no category, 990, new or missing archive",async()=>{
+  for(const [name,options] of [["ARES RES down",{size:"down"}],["no category",{size:null}],["990 not stated",{size:"990"}],
+    ["archive too recent",{archive:"recent"}],["no archive",{archive:"none"}],["archive shows another company",{archive:"other"}],
+    ["snapshot from before the current registration (dropped domain)",{archive:"predates"}],["archive redirects to another capture",{archive:"redirect"}]] as const)
+    assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},options as Parameters<typeof site>[1]))).eligible,false,name);
+});
+
+test("a planted identity on an unrelated aged domain is not approved (documents the residual risk)",async()=>{
+  // Someone writes a real small company's name and IČO on their own old domain today:
+  // the archive from 180+ days ago does not show it, so it goes to a person.
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{archive:"other"}))).eligible,false);
+});
+
+test("page text: entities decoded, IČO not glued to a following phone number",()=>{
+  assert.ok(imprintShows(pageText("<p>Nov&aacute;k a syn s.r.o., I&#268;O 26168685</p>"),"Novák a syn s.r.o.","26168685"));
+  assert.ok(imprintShows(pageText("<p>Nov&#xE1;k a syn s.r.o. IČO: 26168685 602 123 456</p>"),"Novák a syn s.r.o.","26168685"));
+  assert.ok(imprintShows(pageText("<p>Novák a syn s.r.o. IČ: 261 68 685</p>"),"Novák a syn s.r.o.","26168685"));
+  assert.ok(!imprintShows(pageText("<p>Novák a syn s.r.o. tel 2616 8685</p>"),"Novák a syn s.r.o.","26168685"),"digits are glued only after an IČ label");
+});
+
+test("the employee register: the primary record is used",async()=>{
+  const {lookupAresSize}=await import("../lib/business/ares.ts");
+  const answer=async()=>new Response(JSON.stringify({zaznamy:[{primarniZaznam:false,statistickeUdaje:{kategoriePoctuPracovniku:"220"}},
+    {primarniZaznam:true,statistickeUdaje:{kategoriePoctuPracovniku:"510"}}]}));
+  assert.deepEqual(await lookupAresSize("26168685",answer),{status:"found",code:510});
+});
+
+test("automatic approvals stop at the daily cap",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  const insert=sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,NULL,'application.transition','x',?,?)");
+  for(let i=0;i<10;i++)insert.run("auto-"+i,JSON.stringify({auto:true,to:"accepted"}),NOW-1000);
+  const outcome=await new AutoReviewService(adapter(sql)).run("co",NOW,"on",world());
+  assert.equal(outcome.status,"manual");
+  assert.ok(outcome.signals.some(s=>s.name==="cap"&&s.passed===false));
+});
+
+test("employee category 000 (no employees) counts as small",async()=>{
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{size:"000"}))).eligible,true);
 });
