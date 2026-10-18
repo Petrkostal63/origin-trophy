@@ -437,7 +437,9 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
     const verdict=await judge({legalName:facts.legalName,displayName:facts.displayName,country:facts.country,
       registrationNumber:facts.registrationNumber,domain,website:facts.website,claimEmail:facts.claimEmail,
       checks:signals.map(({name,passed,detail})=>({name,passed,detail})),pages});
-    add("ai",aiApproves(verdict),verdict===null?"the AI reviewer gave no usable answer"
+    // No usable answer (an outage, a refusal, a cut-off) is unknown, not a
+    // no: the sweep retries it (review of #156).
+    add("ai",verdict===null?null:aiApproves(verdict),verdict===null?"the AI reviewer gave no usable answer"
       :`AI: ${verdict.decision}, confidence ${verdict.confidence.toFixed(2)}${verdict.famousBrand?", famous brand":""}${verdict.reasons.length?" - "+verdict.reasons.join(" "):""}`.slice(0,600));
   }
   return {eligible:signals.every(signal=>signal.passed===true),signals};
@@ -477,7 +479,14 @@ export class AutoReviewService {
    * approved through CompanyWorkflow.systemAccept - the one guarded writer of a
    * system decision - otherwise the findings are recorded for the reviewer.
    */
-  async run(companyId:string,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null):Promise<{status:"approved"|"manual";signals:Signal[]}> {
+  /**
+   * With retryUnavailable, a run that failed only because a source could not
+   * be reached (ARES, the archive, the AI - a check that is null, none false)
+   * writes nothing and returns "retry", so the sweep tries again later instead
+   * of handing a passing company to a person over an outage.
+   */
+  async run(companyId:string,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null,
+    options:{retryUnavailable?:boolean}={}):Promise<{status:"approved"|"manual"|"retry";signals:Signal[]}> {
     if(mode==="off")return {status:"manual",signals:[]};
     const facts=await this.#facts(companyId);
     if(!facts)return {status:"manual",signals:[]};
@@ -487,7 +496,11 @@ export class AutoReviewService {
     const recent=await this.#db.prepare(`SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'
       AND actor_id IS NULL AND created_at>? AND json_extract(details_json,'$.auto')=1`).bind(now-86_400_000).first<{n:number}>();
     const capReached=Number(recent?.n??0)>=AUTO_APPROVALS_PER_DAY;
-    const evaluation=await evaluate(facts,now,mode,fetcher,judge,capReached);
+    // Whatever goes wrong in the checks, the application is left for a person
+    // with a findings row saying so - never silently, never approved.
+    let evaluation:Evaluation;
+    try { evaluation=await evaluate(facts,now,mode,fetcher,judge,capReached); }
+    catch { evaluation={eligible:false,signals:[{name:"cap",passed:null,detail:"the automatic checks did not finish"}]}; }
     if(evaluation.eligible&&capReached) {
       evaluation.eligible=false;
       evaluation.signals.push({name:"cap",passed:false,detail:`daily limit of ${AUTO_APPROVALS_PER_DAY} automatic approvals reached`});
@@ -498,9 +511,14 @@ export class AutoReviewService {
           basis:facts.country==="CZ"?"register":"domain"},now);
       if(accepted)return {status:"approved",signals:evaluation.signals};
     }
+    if(options.retryUnavailable&&!evaluation.signals.some(signal=>signal.passed===false)
+      &&evaluation.signals.some(signal=>signal.passed===null))
+      return {status:"retry",signals:evaluation.signals};
+    // Only while the application still waits: a run that lost to a decision
+    // made meanwhile leaves no misleading "manual" row behind.
     await this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-      VALUES (?,NULL,'application.auto_review',?,?,?)`).bind(crypto.randomUUID(),facts.applicationId,
-      JSON.stringify({outcome:"manual",signals:evaluation.signals}),now).all();
+      SELECT ?,NULL,'application.auto_review',id,?,? FROM applications WHERE id=? AND state='submitted'`)
+      .bind(crypto.randomUUID(),JSON.stringify({outcome:"manual",signals:evaluation.signals}),now,facts.applicationId).all();
     return {status:"manual",signals:evaluation.signals};
   }
 }
