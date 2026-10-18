@@ -1107,3 +1107,9 @@ export const companyProfiles=sqliteTable("company_profiles",{
   updatedBy:text("updated_by").notNull().references(()=>accounts.id),updatedAt:integer("updated_at").notNull(),
   hiddenAt:integer("hidden_at"),hiddenBy:text("hidden_by"),hiddenReason:text("hidden_reason"),
 },t=>[check("company_profiles_lengths",sql`length(${t.whyHere})<=160 AND length(${t.about})<=2000 AND length(${t.linksJson})<=4000`)]);
+
+// Claims and counts automatic review runs (migration 0037, lib/business/auto-review-sweep.ts).
+export const autoReviewRuns=sqliteTable("auto_review_runs",{
+  applicationId:text("application_id").primaryKey().references(()=>applications.id),
+  attempts:integer("attempts").notNull(),lastStartedAt:integer("last_started_at").notNull(),
+},t=>[check("auto_review_runs_attempts",sql`${t.attempts} BETWEEN 1 AND 10`)]);
