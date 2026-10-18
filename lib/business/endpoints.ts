@@ -10,6 +10,7 @@ import {
   BUSINESS_PARTICIPATION_TERMS_VERSION,
 } from "./participation-terms.ts";
 import { BusinessSubmissionService } from "./submission.ts";
+import { isCzechIco, lookupAres, normalizeIco, type AresResult } from "./ares.ts";
 import { BusinessReviewService } from "./review.ts";
 import { BusinessPaymentStepService } from "./payment-step.ts";
 import { BusinessCheckoutService, type CheckoutProvider, type CheckoutRefusal } from "./checkout.ts";
@@ -53,6 +54,25 @@ const draftContract={fields:BUSINESS_DRAFT_FIELDS,required:REQUIRED_BUSINESS_DRA
     statement:BUSINESS_PARTICIPATION_TERMS_STATEMENT,
     summary:BUSINESS_PARTICIPATION_TERMS.summary,
     path:BUSINESS_PARTICIPATION_TERMS_PATH}};
+
+/**
+ * The ARES autofill for a Czech applicant (lib/business/ares.ts): a verified
+ * account asks for one IČO and gets the register's name and address, or
+ * not_found / unavailable. Read-only; it writes nothing and decides nothing.
+ */
+export async function handleAresLookup(request:Request,context:AuthContext,
+  lookup:(ico:string)=>Promise<AresResult>=lookupAres):Promise<Response> {
+  if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET"});
+  const { authorization }=services(context);
+  let account;
+  try { account=await authorization.requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const ico=normalizeIco(new URL(request.url).searchParams.get("ico")??"");
+  if(!isCzechIco(ico))return authResponse({status:"invalid"},200);
+  const limited=await guardRate(context,"aresLookup",account.accountId);
+  if(limited)return limited;
+  return authResponse(await lookup(ico),200);
+}
 
 export async function handleReadBusinessDraft(request:Request,context:AuthContext):Promise<Response> {
   if(request.method!=="GET")return authError("method_not_allowed",405,{Allow:"GET, POST"});
