@@ -569,8 +569,12 @@ export class AccountService {
     // unique index and commits with the token, so a replay finds the first
     // fulfilment and stops before a second token, audit event or mail exists.
     if(await this.wasMailRequestPrepared(intent.requestId))return {status:"already_processed"};
+    // An account opened with Google or Apple has no password yet; a reset is
+    // how it gets one (and with it deactivation and deletion), but only once the
+    // address itself is verified - the provider verified it at sign-in.
     const account=await this.db.prepare(`SELECT a.id,a.email FROM accounts a
-      JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL`)
+      LEFT JOIN account_credentials c ON c.account_id=a.id WHERE a.email=? AND a.disabled_at IS NULL
+        AND (c.account_id IS NOT NULL OR a.email_verified_at IS NOT NULL)`)
       .bind(parsed.data).first<{id:string;email:string}>();
     if(!account)return {status:"discarded"};
 
@@ -797,9 +801,13 @@ export class AccountService {
     const {tokenId,accountId}=inspected;
     const credential=await hashPassword(newPassword,this.iterations);
     const applied=await this.tokens.consumeWith(tokenId,accountId,"password_reset",now,({clause:consumable,bindings:guard})=>[
-      this.db.prepare(`UPDATE account_credentials SET algorithm=?,iterations=?,salt=?,hash=?,updated_at=?
-        WHERE account_id=? AND ${consumable}`)
-        .bind(credential.algorithm,credential.iterations,credential.salt,credential.hash,now,accountId,...guard),
+      // An upsert, because an account opened with Google or Apple has no
+      // password yet (lib/auth/federated.ts): a reset is how it gets one.
+      this.db.prepare(`INSERT INTO account_credentials(account_id,algorithm,iterations,salt,hash,updated_at)
+        SELECT ?,?,?,?,?,? WHERE ${consumable}
+        ON CONFLICT(account_id) DO UPDATE SET algorithm=excluded.algorithm,iterations=excluded.iterations,
+          salt=excluded.salt,hash=excluded.hash,updated_at=excluded.updated_at`)
+        .bind(accountId,credential.algorithm,credential.iterations,credential.salt,credential.hash,now,...guard),
       this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
         WHERE account_id=? AND revoked_at IS NULL AND ${consumable}`).bind(now,accountId,...guard),
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'

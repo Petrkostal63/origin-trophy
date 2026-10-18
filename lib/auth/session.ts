@@ -96,6 +96,46 @@ export class SessionService {
     return {token:sessionId+"."+secret,sessionId,expiresAt};
   }
 
+  /** Ends the session a cookie names, whoever owns it; used when a new sign-in replaces it. */
+  async revokeByCookie(cookieValue:string,now:number):Promise<void> {
+    const parsed=parseSessionCookie(cookieValue);
+    if(!parsed)return;
+    await this.db.prepare("UPDATE auth_sessions SET revoked_at=?,revoked_reason='rotated' WHERE id=? AND token_hash=? AND revoked_at IS NULL")
+      .bind(now,parsed.id,await hashToken(parsed.secret)).all();
+  }
+
+  /**
+   * A session for a sign-in with Google or Apple (lib/auth/federated.ts). The
+   * SQL itself rechecks what that sign-in may open: the identity is linked to
+   * this account, the account is enabled and active, and it is an ordinary
+   * account - no platform role, no reviewer/operator grant, no second factor.
+   * Those keep signing in with their password and code. Session and audit
+   * commit together.
+   */
+  async createFederated(accountId:string,provider:"google"|"apple",subject:string,now:number):
+    Promise<{token:string;sessionId:string;expiresAt:number}|null> {
+    identifier.parse(accountId);
+    if(!Number.isSafeInteger(now)||now<0)throw new Error("Invalid session window");
+    const sessionId=base64url(crypto.getRandomValues(new Uint8Array(16)));
+    const secret=base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+    const expiresAt=now+SESSION_LIFETIME_MS;
+    const results=await this.db.batch<{id:string}>([
+      this.db.prepare(`INSERT INTO auth_sessions(id,token_hash,account_id,created_at,expires_at,last_seen_at)
+        SELECT ?,?,a.id,?,?,? FROM accounts a
+        JOIN account_identities i ON i.account_id=a.id AND i.provider=? AND i.subject=?
+        WHERE a.id=? AND a.disabled_at IS NULL AND a.lifecycle_state='active' AND a.platform_role='user'
+          AND a.totp_secret IS NULL AND a.totp_enrolled_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM platform_roles r WHERE r.account_id=a.id)
+        RETURNING id`).bind(sessionId,await hashToken(secret),now,expiresAt,now,provider,subject,accountId),
+      this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,?,'account.signin',?,?,? WHERE EXISTS
+          (SELECT 1 FROM auth_sessions WHERE id=? AND account_id=?)`)
+        .bind("signin:"+sessionId,accountId,accountId,JSON.stringify({sessionId,provider}),now,sessionId,accountId),
+    ]);
+    if(results[0]?.results.length!==1)return null;
+    return {token:sessionId+"."+secret,sessionId,expiresAt};
+  }
+
   /**
    * Resolves a cookie to an identity, or null. A disabled account resolves to
    * null even while its session row is still live and unexpired, so disabling an
