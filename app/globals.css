@@ -158,9 +158,10 @@ footer { display: flex; justify-content: space-between; padding: 2rem 4.5vw; col
 /* The approved logo, scaled inside its own aspect ratio; absent entirely when
    no logo is approved, so the profile simply leads with the company name. */
 .profile-logo { display: block; width: auto; height: auto; max-width: min(240px, 70%); max-height: 96px; margin-bottom: 2rem; object-fit: contain; }
-.profile-status { display: flex; gap: 2rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+.profile-status { display: flex; flex-wrap: wrap; gap: 2rem; padding-top: 2rem; border-top: 1px solid var(--border); }
 .profile-status span, .profile-score > span, .profile-metrics span, .application-state span { color: #777671; font-size: .68rem; letter-spacing: .14em; }
 .profile-status strong { font-size: .85rem; font-weight: 500; }
+.profile-basis-note { flex-basis: 100%; color: #8f8d86; font-size: .74rem; line-height: 1.5; max-width: 46ch; }
 .profile-score { display: flex; flex-direction: column; justify-content: flex-end; padding: 3rem; background: radial-gradient(circle at 70% 25%, #2b2b29, #0a0a0a 55%); }
 .profile-score > strong { display: block; margin: .5rem 0 3rem; font-size: clamp(5rem, 12vw, 12rem); font-weight: 500; letter-spacing: -.1em; line-height: .85; }
 .profile-score > div { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 1.2rem; border-top: 1px solid #484742; }

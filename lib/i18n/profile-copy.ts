@@ -10,6 +10,7 @@ export type ProfileCopy={
   links:string;linksHint:string;addLink:string;remove:string;network:string;url:string;save:string;saving:string;saved:string;
   failed:string;rejected:Record<string,string>;view:string;
   entry:string;foundingEntry:string;whyHereLabel:string;linksLabel:string;networks:Record<Network,string>;
+  domainVerified:string;domainVerifiedNote:string;registerVerified:string;
   ownWords:string;moderation:{hide:string;restore:string;reason:string;done:string;failed:string};hiddenNote:string;
 };
 
@@ -30,6 +31,8 @@ const en:ProfileCopy={
   view:"View public profile",
   entry:"Entry no. {n} · recorded {date}",foundingEntry:"Founding company no. {n} of 10 · recorded {date}",
   whyHereLabel:"Why we are here",linksLabel:"Links",networks,
+  domainVerified:"Domain verified",domainVerifiedNote:"Checked automatically: a mailbox on the company's own domain and its long-standing website. Not confirmed in a national company register.",
+  registerVerified:"Verified in the company register",
   ownWords:"In the company's own words",hiddenNote:"This profile is hidden by a reviewer.",
   moderation:{hide:"Hide profile",restore:"Show profile again",reason:"Reason (required)",done:"Done.",failed:"Could not be changed."},
 };
@@ -47,6 +50,8 @@ const cs:ProfileCopy={
   view:"Zobrazit veřejný profil",
   entry:"Zápis č. {n} · zapsáno {date}",foundingEntry:"Zakládající firma č. {n} z 10 · zapsáno {date}",
   whyHereLabel:"Proč jsme tady",linksLabel:"Odkazy",networks,
+  domainVerified:"Ověřená doména",domainVerifiedNote:"Ověřeno automaticky: schránka na vlastní doméně firmy a její dlouhodobý web. Nepotvrzeno v národním obchodním rejstříku.",
+  registerVerified:"Ověřeno v obchodním rejstříku",
   ownWords:"Slovy firmy",hiddenNote:"Tento profil skryl kontrolor.",
   moderation:{hide:"Skrýt profil",restore:"Znovu zobrazit profil",reason:"Důvod (povinný)",done:"Hotovo.",failed:"Nepodařilo se změnit."},
 };
