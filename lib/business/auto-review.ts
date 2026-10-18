@@ -487,7 +487,11 @@ export class AutoReviewService {
     const recent=await this.#db.prepare(`SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'
       AND actor_id IS NULL AND created_at>? AND json_extract(details_json,'$.auto')=1`).bind(now-86_400_000).first<{n:number}>();
     const capReached=Number(recent?.n??0)>=AUTO_APPROVALS_PER_DAY;
-    const evaluation=await evaluate(facts,now,mode,fetcher,judge,capReached);
+    // Whatever goes wrong in the checks, the application is left for a person
+    // with a findings row saying so - never silently, never approved.
+    let evaluation:Evaluation;
+    try { evaluation=await evaluate(facts,now,mode,fetcher,judge,capReached); }
+    catch { evaluation={eligible:false,signals:[{name:"cap",passed:null,detail:"the automatic checks did not finish"}]}; }
     if(evaluation.eligible&&capReached) {
       evaluation.eligible=false;
       evaluation.signals.push({name:"cap",passed:false,detail:`daily limit of ${AUTO_APPROVALS_PER_DAY} automatic approvals reached`});

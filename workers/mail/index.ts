@@ -10,6 +10,9 @@ import {
   drainApplicationMail, drainAuthMail, drainWaitlistMail, handleMailBatch, type MailServices,
 } from "../../lib/email/mail-consumer.ts";
 import type { Database } from "../../lib/preseason/repository.ts";
+import { sweepAutoReview } from "../../lib/business/auto-review-sweep.ts";
+import { autoReviewMode } from "../../lib/business/auto-review.ts";
+import { claudeJudge } from "../../lib/business/ai-review.ts";
 
 /**
  * The mail Worker (P0.4). It consumes the queue the application's auth and
@@ -33,6 +36,10 @@ export type MailWorkerEnv=MailEnvironment&{
   DB?:D1Database;
   AUTH_MAIL_ENVELOPE_KEY?:string;
   AUTH_MAIL_ENVELOPE_KEY_ID?:string;
+  /** The automatic review (lib/business/auto-review.ts): off | cz | ai. */
+  AUTO_REVIEW?:string;
+  /** The AI reviewer's key (lib/business/ai-review.ts), a Worker secret. */
+  ANTHROPIC_API_KEY?:string;
 };
 
 /** Seconds before the queue redelivers a batch this Worker could not take. */
@@ -78,6 +85,15 @@ export default {
   },
 
   async scheduled(_controller:ScheduledController,env:MailWorkerEnv):Promise<void> {
+    // The automatic review of new company applications runs here, where a run
+    // may take minutes, independently of whether mail is switched on.
+    if(env.DB) {
+      try {
+        const swept=await sweepAutoReview(env.DB as unknown as Database,Date.now(),autoReviewMode(env.AUTO_REVIEW),
+          claudeJudge(env.ANTHROPIC_API_KEY));
+        if(swept.reviewed>0)console.log(JSON.stringify({event:"auto_review.sweep",...swept}));
+      } catch { console.error(JSON.stringify({event:"auto_review.sweep.failed"})); }
+    }
     const setup=await mailWorkerSetup(env);
     if(!setup.ready) {
       // Switched off is the normal state until the launch gates are met, so the

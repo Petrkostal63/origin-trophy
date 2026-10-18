@@ -189,11 +189,35 @@ test("the approval is guarded in SQL: disabled applicant, moved revision, remove
   }
 });
 
-test("the submit route runs the review on first submissions only",()=>{
+test("the sweep reviews first submissions once, claims each run, and gives up after three attempts",async()=>{
+  const {sweepAutoReview,MAX_ATTEMPTS,RETRY_AFTER_MS}=await import("../lib/business/auto-review-sweep.ts");
+  const sql=migratedDatabase();seed(sql);const db=adapter(sql);
+  const first=await sweepAutoReview(db,NOW,"cz",null,world());
+  assert.deepEqual(first,{reviewed:1,approved:1});
+  assert.deepEqual(await sweepAutoReview(db,NOW+RETRY_AFTER_MS+1,"cz",null,world()),{reviewed:0,approved:0},"decided: not again");
+  // A run that never finished (no findings row) is retried, ten minutes apart, at most three times.
+  const stuck=migratedDatabase();seed(stuck);const sdb=adapter(stuck);
+  const crash=async()=>{throw new Error("down");};
+  stuck.prepare("INSERT INTO auto_review_runs(application_id,attempts,last_started_at) VALUES ('app',1,?)").run(NOW);
+  assert.equal((await sweepAutoReview(sdb,NOW+1000,"cz",null,crash)).reviewed,0,"too soon to retry");
+  stuck.prepare("UPDATE auto_review_runs SET attempts=?").run(MAX_ATTEMPTS);
+  assert.equal((await sweepAutoReview(sdb,NOW+RETRY_AFTER_MS*2,"cz",null,world())).reviewed,0,"gave up");
+  assert.deepEqual(await sweepAutoReview(sdb,NOW,"off",null,world()),{reviewed:0,approved:0});
+});
+
+test("a run whose checks throw leaves a findings row and approves nothing",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  const outcome=await new AutoReviewService(adapter(sql)).run("co",NOW,"cz",async()=>{throw new Error("network");});
+  assert.equal(outcome.status,"manual");
+  assert.equal((sql.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='application.auto_review'").get() as {n:number}).n,1);
+  assert.equal((sql.prepare("SELECT state FROM applications").get() as {state:string}).state,"submitted");
+});
+
+test("the submit route no longer reviews inside the request",()=>{
   const route=readFileSync("app/api/business/application/submit/route.ts","utf8");
-  assert.match(route,/response\.status===201/);
-  assert.match(route,/body\.status==="submitted"&&/);
-  assert.doesNotMatch(route,/resubmitted"/);
+  assert.doesNotMatch(route,/AutoReviewService|waitUntil/);
+  const worker=readFileSync("workers/mail/index.ts","utf8");
+  assert.ok(worker.includes("sweepAutoReview("));
 });
 
 test("look-alike domains never carry the name (independent review, finding B)",()=>{
