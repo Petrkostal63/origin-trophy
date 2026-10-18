@@ -1,6 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
-import { isCzechIco, lookupAres, normalizeIco } from "./ares.ts";
+import { isCzechIco, isLargeCompany, lookupAres, lookupAresSize, normalizeIco } from "./ares.ts";
 
 /**
  * Automatic approval of clear-cut company applications (founder decision,
@@ -16,9 +16,14 @@ import { isCzechIco, lookupAres, normalizeIco } from "./ares.ts";
  * 2. business  - the domain is an ordinary company domain: not a public or ISP
  *                mailbox provider, not shared hosting, not academic, ASCII.
  * 3. website   - the company's website is on that domain.
- * 4. brand     - the domain's name IS the company's name: its registrable label
- *                appears in the display or legal name (or the other way round),
- *                so claiming "Škoda Auto" needs control of Škoda's own domain.
+ * 4. brand     - the domain is tied to the company, one of two ways:
+ *                a) its registrable label IS the folded legal name
+ *                   (skoda-auto.cz for ŠKODA AUTO a.s.), or
+ *                b) Czech companies whose website is named differently: the
+ *                   site's own pages (imprint, contact, terms) show the exact
+ *                   legal name AND IČO, ARES confirms them, and the company has
+ *                   fewer than 250 employees - large, well-known companies are
+ *                   the ones worth impersonating, so they always go to a person.
  * 5. name      - the public display name matches the legal name.
  * 6. unique    - no other verified company already holds that name or domain.
  * 7. age       - the domain was registered at least 180 days ago (RDAP).
@@ -34,7 +39,7 @@ import { isCzechIco, lookupAres, normalizeIco } from "./ares.ts";
  */
 export const MIN_DOMAIN_AGE_DAYS=180;
 
-export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry";
+export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry"|"imprint"|"size";
 export type Signal={name:SignalName;passed:boolean|null;detail:string};
 export type Evaluation={eligible:boolean;signals:Signal[]};
 export type AutoReviewMode="on"|"cz"|"off";
@@ -159,6 +164,53 @@ export async function siteAnswers(domain:string,fetcher:Fetch):Promise<boolean> 
   } catch { return false; }
 }
 
+/** The pages where companies publish their legal identity, checked in this order. */
+export const IMPRINT_PATHS=["/","/kontakt","/kontakty","/o-nas","/impressum","/imprint","/obchodni-podminky","/vop","/contact","/about","/legal"];
+const MAX_IMPRINT_PAGES=8;
+const MAX_PAGE_BYTES=512*1024;
+
+/** Page text: tags and entities removed, digits glued across spaces and dots (IČO 123 45 678). */
+export function pageText(html:string):string {
+  return html.replace(/<(script|style|noscript)[^>]*>[^]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ")
+    .replace(/&nbsp;|&#160;|\u00a0/gi," ").replace(/&[a-z]+;|&#[0-9]+;/gi," ")
+    .replace(/(\d)[\s.\u00a0]+(?=\d)/g,"$1");
+}
+/** The legal name and the IČO both appear in the text. */
+export function imprintShows(text:string,legalName:string,ico:string):boolean {
+  const name=foldCompanyName(legalName);
+  if(name.length<5||!/^\d{8}$/.test(ico))return false;
+  const folded=text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  return folded.includes(name)&&new RegExp("(^|\\D)"+ico+"(\\D|$)").test(text);
+}
+
+async function readPage(url:string,domain:string,fetcher:Fetch,hops=1):Promise<string|null> {
+  try {
+    const response=await fetcher(url,{redirect:"manual",signal:AbortSignal.timeout(6000),
+      headers:{"User-Agent":"OriginTrophy-Verification/1.0 (+https://origintrophy.com/policies/verification)"}});
+    if(response.status>=300&&response.status<400&&hops>0) {
+      const location=response.headers.get("location");
+      if(!location)return null;
+      const next=new URL(location,url).toString();
+      return websiteOnDomain(next,domain)&&next.startsWith("https://")?readPage(next,domain,fetcher,hops-1):null;
+    }
+    if(!response.ok||!/html|text/i.test(response.headers.get("content-type")??"text/html"))return null;
+    const length=Number(response.headers.get("content-length")??"0");
+    if(length>MAX_PAGE_BYTES)return null;
+    const body=await response.text();
+    return body.slice(0,MAX_PAGE_BYTES);
+  } catch { return null; }
+}
+
+/** Looks for the legal name and IČO on the company's own site; the first page that shows both wins. */
+export async function findImprint(domain:string,legalName:string,ico:string,fetcher:Fetch):Promise<string|null> {
+  if(!plainHostname(domain))return null;
+  for(const path of IMPRINT_PATHS.slice(0,MAX_IMPRINT_PAGES)) {
+    const html=await readPage(`https://${domain}${path}`,domain,fetcher);
+    if(html&&imprintShows(pageText(html),legalName,ico))return `https://${domain}${path}`;
+  }
+  return null;
+}
+
 export type CompanyFacts={state:string;attested:boolean;domain:string;website:string|null;country:string;
   displayName:string;legalName:string;registrationNumber:string;claimDomain:string|null;claimEmail:string|null;
   /** Another verified company already holds this name or domain. */
@@ -177,15 +229,19 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
   add("business",business,business?`${domain} is an ordinary company domain`:`${domain} is a public, hosting, academic or non-ASCII domain`);
   const site=websiteOnDomain(facts.website,domain);
   add("website",site,site?`website ${facts.website} is on ${domain}`:`website ${facts.website??"(none)"} is not on ${domain}`);
-  const brand=brandMatches(domain,facts.legalName);
-  add("brand",brand,brand?`${domain} carries the legal name`:`${domain} does not carry the legal name "${facts.legalName}"`);
+  const brandByName=brandMatches(domain,facts.legalName);
   const named=namesAgree(facts.displayName,facts.legalName);
   add("name",named,named?"display name matches the legal name":`display name "${facts.displayName}" differs from legal name "${facts.legalName}"`);
   add("unique",!facts.duplicate,facts.duplicate?"another verified company holds this name or domain":"no other company holds this name or domain");
   const czech=facts.country==="CZ";
   const allowed=mode==="on"||(mode==="cz"&&czech);
-  if(!(allowed&&facts.state==="submitted"&&facts.attested&&!facts.humanDecided&&claimed&&business&&site&&brand&&named&&!facts.duplicate))
+  // The name-to-domain tie decides whether there is a way at all: by the
+  // domain's own name anywhere, or by the imprint route for Czech companies.
+  const tiePossible=brandByName||czech;
+  if(!(allowed&&facts.state==="submitted"&&facts.attested&&!facts.humanDecided&&claimed&&business&&site&&named&&!facts.duplicate&&tiePossible)) {
+    add("brand",brandByName,brandByName?`${domain} carries the legal name`:`${domain} does not carry the legal name "${facts.legalName}"`);
     return {eligible:false,signals};
+  }
   const [registered,live]=await Promise.all([domainRegisteredAt(domain,fetcher),siteAnswers(domain,fetcher)]);
   const days=registered===null?null:Math.floor((now-registered)/86_400_000);
   add("age",days===null?null:days>=MIN_DOMAIN_AGE_DAYS,days===null?"registration date unknown (RDAP)":`domain registered ${days} days ago`);
@@ -202,6 +258,18 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
       } else add("registry",found.status==="not_found"?false:null,found.status==="not_found"?"IČO not in ARES":"ARES did not answer");
     }
   } else add("registry",true,"no automatic register for this country; approved on the domain and name checks");
+  if(brandByName)add("brand",true,`${domain} carries the legal name`);
+  else {
+    // The imprint route (Czech only): the company's own site names it, ARES
+    // confirms it, and it is not a large company.
+    const ico=normalizeIco(facts.registrationNumber);
+    const [page,size]=await Promise.all([findImprint(domain,facts.legalName,ico,fetcher),lookupAresSize(ico,fetcher)]);
+    add("imprint",page!==null,page?`${page} shows "${facts.legalName}" and IČO ${ico}`:`no page on ${domain} shows the legal name and IČO together`);
+    add("size",!isLargeCompany(size),isLargeCompany(size)?"250 or more employees (ARES): a well-known company goes to a person"
+      :size===null?"no employee category in ARES (small company)":`employee category ${size} (ARES)`);
+    add("brand",page!==null&&!isLargeCompany(size),page!==null&&!isLargeCompany(size)
+      ?`${domain} is tied to the company by its own imprint`:`${domain} is not tied to "${facts.legalName}"`);
+  }
   return {eligible:signals.every(signal=>signal.passed===true),signals};
 }
 

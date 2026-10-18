@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
+import { findImprint, imprintShows, pageText } from "../lib/business/auto-review.ts";
 import { AutoReviewService, autoReviewMode, brandMatches, domainRegisteredAt, evaluate, foldCompanyName, isPublicMailDomain,
   namesAgree, plainHostname, registrableLabel, sameLegalName, siteAnswers, websiteOnDomain, MIN_DOMAIN_AGE_DAYS,
   type CompanyFacts } from "../lib/business/auto-review.ts";
@@ -77,7 +78,7 @@ test("helpers: names, labels, hostnames and public domains",()=>{
 test("a clear-cut Czech company passes every check",async()=>{
   const result=await evaluate(facts(),NOW,"on",world());
   assert.equal(result.eligible,true,JSON.stringify(result.signals));
-  assert.deepEqual(result.signals.map(signal=>signal.name),["claim","business","website","brand","name","unique","age","live","registry"]);
+  assert.deepEqual(result.signals.map(signal=>signal.name),["claim","business","website","name","unique","age","live","registry","brand"]);
 });
 
 test("outside Czechia: approved with mode on, left for a person with mode cz",async()=>{
@@ -219,4 +220,49 @@ test("another pending application with the same name or domain label sends both 
 test("RDAP without the domain's own name is not trusted (finding D)",async()=>{
   const nameless=async()=>new Response(JSON.stringify({events:[{eventAction:"registration",eventDate:"2000-01-01T00:00:00Z"}]}));
   assert.equal(await domainRegisteredAt("kovarna-novak.cz",nameless),null);
+});
+
+/** A Czech company whose website is named differently: novak-a-syn s.r.o. at kovarna-brno.cz. */
+const other=(over:Partial<CompanyFacts>={})=>facts({domain:"kovarna-brno.cz",website:"https://www.kovarna-brno.cz",
+  displayName:"Novák a syn",legalName:"Novák a syn s.r.o.",claimDomain:"kovarna-brno.cz",claimEmail:"jan@kovarna-brno.cz",...over});
+function site(pages:Record<string,string>,options:{size?:string|null;ares?:string}={}) {
+  const base=world({ares:{legalName:options.ares??"Novák a syn s.r.o."}});
+  return async(url:string)=>{
+    if(url.startsWith("https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-res/"))
+      return options.size===null?new Response("",{status:404})
+        :new Response(JSON.stringify({zaznamy:[{statistickeUdaje:{kategoriePoctuPracovniku:options.size??"220"}}]}));
+    const path=url.startsWith("https://kovarna-brno.cz")?new URL(url).pathname:null;
+    if(path==="/"&&!("/" in pages))return new Response("<p>Vítejte</p>",{headers:{"content-type":"text/html"}});
+    if(path!==null&&!url.startsWith("https://rdap"))return path in pages
+      ?new Response(pages[path],{headers:{"content-type":"text/html"}}):new Response("",{status:404});
+    return base(url);
+  };
+}
+const imprint="<footer>Novák a syn, s. r. o. &nbsp;|&nbsp; IČO: 261 68 685 | Brno</footer>";
+
+test("imprint: name and IČO found in page text, spacing and entities tolerated",()=>{
+  assert.ok(imprintShows(pageText(imprint),"Novák a syn s.r.o.","26168685"));
+  assert.ok(!imprintShows(pageText("<p>Novák a syn s.r.o.</p>"),"Novák a syn s.r.o.","26168685"),"the IČO is required");
+  assert.ok(!imprintShows(pageText("<p>IČO 126168685 Novák a syn</p>"),"Novák a syn s.r.o.","26168685"),"part of a longer number is not the IČO");
+  assert.ok(!imprintShows(pageText("<script>Novák a syn 26168685</script>"),"Novák a syn s.r.o.","26168685"),"scripts are not page text");
+});
+
+test("a Czech company with a differently named website is approved through its imprint",async()=>{
+  const result=await evaluate(other(),NOW,"cz",site({"/kontakt":imprint}));
+  assert.equal(result.eligible,true,JSON.stringify(result.signals));
+  assert.ok(result.signals.some(s=>s.name==="imprint"&&s.passed===true));
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{size:null}))).eligible,true,"no size category: a small company");
+});
+
+test("the imprint route refuses: no imprint, a large company, ARES disagreeing, a foreign company",async()=>{
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":"<p>Vítejte</p>"}))).eligible,false,"no imprint");
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{size:"510"}))).eligible,false,"10,000+ employees");
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{ares:"Úplně jiná s.r.o."}))).eligible,false,"ARES name differs");
+  assert.equal((await evaluate(other({country:"DE"}),NOW,"on",site({"/":imprint}))).eligible,false,"no register outside Czechia");
+});
+
+test("imprint pages are read on the domain only: a redirect elsewhere is not followed",async()=>{
+  const away=async(url:string)=>url.startsWith("https://kovarna-brno.cz")
+    ?new Response(null,{status:302,headers:{location:"https://elsewhere.example/"}}):new Response(imprint);
+  assert.equal(await findImprint("kovarna-brno.cz","Novák a syn s.r.o.","26168685",away),null);
 });

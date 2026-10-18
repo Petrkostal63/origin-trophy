@@ -51,3 +51,24 @@ export async function lookupAres(ico:string,fetcher:Fetch=fetch):Promise<AresRes
     return company?{status:"found",company}:{status:"not_found"};
   } catch { return {status:"unavailable"}; }
 }
+
+/** The statistical register (ARES RES): the company's employee-count category, as the CZSO code. */
+export const ARES_RES_URL="https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-res/";
+
+/**
+ * The CZSO employee category code (e.g. "330" = 250-499 employees, "510" =
+ * 10,000+), or null when the register has none or does not answer.
+ */
+export async function lookupAresSize(ico:string,fetcher:Fetch=fetch):Promise<number|null> {
+  if(!isCzechIco(ico))return null;
+  try {
+    const response=await fetcher(ARES_RES_URL+ico,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
+    if(!response.ok)return null;
+    const body=await response.json() as {zaznamy?:{statistickeUdaje?:{kategoriePoctuPracovniku?:unknown}}[]};
+    const code=Number(body.zaznamy?.[0]?.statistickeUdaje?.kategoriePoctuPracovniku);
+    return Number.isInteger(code)&&code>0?code:null;
+  } catch { return null; }
+}
+
+/** 250 employees or more (CZSO codes 330 and up): a company well known enough to be impersonated. */
+export const isLargeCompany=(code:number|null)=>code!==null&&code>=330;
