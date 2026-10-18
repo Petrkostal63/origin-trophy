@@ -99,6 +99,9 @@ export function trustedClientIdentity(request:Request):string {
 /** Rules for the auth-sensitive operations, per client identity unless noted. */
 export const AUTH_RATE_RULES={
   signUp:{limit:5,windowMs:60*60*1000},
+  // The "you already have an account" mail a sign-up with a taken address sends,
+  // per address: at most two a day, whoever is typing it in.
+  existingAccountNotice:{limit:2,windowMs:24*60*60*1000},
   signIn:{limit:10,windowMs:15*60*1000},
   // Starting a Google/Apple sign-in, per client: its own budget, so it never
   // locks a person out of password sign-in or the other way round.

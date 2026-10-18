@@ -369,3 +369,21 @@ test("a sign-in replaces and revokes the session this browser already had",async
     {headers:{cookie:`${BINDING_COOKIE}=${s.binding}; ot_session=${old.token}`}}),context,ENV,"google",provider(googleClaims(s.nonce)).fetcher);
   assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_sessions WHERE id=? AND revoked_at IS NOT NULL",old.sessionId),1);
 });
+
+test("completing a password reset verifies a never-verified address and ends every older session",async()=>{
+  const {sql,db}=setup();
+  const accounts=new AccountService(db,MINIMUM_ITERATIONS);
+  await accounts.signUp({email:"jana@example.test",password:"someone else chose this"},NOW-1000);
+  const id=(sql.prepare("SELECT id FROM accounts").get() as {id:string}).id;
+  await new SessionService(db).create(id,NOW-900);
+  const requestId="reset-request-0003";
+  assert.deepEqual(await accounts.preparePasswordResetFulfilment({kind:"password_reset_request",requestId,
+    email:"jana@example.test",requestedAt:NOW},NOW,PROTECTOR),{status:"prepared"});
+  const row=sql.prepare(`SELECT envelope_ciphertext AS ciphertext,envelope_nonce AS nonce,envelope_key_id AS keyId,
+    envelope_version AS version FROM auth_mail_outbox WHERE request_id=?`).get(requestId) as Record<string,unknown>;
+  const opened=await PROTECTOR.open({version:String(row.version),keyId:String(row.keyId),nonce:String(row.nonce),ciphertext:String(row.ciphertext)},requestId);
+  assert.deepEqual(await accounts.completePasswordReset((JSON.parse(opened!) as {token:string}).token,"the owner's own password",NOW+1000),{status:"reset"});
+  assert.equal(count(sql,"SELECT COUNT(*) AS n FROM accounts WHERE email_verified_at=?",NOW+1000),1);
+  assert.equal(count(sql,"SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NULL"),0);
+  assert.equal((await accounts.signIn({email:"jana@example.test",password:"someone else chose this"},NOW+2000)).status,"rejected");
+});

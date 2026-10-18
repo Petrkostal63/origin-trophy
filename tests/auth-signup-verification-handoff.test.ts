@@ -153,7 +153,7 @@ test("sign-up queues exactly one verification intent that the consumer drains in
   } finally {sql.close();}
 });
 
-test("a duplicate sign-up is neutral: same answer, no second account, nothing queued",async()=>{
+test("a duplicate sign-up is neutral to the browser, and only the address owner is mailed",async()=>{
   const {sql,queue,context}=setup();
   try {
     const first=await signUp(context);
@@ -163,7 +163,18 @@ test("a duplicate sign-up is neutral: same answer, no second account, nothing qu
     assert.deepEqual(await duplicate.json(),await first.json());
     assert.equal(first.headers.get("cache-control"),duplicate.headers.get("cache-control"));
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM accounts"),1);
-    assert.equal(queue.sent.length,1,"the registered address is not mailed a second time or told apart");
+    // No verification link for the taken (unverified) account: that could
+    // hand someone else's pre-registered account to the mailbox owner. The
+    // owner gets the reset mail instead, through the reset queue.
+    assert.equal(queue.sent.length,1);
+    const resets:unknown[]=[];
+    context.resetScheduler={schedule:async(intent:unknown)=>{resets.push(intent);}} as AuthContext["resetScheduler"];
+    await signUp(context,EMAIL,"yet another passphrase");
+    await signUp(context,EMAIL,"and one more passphrase!");
+    await signUp(context,EMAIL,"a fourth passphrase here");
+    assert.equal(queue.sent.length,1,"never a verification link for the taken address");
+    assert.equal(resets.length,1,"throttled: two notices a day per address, one was used above");
+    assert.equal((resets[0] as {kind:string}).kind,"password_reset_request");
   } finally {sql.close();}
 });
 

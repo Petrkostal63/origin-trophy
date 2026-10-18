@@ -164,7 +164,12 @@ function readSealedPayload(plaintext:string):SealedResetPayload|null {
  * The person who actually controls the mailbox learns which case occurred from
  * the email sent in P0.2B: "confirm your address" or "you already have one".
  */
-export type SignUpResult={status:"verification_pending"}|{status:"verification_mail_deferred"};
+/**
+ * `existing` is server-side only: the route uses it to tell the address's
+ * owner, by mail, that they already have an account. It never reaches the
+ * response, which stays the same for a new and an existing address.
+ */
+export type SignUpResult={status:"verification_pending";existing?:{accountId:string;verified:boolean}}|{status:"verification_mail_deferred"};
 export type SignInResult=
   |{status:"authenticated";token:string;sessionId:string;accountId:string;expiresAt:number}
   /**
@@ -217,12 +222,13 @@ export class AccountService {
     scheduler?:VerificationRequestScheduler):Promise<SignUpResult> {
     const email=emailSchema.parse(input.email);
     passwordSchema.parse(input.password);
-    const existing=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
+    const existing=await this.db.prepare("SELECT id,email_verified_at AS verifiedAt FROM accounts WHERE email=?")
+      .bind(email).first<{id:string;verifiedAt:number|null}>();
     if(existing) {
       // Spend the same work as a real registration so the neutral response is
       // not undermined by an obviously faster one.
       await equalizeVerificationCost(this.iterations);
-      return {status:"verification_pending"};
+      return {status:"verification_pending",existing:{accountId:existing.id,verified:existing.verifiedAt!==null}};
     }
     const credential=await hashPassword(input.password,this.iterations);
     try {
@@ -810,6 +816,11 @@ export class AccountService {
         .bind(accountId,credential.algorithm,credential.iterations,credential.salt,credential.hash,now,...guard),
       this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
         WHERE account_id=? AND revoked_at IS NULL AND ${consumable}`).bind(now,accountId,...guard),
+      // Completing a reset proves the mailbox, so an address never verified is
+      // verified now - in the same token-guarded transaction that replaced the
+      // password and ended every session (whoever set the old one).
+      this.db.prepare(`UPDATE accounts SET email_verified_at=? WHERE id=? AND email_verified_at IS NULL AND ${consumable}`)
+        .bind(now,accountId,...guard),
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
         AND id<>? AND consumed_at IS NULL AND ${consumable}`).bind(now,accountId,tokenId,...guard),
       // Those superseded tokens may still have pending mail queued. Cancelling
