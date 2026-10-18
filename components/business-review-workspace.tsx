@@ -73,6 +73,11 @@ function ReviewCard({application,locale,busy,onAction}:{application:ReviewedAppl
       <dt>{label}</dt><dd style={{overflowWrap:"anywhere"}}>{value||t.missing}</dd>
     </div>)}</dl>
     {application.outstandingChangeRequest&&<p>{application.outstandingChangeRequest.notes}</p>}
+    {evidence.autoReview&&<div className="auto-review-findings">
+      <h3>{t.autoReview}</h3>
+      <ul>{evidence.autoReview.map(finding=><li key={finding.name} data-passed={String(finding.passed)}>
+        <span aria-hidden="true">{finding.passed===true?"✓":finding.passed===false?"✗":"?"}</span> {finding.detail}</li>)}</ul>
+    </div>}
     {!controls?<p>{t.waiting}</p>:<form onSubmit={event=>event.preventDefault()}>
       <fieldset disabled={busy} style={{border:0,padding:0}}>
         <label>{t.notes}<textarea value={notes} onChange={event=>setNotes(event.target.value)}

@@ -34,7 +34,9 @@ export type ReviewedApplication={
   applicationId:string; companyId:string; companyName:string; domain:string;
   state:ApplicationState; revision:number; updatedAt:number;
   evidence:{legalName:string;registrationNumber:string;country:string;sector:string;
-    summary:string;website:string|null;attestedAt:number|null;termsVersion:string|null};
+    summary:string;website:string|null;attestedAt:number|null;termsVersion:string|null;
+    /** The automatic review's latest findings (lib/business/auto-review.ts), when it left this for a person. */
+    autoReview:{name:string;passed:boolean|null;detail:string}[]|null};
   outstandingChangeRequest:{id:string;notes:string;requestedAt:number}|null;
 };
 
@@ -47,7 +49,9 @@ const APPLICATION_COLUMNS=`app.id AS applicationId,app.company_id AS companyId,
   c.name AS companyName,c.domain,app.state,app.revision,app.updated_at AS updatedAt,
   c.legal_name AS legalName,c.registration_number AS registrationNumber,c.country,c.sector,
   c.summary,c.website,app.attested_at AS attestedAt,app.terms_version AS termsVersion,
-  cr.id AS changeRequestId,cr.notes AS changeRequestNotes,cr.requested_at AS changeRequestedAt`;
+  cr.id AS changeRequestId,cr.notes AS changeRequestNotes,cr.requested_at AS changeRequestedAt,
+  (SELECT e.details_json FROM audit_events e WHERE e.target_id=app.id AND e.action='application.auto_review'
+    ORDER BY e.created_at DESC LIMIT 1) AS autoReviewJson`;
 
 type ApplicationRow={
   applicationId:string;companyId:string;companyName:string;domain:string;
@@ -55,14 +59,27 @@ type ApplicationRow={
   legalName:string;registrationNumber:string;country:string;sector:string;summary:string;
   website:string|null;attestedAt:number|null;termsVersion:string|null;
   changeRequestId:string|null;changeRequestNotes:string|null;changeRequestedAt:number|null;
+  autoReviewJson:string|null;
 };
+
+/** The recorded findings, read defensively: anything malformed shows as none. */
+function autoFindings(json:string|null):{name:string;passed:boolean|null;detail:string}[]|null {
+  if(!json)return null;
+  try {
+    const signals=(JSON.parse(json) as {signals?:unknown}).signals;
+    if(!Array.isArray(signals))return null;
+    return signals.filter((s):s is {name:string;passed:boolean|null;detail:string}=>!!s&&typeof s==="object"
+      &&typeof (s as {name?:unknown}).name==="string"&&typeof (s as {detail?:unknown}).detail==="string")
+      .map(s=>({name:s.name,passed:s.passed===true?true:s.passed===false?false:null,detail:s.detail.slice(0,300)}));
+  } catch { return null; }
+}
 
 const asApplication=(row:ApplicationRow):ReviewedApplication=>({
   applicationId:row.applicationId,companyId:row.companyId,companyName:row.companyName,
   domain:row.domain,state:row.state,revision:row.revision,updatedAt:row.updatedAt,
   evidence:{legalName:row.legalName,registrationNumber:row.registrationNumber,country:row.country,
     sector:row.sector,summary:row.summary,website:row.website,
-    attestedAt:row.attestedAt,termsVersion:row.termsVersion},
+    attestedAt:row.attestedAt,termsVersion:row.termsVersion,autoReview:autoFindings(row.autoReviewJson)},
   outstandingChangeRequest:row.changeRequestId!==null&&row.changeRequestNotes!==null
     &&row.changeRequestedAt!==null
     ?{id:row.changeRequestId,notes:row.changeRequestNotes,requestedAt:row.changeRequestedAt}

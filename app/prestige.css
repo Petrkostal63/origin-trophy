@@ -1206,3 +1206,11 @@ body:has(.how-page) .site-header .nav-how { color:var(--gold); }
 .profile-link-row { display:grid; grid-template-columns:minmax(110px,150px) 1fr auto; gap:8px; align-items:center; }
 .profile-link-row select,.profile-link-row input { min-height:44px; padding:0 12px; border:1px solid #ffffff2e; border-radius:10px; background:#0b0d14cc; color:inherit; font:inherit; min-width:0; }
 @media(max-width:560px) { .profile-link-row { grid-template-columns:1fr; } }
+
+/* The automatic review's findings on a review card (components/business-review-workspace.tsx). */
+.auto-review-findings { margin:12px 0; padding:12px 14px; border:1px solid #ffffff1f; border-radius:10px; background:#ffffff08; }
+.auto-review-findings h3 { margin:0 0 8px; font-size:.9rem; }
+.auto-review-findings ul { margin:0; padding:0; list-style:none; display:grid; gap:4px; font-size:.88rem; }
+.auto-review-findings li[data-passed="true"] span { color:#7fd18b; }
+.auto-review-findings li[data-passed="false"] span { color:#f08a7e; }
+.auto-review-findings li[data-passed="null"] span { color:var(--gold); }
