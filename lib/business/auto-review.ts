@@ -223,19 +223,42 @@ export function imprintShows(text:string,legalName:string,ico:string):boolean {
  * letters and digits, at least 5 of them with at least 4 digits, appearing in
  * the page's letters and digits.
  */
+const REGISTER_LABEL=/(HRB|HRA|GNR|PR|VR|FN|handelsregister|firmenbuch|registergericht|company (?:no|number|registration)|registered (?:no|number|in)|registration (?:no|number)|reg(?:istration)?\.?|crn|rcs|siren|siret|kvk|cif|nif|nipc|cvr|org\.? ?nr|organisasjonsnummer|regon|krs|nip|vat|tva|uid|abn|acn|ico|ic|ičo|ič|ust|btw|p\.? ?iva|codice fiscale|cnpj|rut)\b/i;
+
+/**
+ * A registration number outside Czechia, found as a whole token (its own
+ * spaces, dots and hyphens allowed, no letter or digit touching either end)
+ * with a register label within 40 characters before it - so HRB 1234 is not
+ * found inside HRB 12345 or a phone number (review of #155, finding 2).
+ * At least 5 letters/digits with at least 4 digits.
+ */
 export function registrationShown(text:string,registration:string):boolean {
   const wanted=registration.toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(wanted.length<5||(wanted.match(/[0-9]/g)??[]).length<4)return false;
-  return text.normalize("NFD").replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9]/g,"").includes(wanted);
+  const plain=text.normalize("NFD").replace(/\p{M}/gu,"");
+  const pattern=new RegExp("(?<![A-Za-z0-9])"+[...wanted].map(char=>char.replace(/[^A-Z0-9]/g,"")).join("[\\s.\\-/]{0,2}")+"(?![A-Za-z0-9])","gi");
+  for(const match of plain.matchAll(pattern)) {
+    const before=plain.slice(Math.max(0,(match.index??0)-40),match.index??0);
+    if(REGISTER_LABEL.test(before)||/^[A-Z]{2,}/.test(wanted))return true;
+  }
+  return false;
+}
+
+const words=(value:string)=>value.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+/**
+ * The legal name on a page as a sequence of whole words (its legal form set
+ * aside): "Müller Bau GmbH" is not found in "Müller Bauunternehmen GmbH".
+ */
+export function nameOnPage(text:string,legalName:string):boolean {
+  const name=words(legalName).replace(LEGAL_FORMS," ").replace(/\s+/g," ").trim();
+  if(name.replace(/ /g,"").length<5)return false;
+  return (" "+words(text)+" ").includes(" "+name+" ");
 }
 
 /** The company's identity on a page: legal name plus IČO (Czechia) or registration number (elsewhere). */
 export function identityShown(text:string,legalName:string,registration:string,czech:boolean):boolean {
   if(czech)return imprintShows(text,legalName,normalizeIco(registration));
-  const name=foldCompanyName(legalName);
-  if(name.length<5)return false;
-  const folded=text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  return folded.includes(name)&&registrationShown(text,registration);
+  return nameOnPage(text,legalName)&&registrationShown(text,registration);
 }
 
 /** Reads at most MAX_PAGE_BYTES of a body, whatever the server says about its length. */
@@ -329,7 +352,8 @@ export type CompanyFacts={state:string;attested:boolean;domain:string;website:st
   humanDecided:boolean};
 
 /** Every check, in order; network checks run only when every local one passes. */
-export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null):Promise<Evaluation> {
+export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null,
+  capReached=false):Promise<Evaluation> {
   const signals:Signal[]=[];
   const add=(name:SignalName,passed:boolean|null,detail:string)=>signals.push({name,passed,detail});
   const domain=facts.domain.toLowerCase();
@@ -373,7 +397,7 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
     }
   } else add("registry",true,aiRoute?"no national register read; the site, archive and AI checks apply"
     :"no automatic register for this country; approved on the domain and name checks");
-  if(brandByName)add("brand",true,`${domain} carries the legal name`);
+  if(brandByName&&czech)add("brand",true,`${domain} carries the legal name`);
   else if(!czech) {
     // Elsewhere: the legal name and registration number on the company's own
     // site, and in the archive from the current registration, 180+ days ago.
@@ -404,7 +428,8 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
     add("brand",tied,tied?`${domain} is tied to the company by its long-standing imprint`:`${domain} is not tied to "${facts.legalName}"`);
   }
   // The AI reviewer, last and only when everything else has passed.
-  if(aiRoute&&judge&&signals.every(signal=>signal.passed===true)) {
+  if(aiRoute&&capReached)add("cap",false,`daily limit of ${AUTO_APPROVALS_PER_DAY} automatic approvals reached`);
+  if(aiRoute&&judge&&!capReached&&signals.every(signal=>signal.passed===true)) {
     const imprint=signals.find(signal=>signal.name==="imprint");
     const imprintPath=imprint?.passed?IMPRINT_PATHS.find(path=>imprint.detail.startsWith(`https://${domain}${path} `)):undefined;
     const pages=(await Promise.all([...new Set(["/",imprintPath??"/"])].map(path=>pageExcerpt(domain,path,fetcher))))
@@ -456,20 +481,21 @@ export class AutoReviewService {
     if(mode==="off")return {status:"manual",signals:[]};
     const facts=await this.#facts(companyId);
     if(!facts)return {status:"manual",signals:[]};
-    const evaluation=await evaluate(facts,now,mode,fetcher,judge);
-    if(evaluation.eligible) {
-      // A ceiling on automatic approvals, so a flaw or an attack cannot pass
-      // in bulk before a person notices; beyond it, applications wait.
-      const recent=await this.#db.prepare(`SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'
-        AND actor_id IS NULL AND created_at>? AND json_extract(details_json,'$.auto')=1`).bind(now-86_400_000).first<{n:number}>();
-      if(Number(recent?.n??0)>=AUTO_APPROVALS_PER_DAY) {
-        evaluation.eligible=false;
-        evaluation.signals.push({name:"cap",passed:false,detail:`daily limit of ${AUTO_APPROVALS_PER_DAY} automatic approvals reached`});
-      }
+    // A ceiling on automatic approvals, so a flaw or an attack cannot pass in
+    // bulk before a person notices; read first, so the AI is not paid for
+    // when it could not approve anyway.
+    const recent=await this.#db.prepare(`SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'
+      AND actor_id IS NULL AND created_at>? AND json_extract(details_json,'$.auto')=1`).bind(now-86_400_000).first<{n:number}>();
+    const capReached=Number(recent?.n??0)>=AUTO_APPROVALS_PER_DAY;
+    const evaluation=await evaluate(facts,now,mode,fetcher,judge,capReached);
+    if(evaluation.eligible&&capReached) {
+      evaluation.eligible=false;
+      evaluation.signals.push({name:"cap",passed:false,detail:`daily limit of ${AUTO_APPROVALS_PER_DAY} automatic approvals reached`});
     }
     if(evaluation.eligible) {
       const accepted=await new CompanyWorkflow(this.#db).systemAccept(companyId,facts.revision,
-        {notes:"Automatically approved: "+evaluation.signals.map(signal=>signal.detail).join("; "),signals:evaluation.signals},now);
+        {notes:"Automatically approved: "+evaluation.signals.map(signal=>signal.detail).join("; "),signals:evaluation.signals,
+          basis:facts.country==="CZ"?"register":"domain"},now);
       if(accepted)return {status:"approved",signals:evaluation.signals};
     }
     await this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)

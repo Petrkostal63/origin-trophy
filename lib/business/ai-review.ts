@@ -91,18 +91,30 @@ export const aiApproves=(verdict:AiVerdict|null)=>verdict!==null&&verdict.decisi
 /** The Claude-backed judge, or null when no key is configured. */
 export function claudeJudge(apiKey:string|undefined,client?:Anthropic):AiJudge|null {
   if(!apiKey&&!client)return null;
-  const anthropic=client??new Anthropic({apiKey,maxRetries:1,timeout:60_000});
+  const anthropic=client??new Anthropic({apiKey,maxRetries:1,timeout:45_000});
   return async evidence=>{
     try {
       const response=await anthropic.messages.create({
-        model:AI_MODEL,max_tokens:4000,system:SYSTEM,
+        // Thinking cannot be switched off on this model and counts towards
+        // max_tokens: room for a careful review (review of #155, finding 3).
+        model:AI_MODEL,max_tokens:16000,system:SYSTEM,
         output_config:{effort:"high",format:{type:"json_schema",schema:SCHEMA}},
         messages:[{role:"user",content:evidenceMessage(evidence)}],
       });
       // A refusal or a cut-off answer is not a decision.
-      if(response.stop_reason!=="end_turn")return null;
+      if(response.stop_reason!=="end_turn") {
+        console.error("ai_review_no_decision",response.stop_reason);
+        return null;
+      }
       const text=response.content.find(block=>block.type==="text");
       return text&&text.type==="text"?readVerdict(text.text):null;
-    } catch { return null; }
+    } catch(error) {
+      // Logged by kind and status only - never the key or the evidence - so a
+      // revoked key or an empty balance is noticed instead of silently sending
+      // every application to a person.
+      const status=error instanceof Anthropic.APIError?error.status:undefined;
+      console.error("ai_review_failed",error instanceof Error?error.constructor.name:"unknown",status??"");
+      return null;
+    }
   };
 }

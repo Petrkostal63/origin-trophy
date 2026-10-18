@@ -81,8 +81,8 @@ test("a clear-cut Czech company passes every check",async()=>{
   assert.deepEqual(result.signals.map(signal=>signal.name),["claim","business","website","name","unique","age","live","registry","brand"]);
 });
 
-test("outside Czechia: approved with mode on, left for a person with mode cz",async()=>{
-  assert.equal((await evaluate(de(),NOW,"on",world())).eligible,true);
+test("outside Czechia: never on the domain name alone (review of #155, finding 1); cz mode keeps them for a person",async()=>{
+  assert.equal((await evaluate(de(),NOW,"on",world())).eligible,false);
   assert.equal((await evaluate(de(),NOW,"cz",world())).eligible,false);
 });
 
