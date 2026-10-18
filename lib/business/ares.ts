@@ -56,19 +56,32 @@ export async function lookupAres(ico:string,fetcher:Fetch=fetch):Promise<AresRes
 export const ARES_RES_URL="https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-res/";
 
 /**
- * The CZSO employee category code (e.g. "330" = 250-499 employees, "510" =
- * 10,000+), or null when the register has none or does not answer.
+ * The CZSO employee category of a company: a code (e.g. 330 = 250-499
+ * employees, 510 = 10,000+), null when the register holds none, or
+ * "unavailable" when the register could not be read. Callers must treat
+ * "unavailable" as unknown, never as small (independent review of #153).
  */
-export async function lookupAresSize(ico:string,fetcher:Fetch=fetch):Promise<number|null> {
-  if(!isCzechIco(ico))return null;
+export type AresSize={status:"found";code:number|null}|{status:"unavailable"};
+export async function lookupAresSize(ico:string,fetcher:Fetch=fetch):Promise<AresSize> {
+  if(!isCzechIco(ico))return {status:"unavailable"};
   try {
     const response=await fetcher(ARES_RES_URL+ico,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
-    if(!response.ok)return null;
-    const body=await response.json() as {zaznamy?:{statistickeUdaje?:{kategoriePoctuPracovniku?:unknown}}[]};
-    const code=Number(body.zaznamy?.[0]?.statistickeUdaje?.kategoriePoctuPracovniku);
-    return Number.isInteger(code)&&code>0?code:null;
-  } catch { return null; }
+    if(response.status===404)return {status:"found",code:null};
+    if(!response.ok)return {status:"unavailable"};
+    const body=await response.json() as {zaznamy?:{primarniZaznam?:unknown;statistickeUdaje?:{kategoriePoctuPracovniku?:unknown}}[]};
+    if(!Array.isArray(body.zaznamy))return {status:"unavailable"};
+    const record=body.zaznamy.find(item=>item?.primarniZaznam===true)??body.zaznamy[0];
+    if(!record)return {status:"found",code:null};
+    const raw=record.statistickeUdaje?.kategoriePoctuPracovniku;
+    if(raw===undefined||raw===null||raw==="")return {status:"found",code:null};
+    const code=Number(raw);
+    return Number.isInteger(code)&&code>0?{status:"found",code}:{status:"unavailable"};
+  } catch { return {status:"unavailable"}; }
 }
 
-/** 250 employees or more (CZSO codes 330 and up): a company well known enough to be impersonated. */
-export const isLargeCompany=(code:number|null)=>code!==null&&code>=330;
+/**
+ * Small enough to be approved through its imprint: a known category under 250
+ * employees (CZSO codes below 330). Large companies, an unknown category
+ * (no record, or 990 "not stated") and an unreadable register all go to a person.
+ */
+export const isSmallCompany=(size:AresSize)=>size.status==="found"&&size.code!==null&&size.code<330;

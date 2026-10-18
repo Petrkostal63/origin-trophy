@@ -1,6 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
-import { isCzechIco, isLargeCompany, lookupAres, lookupAresSize, normalizeIco } from "./ares.ts";
+import { isCzechIco, isSmallCompany, lookupAres, lookupAresSize, normalizeIco } from "./ares.ts";
 
 /**
  * Automatic approval of clear-cut company applications (founder decision,
@@ -39,7 +39,7 @@ import { isCzechIco, isLargeCompany, lookupAres, lookupAresSize, normalizeIco } 
  */
 export const MIN_DOMAIN_AGE_DAYS=180;
 
-export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry"|"imprint"|"size";
+export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry"|"imprint"|"size"|"history"|"cap";
 export type Signal={name:SignalName;passed:boolean|null;detail:string};
 export type Evaluation={eligible:boolean;signals:Signal[]};
 export type AutoReviewMode="on"|"cz"|"off";
@@ -164,23 +164,69 @@ export async function siteAnswers(domain:string,fetcher:Fetch):Promise<boolean> 
   } catch { return false; }
 }
 
-/** The pages where companies publish their legal identity, checked in this order. */
+/** The pages where companies publish their legal identity; all are read in parallel. */
 export const IMPRINT_PATHS=["/","/kontakt","/kontakty","/o-nas","/impressum","/imprint","/obchodni-podminky","/vop","/contact","/about","/legal"];
-const MAX_IMPRINT_PAGES=8;
 const MAX_PAGE_BYTES=512*1024;
+/** The imprint must have been public this long: a planted IČO cannot be backdated in the archive. */
+export const MIN_IMPRINT_HISTORY_DAYS=180;
+/** At most this many automatic approvals per 24 hours; the rest wait for a person. */
+export const AUTO_APPROVALS_PER_DAY=10;
 
-/** Page text: tags and entities removed, digits glued across spaces and dots (IČO 123 45 678). */
+const NBSP=String.fromCharCode(160);
+const NAMED_ENTITIES:Record<string,string>={nbsp:" ",amp:"&",quot:'"',apos:"'",lt:"<",gt:">",
+  aacute:"á",eacute:"é",iacute:"í",oacute:"ó",uacute:"ú",yacute:"ý",ecaron:"ě",scaron:"š",ccaron:"č",rcaron:"ř",
+  zcaron:"ž",dcaron:"ď",tcaron:"ť",ncaron:"ň",uring:"ů",Aacute:"Á",Eacute:"É",Iacute:"Í",Oacute:"Ó",Uacute:"Ú",
+  Yacute:"Ý",Ecaron:"Ě",Scaron:"Š",Ccaron:"Č",Rcaron:"Ř",Zcaron:"Ž",Dcaron:"Ď",Tcaron:"Ť",Ncaron:"Ň",Uring:"Ů",
+  auml:"ä",ouml:"ö",uuml:"ü",szlig:"ß",Auml:"Ä",Ouml:"Ö",Uuml:"Ü"};
+
+/** Page text: scripts and tags removed, entities decoded (named, decimal and hex). */
 export function pageText(html:string):string {
-  return html.replace(/<(script|style|noscript)[^>]*>[^]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ")
-    .replace(/&nbsp;|&#160;|\u00a0/gi," ").replace(/&[a-z]+;|&#[0-9]+;/gi," ")
-    .replace(/(\d)[\s.\u00a0]+(?=\d)/g,"$1");
+  return html.replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi," ").replace(/<[^>]+>/g," ")
+    .replace(/&#x([0-9a-f]{1,6});/gi,(_,hex:string)=>{const code=parseInt(hex,16);return code>0&&code<0x110000?String.fromCodePoint(code):" ";})
+    .replace(/&#([0-9]{1,7});/g,(_,dec:string)=>{const code=Number(dec);return code>0&&code<0x110000?String.fromCodePoint(code):" ";})
+    .replace(/&([a-z]+);/gi,(_,name:string)=>NAMED_ENTITIES[name]??" ")
+    .split(NBSP).join(" ");
 }
+
+/**
+ * The IČOs a page states: every standalone 8-digit number, and a number written
+ * with spaces or dots right after an "IČ"/"IČO"/"ID" label (IČO: 261 68 685).
+ * Digits are never glued to a following number such as a phone.
+ */
+export function icosOnPage(text:string):Set<string> {
+  const found=new Set<string>();
+  for(const match of text.matchAll(/(?<!\d)\d{8}(?!\d)/g))found.add(match[0]);
+  const folded=text.normalize("NFD").replace(/\p{M}/gu,"");
+  for(const match of folded.matchAll(/\b(?:IC|ICO|ID)\b\s*[:.]?\s*((?:\d[ .]?){7}\d)(?![\d])/gi))
+    found.add(match[1].replace(/[ .]/g,""));
+  return found;
+}
+
 /** The legal name and the IČO both appear in the text. */
 export function imprintShows(text:string,legalName:string,ico:string):boolean {
   const name=foldCompanyName(legalName);
   if(name.length<5||!/^\d{8}$/.test(ico))return false;
   const folded=text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  return folded.includes(name)&&new RegExp("(^|\\D)"+ico+"(\\D|$)").test(text);
+  return folded.includes(name)&&icosOnPage(text).has(ico);
+}
+
+/** Reads at most MAX_PAGE_BYTES of a body, whatever the server says about its length. */
+async function readLimited(response:Response):Promise<string|null> {
+  if(!response.body)return null;
+  const reader=response.body.getReader();
+  const chunks:Uint8Array[]=[];let total=0;
+  try {
+    for(;;) {
+      const {done,value}=await reader.read();
+      if(done)break;
+      total+=value.byteLength;
+      if(total>MAX_PAGE_BYTES){await reader.cancel().catch(()=>{});break;}
+      chunks.push(value);
+    }
+  } catch { return null; }
+  const bytes=new Uint8Array(Math.min(total,MAX_PAGE_BYTES));
+  let offset=0;for(const chunk of chunks){bytes.set(chunk.subarray(0,bytes.length-offset),offset);offset+=chunk.byteLength;if(offset>=bytes.length)break;}
+  return new TextDecoder("utf-8",{fatal:false}).decode(bytes);
 }
 
 async function readPage(url:string,domain:string,fetcher:Fetch,hops=1):Promise<string|null> {
@@ -194,21 +240,46 @@ async function readPage(url:string,domain:string,fetcher:Fetch,hops=1):Promise<s
       return websiteOnDomain(next,domain)&&next.startsWith("https://")?readPage(next,domain,fetcher,hops-1):null;
     }
     if(!response.ok||!/html|text/i.test(response.headers.get("content-type")??"text/html"))return null;
-    const length=Number(response.headers.get("content-length")??"0");
-    if(length>MAX_PAGE_BYTES)return null;
-    const body=await response.text();
-    return body.slice(0,MAX_PAGE_BYTES);
+    return await readLimited(response);
   } catch { return null; }
 }
 
-/** Looks for the legal name and IČO on the company's own site; the first page that shows both wins. */
+/** The first imprint path whose page shows the legal name and IČO, read in parallel; or null. */
 export async function findImprint(domain:string,legalName:string,ico:string,fetcher:Fetch):Promise<string|null> {
   if(!plainHostname(domain))return null;
-  for(const path of IMPRINT_PATHS.slice(0,MAX_IMPRINT_PAGES)) {
-    const html=await readPage(`https://${domain}${path}`,domain,fetcher);
-    if(html&&imprintShows(pageText(html),legalName,ico))return `https://${domain}${path}`;
-  }
-  return null;
+  const pages=await Promise.all(IMPRINT_PATHS.map(path=>readPage(`https://${domain}${path}`,domain,fetcher)));
+  const index=pages.findIndex(html=>html!==null&&imprintShows(pageText(html),legalName,ico));
+  return index<0?null:IMPRINT_PATHS[index];
+}
+
+const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
+
+/**
+ * The imprint was already public at least MIN_IMPRINT_HISTORY_DAYS ago: the
+ * Internet Archive's snapshot of the same page from before that date shows
+ * the same legal name and IČO. Someone who plants another company's identity
+ * on their own page today cannot backdate the archive. No snapshot, or an
+ * archive that does not answer, means no.
+ */
+export async function imprintHistory(domain:string,path:string,legalName:string,ico:string,now:number,fetcher:Fetch):Promise<string|null> {
+  if(!plainHostname(domain))return null;
+  const cutoff=now-MIN_IMPRINT_HISTORY_DAYS*86_400_000;
+  try {
+    const lookup=await fetcher(`https://archive.org/wayback/available?url=${encodeURIComponent(domain+path)}&timestamp=${ymd(cutoff)}`,
+      {signal:AbortSignal.timeout(6000)});
+    if(!lookup.ok)return null;
+    const closest=((await lookup.json()) as {archived_snapshots?:{closest?:{available?:unknown;timestamp?:unknown;status?:unknown}}})
+      .archived_snapshots?.closest;
+    const stamp=typeof closest?.timestamp==="string"&&/^\d{14}$/.test(closest.timestamp)?closest.timestamp:null;
+    if(!closest||closest.available!==true||!stamp||String(closest.status??"200")!=="200")return null;
+    const taken=Date.UTC(+stamp.slice(0,4),+stamp.slice(4,6)-1,+stamp.slice(6,8),+stamp.slice(8,10),+stamp.slice(10,12),+stamp.slice(12,14));
+    if(!(taken<=cutoff))return null;
+    const snapshot=await fetcher(`https://web.archive.org/web/${stamp}id_/https://${domain}${path}`,
+      {redirect:"follow",signal:AbortSignal.timeout(8000)});
+    if(!snapshot.ok)return null;
+    const html=await readLimited(snapshot);
+    return html&&imprintShows(pageText(html),legalName,ico)?`${domain}${path} archived ${stamp.slice(0,8)}`:null;
+  } catch { return null; }
 }
 
 export type CompanyFacts={state:string;attested:boolean;domain:string;website:string|null;country:string;
@@ -263,12 +334,19 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
     // The imprint route (Czech only): the company's own site names it, ARES
     // confirms it, and it is not a large company.
     const ico=normalizeIco(facts.registrationNumber);
-    const [page,size]=await Promise.all([findImprint(domain,facts.legalName,ico,fetcher),lookupAresSize(ico,fetcher)]);
-    add("imprint",page!==null,page?`${page} shows "${facts.legalName}" and IČO ${ico}`:`no page on ${domain} shows the legal name and IČO together`);
-    add("size",!isLargeCompany(size),isLargeCompany(size)?"250 or more employees (ARES): a well-known company goes to a person"
-      :size===null?"no employee category in ARES (small company)":`employee category ${size} (ARES)`);
-    add("brand",page!==null&&!isLargeCompany(size),page!==null&&!isLargeCompany(size)
-      ?`${domain} is tied to the company by its own imprint`:`${domain} is not tied to "${facts.legalName}"`);
+    const [path,size]=await Promise.all([findImprint(domain,facts.legalName,ico,fetcher),lookupAresSize(ico,fetcher)]);
+    add("imprint",path!==null,path?`https://${domain}${path} shows "${facts.legalName}" and IČO ${ico}`:`no page on ${domain} shows the legal name and IČO together`);
+    const small=isSmallCompany(size);
+    add("size",small,size.status==="unavailable"?"ARES employee register did not answer"
+      :size.code===null?"no employee category in ARES":size.code>=330?`employee category ${size.code} (ARES): 250 or more, a well-known company goes to a person`
+      :`employee category ${size.code} (ARES)`);
+    // The imprint must not be new: the archived page from before the cutoff
+    // shows the same identity (independent review of #153, finding 2).
+    const history=path!==null&&small?await imprintHistory(domain,path,facts.legalName,ico,now,fetcher):null;
+    add("history",history!==null,history?`${history} shows the same legal name and IČO`
+      :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago shows the legal name and IČO`);
+    const tied=path!==null&&small&&history!==null;
+    add("brand",tied,tied?`${domain} is tied to the company by its long-standing imprint`:`${domain} is not tied to "${facts.legalName}"`);
   }
   return {eligible:signals.every(signal=>signal.passed===true),signals};
 }
@@ -312,6 +390,16 @@ export class AutoReviewService {
     const facts=await this.#facts(companyId);
     if(!facts)return {status:"manual",signals:[]};
     const evaluation=await evaluate(facts,now,mode,fetcher);
+    if(evaluation.eligible) {
+      // A ceiling on automatic approvals, so a flaw or an attack cannot pass
+      // in bulk before a person notices; beyond it, applications wait.
+      const recent=await this.#db.prepare(`SELECT COUNT(*) AS n FROM audit_events WHERE action='application.transition'
+        AND actor_id IS NULL AND created_at>? AND json_extract(details_json,'$.auto')=1`).bind(now-86_400_000).first<{n:number}>();
+      if(Number(recent?.n??0)>=AUTO_APPROVALS_PER_DAY) {
+        evaluation.eligible=false;
+        evaluation.signals.push({name:"cap",passed:false,detail:`daily limit of ${AUTO_APPROVALS_PER_DAY} automatic approvals reached`});
+      }
+    }
     if(evaluation.eligible) {
       const accepted=await new CompanyWorkflow(this.#db).systemAccept(companyId,facts.revision,
         {notes:"Automatically approved: "+evaluation.signals.map(signal=>signal.detail).join("; "),signals:evaluation.signals},now);
