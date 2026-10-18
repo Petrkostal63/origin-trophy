@@ -223,7 +223,7 @@ export function imprintShows(text:string,legalName:string,ico:string):boolean {
  * letters and digits, at least 5 of them with at least 4 digits, appearing in
  * the page's letters and digits.
  */
-const REGISTER_LABEL=/(HRB|HRA|GNR|PR|VR|FN|handelsregister|firmenbuch|registergericht|company (?:no|number|registration)|registered (?:no|number|in)|registration (?:no|number)|reg(?:istration)?\.?|crn|rcs|siren|siret|kvk|cif|nif|nipc|cvr|org\.? ?nr|organisasjonsnummer|regon|krs|nip|vat|tva|uid|abn|acn|ico|ic|ičo|ič|ust|btw|p\.? ?iva|codice fiscale|cnpj|rut)\b/i;
+const REGISTER_LABEL=/\b(HRB|HRA|GNR|PR|VR|FN|handelsregister|firmenbuch|registergericht|company (?:no|number|registration)|registered (?:no|number|in)|registration (?:no|number)|reg(?:istration)?\.?|crn|rcs|siren|siret|kvk|cif|nif|nipc|cvr|org\.? ?nr|organisasjonsnummer|regon|krs|nip|vat|tva|uid|abn|acn|ico|ic|ičo|ič|ust|btw|p\.? ?iva|codice fiscale|cnpj|rut)\b/i;
 
 /**
  * A registration number outside Czechia, found as a whole token (its own

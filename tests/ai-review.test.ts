@@ -59,6 +59,7 @@ test("registration numbers elsewhere: letters and digits, at least four digits",
   assert.ok(!registrationShown("Handelsregister HRB 12345","HRB 1234"),"a shorter number inside a longer one");
   assert.ok(!registrationShown("Tel. +49 30 123456789","12345678"),"inside a phone number, no label");
   assert.ok(registrationShown("Company number: 0123 4567","01234567"),"its own spaces are allowed");
+  assert.ok(!registrationShown("Live music every Friday, call 12345","12345"),"a label is never the end of an ordinary word");
   assert.ok(!registrationShown("anything","HRB 12"),"too short to be trusted");
   assert.ok(!registrationShown("ABCDEF","ABCDEF"),"needs digits");
 });

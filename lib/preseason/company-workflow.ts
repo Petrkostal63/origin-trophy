@@ -220,7 +220,7 @@ export class CompanyWorkflow {
         RETURNING id`).bind(mutationId,now,application.id,expectedRevision),
       this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,NULL,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?`)
-        .bind(mutationId,JSON.stringify({from:"submitted",to:"accepted",auto:true,basis:details.basis??"register",notes:details.notes,checks:null,signals:details.signals}),
+        .bind(mutationId,JSON.stringify({from:"submitted",to:"accepted",auto:true,basis:details.basis??"domain",notes:details.notes,checks:null,signals:details.signals}),
           now,application.id,mutationId),
       this.db.prepare(`UPDATE companies SET verification='verified',ranking_eligible=1 WHERE id=? AND ${won}`)
         .bind(companyId,application.id,mutationId),
