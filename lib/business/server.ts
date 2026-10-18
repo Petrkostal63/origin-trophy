@@ -148,7 +148,7 @@ export async function isProfileReviewer(accountId:string):Promise<boolean> {
 
 /** What a visitor sees of a company's own profile; empty when it cannot be read. */
 export async function readPublicCompanyProfile(companyId:string):Promise<PublicCompanyProfile> {
-  const empty:PublicCompanyProfile={whyHere:"",about:"",links:[],entry:null,hidden:false};
+  const empty:PublicCompanyProfile={whyHere:"",about:"",links:[],entry:null,hidden:false,basis:"domain"};
   const config=env as {DB?:D1Database};
   if(!config.DB)return empty;
   try { return await new CompanyProfileService(config.DB as unknown as Database).publicProfile(companyId); }

@@ -6,7 +6,7 @@
  * decision of 2026-10-14. The founder chose to publish without a lawyer's
  * review; the page therefore states its effective date and nothing about legal
  * approval. Processors match the deployment: Cloudflare (Workers, D1 in the EU
- * jurisdiction), Resend, Stripe and Google Workspace. Cookies match the code:
+ * jurisdiction), Resend, Stripe, Google Workspace and Anthropic. Cookies match the code:
  * ot_session, ot_csrf, ot-language and ot-world (plus the sound preference in
  * localStorage); no analytics or
  * advertising cookies exist, so no consent banner is needed.
@@ -26,7 +26,7 @@ export const OPERATOR={
 export const PRIVACY_CS=String.raw`
 # Zásady ochrany osobních údajů
 
-Účinné od 14. 10. 2026. Rozhodující je tato česká verze.
+Účinné od 19. 10. 2026. Rozhodující je tato česká verze.
 
 ## 1. Správce osobních údajů
 
@@ -67,12 +67,13 @@ export const PRIVACY_CS=String.raw`
 | **Resend, Inc.** | zpracovatel | odesílání servisních e-mailů a e-mailů čekací listiny |
 | **Stripe** (Stripe Payments Europe, Ltd.) | zpracovatel a pro vlastní povinnosti (prevence podvodů, regulace) samostatný správce | zpracování plateb, vrácení peněz, spory |
 | **Google Ireland Ltd.** (Google Workspace) | zpracovatel | provozní e-mailová schránka a korespondence s podporou |
+| **Anthropic, PBC** | zpracovatel | posouzení přihlášek firem umělou inteligencí, kde je zapnuto (údaje o firmě a text jejího webu, ne e-mail žadatele) |
 | Účetní a daňový poradce | zpracovatel nebo samostatný správce | účetnictví a daně |
 | Orgány veřejné moci | příjemce | pokud to vyžaduje zákon |
 
 Osobní údaje neprodáváme.
 
-3.2. **Předání mimo EU/EHP:** někteří poskytovatelé (Cloudflare, Resend, Stripe, Google) mohou údaje zpracovávat i ve Spojených státech. Spoléháme na rozhodnutí Evropské komise o odpovídající ochraně (EU–US Data Privacy Framework) u certifikovaných poskytovatelů, jinak na standardní smluvní doložky.
+3.2. **Předání mimo EU/EHP:** někteří poskytovatelé (Cloudflare, Resend, Stripe, Google, Anthropic) mohou údaje zpracovávat i ve Spojených státech. Spoléháme na rozhodnutí Evropské komise o odpovídající ochraně (EU–US Data Privacy Framework) u certifikovaných poskytovatelů, jinak na standardní smluvní doložky.
 
 ## 4. Doba uchování
 
@@ -112,7 +113,7 @@ O podstatné změně vás předem informujeme na webu nebo e-mailem. Aktuální 
 export const PRIVACY_EN=String.raw`
 # Privacy Policy
 
-Effective 14 October 2026. This is a translation; the Czech version prevails.
+Effective 19 October 2026. This is a translation; the Czech version prevails.
 
 ## 1. Controller
 
@@ -153,12 +154,13 @@ We share data only with providers we need to operate, under data processing agre
 | **Resend, Inc.** | processor | sending service and waitlist e-mails |
 | **Stripe** (Stripe Payments Europe, Ltd.) | processor, and independent controller for its own obligations (fraud prevention, regulation) | payment processing, refunds, disputes |
 | **Google Ireland Ltd.** (Google Workspace) | processor | operational mailbox and support correspondence |
+| **Anthropic, PBC** | processor | AI-assisted assessment of company applications, where enabled (company details and website text, not the applicant's e-mail) |
 | Accountant and tax adviser | processor or independent controller | accounting and tax |
 | Public authorities | recipient | where required by law |
 
 We do not sell personal data.
 
-3.2. **Transfers outside the EU/EEA:** some providers (Cloudflare, Resend, Stripe, Google) may process data in the United States. We rely on the European Commission's adequacy decision (EU–US Data Privacy Framework) for certified providers, and otherwise on standard contractual clauses.
+3.2. **Transfers outside the EU/EEA:** some providers (Cloudflare, Resend, Stripe, Google, Anthropic) may process data in the United States. We rely on the European Commission's adequacy decision (EU–US Data Privacy Framework) for certified providers, and otherwise on standard contractual clauses.
 
 ## 4. Retention
 

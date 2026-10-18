@@ -126,3 +126,35 @@ test("a viewer-role member cannot save",async()=>{
   sql.prepare("UPDATE memberships SET role='viewer'").run();
   assert.deepEqual(await new CompanyProfileService(adapter(sql)).save("owner","co",{whyHere:"No"},NOW),{status:"rejected",reason:"forbidden"});
 });
+
+test("the public basis: a person's review, the register, or only the domain - unknown is the weakest",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  const service=new CompanyProfileService(adapter(sql));
+  assert.equal((await service.publicProfile("co")).basis,"domain","no recorded approval is never shown as more");
+  sql.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,attested_at,terms_version,revision,updated_at)
+    VALUES ('app','co','owner','accepted',?,'v1',2,?)`).run(NOW,NOW);
+  const accept=(id:string,actor:string|null,details:object,at:number)=>sql.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+    VALUES (?,?,'application.transition','app',?,?)`).run(id,actor,JSON.stringify({from:"submitted",to:"accepted",...details}),at);
+  accept("e1",null,{auto:true},NOW);
+  assert.equal((await service.publicProfile("co")).basis,"domain");
+  accept("e2",null,{auto:true,basis:"register"},NOW+1);
+  assert.equal((await service.publicProfile("co")).basis,"register");
+  accept("e3",null,{auto:true,basis:"anything-else"},NOW+2);
+  assert.equal((await service.publicProfile("co")).basis,"domain","an unrecognised basis is the weakest");
+  accept("e4","stranger",{notes:"Checked by hand"},NOW+3);
+  assert.equal((await service.publicProfile("co")).basis,"review","the latest approval decides");
+  accept("e5",null,{auto:true,basis:"domain"},NOW+4);
+  assert.equal((await service.publicProfile("co")).basis,"domain","also when a later automatic approval follows a person's");
+});
+
+test("each basis has its own words, and only a person's review is a plain verified company",async()=>{
+  const {profileCopy}=await import("../lib/i18n/profile-copy.ts");
+  for(const locale of ["cs","en"] as const) {
+    const copy=profileCopy(locale);
+    assert.ok(copy.domainVerified&&copy.domainVerifiedNote&&copy.registerVerified&&copy.registerVerifiedNote,locale);
+    assert.notEqual(copy.domainVerified,copy.registerVerified);
+  }
+  assert.match(profileCopy("cs").registerVerified,/ARES/,"ARES, not the commercial register: it lists sole traders too");
+  const page=readFileSync("app/companies/[slug]/page.tsx","utf8");
+  assert.ok(page.includes("pcopy.domainVerifiedNote")&&page.includes("pcopy.registerVerifiedNote"));
+});

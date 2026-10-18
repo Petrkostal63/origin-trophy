@@ -435,8 +435,8 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
     const pages=(await Promise.all([...new Set(["/",imprintPath??"/"])].map(path=>pageExcerpt(domain,path,fetcher))))
       .filter((page):page is {url:string;text:string}=>page!==null);
     const verdict=await judge({legalName:facts.legalName,displayName:facts.displayName,country:facts.country,
-      registrationNumber:facts.registrationNumber,domain,website:facts.website,claimEmail:facts.claimEmail,
-      checks:signals.map(({name,passed,detail})=>({name,passed,detail})),pages});
+      registrationNumber:facts.registrationNumber,domain,website:facts.website,
+      checks:signals.map(({name,passed,detail})=>({name,passed,detail:name==="claim"?"verified mailbox on the company domain":detail})),pages});
     // No usable answer (an outage, a refusal, a cut-off) is unknown, not a
     // no: the sweep retries it (review of #156).
     add("ai",verdict===null?null:aiApproves(verdict),verdict===null?"the AI reviewer gave no usable answer"

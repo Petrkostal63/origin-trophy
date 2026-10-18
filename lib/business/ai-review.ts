@@ -26,7 +26,9 @@ export const AI_MIN_CONFIDENCE=0.85;
 
 export type AiEvidence={
   legalName:string;displayName:string;country:string;registrationNumber:string;
-  domain:string;website:string|null;claimEmail:string|null;
+  // No applicant e-mail address: the mailbox check has already passed, and the
+  // model does not need personal data to judge the website (review of #157).
+  domain:string;website:string|null;
   checks:{name:string;passed:boolean|null;detail:string}[];
   pages:{url:string;text:string}[];
 };
@@ -66,7 +68,7 @@ const escape=(value:string)=>value.replace(/</g,"‹").replace(/>/g,"›");
 export function evidenceMessage(evidence:AiEvidence):string {
   const facts={legal_name:evidence.legalName,display_name:evidence.displayName,country:evidence.country,
     registration_number:evidence.registrationNumber,domain:evidence.domain,website:evidence.website,
-    applicant_mailbox:evidence.claimEmail,automated_checks:evidence.checks};
+    automated_checks:evidence.checks};
   return `<application>\n${escape(JSON.stringify(facts,null,1))}\n</application>\n`+
     evidence.pages.map(page=>`<page url="${escape(page.url)}">\n${escape(page.text.slice(0,8000))}\n</page>`).join("\n")+
     `\n\nDecide: approve, or manual.`;

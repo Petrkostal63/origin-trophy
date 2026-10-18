@@ -28,7 +28,15 @@ const HOSTS:Record<Exclude<Network,"website">,readonly string[]>={
 
 export type ProfileLink={network:Network;url:string};
 export type CompanyProfile={whyHere:string;about:string;links:ProfileLink[]};
-export type PublicCompanyProfile=CompanyProfile&{entry:{ordinal:number;confirmedAt:number;foundingTen:boolean}|null;hidden:boolean};
+/**
+ * What a company's verification rests on: a person's review, a national
+ * register (ARES), or only its domain and website (automatic approval outside
+ * Czechia). Shown publicly so a domain-only check is never presented as more
+ * (independent review of #155).
+ */
+export type VerificationBasis="review"|"register"|"domain";
+export type PublicCompanyProfile=CompanyProfile&{entry:{ordinal:number;confirmedAt:number;foundingTen:boolean}|null;hidden:boolean;
+  basis:VerificationBasis};
 export type ProfileRejection="forbidden"|"not_verified"|"why_here_too_long"|"about_too_long"|"too_many_links"|"invalid_link";
 
 /** Plain text: control characters removed, whitespace tidied, never markup-bearing beyond what React escapes. */
@@ -102,13 +110,19 @@ export class CompanyProfileService {
   /** What a visitor sees: the profile and the company's entry number and date, live mode only. */
   async publicProfile(companyId:string):Promise<PublicCompanyProfile> {
     const row=await this.#db.prepare(`SELECT p.why_here AS whyHere,p.about,p.links_json AS linksJson,p.hidden_at AS hiddenAt,c.domain,
-        f.ordinal,f.confirmed_at AS confirmedAt,f.founding_ten AS foundingTen
+        f.ordinal,f.confirmed_at AS confirmedAt,f.founding_ten AS foundingTen,
+        (SELECT CASE WHEN e.actor_id IS NOT NULL THEN 'review' ELSE COALESCE(json_extract(e.details_json,'$.basis'),'domain') END
+          FROM audit_events e JOIN applications a ON a.id=e.target_id WHERE a.company_id=c.id
+            AND e.action='application.transition' AND json_extract(e.details_json,'$.to')='accepted'
+          ORDER BY e.created_at DESC LIMIT 1) AS basis
       FROM companies c LEFT JOIN company_profiles p ON p.company_id=c.id
       LEFT JOIN founding_entries f ON f.company_id=c.id AND f.campaign_id='preseason' AND f.mode='live'
       WHERE c.id=?`).bind(companyId).first<{whyHere:string|null;about:string|null;linksJson:string|null;hiddenAt:number|null;domain:string;
-        ordinal:number|null;confirmedAt:number|null;foundingTen:number|null}>();
+        ordinal:number|null;confirmedAt:number|null;foundingTen:number|null;basis:string|null}>();
     const hidden=row?.hiddenAt!=null;
     return {whyHere:hidden?"":row?.whyHere??"",about:hidden?"":row?.about??"",links:hidden?[]:readLinks(row?.linksJson,row?.domain??""),
+      // Anything unrecognised is shown as the weakest basis, never the strongest.
+      basis:row?.basis==="review"||row?.basis==="register"?row.basis:"domain",
       hidden,entry:row?.ordinal&&row.confirmedAt?{ordinal:Number(row.ordinal),confirmedAt:Number(row.confirmedAt),foundingTen:Boolean(row.foundingTen)}:null};
   }
 
