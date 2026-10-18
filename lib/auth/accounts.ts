@@ -816,6 +816,11 @@ export class AccountService {
         .bind(accountId,credential.algorithm,credential.iterations,credential.salt,credential.hash,now,...guard),
       this.db.prepare(`UPDATE auth_sessions SET revoked_at=?,revoked_reason='password_changed'
         WHERE account_id=? AND revoked_at IS NULL AND ${consumable}`).bind(now,accountId,...guard),
+      // Completing a reset proves the mailbox, so an address never verified is
+      // verified now - in the same token-guarded transaction that replaced the
+      // password and ended every session (whoever set the old one).
+      this.db.prepare(`UPDATE accounts SET email_verified_at=? WHERE id=? AND email_verified_at IS NULL AND ${consumable}`)
+        .bind(now,accountId,...guard),
       this.db.prepare(`UPDATE auth_tokens SET consumed_at=? WHERE account_id=? AND purpose='password_reset'
         AND id<>? AND consumed_at IS NULL AND ${consumable}`).bind(now,accountId,tokenId,...guard),
       // Those superseded tokens may still have pending mail queued. Cancelling

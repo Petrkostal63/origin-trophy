@@ -78,16 +78,18 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
   // 503: the copy must send the person to resend, not to sign up again.
   if(result.status==="verification_mail_deferred")return verificationMailDeferred();
   // The address already has an account (founder request, 2026-10-18): its
-  // owner is told by mail - a fresh verification link if it was never
-  // verified, otherwise a link to sign in or set a new password. The response
+  // owner is told by mail with a link to sign in or set a new password. Never a
+  // verification link: an unverified account may have been registered by
+  // someone else with a password they know, and verifying it would hand that
+  // person the account. Completing the reset proves the mailbox, replaces the
+  // password, ends every session and verifies the address. The response
   // is unchanged, so nobody else learns that the account exists. Throttled per
   // address, silently, so sign-up cannot be used to flood someone's inbox.
   if(result.existing) {
     try {
       const address=readField(body,"email").trim().toLowerCase();
       if(!await guardRate(context,"existingAccountNotice",address)) {
-        if(result.existing.verified)await accounts.requestPasswordReset(address,context.now(),context.resetScheduler);
-        else await accounts.requestEmailVerification(result.existing.accountId,context.now(),context.verificationScheduler);
+        await accounts.requestPasswordReset(address,context.now(),context.resetScheduler);
       }
     } catch { /* the notice is a courtesy; the neutral answer stands either way */ }
   }
