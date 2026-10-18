@@ -9,7 +9,7 @@
   "vars": {
     "APP_BASE_URL": "https://origintrophy.com",
     "APP_ENV": "production",
-    "AUTO_REVIEW": "cz"
+    "AUTO_REVIEW": "ai"
   },
   "customDomains": [
     "origintrophy.com",
