@@ -90,20 +90,21 @@ export function foldCompanyName(value:string):string {
  * Containment is not enough - skodaauto-servis.cz or apple-repair-shop.com
  * belong to somebody else (independent review of PR #150).
  */
-export function brandMatches(domain:string,...names:string[]):boolean {
+export function brandMatches(domain:string,legalName:string):boolean {
+  // The LEGAL name - the one a register confirms - never the display name the
+  // applicant chooses (review of #150, B2: skoda.eu + "Škoda" + ŠKODA AUTO a.s.).
   const label=registrableLabel(domain).replace(/-/g,"");
-  if(label.length<3)return false;
-  return names.some(name=>foldCompanyName(name)===label);
+  return label.length>=3&&foldCompanyName(legalName)===label;
 }
 
 /** The folded name and label used to find another company with the same identity. */
 export const identityKeys=(domain:string,displayName:string,legalName:string)=>({
   label:registrableLabel(domain).replace(/-/g,""),display:foldCompanyName(displayName),legal:foldCompanyName(legalName)});
 
-/** Display and legal name are the same company: equal, or one contained in the other. */
+/** The public display name IS the legal name, once legal form, case and accents are set aside. */
 export function namesAgree(displayName:string,legalName:string):boolean {
   const a=foldCompanyName(displayName),b=foldCompanyName(legalName);
-  return a.length>=3&&b.length>=3&&(a===b||a.includes(b)||b.includes(a));
+  return a.length>=3&&a===b;
 }
 
 /** Legal names compared without case, accents, punctuation or spacing. */
@@ -176,8 +177,8 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
   add("business",business,business?`${domain} is an ordinary company domain`:`${domain} is a public, hosting, academic or non-ASCII domain`);
   const site=websiteOnDomain(facts.website,domain);
   add("website",site,site?`website ${facts.website} is on ${domain}`:`website ${facts.website??"(none)"} is not on ${domain}`);
-  const brand=brandMatches(domain,facts.displayName,facts.legalName);
-  add("brand",brand,brand?`${domain} carries the company's name`:`${domain} does not carry the name "${facts.displayName}"`);
+  const brand=brandMatches(domain,facts.legalName);
+  add("brand",brand,brand?`${domain} carries the legal name`:`${domain} does not carry the legal name "${facts.legalName}"`);
   const named=namesAgree(facts.displayName,facts.legalName);
   add("name",named,named?"display name matches the legal name":`display name "${facts.displayName}" differs from legal name "${facts.legalName}"`);
   add("unique",!facts.duplicate,facts.duplicate?"another verified company holds this name or domain":"no other company holds this name or domain");

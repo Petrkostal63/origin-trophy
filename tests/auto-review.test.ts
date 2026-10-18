@@ -57,9 +57,11 @@ test("helpers: names, labels, hostnames and public domains",()=>{
   assert.equal(foldCompanyName("Kovárna Novák, s. r. o."),"kovarnanovak");
   assert.equal(registrableLabel("acme.co.uk"),"acme");
   assert.equal(registrableLabel("shop.kovarna-novak.cz"),"kovarna-novak");
-  assert.ok(brandMatches("kovarna-novak.cz","Kovárna Novák"));
-  assert.ok(brandMatches("skoda-auto.cz","Škoda Auto a.s."));
+  assert.ok(brandMatches("kovarna-novak.cz","Kovárna Novák s.r.o."));
+  assert.ok(brandMatches("skoda-auto.cz","ŠKODA AUTO a.s."));
   assert.ok(!brandMatches("old-domain.com","Škoda Auto a.s."),"an unrelated domain does not carry the name");
+  assert.ok(!brandMatches("skoda.eu","ŠKODA AUTO a.s."),"a surname domain does not carry the legal name (B2)");
+  assert.ok(!namesAgree("Škoda","ŠKODA AUTO a.s."),"a display name must be the legal name, not part of it");
   assert.ok(namesAgree("Kovárna Novák","Kovárna Novák s.r.o."));
   assert.ok(!namesAgree("Apple","Kovárna Novák s.r.o."));
   for(const domain of ["gmail.com","seznam.cz","yahoo.co.uk","bigpond.com","posteo.de"])assert.ok(isPublicMailDomain(domain),domain);
@@ -196,8 +198,8 @@ test("the submit route runs the review on first submissions only",()=>{
 test("look-alike domains never carry the name (independent review, finding B)",()=>{
   for(const [domain,name,legal] of [["skodaauto-servis.cz","Škoda Auto","ŠKODA AUTO a.s."],["apple-repair-shop.com","Apple","Apple Inc."],
     ["applestore-outlet.com","Apple Store","Apple Inc."],["skoda.eu","Škoda Auto","ŠKODA AUTO a.s."]])
-    assert.ok(!brandMatches(domain,name,legal),domain);
-  assert.ok(brandMatches("skoda-auto.cz","Škoda Auto","ŠKODA AUTO a.s."));
+    assert.ok(!brandMatches(domain,legal)||!namesAgree(name,legal),domain);
+  assert.ok(brandMatches("skoda-auto.cz","ŠKODA AUTO a.s."));
 });
 
 test("the applicant's own submission row does not count as a person's decision (finding A)",async()=>{
