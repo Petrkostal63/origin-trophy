@@ -437,7 +437,9 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
     const verdict=await judge({legalName:facts.legalName,displayName:facts.displayName,country:facts.country,
       registrationNumber:facts.registrationNumber,domain,website:facts.website,claimEmail:facts.claimEmail,
       checks:signals.map(({name,passed,detail})=>({name,passed,detail})),pages});
-    add("ai",aiApproves(verdict),verdict===null?"the AI reviewer gave no usable answer"
+    // No usable answer (an outage, a refusal, a cut-off) is unknown, not a
+    // no: the sweep retries it (review of #156).
+    add("ai",verdict===null?null:aiApproves(verdict),verdict===null?"the AI reviewer gave no usable answer"
       :`AI: ${verdict.decision}, confidence ${verdict.confidence.toFixed(2)}${verdict.famousBrand?", famous brand":""}${verdict.reasons.length?" - "+verdict.reasons.join(" "):""}`.slice(0,600));
   }
   return {eligible:signals.every(signal=>signal.passed===true),signals};

@@ -120,6 +120,10 @@ test("a foreign company is approved only with its identity on site and in the ar
   assert.ok(ok.seen[0].pages.some(page=>page.url.endsWith("/impressum")),"the AI sees the imprint page");
   for(const verdict of [{...yes,decision:"manual" as const},{...yes,confidence:0.6},{...yes,famousBrand:true},null])
     assert.equal((await evaluate(foreign(),NOW,"ai",web(),judge(verdict).judge)).eligible,false,JSON.stringify(verdict));
+  // No answer is unknown, so the sweep retries it; a "manual" answer is a no.
+  const ai=async(verdict:AiVerdict|null)=>(await evaluate(foreign(),NOW,"ai",web(),judge(verdict).judge)).signals.find(signal=>signal.name==="ai")?.passed;
+  assert.equal(await ai(null),null);
+  assert.equal(await ai({...yes,decision:"manual"}),false);
 });
 
 test("the AI is not asked when a hard check fails, and without a key nothing foreign is automatic",async()=>{
