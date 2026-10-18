@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
+import { isCzechIco, normalizeIco, type AresResult } from "@/lib/business/ares";
+import { aresCopy } from "@/lib/i18n/ares-copy";
 import { flows, applicationStateLabelsFor, type FlowMessages } from "@/lib/i18n/flows-en";
 import {
   confirmedClaimEdited, COUNTRY_PLACEHOLDER, DOMAIN_PLACEHOLDER, normalizeDomainInput,
@@ -138,6 +140,30 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
    * to false after every accepted submission for the same reason.
    */
   const [termsAccepted,setTermsAccepted]=useState(false);
+  // The ARES autofill under the IČO field (lib/business/ares.ts).
+  const [ares,setAres]=useState<{kind:"idle"|"working"}|AresResult>({kind:"idle"});
+  async function fillFromAres(typed:string) {
+    const ico=normalizeIco(typed);
+    if(!isCzechIco(ico)){setAres({kind:"idle"});return;}
+    setAres({kind:"working"});
+    const result=await apiGet<AresResult>(`/api/business/ares?ico=${ico}`);
+    if(!result.ok||!("status" in result.data)){setAres({status:"unavailable"});return;}
+    const found=result.data;
+    setAres(found);
+    if(found.status!=="found"||found.company.dissolved)return;
+    // Only empty fields are filled, so nothing the person typed is overwritten.
+    setValues(current=>({...current,
+      legalName:current.legalName.trim()?current.legalName:found.company.legalName,
+      displayName:current.displayName.trim()?current.displayName:found.company.legalName,
+      country:current.country.trim()?current.country:"CZ"}));
+  }
+  const aresText=(()=>{
+    const copy=aresCopy(typeof document==="undefined"?"en":document.documentElement.lang);
+    if("kind" in ares)return ares.kind==="working"?copy.working:null;
+    if(ares.status==="found")return ares.company.dissolved?copy.dissolved
+      :copy.found.replace("{name}",ares.company.legalName).replace("{address}",ares.company.address??"");
+    return ares.status==="not_found"?copy.notFound:copy.unavailable;
+  })();
 
   const working=save.kind==="working";
   const submitting=submit.kind==="working";
@@ -397,7 +423,8 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
               inputMode={"inputMode" in field?field.inputMode:undefined}
               aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}
-              onBlur={()=>tidy(field.name)}/>}
+              onBlur={()=>{tidy(field.name);if(field.name==="registrationNumber"&&!locked)void fillFromAres(values.registrationNumber);}}/>}
+          {field.name==="registrationNumber"&&aresText&&<small role="status">{aresText}</small>}
           {locked?<small>{t.fieldLocked}</small>:field.hint&&<small>{field.hint}</small>}
           {/* A confirmed detail says so beside itself, and says what editing it
               costs, instead of leaving the person to discover that at submit. */}
