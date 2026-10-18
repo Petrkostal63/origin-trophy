@@ -8,7 +8,8 @@
   },
   "vars": {
     "APP_BASE_URL": "https://origintrophy.com",
-    "APP_ENV": "production"
+    "APP_ENV": "production",
+    "AUTO_REVIEW": "on"
   },
   "customDomains": [
     "origintrophy.com",
