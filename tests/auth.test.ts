@@ -125,7 +125,10 @@ test("duplicate registration neither reveals the account nor disturbs the existi
     const before=sql.prepare("SELECT hash,updated_at AS updatedAt FROM account_credentials WHERE account_id='account-1'").get() as Record<string,unknown>;
     const second=await accounts.signUp({email:EMAIL,password:"a completely different password"},2_000,"account-2");
     // Identical response: the form is not an account-existence oracle.
-    assert.deepEqual(second,first);
+    // The service also tells its route the address is taken (never sent to the
+    // browser) so the owner can be mailed - see the HTTP test of the same case.
+    assert.equal(second.status,first.status);
+    assert.ok(second.status==="verification_pending"&&second.existing?.accountId==="account-1");
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM accounts").get()?.n,1);
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM account_credentials").get()?.n,1);
     const after=sql.prepare("SELECT hash,updated_at AS updatedAt FROM account_credentials WHERE account_id='account-1'").get() as Record<string,unknown>;
