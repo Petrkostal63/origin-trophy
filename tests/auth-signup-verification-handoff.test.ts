@@ -153,7 +153,7 @@ test("sign-up queues exactly one verification intent that the consumer drains in
   } finally {sql.close();}
 });
 
-test("a duplicate sign-up is neutral: same answer, no second account, nothing queued",async()=>{
+test("a duplicate sign-up is neutral to the browser, and only the address owner is mailed",async()=>{
   const {sql,queue,context}=setup();
   try {
     const first=await signUp(context);
@@ -163,7 +163,16 @@ test("a duplicate sign-up is neutral: same answer, no second account, nothing qu
     assert.deepEqual(await duplicate.json(),await first.json());
     assert.equal(first.headers.get("cache-control"),duplicate.headers.get("cache-control"));
     assert.equal(count(sql,"SELECT COUNT(*) AS n FROM accounts"),1);
-    assert.equal(queue.sent.length,1,"the registered address is not mailed a second time or told apart");
+    // The owner of the taken address gets a fresh verification link (the
+    // account was never verified); the response says nothing different.
+    assert.equal(queue.sent.length,2);
+    const [firstIntent,notice]=queue.sent as {kind:string;accountId?:string}[];
+    assert.equal(notice.kind,"email_verification_request");
+    assert.equal(notice.accountId,firstIntent.accountId);
+    // Throttled per address: a third and fourth attempt add at most one more notice in a day.
+    await signUp(context,EMAIL,"yet another passphrase");
+    await signUp(context,EMAIL,"and one more passphrase!");
+    assert.equal(queue.sent.length,3);
   } finally {sql.close();}
 });
 

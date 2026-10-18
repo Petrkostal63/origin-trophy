@@ -164,7 +164,12 @@ function readSealedPayload(plaintext:string):SealedResetPayload|null {
  * The person who actually controls the mailbox learns which case occurred from
  * the email sent in P0.2B: "confirm your address" or "you already have one".
  */
-export type SignUpResult={status:"verification_pending"}|{status:"verification_mail_deferred"};
+/**
+ * `existing` is server-side only: the route uses it to tell the address's
+ * owner, by mail, that they already have an account. It never reaches the
+ * response, which stays the same for a new and an existing address.
+ */
+export type SignUpResult={status:"verification_pending";existing?:{accountId:string;verified:boolean}}|{status:"verification_mail_deferred"};
 export type SignInResult=
   |{status:"authenticated";token:string;sessionId:string;accountId:string;expiresAt:number}
   /**
@@ -217,12 +222,13 @@ export class AccountService {
     scheduler?:VerificationRequestScheduler):Promise<SignUpResult> {
     const email=emailSchema.parse(input.email);
     passwordSchema.parse(input.password);
-    const existing=await this.db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first<{id:string}>();
+    const existing=await this.db.prepare("SELECT id,email_verified_at AS verifiedAt FROM accounts WHERE email=?")
+      .bind(email).first<{id:string;verifiedAt:number|null}>();
     if(existing) {
       // Spend the same work as a real registration so the neutral response is
       // not undermined by an obviously faster one.
       await equalizeVerificationCost(this.iterations);
-      return {status:"verification_pending"};
+      return {status:"verification_pending",existing:{accountId:existing.id,verified:existing.verifiedAt!==null}};
     }
     const credential=await hashPassword(input.password,this.iterations);
     try {

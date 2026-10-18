@@ -77,6 +77,20 @@ async function guardedhandleSignUp(request:Request,context:AuthContext):Promise<
   // A queue that refused the request after the account committed is a distinct
   // 503: the copy must send the person to resend, not to sign up again.
   if(result.status==="verification_mail_deferred")return verificationMailDeferred();
+  // The address already has an account (founder request, 2026-10-18): its
+  // owner is told by mail - a fresh verification link if it was never
+  // verified, otherwise a link to sign in or set a new password. The response
+  // is unchanged, so nobody else learns that the account exists. Throttled per
+  // address, silently, so sign-up cannot be used to flood someone's inbox.
+  if(result.existing) {
+    try {
+      const address=readField(body,"email").trim().toLowerCase();
+      if(!await guardRate(context,"existingAccountNotice",address)) {
+        if(result.existing.verified)await accounts.requestPasswordReset(address,context.now(),context.resetScheduler);
+        else await accounts.requestEmailVerification(result.existing.accountId,context.now(),context.verificationScheduler);
+      }
+    } catch { /* the notice is a courtesy; the neutral answer stands either way */ }
+  }
   return authResponse({status:"verification_pending"},202);
 }
 

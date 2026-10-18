@@ -361,13 +361,13 @@ function parts(id:MailTemplateId,locale:MailLocale,data:MailTemplateData[MailTem
       const d=data as LinkMail;
       return cs?{
         subject:"Obnova hesla",heading:"Nastav si nové heslo.",
-        paragraphs:["K tvému účtu v Origin Trophy přišla žádost o obnovu hesla. Pokud je od tebe, nastav si nové.",
+        paragraphs:["K tvému účtu v Origin Trophy přišla žádost o obnovu hesla, nebo se někdo pokusil s tímto e-mailem znovu zaregistrovat. Účet už máš: přihlas se, nebo si tady nastav nové heslo.",
           `Odkaz funguje jednou a vyprší ${moment(locale,d.expiresAt)}.`],
         action:{label:"Nastavit nové heslo",href:d.link},
         after:["Pokud žádost není od tebe, e-mail ignoruj. Heslo zůstává beze změny."],
       }:{
         subject:"Reset your password",heading:"Choose a new password.",
-        paragraphs:["We received a request to reset the password for your Origin Trophy account. If it came from you, choose a new one.",
+        paragraphs:["We received a request to reset the password for your Origin Trophy account, or someone tried to sign up again with this email. You already have an account: sign in, or choose a new password here.",
           `The link works once and expires on ${moment(locale,d.expiresAt)}.`],
         action:{label:"Choose a new password",href:d.link},
         after:["If it wasn't you, ignore this email. Your password stays as it is."],
