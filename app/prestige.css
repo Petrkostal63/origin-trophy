@@ -1191,3 +1191,11 @@ body:has(.how-page) .site-header .nav-how { color:var(--gold); }
 .social-icon { font:700 1.05rem/1 var(--font-sans); }
 .social-or { display:flex; align-items:center; gap:12px; margin:6px 0 0; color:var(--muted-foreground); font-size:.85rem; }
 .social-or::before,.social-or::after { content:""; flex:1; height:1px; background:#ffffff1f; }
+
+/* The automatic review's findings on a review card (components/business-review-workspace.tsx). */
+.auto-review-findings { margin:12px 0; padding:12px 14px; border:1px solid #ffffff1f; border-radius:10px; background:#ffffff08; }
+.auto-review-findings h3 { margin:0 0 8px; font-size:.9rem; }
+.auto-review-findings ul { margin:0; padding:0; list-style:none; display:grid; gap:4px; font-size:.88rem; }
+.auto-review-findings li[data-passed="true"] span { color:#7fd18b; }
+.auto-review-findings li[data-passed="false"] span { color:#f08a7e; }
+.auto-review-findings li[data-passed="null"] span { color:var(--gold); }

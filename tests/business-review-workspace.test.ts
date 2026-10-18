@@ -21,7 +21,7 @@ finally {unlinkSync(modulePath);}
 const app:ReviewedApplication={applicationId:"application",companyId:"company",companyName:"Acme Works",
   domain:"acme.test",state:"under_review",revision:3,updatedAt:1000,outstandingChangeRequest:null,
   evidence:{legalName:"Acme Works s.r.o.",registrationNumber:"CZ123",country:"CZ",sector:"Manufacturing",
-    summary:"We make things.",website:"https://acme.test",attestedAt:500,termsVersion:"test-terms-v1"}};
+    summary:"We make things.",website:"https://acme.test",attestedAt:500,termsVersion:"test-terms-v1",autoReview:null}};
 const render=(initial:ReviewedApplication[]|null,locale="en")=>
   renderToStaticMarkup(createElement(Workspace,{initial,locale}));
 

@@ -189,6 +189,49 @@ export class CompanyWorkflow {
     return {state:to,revision:expectedRevision+1};
   }
   /**
+   * The automatic review's one decision: a first, attested submission accepted
+   * without a person (lib/business/auto-review.ts decides whether it may be).
+   *
+   * Guarded in the same transaction on everything that made it eligible: the
+   * same submitted revision, still attested, the applicant's verified claim on
+   * the company's own domain, an enabled applicant, and no person having ever
+   * decided on this application. The audit row is an `application.transition`
+   * with no actor and `checks:null` - no reviewer confirmed the legal entity,
+   * the domain or the authority - plus the automatic findings; the acceptance
+   * mail is projected from it as from a reviewer's. Returns whether it won.
+   */
+  async systemAccept(companyId:string,expectedRevision:number,
+    details:{notes:string;signals:unknown},now=Date.now()):Promise<boolean> {
+    const application=await this.db.prepare("SELECT id,state,attested_at AS attestedAt FROM applications WHERE company_id=?")
+      .bind(companyId).first<{id:string;state:ApplicationState;attestedAt:number|null}>();
+    if(!application)return false;
+    try { transitionApplication(application.state,"accepted","system",application.attestedAt!==null); }
+    catch { return false; }
+    const mutationId=crypto.randomUUID();
+    const won="EXISTS (SELECT 1 FROM applications WHERE id=? AND mutation_id=?)";
+    const result=await this.db.batch<{id:string}>([
+      this.db.prepare(`UPDATE applications SET state='accepted',revision=revision+1,mutation_id=?,updated_at=?
+        WHERE id=? AND revision=? AND state='submitted' AND attested_at IS NOT NULL
+          AND EXISTS (SELECT 1 FROM business_work_email_claims cl JOIN companies c ON c.id=cl.company_id
+            WHERE cl.company_id=applications.company_id AND cl.account_id=applications.applicant_id AND cl.domain=c.domain)
+          AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=applications.applicant_id AND a.disabled_at IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM audit_events e WHERE e.target_id=applications.id
+            AND e.action='application.transition' AND e.actor_id IS NOT NULL)
+        RETURNING id`).bind(mutationId,now,application.id,expectedRevision),
+      this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
+        SELECT ?,NULL,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?`)
+        .bind(mutationId,JSON.stringify({from:"submitted",to:"accepted",auto:true,notes:details.notes,checks:null,signals:details.signals}),
+          now,application.id,mutationId),
+      this.db.prepare(`UPDATE companies SET verification='verified',ranking_eligible=1 WHERE id=? AND ${won}`)
+        .bind(companyId,application.id,mutationId),
+      this.db.prepare(`UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',
+        ranking_eligible=1,updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND ${won}`)
+        .bind(now,companyId,application.id,mutationId),
+    ]);
+    return result[0].results.length===1;
+  }
+
+  /**
    * Why a guarded reviewer transition wrote nothing. Always throws.
    *
    * The condition in the update covers both staleness and authorization, so the

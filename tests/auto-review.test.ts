@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { AutoReviewService, evaluate, isPublicMailDomain, sameLegalName, websiteOnDomain, MIN_DOMAIN_AGE_DAYS,
+import { AutoReviewService, autoReviewMode, brandMatches, domainRegisteredAt, evaluate, foldCompanyName, isPublicMailDomain,
+  namesAgree, plainHostname, registrableLabel, sameLegalName, siteAnswers, websiteOnDomain, MIN_DOMAIN_AGE_DAYS,
   type CompanyFacts } from "../lib/business/auto-review.ts";
+import { projectApplicationMail } from "../lib/email/application-mail.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
 const NOW=1_800_000_000_000;
@@ -28,106 +30,165 @@ function adapter(sql:DatabaseSync):Database {
 }
 
 /** A provider stand-in: RDAP age, a live site, and ARES. */
-function world(options:{ageDays?:number|null;live?:boolean;ares?:{legalName:string;dissolved?:boolean}|"missing"}={}) {
+function world(options:{ageDays?:number|null;live?:boolean|"redirect-away"|"redirect-home";ares?:{legalName:string;dissolved?:boolean}|"missing";rdap?:"html"}={}) {
   const {ageDays=900,live=true,ares={legalName:"Kovárna Novák s.r.o."}}=options;
   return async(url:string)=>{
-    if(url.startsWith("https://rdap.org/"))return ageDays===null?new Response("",{status:404})
-      :new Response(JSON.stringify({events:[{eventAction:"registration",eventDate:new Date(NOW-ageDays*DAY).toISOString()}]}));
+    if(url.startsWith("https://rdap.org/")) {
+      if(options.rdap==="html")return new Response("<html>",{status:200});
+      return ageDays===null?new Response("",{status:404})
+        :new Response(JSON.stringify({ldhName:decodeURIComponent(url.split("/").pop()!),events:[{eventAction:"registration",eventDate:new Date(NOW-ageDays*DAY).toISOString()}]}));
+    }
     if(url.startsWith("https://ares.gov.cz/"))return ares==="missing"?new Response("",{status:404})
       :new Response(JSON.stringify({ico:"26168685",obchodniJmeno:ares.legalName,...(ares.dissolved?{datumZaniku:"2020-01-01"}:{})}));
+    if(live==="redirect-away")return new Response(null,{status:302,headers:{location:"https://parking.example/"}});
+    if(live==="redirect-home")return new Response(null,{status:301,headers:{location:"https://www.kovarna.cz/"}});
     return new Response("",{status:live?200:500});
   };
 }
 
 const facts=(over:Partial<CompanyFacts>={}):CompanyFacts=>({state:"submitted",attested:true,domain:"kovarna.cz",
-  website:"https://www.kovarna.cz",country:"CZ",legalName:"Kovarna Novak s. r. o.",registrationNumber:"26168685",
-  claimDomain:"kovarna.cz",claimEmail:"jan@kovarna.cz",...over});
+  website:"https://www.kovarna.cz",country:"CZ",displayName:"Kovárna Novák",legalName:"Kovárna Novák s.r.o.",registrationNumber:"26168685",
+  claimDomain:"kovarna.cz",claimEmail:"jan@kovarna.cz",duplicate:false,humanDecided:false,...over});
+const de=(over:Partial<CompanyFacts>={})=>facts({country:"DE",domain:"schmiede-berg.de",website:"https://schmiede-berg.de",
+  displayName:"Schmiede Berg",legalName:"Schmiede Berg GmbH",registrationNumber:"HRB 1234",claimDomain:"schmiede-berg.de",
+  claimEmail:"anna@schmiede-berg.de",...over});
 
-test("helpers: public mail domains, website on domain, legal-name folding",()=>{
-  for(const domain of ["gmail.com","seznam.cz","yahoo.co.uk","outlook.cz"])assert.ok(isPublicMailDomain(domain),domain);
-  assert.ok(!isPublicMailDomain("kovarna.cz"));
-  assert.ok(websiteOnDomain("https://www.kovarna.cz/o-nas","kovarna.cz"));
-  assert.ok(!websiteOnDomain("https://kovarna-cz.com","kovarna.cz"));
-  assert.ok(!websiteOnDomain("https://evilkovarna.cz","kovarna.cz"),"suffix without a dot is another domain");
+test("helpers: names, labels, hostnames and public domains",()=>{
+  assert.equal(foldCompanyName("Kovárna Novák, s. r. o."),"kovarnanovak");
+  assert.equal(registrableLabel("acme.co.uk"),"acme");
+  assert.equal(registrableLabel("shop.kovarna.cz"),"kovarna");
+  assert.ok(brandMatches("kovarna-novak.cz","Kovárna Novák"));
+  assert.ok(brandMatches("skoda-auto.cz","Škoda Auto a.s."));
+  assert.ok(!brandMatches("old-domain.com","Škoda Auto a.s."),"an unrelated domain does not carry the name");
+  assert.ok(namesAgree("Kovárna Novák","Kovárna Novák s.r.o."));
+  assert.ok(!namesAgree("Apple","Kovárna Novák s.r.o."));
+  for(const domain of ["gmail.com","seznam.cz","yahoo.co.uk","bigpond.com","posteo.de"])assert.ok(isPublicMailDomain(domain),domain);
+  assert.ok(!plainHostname("xn--pple-43d.com"),"punycode look-alikes are not plain");
+  assert.ok(!plainHostname("192.168.1.10"),"no IP literals");
+  assert.ok(plainHostname("kovarna.cz"));
+  assert.ok(!websiteOnDomain("https://evilkovarna.cz","kovarna.cz"));
+  assert.ok(!websiteOnDomain("javascript:alert(1)","kovarna.cz"));
   assert.ok(sameLegalName("Kovárna Novák s.r.o.","KOVARNA NOVAK S. R. O."));
-  assert.ok(!sameLegalName("Kovárna Novák s.r.o.","Kovárna Nová s.r.o."));
+  assert.equal(autoReviewMode("on"),"on");assert.equal(autoReviewMode("cz"),"cz");assert.equal(autoReviewMode("yes"),"off");
 });
 
 test("a clear-cut Czech company passes every check",async()=>{
-  const result=await evaluate(facts(),NOW,world());
-  assert.equal(result.eligible,true);
-  assert.deepEqual(result.signals.map(signal=>signal.name),["claim","business","website","age","live","registry"]);
+  const result=await evaluate(facts(),NOW,"on",world());
+  assert.equal(result.eligible,true,JSON.stringify(result.signals));
+  assert.deepEqual(result.signals.map(signal=>signal.name),["claim","business","website","brand","name","unique","age","live","registry"]);
 });
 
-test("a company outside Czechia passes on its domain checks",async()=>{
-  const result=await evaluate(facts({country:"DE",domain:"schmiede.de",website:"https://schmiede.de",claimDomain:"schmiede.de",
-    claimEmail:"anna@schmiede.de",registrationNumber:"HRB 1234"}),NOW,world());
-  assert.equal(result.eligible,true);
+test("outside Czechia: approved with mode on, left for a person with mode cz",async()=>{
+  assert.equal((await evaluate(de(),NOW,"on",world())).eligible,true);
+  assert.equal((await evaluate(de(),NOW,"cz",world())).eligible,false);
+});
+
+test("impersonation with an aged, unrelated domain is never approved",async()=>{
+  // The reviewer's case: a real IČO and legal name, someone else's old domain.
+  const fake=facts({domain:"old-shop.cz",website:"https://old-shop.cz",claimDomain:"old-shop.cz",claimEmail:"x@old-shop.cz",
+    displayName:"Škoda Auto",legalName:"Škoda Auto a.s.",registrationNumber:"00177041"});
+  assert.equal((await evaluate(fake,NOW,"on",world({ares:{legalName:"Škoda Auto a.s."}}))).eligible,false);
+  const apple=de({displayName:"Apple",legalName:"Apple Inc."});
+  assert.equal((await evaluate(apple,NOW,"on",world())).eligible,false);
 });
 
 test("each failing check leaves the application for a person",async()=>{
   const cases:[string,Partial<CompanyFacts>,Parameters<typeof world>[0]][]=[
     ["no verified mailbox",{claimDomain:null,claimEmail:null},{}],
-    ["mailbox on another domain",{claimDomain:"kovarna.cz",claimEmail:"jan@gmail.com"},{}],
-    ["public mail domain",{domain:"gmail.com",website:"https://gmail.com",claimDomain:"gmail.com",claimEmail:"x@gmail.com"},{}],
+    ["mailbox on another domain",{claimEmail:"jan@gmail.com"},{}],
+    ["public mail domain",{domain:"gmail.com",website:"https://gmail.com",claimDomain:"gmail.com",claimEmail:"x@gmail.com",displayName:"Gmail",legalName:"Gmail s.r.o."},{}],
+    ["ISP mailbox",{domain:"bigpond.com",website:"https://bigpond.com",claimDomain:"bigpond.com",claimEmail:"x@bigpond.com",displayName:"Bigpond",legalName:"Bigpond s.r.o."},{}],
     ["shared hosting",{domain:"kovarna.github.io",website:"https://kovarna.github.io",claimDomain:"kovarna.github.io",claimEmail:"x@kovarna.github.io"},{}],
+    ["academic",{domain:"kovarna.edu",website:"https://kovarna.edu",claimDomain:"kovarna.edu",claimEmail:"x@kovarna.edu"},{}],
     ["website elsewhere",{website:"https://kovarna-shop.com"},{}],
+    ["display name differs",{displayName:"Best Deals"},{}],
+    ["duplicate of a verified company",{duplicate:true},{}],
+    ["a person already decided",{humanDecided:true},{}],
     ["young domain",{},{ageDays:MIN_DOMAIN_AGE_DAYS-1}],
     ["unknown age",{},{ageDays:null}],
+    ["RDAP answers HTML",{},{rdap:"html"}],
     ["dead site",{},{live:false}],
+    ["site redirects to another domain",{},{live:"redirect-away"}],
     ["IČO not in ARES",{},{ares:"missing"}],
     ["dissolved",{},{ares:{legalName:"Kovárna Novák s.r.o.",dissolved:true}}],
-    ["name differs",{},{ares:{legalName:"Úplně jiná firma a.s."}}],
+    ["ARES name differs",{},{ares:{legalName:"Úplně jiná firma a.s."}}],
     ["invalid IČO",{registrationNumber:"12345678"},{}],
     ["not attested",{attested:false},{}],
     ["already under review",{state:"under_review"},{}],
   ];
-  for(const [name,over,env] of cases)assert.equal((await evaluate(facts(over),NOW,world(env))).eligible,false,name);
+  for(const [name,over,env] of cases)assert.equal((await evaluate(facts(over),NOW,"on",world(env))).eligible,false,name);
+  assert.equal((await evaluate(facts(),NOW,"on",world({live:"redirect-home"}))).eligible,true,"a redirect within the domain is live");
 });
 
-function seed(sql:DatabaseSync,over:{claim?:boolean;disabled?:boolean}={}) {
-  const {claim=true,disabled=false}=over;
+test("RDAP must describe this exact domain; odd hosts are never fetched",async()=>{
+  const parent=async()=>new Response(JSON.stringify({ldhName:"example.com",events:[{eventAction:"registration",eventDate:"2000-01-01T00:00:00Z"}]}));
+  assert.equal(await domainRegisteredAt("shop.example.com",parent),null);
+  let fetched=false;
+  assert.equal(await siteAnswers("10.0.0.1",async()=>{fetched=true;return new Response("");}),false);
+  assert.ok(!fetched);
+});
+
+function seed(sql:DatabaseSync,over:{disabled?:boolean}={}) {
+  const {disabled=false}=over;
   sql.prepare("INSERT INTO accounts(id,provider,subject,email,email_verified_at,created_at,disabled_at,lifecycle_state) VALUES ('acc','password','jan@kovarna.cz','jan@kovarna.cz',?,?,?,?)")
     .run(NOW,NOW,disabled?NOW:null,disabled?"suspended":"active");
   sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,website,created_at)
     VALUES ('co','kovarna','Kovárna Novák','Kovárna Novák s.r.o.','26168685','kovarna.cz','CZ','Manufacturing','','https://www.kovarna.cz',?)`).run(NOW);
   sql.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,attested_at,terms_version,revision,updated_at)
     VALUES ('app','co','acc','submitted',?,'v1',3,?)`).run(NOW,NOW);
-  if(claim)sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
+  sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
     VALUES ('co','acc','kovarna.cz','jan@kovarna.cz',?,?)`).run(NOW,NOW);
 }
+const one=(sql:DatabaseSync,query:string)=>({...sql.prepare(query).get()});
 
-test("an approved application is accepted, verified, made eligible and audited like a reviewer decision",async()=>{
-  const sql=migratedDatabase();seed(sql);
-  const outcome=await new AutoReviewService(adapter(sql)).run("co",NOW,world());
+test("an approved application is accepted, audited without claiming reviewer checks, and the acceptance mail follows",async()=>{
+  const sql=migratedDatabase();seed(sql);const db=adapter(sql);
+  const outcome=await new AutoReviewService(db).run("co",NOW,"on",world());
   assert.equal(outcome.status,"approved");
-  assert.deepEqual({...sql.prepare("SELECT state,revision FROM applications").get()},{state:"accepted",revision:4});
-  assert.deepEqual({...sql.prepare("SELECT verification,ranking_eligible AS eligible FROM companies").get()},{verification:"verified",eligible:1});
-  const audit=sql.prepare("SELECT actor_id AS actor,details_json AS details FROM audit_events WHERE action='application.transition'").get() as {actor:null;details:string};
+  assert.deepEqual(one(sql,"SELECT state,revision FROM applications"),{state:"accepted",revision:4});
+  assert.deepEqual(one(sql,"SELECT verification,ranking_eligible AS eligible FROM companies"),{verification:"verified",eligible:1});
+  const audit=one(sql,"SELECT actor_id AS actor,details_json AS details FROM audit_events WHERE action='application.transition'") as {actor:null;details:string};
   assert.equal(audit.actor,null);
   const details=JSON.parse(audit.details);
-  assert.equal(details.to,"accepted");assert.equal(details.auto,true);assert.equal(details.signals.length,6);
+  assert.equal(details.to,"accepted");assert.equal(details.auto,true);assert.equal(details.checks,null);assert.equal(details.signals.length,9);
+  assert.deepEqual(await projectApplicationMail(db,NOW+1000),{projected:1,cancelled:0});
+  assert.equal((one(sql,"SELECT purpose FROM application_mail_outbox") as {purpose:string}).purpose,"application_approved");
 });
 
-test("a failing application stays submitted and the findings are recorded for the reviewer",async()=>{
+test("a failing application stays submitted with its findings; mode off does nothing",async()=>{
   const sql=migratedDatabase();seed(sql);
-  const outcome=await new AutoReviewService(adapter(sql)).run("co",NOW,world({ageDays:10}));
+  assert.equal((await new AutoReviewService(adapter(sql)).run("co",NOW,"off",world())).status,"manual");
+  assert.equal((one(sql,"SELECT COUNT(*) AS n FROM audit_events") as {n:number}).n,0);
+  const outcome=await new AutoReviewService(adapter(sql)).run("co",NOW,"on",world({ageDays:10}));
   assert.equal(outcome.status,"manual");
-  assert.equal((sql.prepare("SELECT state FROM applications").get() as {state:string}).state,"submitted");
-  assert.equal((sql.prepare("SELECT verification FROM companies").get() as {verification:string}).verification,"pending");
-  const audit=sql.prepare("SELECT details_json AS details FROM audit_events WHERE action='application.auto_review'").get() as {details:string};
+  assert.equal((one(sql,"SELECT state FROM applications") as {state:string}).state,"submitted");
+  const audit=one(sql,"SELECT details_json AS details FROM audit_events WHERE action='application.auto_review'") as {details:string};
   assert.equal(JSON.parse(audit.details).signals.find((s:{name:string})=>s.name==="age").passed,false);
 });
 
-test("the approval is guarded in SQL: a disabled applicant or a changed revision is not approved",async()=>{
-  const sql=migratedDatabase();seed(sql,{disabled:true});
-  assert.equal((await new AutoReviewService(adapter(sql)).run("co",NOW,world())).status,"manual");
-  assert.equal((sql.prepare("SELECT state FROM applications").get() as {state:string}).state,"submitted");
-  const raced=migratedDatabase();seed(raced);
-  const db=adapter(raced);
-  const fetcher=world();
-  // The application moves on while the network checks run.
-  const moving=async(url:string)=>{raced.prepare("UPDATE applications SET revision=revision+1").run();return fetcher(url);};
-  assert.equal((await new AutoReviewService(db).run("co",NOW,moving)).status,"manual");
-  assert.equal((raced.prepare("SELECT state FROM applications").get() as {state:string}).state,"submitted");
+test("the approval is guarded in SQL: disabled applicant, moved revision, removed claim, a reviewer or a person's decision",async()=>{
+  {
+    const sql=migratedDatabase();seed(sql,{disabled:true});
+    assert.equal((await new AutoReviewService(adapter(sql)).run("co",NOW,"on",world())).status,"manual");
+  }
+  const races:[string,(sql:DatabaseSync)=>void][]=[
+    ["revision moved",sql=>sql.prepare("UPDATE applications SET revision=revision+1").run()],
+    ["claim removed",sql=>sql.prepare("DELETE FROM business_work_email_claims").run()],
+    ["reviewer picked it up",sql=>sql.prepare("UPDATE applications SET state='under_review'").run()],
+    ["a person decided",sql=>sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES ('h','acc','application.transition','app','{}',?)").run(NOW)],
+  ];
+  for(const [name,change] of races) {
+    const sql=migratedDatabase();seed(sql);
+    const fetcher=world();let changed=false;
+    const racing=async(url:string)=>{if(!changed){changed=true;change(sql);}return fetcher(url);};
+    assert.equal((await new AutoReviewService(adapter(sql)).run("co",NOW,"on",racing)).status,"manual",name);
+    assert.notEqual((one(sql,"SELECT state FROM applications") as {state:string}).state,"accepted",name);
+  }
+});
+
+test("the submit route runs the review on first submissions only",()=>{
+  const route=readFileSync("app/api/business/application/submit/route.ts","utf8");
+  assert.match(route,/response\.status===201/);
+  assert.match(route,/body\.status==="submitted"&&/);
+  assert.doesNotMatch(route,/resubmitted"/);
 });

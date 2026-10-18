@@ -1,58 +1,103 @@
 import type { Database } from "../preseason/repository.ts";
+import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { isCzechIco, lookupAres, normalizeIco } from "./ares.ts";
 
 /**
  * Automatic approval of clear-cut company applications (founder decision,
  * 2026-10-18: the board is worldwide and cannot wait for one person to click
- * every application).
+ * every application). Revised after an independent review that showed the
+ * first version tied nothing to the company being CLAIMED - anyone with an old
+ * domain could be approved as any company.
  *
- * An application is approved automatically only when EVERY check passes:
+ * An application is approved automatically only on its FIRST submission and
+ * only when EVERY check passes:
  *
- * 1. claim     - the applicant proved a mailbox on the company's own domain
- *                (a verified work-email claim for this company, same domain).
- * 2. business  - that domain is not a free or public mail provider.
- * 3. website   - the company's website is on the same domain.
- * 4. age       - the domain was registered at least 180 days ago (RDAP), which
- *                stops a look-alike domain bought yesterday.
- * 5. live      - the website answers over HTTPS.
- * 6. registry  - Czech companies only: the IČO is in ARES, the company is not
- *                dissolved and the legal name matches. Elsewhere not applicable.
+ * 1. claim     - the applicant proved a mailbox on the company's own domain.
+ * 2. business  - the domain is an ordinary company domain: not a public or ISP
+ *                mailbox provider, not shared hosting, not academic, ASCII.
+ * 3. website   - the company's website is on that domain.
+ * 4. brand     - the domain's name IS the company's name: its registrable label
+ *                appears in the display or legal name (or the other way round),
+ *                so claiming "Škoda Auto" needs control of Škoda's own domain.
+ * 5. name      - the public display name matches the legal name.
+ * 6. unique    - no other verified company already holds that name or domain.
+ * 7. age       - the domain was registered at least 180 days ago (RDAP).
+ * 8. live      - the website answers on that domain.
+ * 9. registry  - Czech companies: an active ARES entry with the same legal
+ *                name. Elsewhere there is no automatic register: with
+ *                AUTO_REVIEW=cz only Czech companies are approved; with
+ *                AUTO_REVIEW=on others are approved on checks 1-8.
  *
  * Anything missing, failing or unanswered leaves the application for a person,
- * with the findings recorded so the reviewer sees why. Logos are never approved
- * automatically. It is switched on by AUTO_REVIEW=on, and an automatically
- * approved company can be withdrawn like any other.
+ * and the findings are shown to the reviewer in the queue. Logos are never
+ * approved automatically, and an approved company can be withdrawn.
  */
 export const MIN_DOMAIN_AGE_DAYS=180;
 
-export type SignalName="claim"|"business"|"website"|"age"|"live"|"registry";
+export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry";
 export type Signal={name:SignalName;passed:boolean|null;detail:string};
 export type Evaluation={eligible:boolean;signals:Signal[]};
+export type AutoReviewMode="on"|"cz"|"off";
+export const autoReviewMode=(value:unknown):AutoReviewMode=>value==="on"||value==="cz"?value:"off";
 
-/** Free and public mailbox providers: an address there proves nothing about a company. */
+/** Public, ISP and disposable mailbox providers: an address there proves nothing about a company. */
 export const PUBLIC_MAIL_DOMAINS=new Set([
-  "gmail.com","googlemail.com","outlook.com","hotmail.com","live.com","msn.com","yahoo.com","ymail.com","icloud.com","me.com","mac.com",
-  "aol.com","proton.me","protonmail.com","pm.me","gmx.com","gmx.net","gmx.de","web.de","mail.com","zoho.com","yandex.com","yandex.ru",
-  "mail.ru","inbox.ru","list.ru","bk.ru","qq.com","163.com","126.com","sina.com","naver.com","daum.net","hanmail.net","rediffmail.com",
-  "seznam.cz","email.cz","post.cz","centrum.cz","atlas.cz","volny.cz","tiscali.cz","quick.cz","azet.sk","zoznam.sk","centrum.sk",
-  "wp.pl","o2.pl","onet.pl","interia.pl","t-online.de","freenet.de","libero.it","virgilio.it","orange.fr","free.fr","laposte.net",
-  "wanadoo.fr","sfr.fr","btinternet.com","sky.com","comcast.net","verizon.net","att.net","tutanota.com","tuta.io","fastmail.com",
-  "hey.com","duck.com","mailinator.com","yopmail.com","guerrillamail.com","temp-mail.org","10minutemail.com",
+  "gmail.com","googlemail.com","outlook.com","hotmail.com","live.com","msn.com","ymail.com","rocketmail.com","icloud.com","me.com","mac.com",
+  "aol.com","proton.me","protonmail.com","pm.me","gmx.com","gmx.net","gmx.de","gmx.at","gmx.ch","web.de","mail.com","zoho.com",
+  "yandex.com","yandex.ru","mail.ru","inbox.ru","list.ru","bk.ru","rambler.ru","qq.com","foxmail.com","163.com","126.com","sina.com",
+  "aliyun.com","naver.com","daum.net","hanmail.net","rediffmail.com","seznam.cz","email.cz","post.cz","centrum.cz","atlas.cz","volny.cz",
+  "tiscali.cz","quick.cz","azet.sk","zoznam.sk","centrum.sk","wp.pl","o2.pl","onet.pl","interia.pl","op.pl","vp.pl","t-online.de",
+  "freenet.de","posteo.de","mailbox.org","libero.it","virgilio.it","orange.fr","free.fr","laposte.net","wanadoo.fr","sfr.fr",
+  "btinternet.com","sky.com","virginmedia.com","comcast.net","verizon.net","att.net","cox.net","charter.net","earthlink.net",
+  "optonline.net","frontier.com","juno.com","shaw.ca","rogers.com","sympatico.ca","telus.net","bigpond.com","optusnet.com.au",
+  "ziggo.nl","kpnmail.nl","home.nl","planet.nl","telenet.be","skynet.be","bluewin.ch","hispeed.ch","a1.net","aon.at","chello.at",
+  "uol.com.br","bol.com.br","terra.com.br","ig.com.br","telefonica.net","inbox.lv","abv.bg","mail.bg","freemail.hu","citromail.hu",
+  "tutanota.com","tuta.io","fastmail.com","hey.com","duck.com","hushmail.com","mailinator.com","yopmail.com","guerrillamail.com",
+  "temp-mail.org","10minutemail.com",
 ]);
 /** Hosts where anyone gets a subdomain: a site there is not a company domain. */
 const SHARED_HOSTS=[".github.io",".wixsite.com",".wordpress.com",".blogspot.com",".netlify.app",".vercel.app",".pages.dev",
-  ".workers.dev",".webnode.cz",".webnode.com",".weebly.com",".squarespace.com",".carrd.co",".notion.site",".myshopify.com"];
+  ".workers.dev",".webnode.cz",".webnode.com",".weebly.com",".squarespace.com",".carrd.co",".notion.site",".myshopify.com",
+  ".herokuapp.com",".azurewebsites.net",".web.app",".firebaseapp.com",".onrender.com",".fly.dev",".glitch.me",".repl.co"];
+const PUBLIC_PREFIXES=/^(yahoo|hotmail|outlook|live|gmx|yandex|orange|aol)\./;
+/** Second-level labels under which companies register (example.co.uk, example.com.au). */
+const SECOND_LEVEL=new Set(["co","com","org","net","ac","gov","or","ne","edu","ltd","plc","gen","biz","info"]);
 
-export const isPublicMailDomain=(domain:string)=>PUBLIC_MAIL_DOMAINS.has(domain)||/^yahoo\.|^hotmail\.|^outlook\.|^live\./.test(domain);
+export const isPublicMailDomain=(domain:string)=>PUBLIC_MAIL_DOMAINS.has(domain)||PUBLIC_PREFIXES.test(domain);
 const isSharedHost=(domain:string)=>SHARED_HOSTS.some(suffix=>domain.endsWith(suffix));
+const isAcademic=(domain:string)=>/\.(edu|ac\.[a-z]{2})$|\.edu\.[a-z]{2}$/.test(domain);
+/** An ordinary ASCII hostname with a letters-only TLD: no IP literal, no punycode look-alikes. */
+export const plainHostname=(domain:string)=>/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(domain)
+  &&!domain.split(".").some(label=>label.startsWith("xn--"));
 
-/** The website's host belongs to the domain: the domain itself or a subdomain of it. */
-export function websiteOnDomain(website:string|null,domain:string):boolean {
-  if(!website)return false;
-  try {
-    const host=new URL(website).hostname.toLowerCase().replace(/\.$/,"");
-    return host===domain||host.endsWith("."+domain);
-  } catch { return false; }
+/** The label a company chose: "kovarna" in kovarna.cz, "acme" in acme.co.uk. */
+export function registrableLabel(domain:string):string {
+  const labels=domain.split(".");
+  if(labels.length>=3&&SECOND_LEVEL.has(labels[labels.length-2])&&labels[labels.length-1].length===2)return labels[labels.length-3];
+  return labels[labels.length-2]??"";
+}
+
+const LEGAL_FORMS=/\b(s\s*r\s*o|spol|a\s*s|k\s*s|v\s*o\s*s|z\s*s|o\s*p\s*s|se|gmbh|ag|kg|ug|inc|incorporated|llc|ltd|limited|plc|corp|corporation|company|co|sa|sas|sarl|srl|spa|bv|nv|oy|ab|aps|kft|zrt|sp\s*z\s*o\s*o|oü|as|asa|pty|pte|lda|ltda)\b/g;
+/** A name reduced to its distinctive letters: no accents, case, legal form or punctuation. */
+export function foldCompanyName(value:string):string {
+  return value.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ")
+    .replace(LEGAL_FORMS," ").replace(/[^a-z0-9]/g,"");
+}
+
+/** The domain's label is the company's name, or the name is the label. */
+export function brandMatches(domain:string,...names:string[]):boolean {
+  const label=registrableLabel(domain).replace(/-/g,"");
+  if(label.length<3)return false;
+  return names.some(name=>{
+    const folded=foldCompanyName(name);
+    return folded.length>=3&&(folded.includes(label)||label.includes(folded));
+  });
+}
+
+/** Display and legal name are the same company: equal, or one contained in the other. */
+export function namesAgree(displayName:string,legalName:string):boolean {
+  const a=foldCompanyName(displayName),b=foldCompanyName(legalName);
+  return a.length>=3&&b.length>=3&&(a===b||a.includes(b)||b.includes(a));
 }
 
 /** Legal names compared without case, accents, punctuation or spacing. */
@@ -61,51 +106,84 @@ export function sameLegalName(a:string,b:string):boolean {
   return fold(a).length>1&&fold(a)===fold(b);
 }
 
+/** The website's host belongs to the domain: the domain itself or a subdomain of it. */
+export function websiteOnDomain(website:string|null,domain:string):boolean {
+  if(!website)return false;
+  try {
+    const url=new URL(website);
+    if(url.protocol!=="https:"&&url.protocol!=="http:")return false;
+    const host=url.hostname.toLowerCase().replace(/\.$/,"");
+    return host===domain||host.endsWith("."+domain);
+  } catch { return false; }
+}
+
 type Fetch=(input:string,init?:RequestInit)=>Promise<Response>;
 
 /** When the domain was registered, from RDAP, or null when it cannot be told. */
 export async function domainRegisteredAt(domain:string,fetcher:Fetch):Promise<number|null> {
+  if(!plainHostname(domain))return null;
   try {
     const response=await fetcher(`https://rdap.org/domain/${encodeURIComponent(domain)}`,
       {headers:{Accept:"application/rdap+json, application/json"},redirect:"follow",signal:AbortSignal.timeout(6000)});
     if(!response.ok)return null;
-    const body=await response.json() as {events?:{eventAction?:unknown;eventDate?:unknown}[]};
-    const event=body.events?.find(item=>item.eventAction==="registration");
+    const body=await response.json() as {ldhName?:unknown;events?:{eventAction?:unknown;eventDate?:unknown}[]};
+    // The answer must be about this domain, not a parent the registry fell back to.
+    if(typeof body.ldhName==="string"&&body.ldhName.toLowerCase()!==domain)return null;
+    const event=Array.isArray(body.events)?body.events.find(item=>item?.eventAction==="registration"):undefined;
     const at=typeof event?.eventDate==="string"?Date.parse(event.eventDate):NaN;
     return Number.isFinite(at)?at:null;
   } catch { return null; }
 }
 
-async function siteAnswers(domain:string,fetcher:Fetch):Promise<boolean> {
+/** The site answers on the domain itself: a success, bot protection, or a redirect that stays on the domain. */
+export async function siteAnswers(domain:string,fetcher:Fetch):Promise<boolean> {
+  if(!plainHostname(domain))return false;
   try {
-    const response=await fetcher(`https://${domain}/`,{redirect:"follow",signal:AbortSignal.timeout(6000),
+    const response=await fetcher(`https://${domain}/`,{redirect:"manual",signal:AbortSignal.timeout(6000),
       headers:{"User-Agent":"OriginTrophy-Verification/1.0 (+https://origintrophy.com/policies/verification)"}});
-    // Bot protection answering 401/403 still proves a live site on that domain.
-    return response.status<400||response.status===401||response.status===403;
+    if(response.status>=200&&response.status<300)return true;
+    if(response.status===401||response.status===403)return true;
+    if(response.status>=300&&response.status<400) {
+      const location=response.headers.get("location");
+      try { return location!==null&&websiteOnDomain(new URL(location,`https://${domain}/`).toString(),domain); }
+      catch { return false; }
+    }
+    return false;
   } catch { return false; }
 }
 
 export type CompanyFacts={state:string;attested:boolean;domain:string;website:string|null;country:string;
-  legalName:string;registrationNumber:string;claimDomain:string|null;claimEmail:string|null};
+  displayName:string;legalName:string;registrationNumber:string;claimDomain:string|null;claimEmail:string|null;
+  /** Another verified company already holds this name or domain. */
+  duplicate:boolean;
+  /** A person has already decided on this application once (e.g. asked for changes). */
+  humanDecided:boolean};
 
-/** Every check, in order; network checks run only when the local ones pass. */
-export async function evaluate(facts:CompanyFacts,now:number,fetcher:Fetch=fetch):Promise<Evaluation> {
+/** Every check, in order; network checks run only when every local one passes. */
+export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch):Promise<Evaluation> {
   const signals:Signal[]=[];
   const add=(name:SignalName,passed:boolean|null,detail:string)=>signals.push({name,passed,detail});
   const domain=facts.domain.toLowerCase();
   const claimed=facts.claimDomain===domain&&!!facts.claimEmail&&facts.claimEmail.toLowerCase().endsWith("@"+domain);
   add("claim",claimed,claimed?`verified mailbox ${facts.claimEmail}`:"no verified mailbox on the company domain");
-  const business=!isPublicMailDomain(domain)&&!isSharedHost(domain);
-  add("business",business,business?`${domain} is not a public mail or hosting domain`:`${domain} is a public mail or hosting domain`);
+  const business=plainHostname(domain)&&!isPublicMailDomain(domain)&&!isSharedHost(domain)&&!isAcademic(domain);
+  add("business",business,business?`${domain} is an ordinary company domain`:`${domain} is a public, hosting, academic or non-ASCII domain`);
   const site=websiteOnDomain(facts.website,domain);
   add("website",site,site?`website ${facts.website} is on ${domain}`:`website ${facts.website??"(none)"} is not on ${domain}`);
-  if(!(facts.state==="submitted"&&facts.attested&&claimed&&business&&site))
+  const brand=brandMatches(domain,facts.displayName,facts.legalName);
+  add("brand",brand,brand?`${domain} carries the company's name`:`${domain} does not carry the name "${facts.displayName}"`);
+  const named=namesAgree(facts.displayName,facts.legalName);
+  add("name",named,named?"display name matches the legal name":`display name "${facts.displayName}" differs from legal name "${facts.legalName}"`);
+  add("unique",!facts.duplicate,facts.duplicate?"another verified company holds this name or domain":"no other company holds this name or domain");
+  const czech=facts.country==="CZ";
+  const allowed=mode==="on"||(mode==="cz"&&czech);
+  if(!(allowed&&facts.state==="submitted"&&facts.attested&&!facts.humanDecided&&claimed&&business&&site&&brand&&named&&!facts.duplicate))
     return {eligible:false,signals};
   const [registered,live]=await Promise.all([domainRegisteredAt(domain,fetcher),siteAnswers(domain,fetcher)]);
   const days=registered===null?null:Math.floor((now-registered)/86_400_000);
   add("age",days===null?null:days>=MIN_DOMAIN_AGE_DAYS,days===null?"registration date unknown (RDAP)":`domain registered ${days} days ago`);
   add("live",live,live?`https://${domain} answers`:`https://${domain} does not answer`);
-  if(facts.country==="CZ") {
+  if(czech) {
     const ico=normalizeIco(facts.registrationNumber);
     if(!isCzechIco(ico))add("registry",false,"not a valid IČO");
     else {
@@ -116,7 +194,7 @@ export async function evaluate(facts:CompanyFacts,now:number,fetcher:Fetch=fetch
           :`ARES name "${found.company.legalName}" differs from "${facts.legalName}"`);
       } else add("registry",found.status==="not_found"?false:null,found.status==="not_found"?"IČO not in ARES":"ARES did not answer");
     }
-  } else add("registry",true,"no automatic register for this country; domain checks apply");
+  } else add("registry",true,"no automatic register for this country; approved on the domain and name checks");
   return {eligible:signals.every(signal=>signal.passed===true),signals};
 }
 
@@ -124,49 +202,36 @@ export class AutoReviewService {
   readonly #db:Database;
   constructor(db:Database){this.#db=db;}
 
-  async #facts(companyId:string):Promise<(CompanyFacts&{applicationId:string;applicantId:string;revision:number})|null> {
-    return await this.#db.prepare(`SELECT app.id AS applicationId,app.applicant_id AS applicantId,app.revision,app.state,
-        (app.attested_at IS NOT NULL) AS attested,c.domain,c.website,c.country,c.legal_name AS legalName,
-        c.registration_number AS registrationNumber,cl.domain AS claimDomain,cl.work_email AS claimEmail
+  async #facts(companyId:string):Promise<(CompanyFacts&{applicationId:string;revision:number})|null> {
+    const row=await this.#db.prepare(`SELECT app.id AS applicationId,app.revision,app.state,
+        (app.attested_at IS NOT NULL) AS attested,c.domain,c.website,c.country,c.name AS displayName,c.legal_name AS legalName,
+        c.registration_number AS registrationNumber,cl.domain AS claimDomain,cl.work_email AS claimEmail,
+        EXISTS (SELECT 1 FROM companies o WHERE o.id<>c.id AND o.verification='verified'
+          AND (o.domain=c.domain OR lower(o.name)=lower(c.name) OR lower(o.legal_name)=lower(c.legal_name))) AS duplicate,
+        EXISTS (SELECT 1 FROM audit_events e WHERE e.target_id=app.id AND e.action='application.transition'
+          AND e.actor_id IS NOT NULL) AS humanDecided
       FROM applications app JOIN companies c ON c.id=app.company_id
       LEFT JOIN business_work_email_claims cl ON cl.company_id=c.id AND cl.account_id=app.applicant_id
-      WHERE app.company_id=?`).bind(companyId).first();
+      WHERE app.company_id=?`).bind(companyId).first<Record<string,unknown>>();
+    if(!row)return null;
+    return {...row,attested:Boolean(row.attested),duplicate:Boolean(row.duplicate),humanDecided:Boolean(row.humanDecided)} as
+      CompanyFacts&{applicationId:string;revision:number};
   }
 
   /**
-   * Evaluates a just-submitted application and, when every check passes,
-   * approves it in one guarded transaction: still the same submitted revision,
-   * still attested, still a verified claim on the company's domain by an enabled
-   * applicant. The audit row is the same `application.transition` a reviewer
-   * writes, with no actor and the findings, so the acceptance mail follows as
-   * usual. Otherwise the findings are recorded for the reviewer.
+   * Evaluates a just-submitted application. When every check passes it is
+   * approved through CompanyWorkflow.systemAccept - the one guarded writer of a
+   * system decision - otherwise the findings are recorded for the reviewer.
    */
-  async run(companyId:string,now:number,fetcher:Fetch=fetch):Promise<{status:"approved"|"manual";signals:Signal[]}> {
+  async run(companyId:string,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch):Promise<{status:"approved"|"manual";signals:Signal[]}> {
+    if(mode==="off")return {status:"manual",signals:[]};
     const facts=await this.#facts(companyId);
     if(!facts)return {status:"manual",signals:[]};
-    const evaluation=await evaluate({...facts,attested:Boolean(facts.attested)},now,fetcher);
+    const evaluation=await evaluate(facts,now,mode,fetcher);
     if(evaluation.eligible) {
-      const mutationId=crypto.randomUUID();
-      const notes="Automatically approved: "+evaluation.signals.map(signal=>signal.detail).join("; ");
-      const won="EXISTS (SELECT 1 FROM applications WHERE id=? AND mutation_id=?)";
-      const results=await this.#db.batch<{id:string}>([
-        this.#db.prepare(`UPDATE applications SET state='accepted',revision=revision+1,mutation_id=?,updated_at=?
-          WHERE id=? AND revision=? AND state='submitted' AND attested_at IS NOT NULL
-            AND EXISTS (SELECT 1 FROM business_work_email_claims cl JOIN companies c ON c.id=cl.company_id
-              WHERE cl.company_id=? AND cl.account_id=applications.applicant_id AND cl.domain=c.domain)
-            AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=applications.applicant_id AND a.disabled_at IS NULL)
-          RETURNING id`).bind(mutationId,now,facts.applicationId,facts.revision,companyId),
-        this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-          SELECT ?,NULL,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?`)
-          .bind(mutationId,JSON.stringify({from:"submitted",to:"accepted",auto:true,notes,
-            checks:{legalEntity:true,domain:true,authority:true},signals:evaluation.signals}),now,facts.applicationId,mutationId),
-        this.#db.prepare(`UPDATE companies SET verification='verified',ranking_eligible=1 WHERE id=? AND ${won}`)
-          .bind(companyId,facts.applicationId,mutationId),
-        this.#db.prepare(`UPDATE participants SET verification_state='verified',lifecycle_state='active',publication_state='published',
-          ranking_eligible=1,updated_at=? WHERE id=(SELECT participant_id FROM business_participants WHERE company_id=?) AND ${won}`)
-          .bind(now,companyId,facts.applicationId,mutationId),
-      ]);
-      if(results[0]?.results.length===1)return {status:"approved",signals:evaluation.signals};
+      const accepted=await new CompanyWorkflow(this.#db).systemAccept(companyId,facts.revision,
+        {notes:"Automatically approved: "+evaluation.signals.map(signal=>signal.detail).join("; "),signals:evaluation.signals},now);
+      if(accepted)return {status:"approved",signals:evaluation.signals};
     }
     await this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
       VALUES (?,NULL,'application.auto_review',?,?,?)`).bind(crypto.randomUUID(),facts.applicationId,

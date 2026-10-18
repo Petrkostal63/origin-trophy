@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { handleSubmitBusinessApplication } from "@/lib/business/endpoints";
-import { AutoReviewService } from "@/lib/business/auto-review";
+import { AutoReviewService, autoReviewMode } from "@/lib/business/auto-review";
 import { authContext } from "@/lib/auth/runtime";
 export const dynamic="force-dynamic";
 // Thin wrapper: build the runtime context, delegate to the reviewed handler.
@@ -11,11 +11,14 @@ export async function POST(request:Request):Promise<Response> {
   if(!context)return new Response(JSON.stringify({error:"auth_unavailable"}),
     {status:503,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store, private"}});
   const response=await handleSubmitBusinessApplication(request,context);
-  if((env as {AUTO_REVIEW?:string}).AUTO_REVIEW==="on"&&(response.status===200||response.status===201)) {
+  const mode=autoReviewMode((env as {AUTO_REVIEW?:string}).AUTO_REVIEW);
+  // First submissions only: a resubmission answers a person's request for
+  // changes, and goes back to that person.
+  if(mode!=="off"&&response.status===201) {
     try {
       const body=await response.clone().json() as {status?:string;companyId?:string};
-      if((body.status==="submitted"||body.status==="resubmitted")&&typeof body.companyId==="string")
-        await new AutoReviewService(context.db).run(body.companyId,context.now());
+      if(body.status==="submitted"&&typeof body.companyId==="string")
+        await new AutoReviewService(context.db).run(body.companyId,context.now(),mode);
     } catch { console.error("auto_review_failed"); }
   }
   return response;
