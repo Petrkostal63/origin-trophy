@@ -1,6 +1,7 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { isCzechIco, isSmallCompany, lookupAres, lookupAresSize, normalizeIco } from "./ares.ts";
+import { aiApproves, type AiJudge } from "./ai-review.ts";
 
 /**
  * Automatic approval of clear-cut company applications (founder decision,
@@ -39,11 +40,18 @@ import { isCzechIco, isSmallCompany, lookupAres, lookupAresSize, normalizeIco } 
  */
 export const MIN_DOMAIN_AGE_DAYS=180;
 
-export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry"|"imprint"|"size"|"history"|"cap";
+export type SignalName="claim"|"business"|"website"|"brand"|"name"|"unique"|"age"|"live"|"registry"|"imprint"|"size"|"history"|"cap"|"ai";
 export type Signal={name:SignalName;passed:boolean|null;detail:string};
 export type Evaluation={eligible:boolean;signals:Signal[]};
-export type AutoReviewMode="on"|"cz"|"off";
-export const autoReviewMode=(value:unknown):AutoReviewMode=>value==="on"||value==="cz"?value:"off";
+/**
+ * off - nothing automatic. cz - Czech companies only (ARES). ai - Czech
+ * companies as in cz, and companies anywhere through the identity-on-site +
+ * archive route with the AI reviewer's judgment (lib/business/ai-review.ts);
+ * without an API key "ai" behaves as "cz". on - legacy, every country on the
+ * domain checks alone (tests only).
+ */
+export type AutoReviewMode="on"|"cz"|"ai"|"off";
+export const autoReviewMode=(value:unknown):AutoReviewMode=>value==="on"||value==="cz"||value==="ai"?value:"off";
 
 /** Public, ISP and disposable mailbox providers: an address there proves nothing about a company. */
 export const PUBLIC_MAIL_DOMAINS=new Set([
@@ -210,6 +218,26 @@ export function imprintShows(text:string,legalName:string,ico:string):boolean {
   return folded.includes(name)&&icosOnPage(text).has(ico);
 }
 
+/**
+ * A registration number outside Czechia (HRB 1234, 12345678, B123456): its
+ * letters and digits, at least 5 of them with at least 4 digits, appearing in
+ * the page's letters and digits.
+ */
+export function registrationShown(text:string,registration:string):boolean {
+  const wanted=registration.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(wanted.length<5||(wanted.match(/[0-9]/g)??[]).length<4)return false;
+  return text.normalize("NFD").replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9]/g,"").includes(wanted);
+}
+
+/** The company's identity on a page: legal name plus IČO (Czechia) or registration number (elsewhere). */
+export function identityShown(text:string,legalName:string,registration:string,czech:boolean):boolean {
+  if(czech)return imprintShows(text,legalName,normalizeIco(registration));
+  const name=foldCompanyName(legalName);
+  if(name.length<5)return false;
+  const folded=text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  return folded.includes(name)&&registrationShown(text,registration);
+}
+
 /** Reads at most MAX_PAGE_BYTES of a body, whatever the server says about its length. */
 async function readLimited(response:Response):Promise<string|null> {
   if(!response.body)return null;
@@ -245,11 +273,17 @@ async function readPage(url:string,domain:string,fetcher:Fetch,hops=1):Promise<s
 }
 
 /** The first imprint path whose page shows the legal name and IČO, read in parallel; or null. */
-export async function findImprint(domain:string,legalName:string,ico:string,fetcher:Fetch):Promise<string|null> {
+export async function findImprint(domain:string,legalName:string,ico:string,fetcher:Fetch,czech=true):Promise<string|null> {
   if(!plainHostname(domain))return null;
   const pages=await Promise.all(IMPRINT_PATHS.map(path=>readPage(`https://${domain}${path}`,domain,fetcher)));
-  const index=pages.findIndex(html=>html!==null&&imprintShows(pageText(html),legalName,ico));
+  const index=pages.findIndex(html=>html!==null&&identityShown(pageText(html),legalName,ico,czech));
   return index<0?null:IMPRINT_PATHS[index];
+}
+
+/** A page's text for the AI reviewer, or null. */
+export async function pageExcerpt(domain:string,path:string,fetcher:Fetch):Promise<{url:string;text:string}|null> {
+  const html=await readPage(`https://${domain}${path}`,domain,fetcher);
+  return html?{url:`https://${domain}${path}`,text:pageText(html).replace(/\s+/g," ").trim().slice(0,8000)}:null;
 }
 
 const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
@@ -262,7 +296,7 @@ const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
  * archive that does not answer, means no.
  */
 export async function imprintHistory(domain:string,path:string,legalName:string,ico:string,now:number,
-  registeredAt:number|null,fetcher:Fetch):Promise<string|null> {
+  registeredAt:number|null,fetcher:Fetch,czech=true):Promise<string|null> {
   // The snapshot must be from the domain's CURRENT registration: a dropped
   // domain re-registered by someone else still carries the old company's
   // archived imprint (review of #153, finding 1).
@@ -283,7 +317,7 @@ export async function imprintHistory(domain:string,path:string,legalName:string,
     // No redirect to another capture is followed: it might be a different date or page.
     if(!snapshot.ok)return null;
     const html=await readLimited(snapshot);
-    return html&&imprintShows(pageText(html),legalName,ico)?`${domain}${path} archived ${stamp.slice(0,8)}`:null;
+    return html&&identityShown(pageText(html),legalName,ico,czech)?`${domain}${path} archived ${stamp.slice(0,8)}`:null;
   } catch { return null; }
 }
 
@@ -295,7 +329,7 @@ export type CompanyFacts={state:string;attested:boolean;domain:string;website:st
   humanDecided:boolean};
 
 /** Every check, in order; network checks run only when every local one passes. */
-export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch):Promise<Evaluation> {
+export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null):Promise<Evaluation> {
   const signals:Signal[]=[];
   const add=(name:SignalName,passed:boolean|null,detail:string)=>signals.push({name,passed,detail});
   const domain=facts.domain.toLowerCase();
@@ -310,10 +344,14 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
   add("name",named,named?"display name matches the legal name":`display name "${facts.displayName}" differs from legal name "${facts.legalName}"`);
   add("unique",!facts.duplicate,facts.duplicate?"another verified company holds this name or domain":"no other company holds this name or domain");
   const czech=facts.country==="CZ";
-  const allowed=mode==="on"||(mode==="cz"&&czech);
+  // Outside Czechia there is no register to read, so in "ai" mode the AI
+  // reviewer's judgment is required on top of every check.
+  const aiRoute=mode==="ai"&&!czech&&judge!==null;
+  const allowed=mode==="on"||((mode==="cz"||mode==="ai")&&czech)||aiRoute;
   // The name-to-domain tie decides whether there is a way at all: by the
-  // domain's own name anywhere, or by the imprint route for Czech companies.
-  const tiePossible=brandByName||czech;
+  // domain's own name, by the imprint route for Czech companies, or by the
+  // identity-on-site route with the AI reviewer elsewhere.
+  const tiePossible=brandByName||czech||aiRoute;
   if(!(allowed&&facts.state==="submitted"&&facts.attested&&!facts.humanDecided&&claimed&&business&&site&&named&&!facts.duplicate&&tiePossible)) {
     add("brand",brandByName,brandByName?`${domain} carries the legal name`:`${domain} does not carry the legal name "${facts.legalName}"`);
     return {eligible:false,signals};
@@ -333,9 +371,21 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
           :`ARES name "${found.company.legalName}" differs from "${facts.legalName}"`);
       } else add("registry",found.status==="not_found"?false:null,found.status==="not_found"?"IČO not in ARES":"ARES did not answer");
     }
-  } else add("registry",true,"no automatic register for this country; approved on the domain and name checks");
+  } else add("registry",true,aiRoute?"no national register read; the site, archive and AI checks apply"
+    :"no automatic register for this country; approved on the domain and name checks");
   if(brandByName)add("brand",true,`${domain} carries the legal name`);
-  else {
+  else if(!czech) {
+    // Elsewhere: the legal name and registration number on the company's own
+    // site, and in the archive from the current registration, 180+ days ago.
+    const path=await findImprint(domain,facts.legalName,facts.registrationNumber,fetcher,false);
+    add("imprint",path!==null,path?`https://${domain}${path} shows "${facts.legalName}" and ${facts.registrationNumber}`
+      :`no page on ${domain} shows the legal name and registration number together`);
+    const history=path!==null?await imprintHistory(domain,path,facts.legalName,facts.registrationNumber,now,registered,fetcher,false):null;
+    add("history",history!==null,history?`${history} shows the same legal name and registration number`
+      :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago shows the legal name and registration number`);
+    add("brand",path!==null&&history!==null,path!==null&&history!==null
+      ?`${domain} is tied to the company by its long-standing imprint`:`${domain} is not tied to "${facts.legalName}"`);
+  } else {
     // The imprint route (Czech only): the company's own site names it, ARES
     // confirms it, and it is not a large company.
     const ico=normalizeIco(facts.registrationNumber);
@@ -352,6 +402,18 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
       :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago shows the legal name and IČO`);
     const tied=path!==null&&small&&history!==null;
     add("brand",tied,tied?`${domain} is tied to the company by its long-standing imprint`:`${domain} is not tied to "${facts.legalName}"`);
+  }
+  // The AI reviewer, last and only when everything else has passed.
+  if(aiRoute&&judge&&signals.every(signal=>signal.passed===true)) {
+    const imprint=signals.find(signal=>signal.name==="imprint");
+    const imprintPath=imprint?.passed?IMPRINT_PATHS.find(path=>imprint.detail.startsWith(`https://${domain}${path} `)):undefined;
+    const pages=(await Promise.all([...new Set(["/",imprintPath??"/"])].map(path=>pageExcerpt(domain,path,fetcher))))
+      .filter((page):page is {url:string;text:string}=>page!==null);
+    const verdict=await judge({legalName:facts.legalName,displayName:facts.displayName,country:facts.country,
+      registrationNumber:facts.registrationNumber,domain,website:facts.website,claimEmail:facts.claimEmail,
+      checks:signals.map(({name,passed,detail})=>({name,passed,detail})),pages});
+    add("ai",aiApproves(verdict),verdict===null?"the AI reviewer gave no usable answer"
+      :`AI: ${verdict.decision}, confidence ${verdict.confidence.toFixed(2)}${verdict.famousBrand?", famous brand":""}${verdict.reasons.length?" - "+verdict.reasons.join(" "):""}`.slice(0,600));
   }
   return {eligible:signals.every(signal=>signal.passed===true),signals};
 }
@@ -390,11 +452,11 @@ export class AutoReviewService {
    * approved through CompanyWorkflow.systemAccept - the one guarded writer of a
    * system decision - otherwise the findings are recorded for the reviewer.
    */
-  async run(companyId:string,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch):Promise<{status:"approved"|"manual";signals:Signal[]}> {
+  async run(companyId:string,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null):Promise<{status:"approved"|"manual";signals:Signal[]}> {
     if(mode==="off")return {status:"manual",signals:[]};
     const facts=await this.#facts(companyId);
     if(!facts)return {status:"manual",signals:[]};
-    const evaluation=await evaluate(facts,now,mode,fetcher);
+    const evaluation=await evaluate(facts,now,mode,fetcher,judge);
     if(evaluation.eligible) {
       // A ceiling on automatic approvals, so a flaw or an attack cannot pass
       // in bulk before a person notices; beyond it, applications wait.
