@@ -477,7 +477,14 @@ export class AutoReviewService {
    * approved through CompanyWorkflow.systemAccept - the one guarded writer of a
    * system decision - otherwise the findings are recorded for the reviewer.
    */
-  async run(companyId:string,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null):Promise<{status:"approved"|"manual";signals:Signal[]}> {
+  /**
+   * With retryUnavailable, a run that failed only because a source could not
+   * be reached (ARES, the archive, the AI - a check that is null, none false)
+   * writes nothing and returns "retry", so the sweep tries again later instead
+   * of handing a passing company to a person over an outage.
+   */
+  async run(companyId:string,now:number,mode:AutoReviewMode,fetcher:Fetch=fetch,judge:AiJudge|null=null,
+    options:{retryUnavailable?:boolean}={}):Promise<{status:"approved"|"manual"|"retry";signals:Signal[]}> {
     if(mode==="off")return {status:"manual",signals:[]};
     const facts=await this.#facts(companyId);
     if(!facts)return {status:"manual",signals:[]};
@@ -502,9 +509,14 @@ export class AutoReviewService {
           basis:facts.country==="CZ"?"register":"domain"},now);
       if(accepted)return {status:"approved",signals:evaluation.signals};
     }
+    if(options.retryUnavailable&&!evaluation.signals.some(signal=>signal.passed===false)
+      &&evaluation.signals.some(signal=>signal.passed===null))
+      return {status:"retry",signals:evaluation.signals};
+    // Only while the application still waits: a run that lost to a decision
+    // made meanwhile leaves no misleading "manual" row behind.
     await this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
-      VALUES (?,NULL,'application.auto_review',?,?,?)`).bind(crypto.randomUUID(),facts.applicationId,
-      JSON.stringify({outcome:"manual",signals:evaluation.signals}),now).all();
+      SELECT ?,NULL,'application.auto_review',id,?,? FROM applications WHERE id=? AND state='submitted'`)
+      .bind(crypto.randomUUID(),JSON.stringify({outcome:"manual",signals:evaluation.signals}),now,facts.applicationId).all();
     return {status:"manual",signals:evaluation.signals};
   }
 }

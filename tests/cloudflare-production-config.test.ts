@@ -225,6 +225,11 @@ test("the mail Worker gets its own config: the same database, one consumer with 
   });
   const live=mailWorkerWranglerConfig(generated(),production({mail:mailOff()}),"production");
   assert.equal((live.vars as Record<string,string>).APP_BASE_URL,"https://origintrophy.com");
+  // The automatic review sweep runs in the mail Worker, so its mode travels there; unset stays unset.
+  const reviewing=mailWorkerWranglerConfig(generated(),production({vars:{APP_BASE_URL:"https://origintrophy.com",APP_ENV:"production",AUTO_REVIEW:"ai"},
+    mail:mailOff()}),"production");
+  assert.equal((reviewing.vars as Record<string,string>).AUTO_REVIEW,"ai");
+  assert.ok(!("AUTO_REVIEW" in (live.vars as Record<string,string>)));
   // Written next to nothing the build owns, and pointing at the Worker's source.
   assert.equal(mailConfigPath("preview"),"dist/mail/wrangler.preview.json");
   assert.equal(resolve("dist/mail",MAIL_WORKER_MAIN),resolve("workers/mail/index.ts"));

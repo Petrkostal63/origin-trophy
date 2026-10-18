@@ -192,17 +192,73 @@ test("the approval is guarded in SQL: disabled applicant, moved revision, remove
 test("the sweep reviews first submissions once, claims each run, and gives up after three attempts",async()=>{
   const {sweepAutoReview,MAX_ATTEMPTS,RETRY_AFTER_MS}=await import("../lib/business/auto-review-sweep.ts");
   const sql=migratedDatabase();seed(sql);const db=adapter(sql);
-  const first=await sweepAutoReview(db,NOW,"cz",null,world());
-  assert.deepEqual(first,{reviewed:1,approved:1});
-  assert.deepEqual(await sweepAutoReview(db,NOW+RETRY_AFTER_MS+1,"cz",null,world()),{reviewed:0,approved:0},"decided: not again");
+  const first=await sweepAutoReview(db,()=>NOW,"cz",null,world());
+  assert.deepEqual(first,{reviewed:1,approved:1,retrying:0});
+  assert.deepEqual(await sweepAutoReview(db,()=>NOW+RETRY_AFTER_MS+1,"cz",null,world()),{reviewed:0,approved:0,retrying:0},"decided: not again");
   // A run that never finished (no findings row) is retried, ten minutes apart, at most three times.
   const stuck=migratedDatabase();seed(stuck);const sdb=adapter(stuck);
   const crash=async()=>{throw new Error("down");};
   stuck.prepare("INSERT INTO auto_review_runs(application_id,attempts,last_started_at) VALUES ('app',1,?)").run(NOW);
-  assert.equal((await sweepAutoReview(sdb,NOW+1000,"cz",null,crash)).reviewed,0,"too soon to retry");
+  assert.equal((await sweepAutoReview(sdb,()=>NOW+1000,"cz",null,crash)).reviewed,0,"too soon to retry");
   stuck.prepare("UPDATE auto_review_runs SET attempts=?").run(MAX_ATTEMPTS);
-  assert.equal((await sweepAutoReview(sdb,NOW+RETRY_AFTER_MS*2,"cz",null,world())).reviewed,0,"gave up");
-  assert.deepEqual(await sweepAutoReview(sdb,NOW,"off",null,world()),{reviewed:0,approved:0});
+  assert.equal((await sweepAutoReview(sdb,()=>NOW+RETRY_AFTER_MS*2,"cz",null,world())).reviewed,0,"gave up");
+  assert.deepEqual(await sweepAutoReview(sdb,()=>NOW,"off",null,world()),{reviewed:0,approved:0,retrying:0});
+});
+
+test("an outage is retried, the last attempt always leaves findings (review of #156, finding 4)",async()=>{
+  const {sweepAutoReview,MAX_ATTEMPTS,RETRY_AFTER_MS}=await import("../lib/business/auto-review-sweep.ts");
+  const sql=migratedDatabase();seed(sql);const db=adapter(sql);
+  const base=world();
+  const aresDown=async(url:string)=>url.startsWith("https://ares.gov.cz/")?new Response("",{status:503}):base(url);
+  const findings=()=>(one(sql,"SELECT COUNT(*) AS n FROM audit_events WHERE action='application.auto_review'") as {n:number}).n;
+  for(let attempt=1;attempt<MAX_ATTEMPTS;attempt++) {
+    assert.deepEqual(await sweepAutoReview(db,()=>NOW+attempt*(RETRY_AFTER_MS+1),"cz",null,aresDown),{reviewed:1,approved:0,retrying:1},`attempt ${attempt}`);
+    assert.equal(findings(),0,"no findings while it can still be retried");
+  }
+  assert.deepEqual(await sweepAutoReview(db,()=>NOW+MAX_ATTEMPTS*(RETRY_AFTER_MS+1),"cz",null,aresDown),{reviewed:1,approved:0,retrying:0});
+  assert.equal(findings(),1,"the last attempt hands it to a person with findings");
+  assert.equal((one(sql,"SELECT state FROM applications") as {state:string}).state,"submitted");
+  // A failed check is final at once: no retry for a domain that is too young.
+  const young=migratedDatabase();seed(young);
+  assert.deepEqual(await sweepAutoReview(adapter(young),()=>NOW,"cz",null,world({ageDays:10})),{reviewed:1,approved:0,retrying:0});
+});
+
+test("each claim takes the time it starts, so a long sweep's last item is not claimed again (finding 1)",async()=>{
+  const {sweepAutoReview,RETRY_AFTER_MS}=await import("../lib/business/auto-review-sweep.ts");
+  const sql=migratedDatabase();seed(sql);
+  let time=NOW;
+  // The selection reads the clock first; the claim reads it again eight minutes later.
+  const clock=()=>{const t=time;time+=8*60_000;return t;};
+  const stalled=async(url:string)=>url.startsWith("https://ares.gov.cz/")?new Response("",{status:503}):world()(url);
+  await sweepAutoReview(adapter(sql),clock,"cz",null,stalled);
+  const run=one(sql,"SELECT last_started_at AS at FROM auto_review_runs") as {at:number};
+  assert.equal(run.at,NOW+8*60_000);
+  assert.equal((await sweepAutoReview(adapter(sql),()=>NOW+RETRY_AFTER_MS,"cz",null,stalled)).reviewed,0,"still within ten minutes of its own start");
+});
+
+test("overlapping sweeps review an application once; a resubmission after changes is never picked",async()=>{
+  const {sweepAutoReview}=await import("../lib/business/auto-review-sweep.ts");
+  const sql=migratedDatabase();seed(sql);const db=adapter(sql);
+  const [a,b]=await Promise.all([sweepAutoReview(db,()=>NOW,"cz",null,world()),sweepAutoReview(db,()=>NOW,"cz",null,world())]);
+  assert.equal(a.reviewed+b.reviewed,1);
+  const again=migratedDatabase();seed(again);
+  for(const [id,to] of [["t1","under_review"],["t2","changes_requested"]])
+    again.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES (?,'a-reviewer','application.transition','app',?,?)")
+      .run(id,JSON.stringify({to}),NOW);
+  assert.equal((await sweepAutoReview(adapter(again),()=>NOW,"cz",null,world())).reviewed,0);
+});
+
+test("a run that lost to a decision made meanwhile writes no findings",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  let decided=false;
+  const racing=async(url:string)=>{if(!decided){decided=true;sql.prepare("UPDATE applications SET state='accepted'").run();}return world({ageDays:10})(url);};
+  assert.equal((await new AutoReviewService(adapter(sql)).run("co",NOW,"cz",racing)).status,"manual");
+  assert.equal((one(sql,"SELECT COUNT(*) AS n FROM audit_events WHERE action='application.auto_review'") as {n:number}).n,0);
+});
+
+test("applications waiting before the sweep existed are left for a person (finding 3)",()=>{
+  const migration=readFileSync("drizzle/0037_auto_review_runs.sql","utf8");
+  assert.ok(migration.includes("INSERT INTO `auto_review_runs`")&&migration.includes("WHERE `state` = 'submitted'"));
 });
 
 test("a run whose checks throw leaves a findings row and approves nothing",async()=>{
@@ -218,6 +274,9 @@ test("the submit route no longer reviews inside the request",()=>{
   assert.doesNotMatch(route,/AutoReviewService|waitUntil/);
   const worker=readFileSync("workers/mail/index.ts","utf8");
   assert.ok(worker.includes("sweepAutoReview("));
+  // Mail is drained before the review, so account mail never waits behind it (review of #156, finding 2).
+  const scheduled=worker.slice(worker.indexOf("async scheduled("));
+  assert.ok(scheduled.indexOf("await drainMail(env)")>=0&&scheduled.indexOf("await drainMail(env)")<scheduled.indexOf("sweepAutoReview("));
 });
 
 test("look-alike domains never carry the name (independent review, finding B)",()=>{

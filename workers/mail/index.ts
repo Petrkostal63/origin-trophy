@@ -85,37 +85,45 @@ export default {
   },
 
   async scheduled(_controller:ScheduledController,env:MailWorkerEnv):Promise<void> {
+    // Mail first: verification and reset mail must never wait behind the
+    // automatic review, which may take minutes (review of #156, finding 2).
+    try { await drainMail(env); }
+    catch { console.error(JSON.stringify({event:"mail.scheduled.failed"})); }
     // The automatic review of new company applications runs here, where a run
-    // may take minutes, independently of whether mail is switched on.
+    // may take minutes, independently of whether mail is switched on. An
+    // approval's mail is sent by the next minute's drain.
     if(env.DB) {
       try {
-        const swept=await sweepAutoReview(env.DB as unknown as Database,Date.now(),autoReviewMode(env.AUTO_REVIEW),
+        const swept=await sweepAutoReview(env.DB as unknown as Database,Date.now,autoReviewMode(env.AUTO_REVIEW),
           claudeJudge(env.ANTHROPIC_API_KEY));
         if(swept.reviewed>0)console.log(JSON.stringify({event:"auto_review.sweep",...swept}));
       } catch { console.error(JSON.stringify({event:"auto_review.sweep.failed"})); }
     }
-    const setup=await mailWorkerSetup(env);
-    if(!setup.ready) {
-      // Switched off is the normal state until the launch gates are met, so the
-      // minute-by-minute drain says nothing about it.
-      if(setup.reason!=="mail is switched off")
-        console.error(JSON.stringify({event:"mail.unavailable",reason:setup.reason}));
-      return;
-    }
-    // Independent passes: account mail failing must not keep application mail
-    // waiting, or the other way round. Each reports its own counts.
-    const now=Date.now();
-    try {
-      const drain=await drainAuthMail(now,setup.services);
-      console.log(JSON.stringify({event:"mail.drain",...drain}));
-    } catch { console.error(JSON.stringify({event:"mail.drain.failed"})); }
-    try {
-      const drain=await drainApplicationMail(now,setup.services);
-      console.log(JSON.stringify({event:"mail.application_drain",...drain}));
-    } catch { console.error(JSON.stringify({event:"mail.application_drain.failed"})); }
-    try {
-      const drain=await drainWaitlistMail(now,setup.services);
-      console.log(JSON.stringify({event:"mail.waitlist_drain",...drain}));
-    } catch { console.error(JSON.stringify({event:"mail.waitlist_drain.failed"})); }
   },
 } satisfies ExportedHandler<MailWorkerEnv>;
+
+async function drainMail(env:MailWorkerEnv):Promise<void> {
+  const setup=await mailWorkerSetup(env);
+  if(!setup.ready) {
+    // Switched off is the normal state until the launch gates are met, so the
+    // minute-by-minute drain says nothing about it.
+    if(setup.reason!=="mail is switched off")
+      console.error(JSON.stringify({event:"mail.unavailable",reason:setup.reason}));
+    return;
+  }
+  // Independent passes: account mail failing must not keep application mail
+  // waiting, or the other way round. Each reports its own counts.
+  const now=Date.now();
+  try {
+    const drain=await drainAuthMail(now,setup.services);
+    console.log(JSON.stringify({event:"mail.drain",...drain}));
+  } catch { console.error(JSON.stringify({event:"mail.drain.failed"})); }
+  try {
+    const drain=await drainApplicationMail(now,setup.services);
+    console.log(JSON.stringify({event:"mail.application_drain",...drain}));
+  } catch { console.error(JSON.stringify({event:"mail.application_drain.failed"})); }
+  try {
+    const drain=await drainWaitlistMail(now,setup.services);
+    console.log(JSON.stringify({event:"mail.waitlist_drain",...drain}));
+  } catch { console.error(JSON.stringify({event:"mail.waitlist_drain.failed"})); }
+}

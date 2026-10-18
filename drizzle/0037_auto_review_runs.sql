@@ -9,3 +9,8 @@ CREATE TABLE `auto_review_runs` (
 	FOREIGN KEY (`application_id`) REFERENCES `applications`(`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "auto_review_runs_attempts" CHECK(`attempts` BETWEEN 1 AND 10)
 );
+--> statement-breakpoint
+-- Applications already waiting when the sweep arrives stay with a person: they
+-- may have been looked at informally (independent review of #156, finding 3).
+INSERT INTO `auto_review_runs`(`application_id`,`attempts`,`last_started_at`)
+  SELECT `id`, 3, 0 FROM `applications` WHERE `state` = 'submitted';
