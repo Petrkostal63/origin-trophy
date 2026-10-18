@@ -84,15 +84,21 @@ export function foldCompanyName(value:string):string {
     .replace(LEGAL_FORMS," ").replace(/[^a-z0-9]/g,"");
 }
 
-/** The domain's label is the company's name, or the name is the label. */
+/**
+ * The domain's label IS the company's name: equal once accents, case, legal
+ * form, spaces and hyphens are removed (skoda-auto.cz for "ŠKODA AUTO a.s.").
+ * Containment is not enough - skodaauto-servis.cz or apple-repair-shop.com
+ * belong to somebody else (independent review of PR #150).
+ */
 export function brandMatches(domain:string,...names:string[]):boolean {
   const label=registrableLabel(domain).replace(/-/g,"");
   if(label.length<3)return false;
-  return names.some(name=>{
-    const folded=foldCompanyName(name);
-    return folded.length>=3&&(folded.includes(label)||label.includes(folded));
-  });
+  return names.some(name=>foldCompanyName(name)===label);
 }
+
+/** The folded name and label used to find another company with the same identity. */
+export const identityKeys=(domain:string,displayName:string,legalName:string)=>({
+  label:registrableLabel(domain).replace(/-/g,""),display:foldCompanyName(displayName),legal:foldCompanyName(legalName)});
 
 /** Display and legal name are the same company: equal, or one contained in the other. */
 export function namesAgree(displayName:string,legalName:string):boolean {
@@ -128,7 +134,7 @@ export async function domainRegisteredAt(domain:string,fetcher:Fetch):Promise<nu
     if(!response.ok)return null;
     const body=await response.json() as {ldhName?:unknown;events?:{eventAction?:unknown;eventDate?:unknown}[]};
     // The answer must be about this domain, not a parent the registry fell back to.
-    if(typeof body.ldhName==="string"&&body.ldhName.toLowerCase()!==domain)return null;
+    if(typeof body.ldhName!=="string"||body.ldhName.toLowerCase()!==domain)return null;
     const event=Array.isArray(body.events)?body.events.find(item=>item?.eventAction==="registration"):undefined;
     const at=typeof event?.eventDate==="string"?Date.parse(event.eventDate):NaN;
     return Number.isFinite(at)?at:null;
@@ -206,15 +212,24 @@ export class AutoReviewService {
     const row=await this.#db.prepare(`SELECT app.id AS applicationId,app.revision,app.state,
         (app.attested_at IS NOT NULL) AS attested,c.domain,c.website,c.country,c.name AS displayName,c.legal_name AS legalName,
         c.registration_number AS registrationNumber,cl.domain AS claimDomain,cl.work_email AS claimEmail,
-        EXISTS (SELECT 1 FROM companies o WHERE o.id<>c.id AND o.verification='verified'
-          AND (o.domain=c.domain OR lower(o.name)=lower(c.name) OR lower(o.legal_name)=lower(c.legal_name))) AS duplicate,
         EXISTS (SELECT 1 FROM audit_events e WHERE e.target_id=app.id AND e.action='application.transition'
-          AND e.actor_id IS NOT NULL) AS humanDecided
+          AND e.actor_id IS NOT NULL AND e.actor_id<>app.applicant_id) AS humanDecided
       FROM applications app JOIN companies c ON c.id=app.company_id
       LEFT JOIN business_work_email_claims cl ON cl.company_id=c.id AND cl.account_id=app.applicant_id
       WHERE app.company_id=?`).bind(companyId).first<Record<string,unknown>>();
     if(!row)return null;
-    return {...row,attested:Boolean(row.attested),duplicate:Boolean(row.duplicate),humanDecided:Boolean(row.humanDecided)} as
+    // Any other company - verified or still pending - with the same domain, the
+    // same domain label or the same folded name: the first claimant must not
+    // win automatically, so both go to a person.
+    const mine=identityKeys(String(row.domain),String(row.displayName),String(row.legalName));
+    const others=await this.#db.prepare(`SELECT domain,name,legal_name AS legalName FROM companies
+      WHERE id<>? AND verification<>'rejected'`).bind(companyId).all<{domain:string;name:string;legalName:string}>();
+    const duplicate=others.results.some(other=>{
+      const theirs=identityKeys(other.domain,other.name,other.legalName);
+      const names=new Set([mine.display,mine.legal,mine.label].filter(value=>value.length>=3));
+      return other.domain===row.domain||names.has(theirs.label)||names.has(theirs.display)||names.has(theirs.legal);
+    });
+    return {...row,attested:Boolean(row.attested),duplicate,humanDecided:Boolean(row.humanDecided)} as
       CompanyFacts&{applicationId:string;revision:number};
   }
 

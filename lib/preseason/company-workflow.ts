@@ -216,7 +216,7 @@ export class CompanyWorkflow {
             WHERE cl.company_id=applications.company_id AND cl.account_id=applications.applicant_id AND cl.domain=c.domain)
           AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=applications.applicant_id AND a.disabled_at IS NULL)
           AND NOT EXISTS (SELECT 1 FROM audit_events e WHERE e.target_id=applications.id
-            AND e.action='application.transition' AND e.actor_id IS NOT NULL)
+            AND e.action='application.transition' AND e.actor_id IS NOT NULL AND e.actor_id<>applications.applicant_id)
         RETURNING id`).bind(mutationId,now,application.id,expectedRevision),
       this.db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,NULL,'application.transition',id,?,? FROM applications WHERE id=? AND mutation_id=?`)

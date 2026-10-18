@@ -41,14 +41,14 @@ function world(options:{ageDays?:number|null;live?:boolean|"redirect-away"|"redi
     if(url.startsWith("https://ares.gov.cz/"))return ares==="missing"?new Response("",{status:404})
       :new Response(JSON.stringify({ico:"26168685",obchodniJmeno:ares.legalName,...(ares.dissolved?{datumZaniku:"2020-01-01"}:{})}));
     if(live==="redirect-away")return new Response(null,{status:302,headers:{location:"https://parking.example/"}});
-    if(live==="redirect-home")return new Response(null,{status:301,headers:{location:"https://www.kovarna.cz/"}});
+    if(live==="redirect-home")return new Response(null,{status:301,headers:{location:"https://www.kovarna-novak.cz/"}});
     return new Response("",{status:live?200:500});
   };
 }
 
-const facts=(over:Partial<CompanyFacts>={}):CompanyFacts=>({state:"submitted",attested:true,domain:"kovarna.cz",
-  website:"https://www.kovarna.cz",country:"CZ",displayName:"Kovárna Novák",legalName:"Kovárna Novák s.r.o.",registrationNumber:"26168685",
-  claimDomain:"kovarna.cz",claimEmail:"jan@kovarna.cz",duplicate:false,humanDecided:false,...over});
+const facts=(over:Partial<CompanyFacts>={}):CompanyFacts=>({state:"submitted",attested:true,domain:"kovarna-novak.cz",
+  website:"https://www.kovarna-novak.cz",country:"CZ",displayName:"Kovárna Novák",legalName:"Kovárna Novák s.r.o.",registrationNumber:"26168685",
+  claimDomain:"kovarna-novak.cz",claimEmail:"jan@kovarna-novak.cz",duplicate:false,humanDecided:false,...over});
 const de=(over:Partial<CompanyFacts>={})=>facts({country:"DE",domain:"schmiede-berg.de",website:"https://schmiede-berg.de",
   displayName:"Schmiede Berg",legalName:"Schmiede Berg GmbH",registrationNumber:"HRB 1234",claimDomain:"schmiede-berg.de",
   claimEmail:"anna@schmiede-berg.de",...over});
@@ -56,7 +56,7 @@ const de=(over:Partial<CompanyFacts>={})=>facts({country:"DE",domain:"schmiede-b
 test("helpers: names, labels, hostnames and public domains",()=>{
   assert.equal(foldCompanyName("Kovárna Novák, s. r. o."),"kovarnanovak");
   assert.equal(registrableLabel("acme.co.uk"),"acme");
-  assert.equal(registrableLabel("shop.kovarna.cz"),"kovarna");
+  assert.equal(registrableLabel("shop.kovarna-novak.cz"),"kovarna-novak");
   assert.ok(brandMatches("kovarna-novak.cz","Kovárna Novák"));
   assert.ok(brandMatches("skoda-auto.cz","Škoda Auto a.s."));
   assert.ok(!brandMatches("old-domain.com","Škoda Auto a.s."),"an unrelated domain does not carry the name");
@@ -65,9 +65,9 @@ test("helpers: names, labels, hostnames and public domains",()=>{
   for(const domain of ["gmail.com","seznam.cz","yahoo.co.uk","bigpond.com","posteo.de"])assert.ok(isPublicMailDomain(domain),domain);
   assert.ok(!plainHostname("xn--pple-43d.com"),"punycode look-alikes are not plain");
   assert.ok(!plainHostname("192.168.1.10"),"no IP literals");
-  assert.ok(plainHostname("kovarna.cz"));
-  assert.ok(!websiteOnDomain("https://evilkovarna.cz","kovarna.cz"));
-  assert.ok(!websiteOnDomain("javascript:alert(1)","kovarna.cz"));
+  assert.ok(plainHostname("kovarna-novak.cz"));
+  assert.ok(!websiteOnDomain("https://evilkovarna-novak.cz","kovarna-novak.cz"));
+  assert.ok(!websiteOnDomain("javascript:alert(1)","kovarna-novak.cz"));
   assert.ok(sameLegalName("Kovárna Novák s.r.o.","KOVARNA NOVAK S. R. O."));
   assert.equal(autoReviewMode("on"),"on");assert.equal(autoReviewMode("cz"),"cz");assert.equal(autoReviewMode("yes"),"off");
 });
@@ -130,14 +130,14 @@ test("RDAP must describe this exact domain; odd hosts are never fetched",async()
 
 function seed(sql:DatabaseSync,over:{disabled?:boolean}={}) {
   const {disabled=false}=over;
-  sql.prepare("INSERT INTO accounts(id,provider,subject,email,email_verified_at,created_at,disabled_at,lifecycle_state) VALUES ('acc','password','jan@kovarna.cz','jan@kovarna.cz',?,?,?,?)")
+  sql.prepare("INSERT INTO accounts(id,provider,subject,email,email_verified_at,created_at,disabled_at,lifecycle_state) VALUES ('acc','password','jan@kovarna-novak.cz','jan@kovarna-novak.cz',?,?,?,?)")
     .run(NOW,NOW,disabled?NOW:null,disabled?"suspended":"active");
   sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,website,created_at)
-    VALUES ('co','kovarna','Kovárna Novák','Kovárna Novák s.r.o.','26168685','kovarna.cz','CZ','Manufacturing','','https://www.kovarna.cz',?)`).run(NOW);
+    VALUES ('co','kovarna','Kovárna Novák','Kovárna Novák s.r.o.','26168685','kovarna-novak.cz','CZ','Manufacturing','','https://www.kovarna-novak.cz',?)`).run(NOW);
   sql.prepare(`INSERT INTO applications(id,company_id,applicant_id,state,attested_at,terms_version,revision,updated_at)
     VALUES ('app','co','acc','submitted',?,'v1',3,?)`).run(NOW,NOW);
   sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
-    VALUES ('co','acc','kovarna.cz','jan@kovarna.cz',?,?)`).run(NOW,NOW);
+    VALUES ('co','acc','kovarna-novak.cz','jan@kovarna-novak.cz',?,?)`).run(NOW,NOW);
 }
 const one=(sql:DatabaseSync,query:string)=>({...sql.prepare(query).get()});
 
@@ -175,7 +175,7 @@ test("the approval is guarded in SQL: disabled applicant, moved revision, remove
     ["revision moved",sql=>sql.prepare("UPDATE applications SET revision=revision+1").run()],
     ["claim removed",sql=>sql.prepare("DELETE FROM business_work_email_claims").run()],
     ["reviewer picked it up",sql=>sql.prepare("UPDATE applications SET state='under_review'").run()],
-    ["a person decided",sql=>sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES ('h','acc','application.transition','app','{}',?)").run(NOW)],
+    ["a person decided",sql=>sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES ('h','a-reviewer','application.transition','app','{}',?)").run(NOW)],
   ];
   for(const [name,change] of races) {
     const sql=migratedDatabase();seed(sql);
@@ -191,4 +191,30 @@ test("the submit route runs the review on first submissions only",()=>{
   assert.match(route,/response\.status===201/);
   assert.match(route,/body\.status==="submitted"&&/);
   assert.doesNotMatch(route,/resubmitted"/);
+});
+
+test("look-alike domains never carry the name (independent review, finding B)",()=>{
+  for(const [domain,name,legal] of [["skodaauto-servis.cz","Škoda Auto","ŠKODA AUTO a.s."],["apple-repair-shop.com","Apple","Apple Inc."],
+    ["applestore-outlet.com","Apple Store","Apple Inc."],["skoda.eu","Škoda Auto","ŠKODA AUTO a.s."]])
+    assert.ok(!brandMatches(domain,name,legal),domain);
+  assert.ok(brandMatches("skoda-auto.cz","Škoda Auto","ŠKODA AUTO a.s."));
+});
+
+test("the applicant's own submission row does not count as a person's decision (finding A)",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES ('s','acc','application.transition','app',?,?)")
+    .run(JSON.stringify({from:"draft",to:"submitted"}),NOW);
+  assert.equal((await new AutoReviewService(adapter(sql)).run("co",NOW,"on",world())).status,"approved");
+});
+
+test("another pending application with the same name or domain label sends both to a person",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,website,created_at)
+    VALUES ('other','kovarna-2','Kovárna Novák','Kovárna Novák s.r.o.','00000001','kovarna-novak.de','DE','Manufacturing','','https://kovarna-novak.de',?)`).run(NOW);
+  assert.equal((await new AutoReviewService(adapter(sql)).run("co",NOW,"on",world())).status,"manual");
+});
+
+test("RDAP without the domain's own name is not trusted (finding D)",async()=>{
+  const nameless=async()=>new Response(JSON.stringify({events:[{eventAction:"registration",eventDate:"2000-01-01T00:00:00Z"}]}));
+  assert.equal(await domainRegisteredAt("kovarna-novak.cz",nameless),null);
 });
