@@ -136,21 +136,21 @@ verification:String.raw`
 
 Každou přihlášku nejdřív projdou automatické kontroly. Když všechny jednoznačně projdou, firma je schválena automaticky. Když si jisté nejsou, rozhodne člověk: přihlášku schválí, vrátí k opravě, nebo zamítne. Výsledek přijde e-mailem.
 
-Automaticky kontrolujeme hlavně to, že žadatel ovládá schránku na doméně firmy, že doména není nová a web funguje, že název firmy sedí a nikdo jiný ho tu ještě nemá. U českých firem porovnáváme údaje s registrem ARES. U firem odjinud musí být název a registrační číslo firmy dlouhodobě uvedené na jejím webu a web posoudí i umělá inteligence. Ta může přihlášku jen pustit dál, nebo poslat člověku; ostatní kontroly nikdy nenahradí. K tomu jí předáváme údaje z přihlášky a text webu firmy (poskytovatel Anthropic). Počet automatických schválení za den je omezený.
+Automaticky kontrolujeme hlavně to, že žadatel ovládá schránku na doméně firmy, že doména není nová a web funguje, že název firmy sedí a nikdo jiný ho tu ještě nemá. U českých firem porovnáváme údaje s registrem ARES. U firem odjinud musí být název a registrační číslo firmy dlouhodobě uvedené na jejím webu a tam, kde je to zapnuto, web posoudí i umělá inteligence. Ta může přihlášku jen pustit dál, nebo poslat člověku; ostatní kontroly nikdy nenahradí. K tomu jí předáváme údaje o firmě z přihlášky a text jejího webu (poskytovatel Anthropic), ne e-mail žadatele. Počet automatických schválení za den je omezený.
 
 ## Co uvidí návštěvníci
 
 Na stránce každé firmy je uvedeno, na čem její ověření stojí:
 
 - **Ověřená firma:** přihlášku schválil člověk.
-- **Ověřeno automaticky v registru ARES:** údaje české firmy potvrdil registr ARES, oprávnění zástupce bylo ověřeno automaticky přes firemní doménu.
+- **Ověřeno automaticky v registru ARES:** údaje české firmy potvrdil registr ARES; oprávnění zastupovat firmu potvrdil žadatel a jeho schránku na doméně firmy jsme ověřili automaticky.
 - **Ověřená doména:** firma byla schválena automaticky podle své domény a dlouhodobého webu, bez potvrzení v národním registru.
 
 ## Co ověření znamená a co ne
 
 - Ověřená firma znamená, že platforma dokončila svou kontrolu v rozsahu uvedeném výše.
 - Neznamená to nezávislé hodnocení kvality, solventnosti ani výkonu.
-- Ověřená schránka sama neprokazuje oprávnění jednat za firmu. Proto ho kontrolujeme zvlášť.
+- Ověřená schránka sama neprokazuje oprávnění jednat za firmu. To proto vždy výslovně potvrzuje žadatel a při ručním schválení ho posoudí i člověk.
 
 ## Loga
 
@@ -282,21 +282,21 @@ Effective 19 October 2026. The Czech version prevails; this is a translation.
 
 Every application first goes through automatic checks. When all of them clearly pass, the company is approved automatically. When they are not sure, a person decides: they approve the application, return it for changes, or reject it. The result is sent by email.
 
-The automatic checks mainly confirm that the applicant controls a mailbox on the company's domain, that the domain is not new and the website works, and that the company name matches and nobody else holds it here. For Czech companies we compare the details with the ARES register. For companies elsewhere, the company's name and registration number must have been shown on its website for a long time, and an AI also assesses the website. It can only let an application through or send it to a person; it never replaces the other checks. For this we pass the application details and the text of the company's website to the AI provider (Anthropic). The number of automatic approvals per day is limited.
+The automatic checks mainly confirm that the applicant controls a mailbox on the company's domain, that the domain is not new and the website works, and that the company name matches and nobody else holds it here. For Czech companies we compare the details with the ARES register. For companies elsewhere, the company's name and registration number must have been shown on its website for a long time, and, where enabled, an AI also assesses the website. It can only let an application through or send it to a person; it never replaces the other checks. For this we pass the company details from the application and the text of its website to the AI provider (Anthropic), not the applicant's e-mail. The number of automatic approvals per day is limited.
 
 ## What visitors see
 
 Each company's page says what its verification rests on:
 
 - **Verified company:** a person approved the application.
-- **Checked in the Czech register (ARES):** the ARES register confirmed the Czech company's details, and the representative's authority was checked automatically through the company's domain.
+- **Checked in the Czech register (ARES):** the ARES register confirmed the Czech company's details; the applicant confirmed their right to represent it, and we checked their mailbox on the company's domain automatically.
 - **Domain verified:** the company was approved automatically on its domain and long-standing website, without confirmation in a national register.
 
 ## What verification means and does not mean
 
 - A verified company means the platform has completed its checks to the extent described above.
 - It is not an independent rating of quality, solvency or performance.
-- A verified mailbox alone does not prove the right to act for a company, which is why that is checked separately.
+- A verified mailbox alone does not prove the right to act for a company. The applicant therefore always confirms it expressly, and in a manual approval a person assesses it too.
 
 ## Logos
 
