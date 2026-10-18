@@ -33,8 +33,9 @@ test("the companies' home and the individuals' page never share a headline, in a
   }
   assert.equal(catalogs.cs.titleA,"Tvoje firma na");
   assert.equal(catalogs.cs.peopleTitleA,"Tvoje místo na");
-  assert.match(catalogs.cs.hero,/^Svět si tvé firmy všimne\./);
-  assert.match(catalogs.en.hero,/^The world will notice your company\./);
+  // The independent evaluation (2026-10-18): no promise of visibility the board cannot yet keep.
+  assert.match(catalogs.cs.hero,/^Někdo bude navždy první\./);
+  assert.match(catalogs.en.hero,/^Someone will be first, forever\./);
   assert.match(catalogs.cs.arrivalDesc,/Firmy a jednotlivci/);
 });
 
