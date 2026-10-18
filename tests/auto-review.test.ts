@@ -225,17 +225,19 @@ test("RDAP without the domain's own name is not trusted (finding D)",async()=>{
 /** A Czech company whose website is named differently: novak-a-syn s.r.o. at kovarna-brno.cz. */
 const other=(over:Partial<CompanyFacts>={})=>facts({domain:"kovarna-brno.cz",website:"https://www.kovarna-brno.cz",
   displayName:"Novák a syn",legalName:"Novák a syn s.r.o.",claimDomain:"kovarna-brno.cz",claimEmail:"jan@kovarna-brno.cz",...over});
-function site(pages:Record<string,string>,options:{size?:string|null|"down";ares?:string;archive?:"old"|"recent"|"none"|"other"}={}) {
+function site(pages:Record<string,string>,options:{size?:string|null|"down";ares?:string;archive?:"old"|"recent"|"none"|"other"|"predates"|"redirect"}={}) {
   const base=world({ares:{legalName:options.ares??"Novák a syn s.r.o."}});
   const archive=options.archive??"old";
   return async(url:string)=>{
     if(url.startsWith("https://archive.org/wayback/available")) {
       if(archive==="none")return new Response(JSON.stringify({archived_snapshots:{}}));
-      const stamp=archive==="recent"?"20270101000000":"20240115093000";
+      // The domain was registered 900 days before NOW (mid 2024); the cutoff is 180 days before NOW.
+      const stamp=archive==="recent"?"20270101000000":archive==="predates"?"20230115093000":"20250315093000";
       return new Response(JSON.stringify({archived_snapshots:{closest:{available:true,status:"200",timestamp:stamp,url:"x"}}}));
     }
     if(url.startsWith("https://web.archive.org/web/"))
-      return new Response(archive==="other"?"<p>Jiná firma</p>":imprint,{headers:{"content-type":"text/html"}});
+      return archive==="redirect"?new Response(null,{status:302,headers:{location:"https://web.archive.org/web/20260101000000id_/https://kovarna-brno.cz/"}})
+        :new Response(archive==="other"?"<p>Jiná firma</p>":imprint,{headers:{"content-type":"text/html"}});
     if(url.startsWith("https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-res/"))
       return options.size==="down"?new Response("",{status:503}):options.size===null?new Response("",{status:404})
         :new Response(JSON.stringify({zaznamy:[{statistickeUdaje:{kategoriePoctuPracovniku:options.size??"220"}}]}));
@@ -277,7 +279,8 @@ test("imprint pages are read on the domain only: a redirect elsewhere is not fol
 
 test("imprint route fails closed: register down, no category, 990, new or missing archive",async()=>{
   for(const [name,options] of [["ARES RES down",{size:"down"}],["no category",{size:null}],["990 not stated",{size:"990"}],
-    ["archive too recent",{archive:"recent"}],["no archive",{archive:"none"}],["archive shows another company",{archive:"other"}]] as const)
+    ["archive too recent",{archive:"recent"}],["no archive",{archive:"none"}],["archive shows another company",{archive:"other"}],
+    ["snapshot from before the current registration (dropped domain)",{archive:"predates"}],["archive redirects to another capture",{archive:"redirect"}]] as const)
     assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},options as Parameters<typeof site>[1]))).eligible,false,name);
 });
 
@@ -308,4 +311,8 @@ test("automatic approvals stop at the daily cap",async()=>{
   const outcome=await new AutoReviewService(adapter(sql)).run("co",NOW,"on",world());
   assert.equal(outcome.status,"manual");
   assert.ok(outcome.signals.some(s=>s.name==="cap"&&s.passed===false));
+});
+
+test("employee category 000 (no employees) counts as small",async()=>{
+  assert.equal((await evaluate(other(),NOW,"cz",site({"/":imprint},{size:"000"}))).eligible,true);
 });

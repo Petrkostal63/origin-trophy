@@ -261,8 +261,12 @@ const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
  * on their own page today cannot backdate the archive. No snapshot, or an
  * archive that does not answer, means no.
  */
-export async function imprintHistory(domain:string,path:string,legalName:string,ico:string,now:number,fetcher:Fetch):Promise<string|null> {
-  if(!plainHostname(domain))return null;
+export async function imprintHistory(domain:string,path:string,legalName:string,ico:string,now:number,
+  registeredAt:number|null,fetcher:Fetch):Promise<string|null> {
+  // The snapshot must be from the domain's CURRENT registration: a dropped
+  // domain re-registered by someone else still carries the old company's
+  // archived imprint (review of #153, finding 1).
+  if(!plainHostname(domain)||registeredAt===null)return null;
   const cutoff=now-MIN_IMPRINT_HISTORY_DAYS*86_400_000;
   try {
     const lookup=await fetcher(`https://archive.org/wayback/available?url=${encodeURIComponent(domain+path)}&timestamp=${ymd(cutoff)}`,
@@ -273,9 +277,10 @@ export async function imprintHistory(domain:string,path:string,legalName:string,
     const stamp=typeof closest?.timestamp==="string"&&/^\d{14}$/.test(closest.timestamp)?closest.timestamp:null;
     if(!closest||closest.available!==true||!stamp||String(closest.status??"200")!=="200")return null;
     const taken=Date.UTC(+stamp.slice(0,4),+stamp.slice(4,6)-1,+stamp.slice(6,8),+stamp.slice(8,10),+stamp.slice(10,12),+stamp.slice(12,14));
-    if(!(taken<=cutoff))return null;
+    if(!(taken<=cutoff&&taken>=registeredAt))return null;
     const snapshot=await fetcher(`https://web.archive.org/web/${stamp}id_/https://${domain}${path}`,
-      {redirect:"follow",signal:AbortSignal.timeout(8000)});
+      {redirect:"manual",signal:AbortSignal.timeout(8000)});
+    // No redirect to another capture is followed: it might be a different date or page.
     if(!snapshot.ok)return null;
     const html=await readLimited(snapshot);
     return html&&imprintShows(pageText(html),legalName,ico)?`${domain}${path} archived ${stamp.slice(0,8)}`:null;
@@ -342,7 +347,7 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
       :`employee category ${size.code} (ARES)`);
     // The imprint must not be new: the archived page from before the cutoff
     // shows the same identity (independent review of #153, finding 2).
-    const history=path!==null&&small?await imprintHistory(domain,path,facts.legalName,ico,now,fetcher):null;
+    const history=path!==null&&small?await imprintHistory(domain,path,facts.legalName,ico,now,registered,fetcher):null;
     add("history",history!==null,history?`${history} shows the same legal name and IČO`
       :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago shows the legal name and IČO`);
     const tied=path!==null&&small&&history!==null;

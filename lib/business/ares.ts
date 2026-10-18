@@ -75,7 +75,8 @@ export async function lookupAresSize(ico:string,fetcher:Fetch=fetch):Promise<Are
     const raw=record.statistickeUdaje?.kategoriePoctuPracovniku;
     if(raw===undefined||raw===null||raw==="")return {status:"found",code:null};
     const code=Number(raw);
-    return Number.isInteger(code)&&code>0?{status:"found",code}:{status:"unavailable"};
+    // "000" (no employees) is a known category: the smallest companies.
+    return Number.isInteger(code)&&code>=0?{status:"found",code}:{status:"unavailable"};
   } catch { return {status:"unavailable"}; }
 }
 
