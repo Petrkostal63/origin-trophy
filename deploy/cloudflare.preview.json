@@ -10,7 +10,8 @@
   "vars": {
     "APP_BASE_URL": "https://origin-trophy.petrko63.workers.dev",
     "APP_ENV": "production",
-    "CHECKOUT_MODE": "test"
+    "CHECKOUT_MODE": "test",
+    "AUTO_REVIEW": "cz"
   },
   "mail": {
     "workerName": "origin-trophy-mail",

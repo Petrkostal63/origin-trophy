@@ -477,10 +477,11 @@ test("no exported path can materialise a company outside the submission boundary
       .filter(name=>name!=="constructor"),["submit"]);
     assert.deepEqual(Object.keys(submissionModule).sort(),["BusinessSubmissionService"]);
     // The shared workflow keeps its authorization and review state machine and
-    // nothing that creates a business.
+    // nothing that creates a business. `systemAccept` is the automatic review's
+    // one guarded decision on an existing submission (lib/business/auto-review.ts).
     assert.deepEqual(Object.getOwnPropertyNames(CompanyWorkflow.prototype)
       .filter(name=>name!=="constructor").sort(),
-      ["companyAccess","enabledIdentity","identity","platformAccess","setEligibility","transition"]);
+      ["companyAccess","enabledIdentity","identity","platformAccess","setEligibility","systemAccept","transition"]);
 
     // Nothing was created by any of that.
     for(const table of ["companies","participants","memberships","applications",

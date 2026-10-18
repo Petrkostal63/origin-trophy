@@ -83,7 +83,16 @@ const transitions:Record<ApplicationState,ApplicationState[]>={
   draft:["submitted"],submitted:["under_review"],under_review:["accepted","rejected","changes_requested"],
   changes_requested:["submitted"],accepted:[],rejected:[],
 };
-export function transitionApplication(from:ApplicationState,to:ApplicationState,actor:"company"|"reviewer",attested:boolean) {
+/**
+ * `system` is the automatic review (lib/business/auto-review.ts). It has
+ * exactly one move: an attested first submission straight to accepted, and
+ * only through CompanyWorkflow.systemAccept, which guards it in SQL.
+ */
+export function transitionApplication(from:ApplicationState,to:ApplicationState,actor:"company"|"reviewer"|"system",attested:boolean) {
+  if(actor==="system") {
+    if(from!=="submitted"||to!=="accepted"||!attested)throw new Error("Application transition denied");
+    return to;
+  }
   if(!transitions[from].includes(to)||(actor==="company"&&to!=="submitted")||(actor==="reviewer"&&to==="submitted")||
     (to==="submitted"&&!attested))throw new Error("Application transition denied");
   return to;
