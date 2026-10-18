@@ -1083,3 +1083,17 @@ export const personNameReservations=sqliteTable("person_name_reservations",{
   check("person_name_reservations_name",sql`length(${t.displayName}) BETWEEN 2 AND 40 AND length(${t.nameKey}) BETWEEN 2 AND 40`),
   check("person_name_reservations_founding",sql`${t.foundingOrdinal} IS NULL OR ${t.foundingOrdinal} BETWEEN 1 AND 100`),
 ]);
+
+// Sign-in with Google and Apple (migration 0035). A provider's stable subject
+// belongs to one account; an in-flight sign-in is one single-use state row.
+export const accountIdentities=sqliteTable("account_identities",{
+  provider:text("provider").notNull(),subject:text("subject").notNull(),
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  email:text("email"),createdAt:integer("created_at").notNull(),
+},t=>[primaryKey({columns:[t.provider,t.subject]}),index("account_identities_account").on(t.accountId),
+  check("account_identities_provider",sql`${t.provider} IN ('google','apple')`)]);
+export const oauthStates=sqliteTable("oauth_states",{
+  state:text("state").primaryKey(),provider:text("provider").notNull(),nonce:text("nonce").notNull(),
+  verifier:text("verifier").notNull(),bindingHash:text("binding_hash").notNull(),
+  createdAt:integer("created_at").notNull(),expiresAt:integer("expires_at").notNull(),
+},t=>[index("oauth_states_expiry").on(t.expiresAt),check("oauth_states_provider",sql`${t.provider} IN ('google','apple')`)]);

@@ -1180,3 +1180,14 @@ body:has(.how-page) .site-header .nav-how { color:var(--gold); }
 
 /* The sign-up human check (components/turnstile-widget.tsx). */
 .turnstile-box { min-height:65px; margin:4px 0 2px; }
+
+/* Sign-in with Google and Apple (components/social-sign-in.tsx). */
+.social-sign-in { display:grid; gap:10px; margin:0 0 18px; }
+.social-button { display:flex; align-items:center; justify-content:center; gap:10px; min-height:48px; padding:0 18px; border-radius:999px;
+  border:1px solid #ffffff2e; background:#ffffff0d; color:#f3efe6; font-weight:600; text-decoration:none; }
+.social-button:hover,.social-button:focus-visible { border-color:var(--gold); background:#d2b9761a; }
+.social-apple { background:#f3efe6; color:#0a0a0c; border-color:#f3efe6; }
+.social-apple:hover,.social-apple:focus-visible { background:#ffffff; color:#0a0a0c; }
+.social-icon { font:700 1.05rem/1 var(--font-sans); }
+.social-or { display:flex; align-items:center; gap:12px; margin:6px 0 0; color:var(--muted-foreground); font-size:.85rem; }
+.social-or::before,.social-or::after { content:""; flex:1; height:1px; background:#ffffff1f; }
