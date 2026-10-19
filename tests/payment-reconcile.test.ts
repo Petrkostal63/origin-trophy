@@ -77,7 +77,7 @@ function setup() {
     sql.prepare(`INSERT INTO business_work_email_claims(company_id,account_id,domain,work_email,verified_at,created_at)
       VALUES (?,?,?,?,1,1)`).run(id,`owner-${id}`,`${id}.test`,`owner@${id}.test`);
   };
-  const checkout:CheckoutProvider={async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }};
+  const checkout:CheckoutProvider={mode:"test",async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }};
   /** An unpaid entry order with its Checkout Session, started through the real checkout. */
   const order=async(companyId:string,amountMinor:number)=>{
     const result=await new BusinessCheckoutService(db,newId).start(`owner-${companyId}`,
@@ -330,9 +330,14 @@ test("Stripe's own objects name the order and its payment; the inbox records how
     assert.deepEqual(rows(sql,"SELECT target_id,details_json FROM audit_events WHERE action='payment.reconcile_failed'"),
       [{target_id:"nope",details_json:JSON.stringify({providerEventId:"evt_f",type:"checkout.session.completed",reason:"unknown_order"})}]);
     // The webhook records first, then reconciles; a transient failure asks Stripe to deliver again.
-    const route=fs.readFileSync("app/api/payments/stripe-test/route.ts","utf8");
-    assert.ok(route.indexOf("recordWebhook(")<route.indexOf("reconcileTestEvent("));
-    assert.match(route,/catch \{console\.error\("stripe_test_reconcile_failed"\);return reply\("Test event recorded; reconciliation will be retried",503\);\}/);
+    // Both endpoints are the one handler (tests/stripe-webhook.test.ts drives it).
+    const handler=fs.readFileSync("lib/preseason/stripe-webhook.ts","utf8");
+    assert.ok(handler.indexOf("recordWebhook(")<handler.indexOf("reconcileTestEvent("));
+    assert.ok(handler.includes("reconciliation will be retried`,503)"));
+    for(const [file,mode] of [["app/api/payments/stripe-test/route.ts","test"],["app/api/payments/stripe/route.ts","live"]]) {
+      const route=fs.readFileSync(file,"utf8");
+      assert.ok(route.includes("handleStripeWebhook(request,")&&route.includes(`mode:"${mode}"`),file);
+    }
   } finally {sql.close();}
 });
 
@@ -547,7 +552,7 @@ const quoteOf=async(db:Database,company:string,at:number)=>{
 };
 const startAt=(db:Database,company:string,at:number,amountMinor:number)=>new BusinessCheckoutService(db,newId).start(`owner-${company}`,
   {companyId:company,amountMinor,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION},at,
-  {async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }});
+  {mode:"test",async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }});
 
 test("a paid order without a founding place of its own, closed inside the hold, still holds: the payment state alone keeps it from release",async()=>{
   const {sql,db,company,order}=setup();

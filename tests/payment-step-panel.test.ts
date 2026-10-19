@@ -5,7 +5,7 @@ import path from "node:path";
 import fs from "node:fs";
 import esbuild from "esbuild";
 import { flows as t } from "../lib/i18n/flows-en.ts";
-import { PAYMENT_CHECKOUT_AVAILABLE, PAYMENT_PLATFORM_GAPS, type PaymentStepView } from "../lib/business/payment-step.ts";
+import { PAYMENT_CHECKOUT_AVAILABLE, platformGapsFor, type PaymentStepView } from "../lib/business/payment-step.ts";
 
 /**
  * The regression behind the review finding that `companyId===null` and
@@ -47,7 +47,7 @@ async function render(companyId:string|null,payment:PaymentStepView|null):Promis
 const locked:PaymentStepView={
   companyId:"company-1", unlocked:false, blockers:["application_not_accepted"],
   role:"owner", roleMayPay:true, checkoutAvailable:PAYMENT_CHECKOUT_AVAILABLE,
-  platformGaps:PAYMENT_PLATFORM_GAPS,
+  platformGaps:platformGapsFor(true,"test"),
 };
 const unlocked:PaymentStepView={...locked,unlocked:true,blockers:[]};
 

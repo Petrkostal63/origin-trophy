@@ -29,8 +29,43 @@ import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
  * between the read and the write leaves nothing written.
  */
 export const CHECKOUT_CAMPAIGN="preseason";
-/** Test payments only: live credentials and live events are refused (lib/preseason/stripe-test.ts). */
-export const CHECKOUT_MODE="test";
+/**
+ * Which money a deployment handles: Stripe's test environment or real
+ * payments. Every order, support record, Founding Ten entry and ranking
+ * universe carries one, and the two never meet: a live key opens only live
+ * orders and a test key only test ones (lib/preseason/stripe-test.ts).
+ *
+ * The services take it as a constructor argument. Production code builds them
+ * only through lib/business/checkout-runtime.ts, which reads it from the
+ * deployment; the "test" default exists for the test suites, and a forgotten
+ * argument fails closed - a live provider refuses a test order.
+ */
+export type CheckoutMode="test"|"live";
+
+/**
+ * The deployment's money, from its CHECKOUT_MODE variable: Stripe's test
+ * environment where the descriptor says "test" (the preview), real payments
+ * everywhere else. Reads - quotes, the board, caps - follow it whether or not
+ * a checkout can open; opening one also needs the provider's credentials
+ * (lib/business/checkout-runtime.ts).
+ */
+export const deploymentModeOf=(vars:{CHECKOUT_MODE?:string}):CheckoutMode=>vars.CHECKOUT_MODE==="test"?"test":"live";
+
+/**
+ * The secret a NEW checkout may open with on this deployment, or null. Test
+ * money needs only the test key. Real money needs three things at once: the
+ * descriptor saying "live" in so many words, final payment terms, and the
+ * live key - a missing one opens nothing. Pure, so the rule is tested as
+ * written; lib/business/checkout-runtime.ts feeds it the deployment.
+ */
+export function checkoutSecretFor(mode:CheckoutMode,vars:{CHECKOUT_MODE?:string},termsFinal:boolean,
+  secrets:{test:string|null;live:string|null}):string|null {
+  if(mode==="test")return secrets.test;
+  return vars.CHECKOUT_MODE==="live"&&termsFinal?secrets.live:null;
+}
+
+/** The order id generator production uses; tests pass their own. */
+export const newOrderId=()=>crypto.randomUUID();
 /** How long an entry checkout holds its place: the provider's shortest session, plus a margin. */
 export const CHECKOUT_HOLD_MS=35*60*1000;
 /** The provider's largest single euro amount. Whether support is capped at all is a founder decision. */
@@ -69,17 +104,22 @@ export const DAILY_LIMITED_KINDS="('entry','topup')";
 export const UNPAID_ATTEMPT=(alias:string)=>`NOT EXISTS (SELECT 1 FROM payment_events paid_pe
   WHERE paid_pe.order_id=${alias}.id AND paid_pe.confirmed_minor>0)`;
 /** Unpaid checkout attempts (entry or top-up) this company started in the last day: the number CHECKOUT_DAILY_LIMIT bounds. */
-export async function unpaidAttemptsToday(db:Database,companyId:string,now:number):Promise<number> {
+export async function unpaidAttemptsToday(db:Database,companyId:string,now:number,mode:CheckoutMode="test"):Promise<number> {
   const row=await db.prepare(`SELECT COUNT(*) AS n FROM payment_orders recent WHERE recent.company_id=? AND recent.campaign_id=?
     AND recent.mode=? AND recent.kind IN ${DAILY_LIMITED_KINDS} AND recent.created_at>? AND ${UNPAID_ATTEMPT("recent")}`)
-    .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS).first<{n:number}>();
+    .bind(companyId,CHECKOUT_CAMPAIGN,mode,now-DAY_MS).first<{n:number}>();
   return Number(row?.n??0);
 }
 
 export type CheckoutOrder={id:string;companyId:string;amountMinor:number;currency:"EUR";
-  pricingVersionId:string;pricingTierId:string;kind:"entry"|"topup";expiresAt:number};
+  pricingVersionId:string;pricingTierId:string;kind:"entry"|"topup";expiresAt:number;mode:CheckoutMode};
 /** Creates (or, for the same order, returns again) the provider's checkout session. */
-export type CheckoutProvider={create(order:CheckoutOrder):Promise<{id:string;url:string}>};
+/**
+ * A payment provider bound to one mode. An order of the other mode is never
+ * handed to it: openCheckoutSession refuses the mismatch before any work, and
+ * the provider itself checks Stripe's answer (lib/preseason/stripe-test.ts).
+ */
+export type CheckoutProvider={mode:CheckoutMode;create(order:CheckoutOrder):Promise<{id:string;url:string}>};
 
 export type EntryQuote=
   |{status:"quotable";pricingVersionId:string;pricingTierId:string;minimumMinor:number;currency:"EUR";
@@ -214,8 +254,11 @@ const identifierLike=(value:unknown):value is string=>
 export class BusinessCheckoutService {
   readonly #db:Database;
   readonly #newId:()=>string;
+  readonly #mode:CheckoutMode;
 
-  constructor(db:Database,newId:()=>string=()=>crypto.randomUUID()) { this.#db=db; this.#newId=newId; }
+  constructor(db:Database,newId:()=>string=()=>crypto.randomUUID(),mode:CheckoutMode="test") {
+    this.#db=db; this.#newId=newId; this.#mode=mode;
+  }
 
   /**
    * The entry price this member's company would pay now, read through the same
@@ -241,12 +284,12 @@ export class BusinessCheckoutService {
     } else pricing=launchPricing;
     const versionId=row?.id??launchPricing.id;
     const entered=await this.#db.prepare(`SELECT 1 AS found FROM founding_entries
-      WHERE company_id=? AND campaign_id=? AND mode=?`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first();
+      WHERE company_id=? AND campaign_id=? AND mode=?`).bind(companyId,CHECKOUT_CAMPAIGN,this.#mode).first();
     if(entered)return {status:"entered"};
     // A lost bank dispute blocks every new checkout until an operator approves
     // this company's re-entry. A refund on request, a won or an open dispute does not.
     const blocked=await this.#db.prepare(`SELECT ${UNAPPROVED_LOST_DISPUTE} AS blocked`)
-      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{blocked:number}>();
+      .bind(companyId,CHECKOUT_CAMPAIGN,this.#mode).first<{blocked:number}>();
     if(blocked?.blocked)return {status:"reentry_needs_approval"};
     // A checkout that ended with a session open and no payment recorded: its
     // payment may still be confirmed, so nothing new starts until it settles.
@@ -255,16 +298,16 @@ export class BusinessCheckoutService {
       AND po.provider_closed_at IS NULL
       AND po.expires_at<=? AND po.expires_at>?
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=po.id)`)
-      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,now-CHECKOUT_SETTLE_MS).first<{expiresAt:number|null}>();
+      .bind(companyId,CHECKOUT_CAMPAIGN,this.#mode,now,now-CHECKOUT_SETTLE_MS).first<{expiresAt:number|null}>();
     if(settling?.expiresAt)return {status:"settling",until:settling.expiresAt+CHECKOUT_SETTLE_MS};
     const pending=await this.#db.prepare(`SELECT id AS orderId,amount_minor AS amountMinor,expires_at AS expiresAt,
       pricing_tier_id AS tierId FROM payment_orders po WHERE po.company_id=? AND po.campaign_id=? AND po.mode=?
       AND po.kind='entry' AND po.expires_at>? AND NOT ${releasedOrder("po")}
       AND NOT EXISTS (SELECT 1 FROM founding_entries fe WHERE fe.order_id=po.id)
-      ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now)
+      ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,this.#mode,now)
       .first<{orderId:string;amountMinor:number;expiresAt:number;tierId:string}>();
     const counts=await this.#db.prepare(`SELECT ${CONFIRMED_ENTRIES} AS confirmed,${HELD_ENTRIES} AS held`)
-      .bind(CHECKOUT_CAMPAIGN,CHECKOUT_MODE,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now)
+      .bind(CHECKOUT_CAMPAIGN,this.#mode,CHECKOUT_CAMPAIGN,this.#mode,now)
       .first<{confirmed:number;held:number}>();
     const confirmed=counts?.confirmed??0;
     // The company's own unpaid checkout is not a place ahead of it.
@@ -309,10 +352,11 @@ export class BusinessCheckoutService {
     if(typeof amount!=="number"||!Number.isSafeInteger(amount)||amount<=0)return {status:"rejected",reason:"invalid_request"};
     if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
     if(amount>CHECKOUT_MAX_MINOR)return {status:"rejected",reason:"amount_too_large",quote};
-    if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+    if(await unpaidAttemptsToday(this.#db,companyId,now,this.#mode)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
 
     const order:CheckoutOrder={id:this.#newId(),companyId,amountMinor:amount,currency:"EUR",
-      pricingVersionId:quote.pricingVersionId,pricingTierId:quote.pricingTierId,kind:"entry",expiresAt:now+CHECKOUT_HOLD_MS};
+      pricingVersionId:quote.pricingVersionId,pricingTierId:quote.pricingTierId,kind:"entry",expiresAt:now+CHECKOUT_HOLD_MS,
+      mode:this.#mode};
     const orderExists="EXISTS (SELECT 1 FROM payment_orders WHERE id=?)";
     await this.#db.batch([
       // Stores the launch pricing only while no pricing is active, and never
@@ -328,23 +372,23 @@ export class BusinessCheckoutService {
         .bind(`pricing:${launchPricing.id}`,accountId,launchPricing.id,JSON.stringify({campaignId:CHECKOUT_CAMPAIGN,orderId:order.id}),now,
           launchPricing.id,now)]:[]),
       this.#db.prepare(INSERT_ORDER).bind(
-        order.id,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,amount,amount,order.pricingVersionId,order.pricingTierId,now,order.expiresAt,
+        order.id,CHECKOUT_CAMPAIGN,this.#mode,amount,amount,order.pricingVersionId,order.pricingTierId,now,order.expiresAt,
         companyId,
         ...companyMayStartPaymentBindings(accountId,companyId),
         order.pricingVersionId,CHECKOUT_CAMPAIGN,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
-        quote.tierCapacity,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,quote.tierCapacity),
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,now,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,now-CHECKOUT_SETTLE_MS,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,
+        quote.tierCapacity,CHECKOUT_CAMPAIGN,this.#mode,CHECKOUT_CAMPAIGN,this.#mode,now,quote.tierCapacity),
       this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
         SELECT ?,?,?,?,? WHERE ${orderExists}`)
         .bind(order.id,accountId,companyId,BUSINESS_PAYMENT_TERMS_VERSION,now,order.id),
       this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'payment.checkout_started',?,?,? WHERE ${orderExists}`)
         .bind(this.#newId(),accountId,companyId,JSON.stringify({orderId:order.id,amountMinor:amount,currency:"EUR",
-          pricingVersionId:order.pricingVersionId,pricingTierId:order.pricingTierId,mode:CHECKOUT_MODE,
+          pricingVersionId:order.pricingVersionId,pricingTierId:order.pricingTierId,mode:this.#mode,
           termsVersion:BUSINESS_PAYMENT_TERMS_VERSION}),now,order.id),
     ]);
     if(!await this.#order(order.id)){
@@ -362,13 +406,13 @@ export class BusinessCheckoutService {
         const pending=await this.#order(fresh.pending.orderId);
         if(pending)return this.#session(accountId,pending,provider,"resumed",now);
       }
-      if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+      if(await unpaidAttemptsToday(this.#db,companyId,now,this.#mode)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
       return {status:"rejected",reason:"quote_changed",quote:fresh};
     }
     return this.#session(accountId,order,provider,"created",now);
   }
 
-  #order(orderId:string):Promise<CheckoutOrder|null> { return loadCheckoutOrder(this.#db,orderId,"entry"); }
+  #order(orderId:string):Promise<CheckoutOrder|null> { return loadCheckoutOrder(this.#db,orderId,"entry",this.#mode); }
 
   async #session(accountId:string,order:CheckoutOrder,provider:CheckoutProvider,status:"created"|"resumed",now:number):Promise<CheckoutResult> {
     const result=await openCheckoutSession(this.#db,order,provider,status,now,accountId);
@@ -380,11 +424,12 @@ export class BusinessCheckoutService {
   }
 }
 
-/** One order of this kind in test mode, or null. Shared by entry and top-up checkouts. */
-export async function loadCheckoutOrder(db:Database,orderId:string,kind:"entry"|"topup"):Promise<CheckoutOrder|null> {
+/** One order of this kind in this mode, or null. Shared by entry and top-up checkouts. */
+export async function loadCheckoutOrder(db:Database,orderId:string,kind:"entry"|"topup",
+  mode:CheckoutMode="test"):Promise<CheckoutOrder|null> {
   const row=await db.prepare(`SELECT id,company_id AS companyId,amount_minor AS amountMinor,currency,
-    pricing_version_id AS pricingVersionId,pricing_tier_id AS pricingTierId,kind,expires_at AS expiresAt
-    FROM payment_orders WHERE id=? AND kind=? AND mode=?`).bind(orderId,kind,CHECKOUT_MODE)
+    pricing_version_id AS pricingVersionId,pricing_tier_id AS pricingTierId,kind,expires_at AS expiresAt,mode
+    FROM payment_orders WHERE id=? AND kind=? AND mode=?`).bind(orderId,kind,mode)
     .first<CheckoutOrder>();
   return row&&row.currency==="EUR"?row:null;
 }
@@ -405,6 +450,8 @@ export async function openCheckoutSession(db:Database,order:CheckoutOrder,provid
   // Both kinds name the current authenticated caller, not the original payer.
   const entry=order.kind==="entry";
   if(!accountId)return {status:"rejected",reason:"forbidden"};
+  // A test order never reaches a live provider, nor a live order a test one.
+  if(provider.mode!==order.mode)return {status:"rejected",reason:"provider_unavailable"};
   // SQLite evaluates both now calls together at execution, after queue delays.
   // Neither an expired database hold nor a later caller clock may win.
   const kindAuthority=entry?`NOT ${releasedOrder("payment_orders")}`:`provider_closed_at IS NULL
@@ -416,7 +463,7 @@ export async function openCheckoutSession(db:Database,order:CheckoutOrder,provid
       + CAST(substr(strftime('%f','now'),4,3) AS INTEGER))
     AND ${COMPANY_MAY_START_PAYMENT} AND NOT ${UNAPPROVED_LOST_DISPUTE}
     AND ${kindAuthority}`;
-  const companyBindings=[order.companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE];
+  const companyBindings=[order.companyId,CHECKOUT_CAMPAIGN,order.mode];
   const authorityBindings=()=>[order.id,...companyBindings,order.kind,now,
     ...companyMayStartPaymentBindings(accountId!,order.companyId),
     ...companyBindings,...(entry?[]:[...companyBindings,...companyBindings])];

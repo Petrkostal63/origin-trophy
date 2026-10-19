@@ -1,3 +1,4 @@
+import { deploymentMode } from "./checkout-runtime.ts";
 import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
@@ -5,7 +6,7 @@ import { BrandAssetService, type BrandAssetStatus, type PublicBrandLogo } from "
 import { DatabaseBrandAssetStore } from "./brand-storage.ts";
 import { CompanyProfileService, type CompanyProfile, type PublicCompanyProfile } from "./profile.ts";
 import { BusinessPaymentStepService, type PaymentStepView } from "./payment-step.ts";
-import { BusinessCheckoutService, type EntryQuote } from "./checkout.ts";
+import { newOrderId, BusinessCheckoutService, type EntryQuote } from "./checkout.ts";
 import { BusinessTopupService, type TopupQuote } from "./topup.ts";
 import { stripeTestSecret } from "./checkout-runtime.ts";
 
@@ -75,7 +76,7 @@ export async function readEntryQuoteFor(accountId:string,companyId:string):Promi
   const config=env as {DB?:D1Database};
   if(!config.DB)return null;
   try {
-    const result=await new BusinessCheckoutService(config.DB as unknown as Database).quote(accountId,companyId,Date.now());
+    const result=await new BusinessCheckoutService(config.DB as unknown as Database,newOrderId,deploymentMode()).quote(accountId,companyId,Date.now());
     return result.status==="ok"?result.value:null;
   } catch { return null; }
 }
@@ -88,7 +89,7 @@ export async function readTopupQuoteFor(accountId:string,companyId:string):Promi
   const config=env as {DB?:D1Database};
   if(!config.DB)return null;
   try {
-    const result=await new BusinessTopupService(config.DB as unknown as Database).quote(accountId,companyId,Date.now());
+    const result=await new BusinessTopupService(config.DB as unknown as Database,newOrderId,deploymentMode()).quote(accountId,companyId,Date.now());
     return result.status==="ok"?result.value:null;
   } catch { return null; }
 }

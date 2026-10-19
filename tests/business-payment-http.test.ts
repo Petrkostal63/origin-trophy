@@ -320,7 +320,7 @@ test("the checkout route takes money only through the reviewed envelope, for the
       {notes:"Legal entity, domain and authority confirmed.",checks:{legalEntity:true,domain:true,authority:true}},clock.value);
 
     const calls:string[]=[];
-    const provider={async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const provider={mode:"test" as const,async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
     const body={companyId,amountMinor:2500,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
     const post=(options:Parameters<typeof request>[1],withProvider:typeof provider|null=provider)=>
       handleStartCheckout(withProvider)(requestSync(options),context);
@@ -385,7 +385,7 @@ test("the top-up routes take the checkout's envelope and refuse a company that h
     const jar=await signIn(context,accounts,sql,clock,"applicant","applicant@personal.test");
     const companyId=await submitted(sql,onboarding,submission,clock);
     const calls:string[]=[];
-    const provider={async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const provider={mode:"test" as const,async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
     const body={companyId,amountMinor:1000,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
     const build=(path:string,options:{cookies?:Record<string,string>;csrf?:string|null;origin?:string|null;method?:string;body?:object}={})=>{
       const cookies=options.cookies??{};
@@ -453,7 +453,7 @@ test("top-up routes: a member of company B naming company A is refused on start 
     approvedCompany(sql,"acme","owner-a",true);
     approvedCompany(sql,"beta","owner-b",true);
     const calls:string[]=[];
-    const provider={async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const provider={mode:"test" as const,async create(order:{id:string}) { calls.push(order.id); return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
     const orders=()=>(sql.prepare("SELECT COUNT(*) AS n FROM payment_orders WHERE kind='topup'").get() as {n:number}).n;
     const terms={termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
     const start=async(jar:Record<string,string>,body:object)=>handleStartTopup(provider)(await request("/api/business/topup",{body,cookies:jar}),context);
@@ -519,7 +519,7 @@ test("top-up start at the daily cap answers HTTP 409 topup_daily_cap, writes not
       sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,occurred_at,recorded_at,payload_hash)
         VALUES (?,?,?,1,'confirmed',1000,0,1,1,'h')`).run(`e-${n}`,`evt-${n}`,`t-${n}`);
     }
-    const provider={async create(order:{id:string}) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
+    const provider={mode:"test" as const,async create(order:{id:string}) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`}; }};
     const body={companyId:"acme",amountMinor:1000,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
     const start=await handleStartTopup(provider)(await request("/api/business/topup",{body,cookies:jar}),context);
     assert.equal(start.status,409);
@@ -545,7 +545,7 @@ test("lost top-up dispute returns HTTP 409 approval-required on start and previe
     sql.prepare(`INSERT INTO payment_events(id,provider_event_id,order_id,sequence,kind,confirmed_minor,reversed_minor,lost_minor,
       occurred_at,recorded_at,payload_hash) VALUES ('lost-event','evt_lost','lost-topup',1,'confirmed',1000,1000,1000,1,1,'h')`).run();
     let calls=0;
-    const provider={async create(order:{id:string}){calls++;return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`};}};
+    const provider={mode:"test" as const,async create(order:{id:string}){calls++;return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/${order.id}`};}};
     const before=sql.prepare("SELECT COUNT(*) AS n FROM payment_orders").get();
     const body={companyId:"acme",amountMinor:1000,termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
     const started=await handleStartTopup(provider)(await request("/api/business/topup",{body,cookies:jar}),context);

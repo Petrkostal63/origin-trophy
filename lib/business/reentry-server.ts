@@ -1,3 +1,4 @@
+import { deploymentMode } from "./checkout-runtime.ts";
 import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { CompanyReentryService, type BlockedCompany } from "./reentry.ts";
@@ -9,7 +10,7 @@ export async function readBlockedCompaniesFor(accountId:string):Promise<BlockedQ
   const db=(env as {DB?:D1Database}).DB;
   if(!db)return {state:"unavailable"};
   try {
-    return {state:"ok",companies:await new CompanyReentryService(db as unknown as Database).blocked(accountId)};
+    return {state:"ok",companies:await new CompanyReentryService(db as unknown as Database,deploymentMode()).blocked(accountId)};
   } catch(error) {
     const message=error instanceof Error?error.message:"";
     return {state:message==="Platform access denied"||message==="Verified work-email identity required"?"forbidden":"unavailable"};

@@ -45,7 +45,7 @@ const NOW=1_800_000_000_000;
 let ids=0;
 const newId=()=>`id-${++ids}`;
 const terms={termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
-const provider:CheckoutProvider={async create(order:CheckoutOrder) {
+const provider:CheckoutProvider={mode:"test",async create(order:CheckoutOrder) {
   return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
 }};
 const paid=(orderId:string,amount:number,more:Partial<ProviderPayment>={}):ProviderPayment=>
@@ -366,7 +366,7 @@ test("delayed winning INSERT uses database time: exception works before expiry b
       await grant("op","acme","expiry",{cap:5,hours:1},end-3_600_000);
       clock.value=submitted;
       let providerCalls=0;
-      const recording:CheckoutProvider={async create(order){providerCalls++;return provider.create(order);}};
+      const recording:CheckoutProvider={mode:"test",async create(order){providerCalls++;return provider.create(order);}};
       const delayed:Database={prepare:q=>db.prepare(q),async batch<T>(statements:Statement[]){clock.value=end+offset;return db.batch<T>(statements);}};
       const result=await new BusinessTopupService(delayed,newId).start("owner-acme",{companyId:"acme",amountMinor:1000,...terms},submitted,recording);
       if(offset<0){
@@ -392,7 +392,7 @@ test("native SQLite clock rejects an exception that expires while the batch wait
     for(let i=0;i<3;i++)seed("native-paid-"+i,"acme",{createdAt:submitted-100-i,expiresAt:submitted-50,closedAt:submitted-50,confirmed:true});
     await grant("op","acme","native-expiry",{cap:5,hours:1},end-3_600_000);
     let executed=0,providerCalls=0;
-    const recording:CheckoutProvider={async create(order){providerCalls++;return provider.create(order);}};
+    const recording:CheckoutProvider={mode:"test",async create(order){providerCalls++;return provider.create(order);}};
     const delayed:Database={prepare:q=>db.prepare(q),async batch<T>(statements:Statement[]){
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,end-Date.now()+50)));
       executed=Date.now();return db.batch<T>(statements);

@@ -56,7 +56,7 @@ const terms={termsAccepted:true,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION};
 
 function fakeProvider(fail=false) {
   const calls:CheckoutOrder[]=[];
-  const provider:CheckoutProvider={async create(order) {
+  const provider:CheckoutProvider={mode:"test",async create(order) {
     calls.push(order);
     if(fail)throw new Error("provider down");
     return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
@@ -1079,7 +1079,7 @@ for(const conflicting of [false,true])test("concurrent topup provider "+(conflic
     await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
     let reached!:()=>void,release!:(session:{id:string;url:string})=>void,asked:CheckoutOrder|undefined;
     const waiting=new Promise<void>(resolve=>{reached=resolve;}),response=new Promise<{id:string;url:string}>(resolve=>{release=resolve;});
-    const slow=topup.start("owner-acme",topupBody,NOW+1000,{async create(order){asked=order;reached();return response;}});
+    const slow=topup.start("owner-acme",topupBody,NOW+1000,{mode:"test",async create(order){asked=order;reached();return response;}});
     await waiting;
     const fast=await topup.start("admin-acme",topupBody,NOW+1000,fakeProvider().provider);assert.equal(fast.status,"resumed");assert.ok(asked);
     const before=handoffSnapshot(sql);
@@ -1119,7 +1119,7 @@ test("a still-live first topup session requested late extends exactly once and k
     await topup.start("owner-acme",topupBody,NOW,fakeProvider(true).provider);
     clock.value=NOW+10*60*1000;
     const asked:CheckoutOrder[]=[];
-    const provider:CheckoutProvider={async create(order){
+    const provider:CheckoutProvider={mode:"test",async create(order){
       asked.push(order);assert.ok(order.expiresAt-clock.value>=30*60*1000);
       return {id:"cs_test_"+order.id,url:"https://checkout.stripe.test/c/"+order.id};
     }};

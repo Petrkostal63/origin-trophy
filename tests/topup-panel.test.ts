@@ -8,7 +8,7 @@ import { flows as t } from "../lib/i18n/flows-en.ts";
 import { flowCatalogs } from "../lib/i18n/flows.ts";
 import { BUSINESS_TOPUP_MINIMUM_MINOR } from "../lib/preseason/rules.ts";
 import { BUSINESS_TOPUP_PRESETS_MINOR, BUSINESS_TOPUP_SUGGESTED_MINOR } from "../lib/business/topup-presets.ts";
-import { PAYMENT_PLATFORM_GAPS, type PaymentStepView } from "../lib/business/payment-step.ts";
+import { platformGapsFor, type PaymentStepView } from "../lib/business/payment-step.ts";
 
 /**
  * The top-up section renders a decision the server made: the form only for a
@@ -34,7 +34,7 @@ async function loadModule(entry:string) {
 const loadPanel=()=>loadModule("components/topup-panel.tsx");
 
 const unlocked:PaymentStepView={companyId:"company-1",unlocked:true,blockers:[],role:"owner",roleMayPay:true,
-  checkoutAvailable:true,platformGaps:PAYMENT_PLATFORM_GAPS};
+  checkoutAvailable:true,platformGaps:platformGapsFor(true,"test")};
 const quote={status:"quotable",pricingVersionId:"preseason-eur-v1",minimumMinor:1000,maximumMinor:99_999_999,currency:"EUR",
   standing:{currentSupportMinor:2500,currentRank:2,boardSize:3,listable:true},pending:null,dailyCap:3,dailyLeft:2};
 const esc=(value:string):string=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;")

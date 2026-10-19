@@ -21,7 +21,7 @@ import {
   BUSINESS_PARTICIPATION_TERMS, BUSINESS_PARTICIPATION_TERMS_PATH,
   BUSINESS_PARTICIPATION_TERMS_STATEMENT, BUSINESS_PARTICIPATION_TERMS_VERSION,
 } from "../lib/business/participation-terms.ts";
-import { PAYMENT_CHECKOUT_AVAILABLE, PAYMENT_PLATFORM_GAPS } from "../lib/business/payment-step.ts";
+import { PAYMENT_CHECKOUT_AVAILABLE, platformGapsFor } from "../lib/business/payment-step.ts";
 import type { AuthContext } from "../lib/auth/http.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 
@@ -745,9 +745,9 @@ test("no payment is taken by accepting these terms: payment has its own, separat
   // The checkout exists (P0.5, test mode), and it asks for the separate payment
   // terms - recorded per order, still a draft for legal review - never for these.
   assert.equal(PAYMENT_CHECKOUT_AVAILABLE,true);
-  assert.ok(PAYMENT_PLATFORM_GAPS.includes("payment_terms_draft"),
+  assert.ok(platformGapsFor(true,"test").includes("payment_terms_draft"),
     "the payment terms are a draft, and the gap must still say so");
-  assert.ok(PAYMENT_PLATFORM_GAPS.includes("live_payments_not_enabled"));
+  assert.ok(platformGapsFor(true,"test").includes("live_payments_not_enabled"));
   const text=BUSINESS_PARTICIPATION_TERMS.sections
     .flatMap(section=>section.points).join(" ").toLowerCase();
   assert.ok(text.includes("separate from this document"));
