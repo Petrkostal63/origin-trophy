@@ -2259,6 +2259,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Run check/lint/build and commit.
 
 ## P0.13 — Security, reliability and launch QA
+- [ ] After an automatic approval on the domain basis, write to an address on the company own domain (info@, kontakt@, the applicant mailbox domain) saying the company has been listed and how to have it removed. Independent review of #158: the famous-brand rule only covers famous brands and the duplicate check only helps once the real company is listed, so a 180-day premeditated impersonation of an ordinary foreign SME is only caught if the real company hears about it.
 
 > **Preview source integration — 2026-10-07 (pending independent review):** `codex/preview-reviewed-integration` brings current Claude preview UX onto accepted main `870247134e03d16ffe7321c2934912a708d1dacb`. The rule conflict preserves the accepted Business top-up floor and adds only ordinal-tier/campaign display helpers; accepted auth, payment, refund, re-entry, operator-cap and migration files remain intact. Current public UI, sign-in/reset locale slices and their regressions are carried together rather than replaced with older main UI. Full combined gates and exact-source non-author review are required before acceptance. No deployment, remote migration/reset, provider activation, production/DNS or new founder rule is claimed. A scoped independent audit found unsafe country/sector aggregate precision at extreme safe-integer inputs. The grouping now rejects unsafe/invalid minor-unit totals and the actual pages render their existing unavailable state instead of fabricated empty data or a rounded ranking. Exact-boundary, unrelated-failure and real rendered-page regressions cover this correction. Final whole-integration review also found that repeated sector query parameters could crash the ranking page. The public query boundary now consistently uses the first string value (as URLSearchParams.get does), preserving scalar semantics and rejecting non-string input before sector normalization; real rendered-route regressions cover duplicate country/sector, malformed input, escaped labels and unavailable data. Shared Worker/queue routing isolation, real inbox and test-payment end-to-end checks remain separate operational gates.
 
@@ -2422,7 +2423,6 @@ External founder/provider tasks may block only final production enablement, not 
 Do not start this phase at the expense of incomplete Business P0.
 
 ## P1.1 — People onboarding and profile ownership
-
 - [ ] Build Person profile flow on canonical participant model.
 - [ ] Support ordinary individuals, creators, musicians, athletes and public figures.
 - [ ] Implement profile ownership verification.
