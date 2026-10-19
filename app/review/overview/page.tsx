@@ -42,7 +42,7 @@ export default async function OverviewPage() {
       <p className="overview-headline"><strong>{number.format(waiting)}</strong> {t.waitingNow}</p>
       {rows([[t.submitted,applications.submitted],[t.underReview,applications.underReview],
         [t.changesRequested,applications.changesRequested],[t.draft,applications.draft],
-        [t.accepted,applications.accepted],[t.rejected,applications.rejected],[t.withdrawn,applications.withdrawn]])}
+        [t.accepted,applications.accepted],[t.rejected,applications.rejected]])}
       <SiteLink href="/review">{t.queue}</SiteLink>
     </section>
 
