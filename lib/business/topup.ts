@@ -5,7 +5,7 @@ import { BusinessPaymentStepService, COMPANY_MAY_START_PAYMENT, companyMayStartP
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
 import { TOPUP_UNDER_CAP, topupCapStanding, topupUnderCapBindings } from "./topup-cap.ts";
 import {
-  CHECKOUT_CAMPAIGN, CHECKOUT_DAILY_LIMIT, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_MODE, CHECKOUT_SETTLE_MS,
+  CHECKOUT_CAMPAIGN, CHECKOUT_DAILY_LIMIT, CHECKOUT_HOLD_MS, CHECKOUT_MAX_MINOR, CHECKOUT_SETTLE_MS, type CheckoutMode,
   DAILY_LIMITED_KINDS, DAY_MS, UNPAID_ATTEMPT, UNAPPROVED_LOST_DISPUTE, OPEN_DISPUTE, loadCheckoutOrder, openCheckoutSession, unpaidAttemptsToday,
   type CheckoutOrder, type CheckoutProvider, type CheckoutResult,
 } from "./checkout.ts";
@@ -124,8 +124,11 @@ const identifierLike=(value:unknown):value is string=>
 export class BusinessTopupService {
   readonly #db:Database;
   readonly #newId:()=>string;
+  readonly #mode:CheckoutMode;
 
-  constructor(db:Database,newId:()=>string=()=>crypto.randomUUID()) { this.#db=db; this.#newId=newId; }
+  constructor(db:Database,newId:()=>string=()=>crypto.randomUUID(),mode:CheckoutMode="test") {
+    this.#db=db; this.#newId=newId; this.#mode=mode;
+  }
 
   /**
    * The top-up terms this member's company has now, read through the same gate
@@ -133,21 +136,21 @@ export class BusinessTopupService {
    * included; anybody else is refused uniformly.
    */
   async quote(accountId:string,companyId:unknown,now:number):Promise<TopupQuoteResult> {
-    const readiness=await new BusinessPaymentStepService(this.#db).readiness(accountId,companyId);
+    const readiness=await new BusinessPaymentStepService(this.#db).readiness(accountId,companyId,false,this.#mode);
     if(readiness.status!=="ok")return readiness;
     if(!readiness.value.unlocked)return {status:"rejected",reason:"forbidden"};
     return {status:"ok",value:await this.#quote(companyId as string,now),roleMayPay:readiness.value.roleMayPay};
   }
 
   async #board() {
-    return new PreseasonRepository(this.#db).board({campaignId:CHECKOUT_CAMPAIGN,mode:CHECKOUT_MODE,currency:"EUR"});
+    return new PreseasonRepository(this.#db).board({campaignId:CHECKOUT_CAMPAIGN,mode:this.#mode,currency:"EUR"});
   }
 
   /** The board's own rule: verified, ranking-eligible and holding a live founding entry. */
   async #listable(companyId:string):Promise<boolean> {
     const row=await this.#db.prepare(`SELECT verification,ranking_eligible AS eligible,
       EXISTS (SELECT 1 FROM founding_entries fe WHERE fe.company_id=companies.id AND fe.campaign_id=? AND fe.mode=?) AS entered
-      FROM companies WHERE id=?`).bind(CHECKOUT_CAMPAIGN,CHECKOUT_MODE,companyId).first<{verification:string;eligible:number;entered:number}>();
+      FROM companies WHERE id=?`).bind(CHECKOUT_CAMPAIGN,this.#mode,companyId).first<{verification:string;eligible:number;entered:number}>();
     return row?.verification==="verified"&&Number(row.eligible)===1&&Number(row.entered)===1;
   }
 
@@ -159,28 +162,28 @@ export class BusinessTopupService {
     let pricing;
     try { pricing=pricingSchema.parse(JSON.parse(row.config)); } catch { return {status:"pricing_missing"}; }
     const blocked=await this.#db.prepare(`SELECT ${UNAPPROVED_LOST_DISPUTE} AS blocked`)
-      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{blocked:number}>();
+      .bind(companyId,CHECKOUT_CAMPAIGN,this.#mode).first<{blocked:number}>();
     if(blocked?.blocked)return {status:"reentry_needs_approval"};
     const entered=await this.#db.prepare("SELECT 1 AS found FROM founding_entries WHERE company_id=? AND campaign_id=? AND mode=?")
-      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first();
+      .bind(companyId,CHECKOUT_CAMPAIGN,this.#mode).first();
     if(!entered)return {status:"no_entry"};
     if(!pricing.topupsEnabled)return {status:"topups_disabled"};
     if(now<pricing.startsAt||(pricing.endsAt!==null&&now>=pricing.endsAt))return {status:"campaign_closed"};
     const disputed=await this.#db.prepare(`SELECT ${OPEN_DISPUTE} AS open`)
-      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{open:number}>();
+      .bind(companyId,CHECKOUT_CAMPAIGN,this.#mode).first<{open:number}>();
     if(disputed?.open)return {status:"dispute_open"};
     const settling=await this.#db.prepare(`SELECT MAX(expires_at) AS expiresAt FROM payment_orders po
       WHERE po.company_id=? AND po.campaign_id=? AND po.mode=? AND po.kind='topup' AND po.provider_checkout_id IS NOT NULL
       AND po.provider_closed_at IS NULL AND po.expires_at<=? AND po.expires_at>?
       AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=po.id)`)
-      .bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,now-CHECKOUT_SETTLE_MS).first<{expiresAt:number|null}>();
+      .bind(companyId,CHECKOUT_CAMPAIGN,this.#mode,now,now-CHECKOUT_SETTLE_MS).first<{expiresAt:number|null}>();
     if(settling?.expiresAt)return {status:"settling",until:settling.expiresAt+CHECKOUT_SETTLE_MS};
     const pending=await this.#db.prepare(`SELECT id AS orderId,amount_minor AS amountMinor,expires_at AS expiresAt
       FROM payment_orders po WHERE po.company_id=? AND po.campaign_id=? AND po.mode=? AND ${OPEN_TOPUP("po")}
-      ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now)
+      ORDER BY po.created_at DESC LIMIT 1`).bind(companyId,CHECKOUT_CAMPAIGN,this.#mode,now)
       .first<{orderId:string;amountMinor:number;expiresAt:number}>();
     // A new top-up needs room under the daily cap; an open one is resumed whatever the count (it is already in it).
-    const standing=await topupCapStanding(this.#db,companyId,now);
+    const standing=await topupCapStanding(this.#db,companyId,now,this.#mode);
     const dailyLeft=Math.max(0,standing.cap-standing.used);
     if(dailyLeft===0&&!pending)return {status:"topup_daily_cap",cap:standing.cap,used:standing.used};
     const listable=await this.#listable(companyId);
@@ -238,39 +241,40 @@ export class BusinessTopupService {
       // The open top-up is for ITS amount. A different amount is never silently
       // swapped for it: refuse with the pending quote and let the person resume it knowingly.
       if(quote.pending.amountMinor!==amount)return {status:"rejected",reason:"quote_changed",quote};
-      const order=await loadCheckoutOrder(this.#db,quote.pending.orderId,"topup");
+      const order=await loadCheckoutOrder(this.#db,quote.pending.orderId,"topup",this.#mode);
       if(!order)return {status:"rejected",reason:"forbidden"};
       return this.#session(accountId,order,provider,"resumed",now);
     }
     if(amount<quote.minimumMinor)return {status:"rejected",reason:"amount_below_minimum",quote};
     if(amount>quote.maximumMinor)return {status:"rejected",reason:"amount_too_large",quote};
-    if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+    if(await unpaidAttemptsToday(this.#db,companyId,now,this.#mode)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
 
     const order:CheckoutOrder={id:this.#newId(),companyId,amountMinor:amount,currency:"EUR",
-      pricingVersionId:quote.pricingVersionId,pricingTierId:TOPUP_TIER_ID,kind:"topup",expiresAt:now+CHECKOUT_HOLD_MS};
+      pricingVersionId:quote.pricingVersionId,pricingTierId:TOPUP_TIER_ID,kind:"topup",expiresAt:now+CHECKOUT_HOLD_MS,
+      mode:this.#mode};
     const orderExists="EXISTS (SELECT 1 FROM payment_orders WHERE id=?)";
     await this.#db.batch([
       this.#db.prepare(INSERT_TOPUP).bind(
-        order.id,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,amount,amount,order.pricingVersionId,order.pricingTierId,now,order.expiresAt,
+        order.id,CHECKOUT_CAMPAIGN,this.#mode,amount,amount,order.pricingVersionId,order.pricingTierId,now,order.expiresAt,
         companyId,
         ...companyMayStartPaymentBindings(accountId,companyId),
         order.pricingVersionId,CHECKOUT_CAMPAIGN,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-CHECKOUT_SETTLE_MS,now,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
-        ...topupUnderCapBindings(companyId),
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,
-        companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE),
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,now,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,now-CHECKOUT_SETTLE_MS,now,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,now-DAY_MS,CHECKOUT_DAILY_LIMIT,
+        ...topupUnderCapBindings(companyId,this.#mode),
+        companyId,CHECKOUT_CAMPAIGN,this.#mode,
+        companyId,CHECKOUT_CAMPAIGN,this.#mode),
       this.#db.prepare(`INSERT INTO payment_terms_acceptances(order_id,account_id,company_id,terms_version,accepted_at)
         SELECT ?,?,?,?,? WHERE ${orderExists}`)
         .bind(order.id,accountId,companyId,BUSINESS_PAYMENT_TERMS_VERSION,now,order.id),
       this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'payment.topup_started',?,?,? WHERE ${orderExists}`)
         .bind(this.#newId(),accountId,companyId,JSON.stringify({orderId:order.id,kind:"topup",amountMinor:amount,currency:"EUR",
-          pricingVersionId:order.pricingVersionId,mode:CHECKOUT_MODE,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION}),now,order.id),
+          pricingVersionId:order.pricingVersionId,mode:this.#mode,termsVersion:BUSINESS_PAYMENT_TERMS_VERSION}),now,order.id),
     ]);
-    if(!await loadCheckoutOrder(this.#db,order.id,"topup")){
+    if(!await loadCheckoutOrder(this.#db,order.id,"topup",this.#mode)){
       // Refused inside the batch: something changed between the read and the
       // write. A fresh quote says what; only a refusal of the member reads as forbidden.
       const again=await this.quote(accountId,companyId,now);
@@ -280,7 +284,7 @@ export class BusinessTopupService {
       if(fresh.status==="quotable"&&!fresh.pending){
         // Explain execution-time cap refusal even if the original request's
         // snapshot still showed an exception that expired while the batch waited.
-        const standing=await topupCapStanding(this.#db,companyId);
+        const standing=await topupCapStanding(this.#db,companyId,undefined,this.#mode);
         if(standing.used>=standing.cap)return {status:"rejected",reason:"topup_daily_cap",
           quote:{status:"topup_daily_cap",...standing}};
       }
@@ -291,10 +295,10 @@ export class BusinessTopupService {
       // ...but only for the same amount; a different one is refused with that quote.
       if(fresh.pending){
         if(fresh.pending.amountMinor!==amount)return {status:"rejected",reason:"quote_changed",quote:fresh};
-        const pending=await loadCheckoutOrder(this.#db,fresh.pending.orderId,"topup");
+        const pending=await loadCheckoutOrder(this.#db,fresh.pending.orderId,"topup",this.#mode);
         if(pending)return this.#session(accountId,pending,provider,"resumed",now);
       }
-      if(await unpaidAttemptsToday(this.#db,companyId,now)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
+      if(await unpaidAttemptsToday(this.#db,companyId,now,this.#mode)>=CHECKOUT_DAILY_LIMIT)return {status:"rejected",reason:"too_many_attempts"};
       return {status:"rejected",reason:"quote_changed",quote:fresh};
     }
     return this.#session(accountId,order,provider,"created",now);

@@ -67,7 +67,7 @@ function setup() {
     account(id,options);
     sql.prepare("INSERT INTO platform_roles(account_id,role,created_at) VALUES (?,'operator',1)").run(id);
   };
-  const provider:CheckoutProvider={async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }};
+  const provider:CheckoutProvider={mode:"test",async create(order) { return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`}; }};
   const checkout=new BusinessCheckoutService(db,newId);
   const start=(companyId:string,at=NOW)=>checkout.start(`owner-${companyId}`,{companyId,amountMinor:2500,...terms},at,provider);
   /** A started entry order, then the provider's reading of its payment, applied through the real reconciler. */
@@ -138,7 +138,7 @@ test("a pre-0031 lost dispute (lost_minor 0) blocks only once its order is recon
 });
 
 test("the block is enforced inside the order statement: a dispute lost between the quote and the write writes nothing",async()=>{
-  const {sql,db,company,order,settle,provider}=(()=>{const s=setup();return {...s,provider:{async create(o:{id:string}) {return {id:`cs_test_${o.id}`,url:`https://x.test/${o.id}`};}} as CheckoutProvider};})();
+  const {sql,db,company,order,settle,provider}=(()=>{const s=setup();return {...s,provider:{mode:"test",async create(o:{id:string}) {return {id:`cs_test_${o.id}`,url:`https://x.test/${o.id}`};}} as CheckoutProvider};})();
   try {
     company("acme");
     const first=await order("acme");
@@ -161,7 +161,7 @@ test("the block is enforced inside the order statement: a dispute lost between t
 });
 
 test("merge guard: the same order statement still enforces the daily limit (entry and top-up kinds) beside the dispute block - bindings line up",async()=>{
-  const {sql,db,company,order,settle,provider}=(()=>{const s=setup();return {...s,provider:{async create(o:{id:string}) {return {id:`cs_test_${o.id}`,url:`https://x.test/${o.id}`};}} as CheckoutProvider};})();
+  const {sql,db,company,order,settle,provider}=(()=>{const s=setup();return {...s,provider:{mode:"test",async create(o:{id:string}) {return {id:`cs_test_${o.id}`,url:`https://x.test/${o.id}`};}} as CheckoutProvider};})();
   try {
     company("acme");
     const first=await order("acme");

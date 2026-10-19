@@ -79,7 +79,7 @@ function setup(clock={value:10_000}) {
     db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     resetScheduler:scheduler,
     verificationScheduler:{schedule:async intent=>{verificationScheduled.push(intent);}},
-    appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
+    appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,iterations:ITERATIONS,now:()=>clock.value,
   };
   installDatabaseClock(sql,context.now);
   return {sql,db,context,clock,scheduled,verificationScheduled,verificationDelivered,
@@ -253,7 +253,7 @@ test("sign-in and sign-out need no mail or envelope capability at all; sign-up n
     // Exactly the dependencies ordinary auth uses: no scheduler, no mail sink,
     // and no reset envelope key anywhere in the type.
     const minimal:AuthContext={db:context.db,csrf:context.csrf,limiter:context.limiter,
-      appOrigin:context.appOrigin,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value};
+      appOrigin:context.appOrigin,secureCookies:true,checkoutMode:"test" as const,iterations:ITERATIONS,now:()=>clock.value};
     const jar=setCookies(await handleCsrfToken(new Request(`${ORIGIN}/api/auth/csrf`),minimal));
     // Sign-up hands the first verification mail to the queue, so without one it
     // answers 503 and creates nothing instead of promising mail.

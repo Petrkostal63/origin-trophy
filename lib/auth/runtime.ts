@@ -1,3 +1,4 @@
+import { deploymentModeOf } from "../business/checkout.ts";
 import { env } from "cloudflare:workers";
 import { turnstileCheck } from "./turnstile.ts";
 import { AesGcmSecretProtector } from "./secret-protector.ts";
@@ -32,6 +33,8 @@ type AuthEnvironment={
   AUTH_MAIL_ENVELOPE_KEY_ID?:string;
   TURNSTILE_SITE?:string;
   TURNSTILE_SECRET_KEY?:string;
+  /** "test" on the preview only; anything else is real money. */
+  CHECKOUT_MODE?:string;
 };
 
 function fromBase64(value:string):Uint8Array {
@@ -101,6 +104,8 @@ export async function authContext():Promise<AuthContext|null> {
           config.AUTH_MAIL_ENVELOPE_KEY)
         :undefined,
       humanCheck:turnstileCheck(config,new URL(appOrigin).hostname)??undefined,
+      // Which money the payment endpoints handle here.
+      checkoutMode:deploymentModeOf(config),
     };
   } catch { return null; }
 }

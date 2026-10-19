@@ -34,7 +34,7 @@ async function setup(clock={value:NOW},nativeTime=false){
  sql.prepare("INSERT INTO accounts(id,provider,subject,email,created_at,email_verified_at) VALUES('actor','password','actor@example.test','actor@example.test',?,?)").run(NOW,NOW);
  const session=await new SessionService(db).create("actor",clock.value-1000);
  const csrf=await CsrfProtection.fromRawSecret(new Uint8Array(32).fill(3));const token=await csrf.issue(session.sessionId);
- const context:AuthContext={db,csrf,limiter:new PersistentRateLimiter(db),verificationScheduler:{schedule:async()=>{}},appOrigin:ORIGIN,secureCookies:true,now:()=>clock.value};
+ const context:AuthContext={db,csrf,limiter:new PersistentRateLimiter(db),verificationScheduler:{schedule:async()=>{}},appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,now:()=>clock.value};
   if(!nativeTime)installDatabaseClock(sql,context.now);
  const rawRequest=(body:unknown,path="/api/business/draft")=>new Request(`${ORIGIN}${path}`,{method:"POST",headers:{
   origin:ORIGIN,"content-type":"application/json",cookie:`${SESSION_COOKIE_NAME}=${session.token}; ${CSRF_COOKIE_NAME}=${token}`,

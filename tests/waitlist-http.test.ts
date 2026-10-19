@@ -27,7 +27,7 @@ function setup() {
   const clock={value:1_000_000};
   const db=mailDatabase(sql);
   const context:AuthContext={db,csrf:CSRF,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,
-    secureCookies:true,now:()=>clock.value};
+    secureCookies:true,checkoutMode:"test" as const,now:()=>clock.value};
   installDatabaseClock(sql,context.now);
   return {sql,db,context,clock};
 }

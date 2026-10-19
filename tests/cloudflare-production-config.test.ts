@@ -316,7 +316,10 @@ test("the committed descriptors are safe to commit, agree with each other, and f
   assert.match(live.vars.TURNSTILE_SITE??"",/^0x[0-9A-Za-z_-]{8,}$/,"production asks for the human check");
   assert.equal(founderOnly.vars.TURNSTILE_SITE,undefined);
   assert.equal(founderOnly.vars.CHECKOUT_MODE,"test");
-  assert.equal(live.vars.CHECKOUT_MODE,undefined,"production never offers a test-card payment");
+  // Production handles real money only: it says so in so many words, which
+  // is one of the three things a live checkout needs (2026-10-19; the others
+  // are the live key and final payment terms - lib/business/checkout-runtime.ts).
+  assert.equal(live.vars.CHECKOUT_MODE,"live","production never offers a test-card payment");
   // The domain phase (2026-10-15): production answers on the apex and www.
   assert.deepEqual(live.customDomains,["origintrophy.com","www.origintrophy.com"]);
   assert.equal(founderOnly.customDomains,undefined);

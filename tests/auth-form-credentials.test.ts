@@ -59,7 +59,7 @@ function setup() {
     db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     resetScheduler:{schedule:async()=>{}},
     verificationScheduler:{schedule:async()=>{}},
-    appOrigin:ORIGIN,secureCookies:true,iterations:MINIMUM_ITERATIONS,now:()=>10_000,
+    appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,iterations:MINIMUM_ITERATIONS,now:()=>10_000,
   };
   installDatabaseClock(sql,context.now);
   return {sql,context};

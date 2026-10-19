@@ -10,6 +10,7 @@
     "APP_BASE_URL": "https://origintrophy.com",
     "APP_ENV": "production",
     "AUTO_REVIEW": "ai",
+    "CHECKOUT_MODE": "live",
     "TURNSTILE_SITE": "0x4AAAAAAFbPRe2vwShJCGjM"
   },
   "customDomains": [

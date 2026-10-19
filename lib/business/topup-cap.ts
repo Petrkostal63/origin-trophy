@@ -1,6 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
-import { CHECKOUT_CAMPAIGN, CHECKOUT_MODE, CHECKOUT_SETTLE_MS, DAY_MS } from "./checkout.ts";
+import { CHECKOUT_CAMPAIGN, CHECKOUT_SETTLE_MS, DAY_MS, type CheckoutMode } from "./checkout.ts";
 import { OPERATOR_MAY_ACT } from "./reentry.ts";
 import { MAX_TOPUP_CAP_NOTE, TOPUP_CAP_EXCEPTION_MAX_CAP, TOPUP_CAP_EXCEPTION_MAX_HOURS, TOPUP_CAP_PAGE_LIMIT, TOPUP_DAILY_CAP } from "./topup-cap-limits.ts";
 
@@ -49,7 +49,7 @@ export const topupUsedSql=(company:string,clock?:string)=>`(SELECT COUNT(*) FROM
   AND tc.campaign_id=? AND tc.mode=? AND tc.kind='topup' AND tc.created_at>${clock?`${clock}-${DAY_MS}`:'?'}
   AND (EXISTS (SELECT 1 FROM payment_events tce WHERE tce.order_id=tc.id AND tce.confirmed_minor>0)
     OR (tc.provider_closed_at IS NULL AND tc.expires_at>${clock?`${clock}-${CHECKOUT_SETTLE_MS}`:'?'} AND (tc.expires_at>${clock??'?'} OR tc.provider_checkout_id IS NOT NULL))))`;
-export const topupUsedBindings=(now:number)=>[CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,now-CHECKOUT_SETTLE_MS,now];
+export const topupUsedBindings=(now:number,mode:CheckoutMode="test")=>[CHECKOUT_CAMPAIGN,mode,now-DAY_MS,now-CHECKOUT_SETTLE_MS,now];
 
 /** max(default, any active exception's cap) for this company. Default clock
  * binds [company ("?" only), now, now]; an explicit SQL clock binds only company. */
@@ -60,13 +60,13 @@ export const topupEffectiveCapSql=(company:string,clock="?")=>`MAX(${TOPUP_DAILY
  * using SQLite's execution-time millisecond clock. A stale request timestamp
  * can never extend an exception. Bindings: company, campaign, mode, company. */
 export const TOPUP_UNDER_CAP=`${topupUsedSql("?",DATABASE_NOW_MS)}<${topupEffectiveCapSql("?",DATABASE_NOW_MS)}`;
-export const topupUnderCapBindings=(companyId:string)=>[companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,companyId];
+export const topupUnderCapBindings=(companyId:string,mode:CheckoutMode="test")=>[companyId,CHECKOUT_CAMPAIGN,mode,companyId];
 
 export type TopupCapStanding={used:number;cap:number};
 /** A read snapshot at now, or the database execution clock when now is omitted. */
-export async function topupCapStanding(db:Database,companyId:string,now?:number):Promise<TopupCapStanding> {
+export async function topupCapStanding(db:Database,companyId:string,now?:number,mode:CheckoutMode="test"):Promise<TopupCapStanding> {
   const clock=now===undefined?DATABASE_NOW_MS:undefined;
-  const bindings=now===undefined?topupUnderCapBindings(companyId):[companyId,...topupUsedBindings(now),companyId,now,now];
+  const bindings=now===undefined?topupUnderCapBindings(companyId,mode):[companyId,...topupUsedBindings(now,mode),companyId,now,now];
   const row=await db.prepare(`SELECT ${topupUsedSql("?",clock)} AS used,${topupEffectiveCapSql("?",clock)} AS cap`)
     .bind(...bindings).first<{used:number;cap:number}>();
   return {used:Number(row?.used??0),cap:Number(row?.cap??TOPUP_DAILY_CAP)};
@@ -89,7 +89,8 @@ const CAP_AUDIT_MATCH=`a.id='topup-cap-granted:'||x.id AND a.actor_id=x.granted_
 
 export class TopupCapService {
   readonly #db:Database;
-  constructor(db:Database) { this.#db=db; }
+  readonly #mode:CheckoutMode;
+  constructor(db:Database,mode:CheckoutMode="test") { this.#db=db; this.#mode=mode; }
 
   /**
    * Companies near (one below) or at their cap in the last 24 hours, or holding
@@ -108,7 +109,7 @@ export class TopupCapService {
         OR EXISTS (SELECT 1 FROM company_topup_cap_exceptions xe WHERE xe.company_id=c.id AND xe.starts_at<=? AND xe.ends_at>?))
       WHERE used>=cap-1 OR exceptionCap IS NOT NULL
       ORDER BY (used>=cap) DESC,used DESC,companyName,companyId LIMIT ${TOPUP_CAP_PAGE_LIMIT}`)
-      .bind(...topupUsedBindings(now),now,now,now,now,now,now,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,now-DAY_MS,now,now).all<CapCompany>();
+      .bind(...topupUsedBindings(now,this.#mode),now,now,now,now,now,now,CHECKOUT_CAMPAIGN,this.#mode,now-DAY_MS,now,now).all<CapCompany>();
     return results.map(row=>({...row,used:Number(row.used),cap:Number(row.cap),
       exceptionCap:row.exceptionCap===null?null:Number(row.exceptionCap),
       exceptionEndsAt:row.exceptionEndsAt===null?null:Number(row.exceptionEndsAt)}));

@@ -13,7 +13,7 @@ import { BusinessSubmissionService } from "./submission.ts";
 import { isCzechIco, lookupAres, normalizeIco, type AresResult } from "./ares.ts";
 import { BusinessReviewService } from "./review.ts";
 import { BusinessPaymentStepService } from "./payment-step.ts";
-import { BusinessCheckoutService, type CheckoutProvider, type CheckoutRefusal } from "./checkout.ts";
+import { newOrderId, BusinessCheckoutService, type CheckoutProvider, type CheckoutRefusal } from "./checkout.ts";
 import { BusinessTopupService, type TopupRefusal } from "./topup.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
 
@@ -197,7 +197,7 @@ export async function handleReadPaymentStep(request:Request,context:AuthContext,
   const companyId=(await onboarding.read(account.accountId))?.companyId??null;
   if(companyId===null)return authResponse({companyId:null,payment:null},200);
   const result=await new BusinessPaymentStepService(context.db)
-    .readiness(account.accountId,companyId,providerConfigured);
+    .readiness(account.accountId,companyId,providerConfigured,context.checkoutMode);
   if(result.status==="rejected")return authError("forbidden",403);
   return authResponse({companyId,payment:result.value},200);
 }
@@ -232,9 +232,11 @@ async function guardedhandleStartCheckout(request:Request,context:AuthContext,pr
   if(limited)return limited;
   // No provider here means no checkout can open: said plainly, before anything is written.
   if(!provider)return authError("checkout_unavailable",503);
+  // A provider for other money than this deployment's opens nothing.
+  if(provider.mode!==(context.checkoutMode))return authError("checkout_unavailable",503);
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
-  const result=await new BusinessCheckoutService(context.db).start(account.accountId,
+  const result=await new BusinessCheckoutService(context.db,newOrderId,provider.mode).start(account.accountId,
     {companyId:body.companyId,amountMinor:body.amountMinor,termsAccepted:body.termsAccepted,termsVersion:body.termsVersion},
     context.now(),provider);
   if(result.status!=="rejected")
@@ -275,9 +277,10 @@ async function guardedhandleStartTopup(request:Request,context:AuthContext,provi
   const limited=await guardRate(context,"businessCheckout",account.accountId);
   if(limited)return limited;
   if(!provider)return authError("checkout_unavailable",503);
+  if(provider.mode!==(context.checkoutMode))return authError("checkout_unavailable",503);
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
-  const result=await new BusinessTopupService(context.db).start(account.accountId,
+  const result=await new BusinessTopupService(context.db,newOrderId,provider.mode).start(account.accountId,
     {companyId:body.companyId,amountMinor:body.amountMinor,termsAccepted:body.termsAccepted,termsVersion:body.termsVersion},
     context.now(),provider);
   if(result.status!=="rejected")
@@ -308,7 +311,7 @@ async function guardedhandlePreviewTopup(request:Request,context:AuthContext):Pr
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
-  const result=await new BusinessTopupService(context.db).preview(account.accountId,
+  const result=await new BusinessTopupService(context.db,newOrderId,context.checkoutMode).preview(account.accountId,
     {companyId:body.companyId,amountMinor:body.amountMinor},context.now());
   if(result.status==="ok")return authResponse({status:"ok",effect:result.effect},200);
   return authResponse({error:result.reason,...(result.quote?{quote:result.quote}:{})},topupStatus[result.reason]);

@@ -1,6 +1,6 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
-import { CHECKOUT_CAMPAIGN, CHECKOUT_MODE, lostDisputeOrder, lostMinorOf } from "./checkout.ts";
+import { CHECKOUT_CAMPAIGN, lostDisputeOrder, lostMinorOf, type CheckoutMode } from "./checkout.ts";
 import { BLOCKED_PAGE_LIMIT } from "./reentry-limits.ts";
 
 /**
@@ -46,7 +46,8 @@ const identifierLike=(value:unknown):value is string=>
 
 export class CompanyReentryService {
   readonly #db:Database;
-  constructor(db:Database) { this.#db=db; }
+  readonly #mode:CheckoutMode;
+  constructor(db:Database,mode:CheckoutMode="test") { this.#db=db; this.#mode=mode; }
 
   /** Companies with a lost dispute still awaiting approval, oldest first. Throws "Platform access denied" for a non-operator. */
   async blocked(accountId:string):Promise<BlockedCompany[]> {
@@ -58,7 +59,7 @@ export class CompanyReentryService {
       WHERE ${REENTRY_ORDER_SCOPE} AND ${lostDisputeOrder("lost")}
         AND NOT EXISTS (SELECT 1 FROM company_reentry_approvals ap WHERE ap.dispute_order_id=lost.id
           AND ap.company_id=lost.company_id AND ap.lost_minor>=${lostMinorOf("lost")})
-      ORDER BY lostAt,lost.id LIMIT ${BLOCKED_PAGE_LIMIT}`).bind(CHECKOUT_CAMPAIGN,CHECKOUT_MODE).all<BlockedCompany>();
+      ORDER BY lostAt,lost.id LIMIT ${BLOCKED_PAGE_LIMIT}`).bind(CHECKOUT_CAMPAIGN,this.#mode).all<BlockedCompany>();
     return results;
   }
 
@@ -77,7 +78,7 @@ export class CompanyReentryService {
     // Capture the amount, then recheck it together with authority in the batch.
     const lostNow=await this.#db.prepare(`SELECT ${lostMinorOf("lost")} AS lostMinor FROM payment_orders lost
       WHERE lost.id=? AND lost.company_id=? AND ${REENTRY_ORDER_SCOPE}`)
-      .bind(disputeOrderId,companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE).first<{lostMinor:number}>();
+      .bind(disputeOrderId,companyId,CHECKOUT_CAMPAIGN,this.#mode).first<{lostMinor:number}>();
     const operator=await this.#db.prepare(`SELECT ${OPERATOR_MAY_ACT} AS allowed`)
       .bind(accountId,accountId,companyId).first<{allowed:number}>();
     if(!operator?.allowed||!lostNow||lostNow.lostMinor<=0)return this.#refusal(accountId,companyId);
@@ -96,7 +97,7 @@ export class CompanyReentryService {
       this.#db.prepare(`INSERT INTO mutation_authorization_guards(id,allowed)
         SELECT ?,1 FROM payment_orders lost WHERE lost.id=? AND lost.company_id=? AND ${REENTRY_ORDER_SCOPE}
           AND ${lostDisputeOrder("lost")} AND ${lostMinorOf("lost")}=? AND ${OPERATOR_MAY_ACT} RETURNING id`)
-        .bind(authorizationId,disputeOrderId,companyId,CHECKOUT_CAMPAIGN,CHECKOUT_MODE,lost,accountId,accountId,companyId),
+        .bind(authorizationId,disputeOrderId,companyId,CHECKOUT_CAMPAIGN,this.#mode,lost,accountId,accountId,companyId),
       this.#db.prepare(`INSERT INTO company_reentry_approvals(dispute_order_id,lost_minor,company_id,approved_by,approved_at,note)
         SELECT ?,?,?,?,?,? WHERE ${authorized}
           AND NOT EXISTS (SELECT 1 FROM company_reentry_approvals ap
