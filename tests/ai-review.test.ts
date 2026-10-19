@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type Anthropic from "@anthropic-ai/sdk";
-import { aiApproves, claudeJudge, evidenceMessage, readVerdict, AI_MODEL, type AiEvidence, type AiJudge, type AiVerdict } from "../lib/business/ai-review.ts";
+import { readFileSync } from "node:fs";
+import { aiApproves, evidenceMessage, readVerdict, type AiEvidence, type AiJudge, type AiVerdict } from "../lib/business/ai-review.ts";
 import { evaluate, registrationShown, type CompanyFacts } from "../lib/business/auto-review.ts";
 
 const NOW=1_800_000_000_000;
@@ -30,26 +30,19 @@ test("website text cannot break out of its data tags",()=>{
   assert.ok(!message.includes("<b>"));
 });
 
-function fakeClient(answer:Partial<Anthropic.Message>|Error):{client:Anthropic;calls:unknown[]} {
-  const calls:unknown[]=[];
-  const client={messages:{create:async(params:unknown)=>{calls.push(params);
-    if(answer instanceof Error)throw answer;return answer;}}} as unknown as Anthropic;
-  return {client,calls};
-}
 const evidence:AiEvidence={legalName:"Schmiede Berg GmbH",displayName:"Schmiede Berg",country:"DE",registrationNumber:"HRB 12345",
   domain:"werkstatt-berg.de",website:"https://werkstatt-berg.de",checks:[],pages:[]};
 
-test("the Claude judge: a structured answer is used; refusals, cut-offs and errors are no answer",async()=>{
-  const good=fakeClient({stop_reason:"end_turn",content:[{type:"text",text:JSON.stringify({decision:"approve",confidence:0.9,famous_brand:false,reasons:["ok"]}),citations:null}]} as Partial<Anthropic.Message>);
-  assert.equal((await claudeJudge(undefined,good.client)!(evidence))?.decision,"approve");
-  const params=good.calls[0] as {model:string;output_config:{format:{type:string}};system:string};
-  assert.equal(params.model,AI_MODEL);
-  assert.equal(params.output_config.format.type,"json_schema");
-  assert.match(params.system,/untrusted data/);
-  for(const answer of [{stop_reason:"refusal",content:[]},{stop_reason:"max_tokens",content:[{type:"text",text:"{"}]}] as Partial<Anthropic.Message>[])
-    assert.equal(await claudeJudge(undefined,fakeClient(answer).client)!(evidence),null);
-  assert.equal(await claudeJudge(undefined,fakeClient(new Error("network")).client)!(evidence),null);
-  assert.equal(claudeJudge(undefined),null,"no key, no judge");
+test("there is one AI provider and no key can change it (review of #158, finding 4)",()=>{
+  const worker=readFileSync("workers/mail/index.ts","utf8");
+  assert.doesNotMatch(worker,/ANTHROPIC|claudeJudge/);
+  assert.ok(worker.includes("workersAiJudge(env.AI)"));
+  for(const file of ["lib/business/ai-review.ts","lib/business/workers-ai-review.ts"])
+    assert.doesNotMatch(readFileSync(file,"utf8"),/@anthropic-ai\/sdk/,file);
+  const privacy=readFileSync("lib/legal/privacy.ts","utf8");
+  assert.match(privacy,/Workers AI/);
+  assert.doesNotMatch(privacy,/Anthropic/);
+  void evidence;
 });
 
 test("registration numbers elsewhere: letters and digits, at least four digits",()=>{
@@ -94,6 +87,27 @@ test("names match as whole words: Müller Bau is not Müller Bauunternehmen (fin
   assert.ok(nameOnPage("Impressum: Müller Bau GmbH, Berlin","Müller Bau GmbH"));
 });
 
+test("a page naming the company without a number needs the archive, and nothing else will do",async()=>{
+  const named="<h1>Impressum</h1><p>Schmiede Berg GmbH, Hauptstr. 1, Berlin. Telefon 030 123456</p>";
+  const site=(options:{archive:"old"|"none"})=>async(url:string)=>{
+    if(url.startsWith("https://rdap.org/"))return new Response(JSON.stringify({ldhName:"werkstatt-berg.de",
+      events:[{eventAction:"registration",eventDate:new Date(NOW-900*DAY).toISOString()}]}));
+    if(url.startsWith("https://archive.org/wayback/available"))
+      return new Response(JSON.stringify(options.archive==="none"?{archived_snapshots:{}}
+        :{archived_snapshots:{closest:{available:true,status:"200",timestamp:"20250315093000"}}}));
+    if(url.startsWith("https://web.archive.org/web/"))return new Response(named,{headers:{"content-type":"text/html"}});
+    if(url==="https://werkstatt-berg.de/")return new Response("<p>Willkommen</p>",{headers:{"content-type":"text/html"}});
+    if(url==="https://werkstatt-berg.de/impressum")return new Response(named,{headers:{"content-type":"text/html"}});
+    return new Response("",{status:404});
+  };
+  const old=await evaluate(foreign(),NOW,"ai",site({archive:"old"}),judge(yes).judge);
+  assert.equal(old.eligible,true,JSON.stringify(old.signals));
+  assert.match(old.signals.find(signal=>signal.name==="history")!.detail,/names the company/);
+  const fresh=await evaluate(foreign(),NOW,"ai",site({archive:"none"}),judge(yes).judge);
+  assert.equal(fresh.eligible,false,"a name on a page nobody ever archived proves nothing");
+  assert.equal(fresh.signals.find(signal=>signal.name==="imprint")!.passed,true,"the page itself still counts");
+});
+
 test("outside Czechia a domain named after the company still needs the imprint and archive (finding 1)",async()=>{
   const named=async(url:string)=>url.startsWith("https://rdap.org/")?new Response(JSON.stringify({ldhName:"acme.de",
     events:[{eventAction:"registration",eventDate:new Date(NOW-900*DAY).toISOString()}]}))
@@ -129,9 +143,72 @@ test("a foreign company is approved only with its identity on site and in the ar
 
 test("the AI is not asked when a hard check fails, and without a key nothing foreign is automatic",async()=>{
   const asked=judge(yes);
-  assert.equal((await evaluate(foreign(),NOW,"ai",web({archive:"none"}),asked.judge)).eligible,false,"no archive history");
+  // A registration number the applicant typed is not a substitute for the
+  // archive, whether or not it is on their own page (review of #158, finding 1).
+  const noArchive=await evaluate(foreign(),NOW,"ai",web({archive:"none"}),asked.judge);
+  assert.equal(noArchive.eligible,false,"no archive history");
+  assert.equal(noArchive.signals.find(signal=>signal.name==="imprint")!.passed,true,"the page itself still counts");
   assert.equal((await evaluate(foreign({claimEmail:"x@gmail.com"}),NOW,"ai",web(),asked.judge)).eligible,false,"no mailbox on the domain");
   assert.equal(asked.seen.length,0,"the AI is never the only check");
   assert.equal((await evaluate(foreign(),NOW,"ai",web(),null)).eligible,false,"no key: a person decides");
   assert.equal((await evaluate(foreign(),NOW,"cz",web(),judge(yes).judge)).eligible,false,"cz mode stays Czech-only");
+});
+
+test("someone writing a victim's name and number on their own aged domain is refused (review of #158, finding 1)",async()=>{
+  // The attacker controls acme-supplies.com, registered 900 days ago, and
+  // writes a real company's public name and number on their own page. Nothing
+  // outside Czechia checks that number against a register, so only the
+  // archive can speak - and it has no copy naming that company.
+  const page="<h1>Globex Industries Ltd</h1><p>Globex Industries Ltd, Company No. 12345678. Welcome.</p>";
+  let archiveReads=0;
+  const attacker=async(url:string)=>{
+    if(url.startsWith("https://rdap.org/"))return new Response(JSON.stringify({ldhName:"acme-supplies.com",
+      events:[{eventAction:"registration",eventDate:new Date(NOW-900*DAY).toISOString()}]}));
+    if(url.startsWith("https://archive.org/wayback/available")) {
+      archiveReads++;
+      return new Response(JSON.stringify({archived_snapshots:{}}));
+    }
+    if(url.startsWith("https://acme-supplies.com/"))return new Response(page,{headers:{"content-type":"text/html"}});
+    return new Response("",{status:404});
+  };
+  const asked=judge(yes);
+  const result=await evaluate(foreign({domain:"acme-supplies.com",website:"https://acme-supplies.com",
+    displayName:"Globex Industries",legalName:"Globex Industries Ltd",registrationNumber:"12345678",
+    claimDomain:"acme-supplies.com",claimEmail:"a@acme-supplies.com"}),NOW,"ai",attacker,asked.judge);
+  assert.equal(result.eligible,false);
+  assert.equal(result.signals.find(signal=>signal.name==="history")!.passed,false);
+  assert.ok(archiveReads>0,"the archive is always consulted, whatever is written on the page");
+  assert.equal(asked.seen.length,0,"the AI is not even asked");
+});
+
+test("the archive counts on any page that names the company, the homepage first",async()=>{
+  // A small company whose legal page was never crawled but whose homepage was.
+  const home="<h1>Schmiede Berg GmbH</h1><p>Gelaender und Tore in Berlin.</p>";
+  const legal="<h1>Impressum</h1><p>Schmiede Berg GmbH, Hauptstr. 1, Berlin.</p>";
+  const asked:string[]=[];
+  const site=async(url:string)=>{
+    if(url.startsWith("https://rdap.org/"))return new Response(JSON.stringify({ldhName:"werkstatt-berg.de",
+      events:[{eventAction:"registration",eventDate:new Date(NOW-900*DAY).toISOString()}]}));
+    if(url.startsWith("https://archive.org/wayback/available")) {
+      const target=decodeURIComponent(new URL(url).searchParams.get("url")??"");
+      asked.push(target);
+      return new Response(JSON.stringify(target==="werkstatt-berg.de/"
+        ?{archived_snapshots:{closest:{available:true,status:"200",timestamp:"20250315093000"}}}:{archived_snapshots:{}}));
+    }
+    if(url.startsWith("https://web.archive.org/web/"))return new Response(home,{headers:{"content-type":"text/html"}});
+    if(url==="https://werkstatt-berg.de/")return new Response(home,{headers:{"content-type":"text/html"}});
+    if(url==="https://werkstatt-berg.de/impressum")return new Response(legal,{headers:{"content-type":"text/html"}});
+    return new Response("",{status:404});
+  };
+  const result=await evaluate(foreign(),NOW,"ai",site,judge(yes).judge);
+  assert.equal(result.eligible,true,JSON.stringify(result.signals));
+  assert.equal(asked[0],"werkstatt-berg.de/","the homepage is tried first");
+  assert.match(result.signals.find(signal=>signal.name==="history")!.detail,/names the company/);
+});
+
+test("the AI is told what was checked rather than told the archive passed",()=>{
+  const prompt=readFileSync("lib/business/ai-review.ts","utf8");
+  assert.match(prompt,/automated_checks list/,"the checks speak for themselves");
+  assert.doesNotMatch(prompt,/appeared there in an archived copy/,"no blanket claim about a route not taken");
+  assert.match(prompt,/not checked against any register/,"the number is named as worthless on its own");
 });

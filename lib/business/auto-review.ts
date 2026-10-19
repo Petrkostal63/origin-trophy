@@ -255,10 +255,16 @@ export function nameOnPage(text:string,legalName:string):boolean {
   return (" "+words(text)+" ").includes(" "+name+" ");
 }
 
-/** The company's identity on a page: legal name plus IČO (Czechia) or registration number (elsewhere). */
-export function identityShown(text:string,legalName:string,registration:string,czech:boolean):boolean {
+/**
+ * The company's identity on a page: legal name plus IČO (Czechia) or
+ * registration number (elsewhere). With nameOnly, outside Czechia the legal
+ * name alone counts, because most companies outside the EU never publish a
+ * registration number (founder, 19 October 2026). What that weaker match is
+ * allowed to prove is decided in evaluate(), not here.
+ */
+export function identityShown(text:string,legalName:string,registration:string,czech:boolean,nameOnly=false):boolean {
   if(czech)return imprintShows(text,legalName,normalizeIco(registration));
-  return nameOnPage(text,legalName)&&registrationShown(text,registration);
+  return nameOnPage(text,legalName)&&(nameOnly||registrationShown(text,registration));
 }
 
 /** Reads at most MAX_PAGE_BYTES of a body, whatever the server says about its length. */
@@ -297,10 +303,37 @@ async function readPage(url:string,domain:string,fetcher:Fetch,hops=1):Promise<s
 
 /** The first imprint path whose page shows the legal name and IČO, read in parallel; or null. */
 export async function findImprint(domain:string,legalName:string,ico:string,fetcher:Fetch,czech=true):Promise<string|null> {
+  return (await findImprintMatch(domain,legalName,ico,fetcher,czech))?.path??null;
+}
+
+/**
+ * The company's own pages that name it, read once.
+ *
+ * "number" says whether the preferred page also carries the registration
+ * number. That is for the audit detail only - nothing is decided on it, since
+ * outside Czechia the applicant types that number in themselves (independent
+ * review of #158) - but a page carrying both is still preferred as the one to
+ * name in the findings. "paths" is every page that
+ * named the company, so the archive can be looked for on any of them rather
+ * than only on the one page: outside Czechia a small company's homepage is far
+ * more likely to have been crawled than its legal page.
+ */
+export async function findImprintMatch(domain:string,legalName:string,registration:string,fetcher:Fetch,
+  czech=true):Promise<{path:string;number:boolean;paths:string[]}|null> {
   if(!plainHostname(domain))return null;
   const pages=await Promise.all(IMPRINT_PATHS.map(path=>readPage(`https://${domain}${path}`,domain,fetcher)));
-  const index=pages.findIndex(html=>html!==null&&identityShown(pageText(html),legalName,ico,czech));
-  return index<0?null:IMPRINT_PATHS[index];
+  const matches=pages.map((html,index)=>{
+    if(html===null)return null;
+    const text=pageText(html);
+    if(!identityShown(text,legalName,registration,czech,true))return null;
+    return {path:IMPRINT_PATHS[index],number:identityShown(text,legalName,registration,czech)};
+  }).filter((match):match is {path:string;number:boolean}=>match!==null);
+  const preferred=matches.find(match=>match.number)??matches[0];
+  if(!preferred)return null;
+  // The homepage first: it is the page most likely to have been archived.
+  const paths=[...new Set([IMPRINT_PATHS[0],preferred.path,...matches.map(match=>match.path)])]
+    .filter(path=>matches.some(match=>match.path===path));
+  return {...preferred,paths};
 }
 
 /** A page's text for the AI reviewer, or null. */
@@ -311,6 +344,16 @@ export async function pageExcerpt(domain:string,path:string,fetcher:Fetch):Promi
 
 const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
 
+/** The first of these pages with an old enough archived copy naming the company. */
+export async function firstHistory(domain:string,paths:readonly string[],legalName:string,registration:string,
+  now:number,registeredAt:number|null,fetcher:Fetch,limit=3):Promise<string|null> {
+  for(const path of paths.slice(0,limit)) {
+    const found=await imprintHistory(domain,path,legalName,registration,now,registeredAt,fetcher,false,true);
+    if(found!==null)return found;
+  }
+  return null;
+}
+
 /**
  * The imprint was already public at least MIN_IMPRINT_HISTORY_DAYS ago: the
  * Internet Archive's snapshot of the same page from before that date shows
@@ -319,7 +362,7 @@ const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
  * archive that does not answer, means no.
  */
 export async function imprintHistory(domain:string,path:string,legalName:string,ico:string,now:number,
-  registeredAt:number|null,fetcher:Fetch,czech=true):Promise<string|null> {
+  registeredAt:number|null,fetcher:Fetch,czech=true,nameOnly=false):Promise<string|null> {
   // The snapshot must be from the domain's CURRENT registration: a dropped
   // domain re-registered by someone else still carries the old company's
   // archived imprint (review of #153, finding 1).
@@ -340,7 +383,7 @@ export async function imprintHistory(domain:string,path:string,legalName:string,
     // No redirect to another capture is followed: it might be a different date or page.
     if(!snapshot.ok)return null;
     const html=await readLimited(snapshot);
-    return html&&identityShown(pageText(html),legalName,ico,czech)?`${domain}${path} archived ${stamp.slice(0,8)}`:null;
+    return html&&identityShown(pageText(html),legalName,ico,czech,nameOnly)?`${domain}${path} archived ${stamp.slice(0,8)}`:null;
   } catch { return null; }
 }
 
@@ -401,14 +444,29 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
   else if(!czech) {
     // Elsewhere: the legal name and registration number on the company's own
     // site, and in the archive from the current registration, 180+ days ago.
-    const path=await findImprint(domain,facts.legalName,facts.registrationNumber,fetcher,false);
-    add("imprint",path!==null,path?`https://${domain}${path} shows "${facts.legalName}" and ${facts.registrationNumber}`
-      :`no page on ${domain} shows the legal name and registration number together`);
-    const history=path!==null?await imprintHistory(domain,path,facts.legalName,facts.registrationNumber,now,registered,fetcher,false):null;
-    add("history",history!==null,history?`${history} shows the same legal name and registration number`
-      :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago shows the legal name and registration number`);
-    add("brand",path!==null&&history!==null,path!==null&&history!==null
-      ?`${domain} is tied to the company by its long-standing imprint`:`${domain} is not tied to "${facts.legalName}"`);
+    const match=await findImprintMatch(domain,facts.legalName,facts.registrationNumber,fetcher,false);
+    add("imprint",match!==null,match?`https://${domain}${match.path} shows "${facts.legalName}"${match.number?` and ${facts.registrationNumber}`:""}`
+      :`no page on ${domain} shows the legal name`);
+    // What is asked of the page itself is the legal name, not the registration
+    // number: outside Czechia nothing checks that number against a register,
+    // the applicant types it in, and the page is theirs - so two copies of a
+    // string they wrote prove nothing (independent review of #158, finding 1).
+    // Most companies outside the EU never publish it anyway (founder,
+    // 19 October 2026), which is why it is no longer required.
+    //
+    // What cannot be produced on the day is the archive: a copy of one of
+    // those pages from MIN_IMPRINT_HISTORY_DAYS ago, taken while this
+    // registration of the domain was already running, naming this company.
+    // Any of the pages that name it counts, because a small company's homepage
+    // is far more likely to have been crawled than its legal page.
+    const history=match===null?null:await firstHistory(domain,match.paths,facts.legalName,
+      facts.registrationNumber,now,registered,fetcher);
+    const documented=match!==null&&history!==null;
+    add("history",match===null?false:history!==null,match===null?`no page on ${domain} shows the legal name`
+      :history!==null?`${history} names the company`
+      :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago names the company`);
+    add("brand",documented,documented
+      ?`${domain} is tied to the company by its own long-standing pages`:`${domain} is not tied to "${facts.legalName}"`);
   } else {
     // The imprint route (Czech only): the company's own site names it, ARES
     // confirms it, and it is not a large company.

@@ -218,6 +218,8 @@ test("the mail Worker gets its own config: the same database, one consumer with 
     queues:{consumers:[{queue:"origin-trophy-mail",max_batch_size:10,max_batch_timeout:5,max_retries:5,
       dead_letter_queue:"origin-trophy-mail-dlq"}]},
     triggers:{crons:["* * * * *"]},
+    // The automatic review runs here and judges with Workers AI unless a key is set.
+    ai:{binding:"AI"},
     // Links in mail can only point where the application is served.
     vars:{APP_ENV:"production",APP_BASE_URL:PREVIEW_ORIGIN,MAIL_ENABLED:"false",MAIL_PROVIDER:"resend",
       COMPANY_EMAIL_READY:"false",AUTH_MAIL_ENVELOPE_KEY_ID:"k1"},

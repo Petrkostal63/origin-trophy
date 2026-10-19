@@ -29,7 +29,6 @@
     "account:grant-role": "node --experimental-strip-types scripts/grant-platform-role.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.135.0",
     "@base-ui/react": "^1.7.0",
     "@hookform/resolvers": "^5.7.1",
     "@shadcn/react": "^0.3.0",
