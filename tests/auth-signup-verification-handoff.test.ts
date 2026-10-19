@@ -73,7 +73,7 @@ function setup(withQueue=true) {
   const clock={value:NOW};
   const context:AuthContext={db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     ...(withQueue?{verificationScheduler:queue.scheduler}:{}),
-    appOrigin:ORIGIN,secureCookies:true,iterations:MINIMUM_ITERATIONS,now:()=>clock.value};
+    appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,iterations:MINIMUM_ITERATIONS,now:()=>clock.value};
   installDatabaseClock(sql,context.now);
   return {sql,db,queue,context,clock};
 }

@@ -21,7 +21,7 @@ function setup(){
    async first<T>(){return (sql.prepare(query).get(...values)??null) as T|null;},async all<T>(){return {results:sql.prepare(query).all(...values) as T[]};}};
  }
  const db:Database={prepare,async batch<T>(statements:Statement[]){sql.exec('BEGIN');try{const result=[];for(const statement of statements)result.push(await statement.all<T>());sql.exec('COMMIT');return result;}catch(error){sql.exec('ROLLBACK');throw error;}}};
- const context:AuthContext={db,csrf,appOrigin:origin,secureCookies:true,now:()=>10000,limiter:new PersistentRateLimiter(db)};
+ const context:AuthContext={db,csrf,appOrigin:origin,secureCookies:true,checkoutMode:"test" as const,now:()=>10000,limiter:new PersistentRateLimiter(db)};
  return {sql,context};
 }
 async function request(options:{headers?:Record<string,string>;token?:string;invalidCsrf?:boolean;method?:string}={}){

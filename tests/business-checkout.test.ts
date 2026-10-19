@@ -62,7 +62,7 @@ function heldAtTransaction(db:Database) {
 /** A provider that records what it was asked and returns a session per order, like Stripe's idempotency. */
 function fakeProvider(fail=false) {
   const calls:CheckoutOrder[]=[];
-  const provider:CheckoutProvider={async create(order) {
+  const provider:CheckoutProvider={mode:"test",async create(order) {
     calls.push(order);
     if(fail)throw new Error("provider down");
     return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
@@ -318,12 +318,22 @@ test("when the provider fails, nothing is charged; the order holds its place and
 });
 
 test("live credentials open nothing, and the provider returns to the company's own page",async()=>{
+  // Which key opens which money (2026-10-19, live checkout).
+  const { keyFitsMode }=await import("../lib/preseason/stripe-test.ts");
+  const { checkoutSecretFor }=await import("../lib/business/checkout.ts");
+  assert.ok(keyFitsMode("sk_test_x","test"));
+  for(const key of ["sk_live_x","rk_live_x","rk_test_x","pk_test_x",""])assert.ok(!keyFitsMode(key,"test"),key);
+  for(const key of ["sk_live_x","rk_live_x"])assert.ok(keyFitsMode(key,"live"),key);
+  for(const key of ["sk_test_x","rk_test_x","pk_live_x",""])assert.ok(!keyFitsMode(key,"live"),key);
+  const secrets={test:"sk_test_x",live:"sk_live_x"};
+  assert.equal(checkoutSecretFor("test",{CHECKOUT_MODE:"test"},false,secrets),"sk_test_x","the preview needs only its test key");
+  assert.equal(checkoutSecretFor("live",{CHECKOUT_MODE:"live"},true,secrets),"sk_live_x");
+  assert.equal(checkoutSecretFor("live",{CHECKOUT_MODE:"live"},false,secrets),null,"never real money under draft terms");
+  assert.equal(checkoutSecretFor("live",{},true,secrets),null,"production must say live in so many words");
+  assert.equal(checkoutSecretFor("live",{CHECKOUT_MODE:"live"},true,{...secrets,live:null}),null,"no live key, no checkout");
   const source=readFileSync("lib/preseason/stripe-test.ts","utf8");
-  assert.match(source,/if\(!secret\.startsWith\("sk_test_"\)\)throw new Error/);
   assert.match(source,/success_url:url\.origin\+"\/join\/business\?payment=processing"/);
   assert.match(source,/cancel_url:url\.origin\+"\/join\/business\?payment=cancelled"/);
-  const runtime=readFileSync("lib/business/checkout-runtime.ts","utf8");
-  assert.match(runtime,/secret\.startsWith\("sk_test_"\)\?secret:null/);
   const migration=readFileSync("drizzle/0029_payment_checkout.sql","utf8");
   assert.doesNotMatch(migration,/INSERT/i,"the migration stores no pricing: the operator's or the first order's");
 });
@@ -373,12 +383,12 @@ test("a first session asked for late in the hold extends the hold, because a ses
     let clock=NOW;
     const asked:CheckoutOrder[]=[];
     // Like Stripe: a session must close at least 30 minutes after it is created.
-    const strict:CheckoutProvider={async create(order) {
+    const strict:CheckoutProvider={mode:"test",async create(order) {
       asked.push(order);
       if(order.expiresAt-clock<30*60*1000)throw Object.assign(new Error("expires_at too soon"),{type:"StripeInvalidRequestError",statusCode:400});
       return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
     }};
-    const failing:CheckoutProvider={async create() { throw Object.assign(new Error("down"),{type:"StripeConnectionError"}); }};
+    const failing:CheckoutProvider={mode:"test",async create() { throw Object.assign(new Error("down"),{type:"StripeConnectionError"}); }};
     assert.deepEqual(await checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},clock,failing),
       {status:"rejected",reason:"provider_unavailable"});
     clock=NOW+10*60*1000;
@@ -556,7 +566,7 @@ for(const [change,revoke] of Object.entries(checkoutRevocations)){
         const pending=new Promise<{id:string;url:string}>(resolve=>{release=resolve;});
         let requested:CheckoutOrder|null=null;
         const result=new BusinessCheckoutService(db,newId).start("owner-acme",
-          {companyId:"acme",amountMinor:2500,...terms},NOW+1000,{async create(order){
+          {companyId:"acme",amountMinor:2500,...terms},NOW+1000,{mode:"test",async create(order){
             requested=order;reached();return pending;
           }});
         await waiting;
@@ -609,7 +619,7 @@ for(const state of ["revoked","expired","guest"] as const){
         const guarded=mutationDatabase(raced,{sessionId:session.sessionId,accountId:"owner-acme",
           email:"owner-acme@p.test",expiresAt:session.expiresAt,platformRole:"user"});
         let calls=0;
-        const provider:CheckoutProvider={async create(order){
+        const provider:CheckoutProvider={mode:"test",async create(order){
           calls++;
           if(boundary==="provider-return")revoke();
           return {id:`cs_test_${order.id}`,url:`https://checkout.stripe.test/c/${order.id}`};
@@ -643,7 +653,7 @@ test("an authorized current Admin resumes the same entry and provider session wi
     assert.deepEqual(checkoutSnapshot(sql),before);
     assert.equal(count(sql,"payment_orders"),1);
     assert.equal(count(sql,"payment_terms_acceptances"),1);
-    const conflicting:CheckoutProvider={async create(){return {id:"cs_test_other",url:"https://checkout.stripe.test/c/other"};}};
+    const conflicting:CheckoutProvider={mode:"test",async create(){return {id:"cs_test_other",url:"https://checkout.stripe.test/c/other"};}};
     assert.deepEqual(await checkout.start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},
       NOW+10*60*1000+2000,conflicting),{status:"rejected",reason:"provider_unavailable"});
     assert.deepEqual(checkoutSnapshot(sql),before);
@@ -879,7 +889,7 @@ for(const conflicting of [false,true]){
       const response=new Promise<{id:string;url:string}>(resolve=>{release=resolve;});
       let asked:CheckoutOrder|undefined;
       const slow=checkout.start("owner-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+1000,
-        {async create(order){asked=order;reached();return response;}});
+        {mode:"test",async create(order){asked=order;reached();return response;}});
       await waiting;
       const fast=await checkout.start("admin-acme",{companyId:"acme",amountMinor:2500,...terms},NOW+1000,fakeProvider().provider);
       assert.equal(fast.status,"resumed");

@@ -106,7 +106,7 @@ for(const purpose of ['password_reset','email_verification'] as const)test(`nati
     const issued=await new AuthTokenService(adapter(sql)).issue('account',purpose,Date.now(),150);
     const requestNow=Date.now();const before=snapshot(sql);let consumingBatchReached=false;
     const db=adapter(sql,{async before(){consumingBatchReached=true;await new Promise(resolve=>setTimeout(resolve,Math.max(0,issued.expiresAt-Date.now())+20));assert.ok(Date.now()>=issued.expiresAt);}});
-    const context:AuthContext={db,csrf,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,secureCookies:true,iterations:MINIMUM_ITERATIONS,now:()=>requestNow};
+    const context:AuthContext={db,csrf,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,iterations:MINIMUM_ITERATIONS,now:()=>requestNow};
     const request=await httpRequest(purpose,issued.token);
     const response=await (purpose==='password_reset'?handlePasswordResetComplete:handleVerifyEmail)(request,context);
     assert.equal(consumingBatchReached,true,'the token passed inspection before waiting for its consuming batch');

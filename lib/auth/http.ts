@@ -1,3 +1,4 @@
+import type { CheckoutMode } from "../business/checkout.ts";
 import {mutationDatabase,MutationPermissionError} from "./mutation-database.ts";
 import type { Database } from "../preseason/repository.ts";
 import type { ResetRequestScheduler, VerificationRequestScheduler } from "./accounts.ts";
@@ -23,6 +24,13 @@ export const MAX_AUTH_BODY_BYTES=8192;
  */
 export type AuthContext={
   db:Database;
+  /**
+   * The deployment's money (lib/business/checkout.ts deploymentModeOf), set by
+   * authContext() from the descriptor. The payment endpoints build their
+   * services with it. Required, so that a context built without it does not
+   * silently mean test money (independent review of #162, finding 6).
+   */
+  checkoutMode:CheckoutMode;
   csrf:CsrfProtection;
   limiter:RateLimiter;
   appOrigin:string;

@@ -1,3 +1,5 @@
+import { BUSINESS_PAYMENT_TERMS_FINAL } from "./payment-terms.ts";
+import type { CheckoutMode } from "./checkout.ts";
 import type { Database } from "../preseason/repository.ts";
 import {
   authorizeCompany, canWriteAsRole, type CompanyWorkEmailClaim, type Identity, type Role,
@@ -167,12 +169,20 @@ export type PaymentStepBlocker=
  *     and charging a company now would still be taking money under terms nobody
  *     wrote. It is named here rather than discovered at checkout.
  */
-export const PAYMENT_PLATFORM_GAPS=["live_payments_not_enabled","payment_terms_draft"] as const;
-export type PaymentPlatformGap=typeof PAYMENT_PLATFORM_GAPS[number]|"provider_not_configured";
+export type PaymentPlatformGap="provider_not_configured"|"live_payments_not_enabled"|"payment_terms_draft";
 
-/** The gaps for this deployment: the provider's credentials first, when they are missing. */
-export const platformGapsFor=(providerConfigured:boolean):readonly PaymentPlatformGap[]=>
-  providerConfigured?PAYMENT_PLATFORM_GAPS:["provider_not_configured",...PAYMENT_PLATFORM_GAPS];
+/**
+ * The gaps for this deployment, each removed only by the fact that closes it
+ * (2026-10-19, live checkout): the provider's credentials, real money - a live
+ * deployment whose provider is configured - and final payment terms. A test
+ * deployment always says live payments are not enabled, because it is true.
+ */
+export const platformGapsFor=(providerConfigured:boolean,mode:CheckoutMode="test",
+  termsFinal:boolean=BUSINESS_PAYMENT_TERMS_FINAL):readonly PaymentPlatformGap[]=>[
+  ...(providerConfigured?[]:["provider_not_configured" as const]),
+  ...(mode==="live"&&providerConfigured?[]:["live_payments_not_enabled" as const]),
+  ...(termsFinal?[]:["payment_terms_draft" as const]),
+];
 
 /**
  * Whether a checkout exists at all: true since P0.5's test-mode checkout, flipped
@@ -288,7 +298,7 @@ export class BusinessPaymentStepService {
    * database. Nothing the browser sends is trusted for identity or for standing;
    * `companyId` is only ever a lookup key that must pass the same gate.
    */
-  async readiness(accountId:string,companyId:unknown,providerConfigured=false):Promise<PaymentStepResult> {
+  async readiness(accountId:string,companyId:unknown,providerConfigured=false,mode:CheckoutMode="test"):Promise<PaymentStepResult> {
     if(!identifierLike(companyId))return {status:"rejected",reason:"invalid_request"};
     const identity=await this.#db.prepare(`SELECT id AS accountId,
       work_email_verified_at AS workEmailVerifiedAt,disabled_at AS disabledAt,
@@ -331,7 +341,7 @@ export class BusinessPaymentStepService {
       blockers:unlocked?[]:blockers,
       role,roleMayPay:canWriteAsRole(role),
       checkoutAvailable:PAYMENT_CHECKOUT_AVAILABLE&&providerConfigured,
-      platformGaps:platformGapsFor(providerConfigured),
+      platformGaps:platformGapsFor(providerConfigured,mode),
     }};
   }
 }

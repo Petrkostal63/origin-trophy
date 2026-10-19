@@ -66,7 +66,7 @@ function setup(clock={value:10_000}) {
     db,csrf:CSRF,limiter:new PersistentRateLimiter(db),
     resetScheduler:scheduler,
     verificationScheduler:{schedule:async intent=>{verificationScheduled.push(intent);}},
-    appOrigin:ORIGIN,secureCookies:true,iterations:ITERATIONS,now:()=>clock.value,
+    appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,iterations:ITERATIONS,now:()=>clock.value,
   };
   installDatabaseClock(sql,context.now);
   return {sql,db,context,clock,scheduled,verificationScheduled,verificationDelivered,

@@ -62,7 +62,7 @@ function setup() {
   clearJwksCache();
   const sql=migratedDatabase();const db=adapter(sql);
   const clock={value:NOW};
-  const context:AuthContext={db,csrf:CSRF,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,secureCookies:true,
+  const context:AuthContext={db,csrf:CSRF,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,
     iterations:MINIMUM_ITERATIONS,now:()=>clock.value};
   installDatabaseClock(sql,context.now);
   return {sql,db,context,clock};
