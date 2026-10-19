@@ -1,16 +1,16 @@
 import { AI_SCHEMA, AI_SYSTEM, evidenceMessage, readVerdict, type AiJudge } from "./ai-review.ts";
 
 /**
- * The same reviewer as lib/business/ai-review.ts, run on Cloudflare's own
- * Workers AI instead of the Anthropic API (founder, 19 October 2026: no second
- * provider to sign up with, no key to hold, and the data stays with the
- * provider already named in the privacy policy).
+ * The AI reviewer, on Cloudflare Workers AI (founder, 19 October 2026: no
+ * second provider to sign up with, no key to hold, and the data stays with the
+ * provider the privacy policy already names).
  *
- * The prompt, the schema and the defensive reading of the answer are shared
- * with the Anthropic judge, so both are held to the same rules: the AI is
- * asked only after every hard check has passed, a confident "approve" can let
- * an application through, and anything else - a refusal, an outage, malformed
- * output, low confidence, a famous brand - leaves it for a person.
+ * The prompt, the schema and the defensive reading of the answer live in
+ * lib/business/ai-review.ts, so another judge cannot be written with weaker
+ * rules: the AI is asked only after every hard check has passed, a confident
+ * "approve" can let an application through, and anything else - a refusal, an
+ * outage, malformed output, low confidence, a famous brand - leaves it for a
+ * person.
  *
  * The model was chosen by trying it against four cases on the real binding
  * (19 October 2026): an ordinary company, a page carrying an instruction to

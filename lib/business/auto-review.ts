@@ -310,7 +310,10 @@ export async function findImprint(domain:string,legalName:string,ico:string,fetc
  * The company's own pages that name it, read once.
  *
  * "number" says whether the preferred page also carries the registration
- * number, and a page carrying both is preferred. "paths" is every page that
+ * number. That is for the audit detail only - nothing is decided on it, since
+ * outside Czechia the applicant types that number in themselves (independent
+ * review of #158) - but a page carrying both is still preferred as the one to
+ * name in the findings. "paths" is every page that
  * named the company, so the archive can be looked for on any of them rather
  * than only on the one page: outside Czechia a small company's homepage is far
  * more likely to have been crawled than its legal page.
