@@ -47,7 +47,7 @@ Reklama je od podpory žebříčku oddělená. Nákup reklamy firmou na žebří
 - **Co smlouvu tvoří:** platební podmínky přijaté před platbou, pravidla předsezóny, toto obchodní sdělení a pravidla vracení plateb, ve znění účinném v okamžiku platby. Při rozporu mají přednost platební podmínky, potom pravidla vracení plateb, potom ostatní. U dokumentů, které existují česky i anglicky, rozhoduje česká verze.
 - **Doba trvání a zaručené období:** každá potvrzená platba (vstup i navýšení) zajišťuje zobrazení firmy na sponzorovaném žebříčku po dobu 183 dnů od svého potvrzení (zaručené období). Po jeho uplynutí zůstává firma na žebříčku se svou podporou, dokud provozovatel žebříček provozuje, ale bez nároku na vrácení peněz.
 - **Ukončení žebříčku provozovatelem:** provozovatel může žebříček nebo celou službu ukončit. Oznámí to e-mailem nejméně 30 dnů předem. U každé platby, jejíž zaručené období ke dni ukončení ještě běží, vrátí poměrnou část: částku platby vynásobenou počtem zbývajících dnů zaručeného období a vydělenou 183, zaokrouhleno dolů na celé centy. Vrací se do 30 dnů od ukončení stejnou cestou, jakou platba přišla. Jiné nároky z ukončení firmě nevznikají.
-- **Odebrání firmy:** pokud firmu odebereme, protože uvedla nepravdivé údaje, ji přihlásil někdo bez oprávnění nebo podstatně porušila tyto podmínky, peníze se nevracejí. Pokud ji odebereme z jiného důvodu, vrátíme poměrnou část podle předchozího odstavce.
+- **Odebrání firmy:** pokud firma uvedla nepravdivé údaje nebo podstatně porušila tyto podmínky a nenapravila to do 7 dnů od naší výzvy, můžeme ji odebrat a peníze se nevracejí. Pokud firmu přihlásil někdo bez oprávnění, vrátíme nespotřebovanou část plátci, jen požádá-li o to do 30 dnů. Pokud firmu odebereme z jiného důvodu, vrátíme poměrnou část podle předchozího odstavce.
 - **Převod provozu:** provozovatel může smlouvu postoupit nástupci, který bude žebříček provozovat za stejných podmínek; firma s tím souhlasí předem. Převod oznámíme e-mailem. Firma, která s ním nesouhlasí, může do 30 dnů od oznámení požádat o vrácení poměrné části podle odstavce o ukončení.
 - **Odznak Founding Ten** zůstává, dokud provozovatel žebříček provozuje. Ukončením žebříčku zaniká bez náhrady.
 - **Dostupnost a výpadky:** web provozujeme s péčí, ale bez záruky nepřetržité dostupnosti. Výpadky kratší než 72 hodin v kuse a ohlášená údržba se nepovažují za vadu. Pokud žebříček nebo stránka firmy nejsou dostupné déle než 72 hodin v kuse, ať už z naší strany, nebo kvůli našim poskytovatelům (například hostingu nebo platební služby), prodloužíme zaručené období dotčených plateb o celou dobu výpadku. To je jediný nárok z výpadku. Trvalé ukončení služby řeší odstavec o ukončení.
@@ -57,8 +57,12 @@ Reklama je od podpory žebříčku oddělená. Nákup reklamy firmou na žebří
 - **Odpovědnost:** naše celková odpovědnost za škodu vůči firmě je omezena na částku, kterou nám firma zaplatila za 6 měsíců před událostí, z níž škoda vznikla, nejméně však na 100 €. Neodpovídáme za ušlý zisk, nepřímou škodu, újmu na pověsti ani za obchodní výsledky firmy. Nezaručujeme určitou pozici, návštěvnost, počet zobrazení ani nepřetržitou dostupnost webu. Omezení se nevztahuje na škodu způsobenou úmyslně nebo z hrubé nedbalosti, na újmu na přirozených právech člověka ani na vrácení peněz podle těchto podmínek.
 - **Lhůty:** práva ze smlouvy se pro obě strany promlčují za 1 rok ode dne, kdy se oprávněná strana dozvěděla nebo mohla dozvědět o okolnostech rozhodných pro počátek běhu lhůty, nejpozději však za 2 roky ode dne události, z níž právo vzniklo. To neplatí pro práva ze škody způsobené úmyslně nebo z hrubé nedbalosti a pro újmu na přirozených právech člověka; ta se řídí zákonem.
 - **Rozhodné právo a soud:** smlouva se řídí právem České republiky. Spory rozhodují soudy České republiky; místně příslušný je soud podle místa podnikání provozovatele. Je-li zákazník spotřebitelem, nepřichází tím o ochranu, kterou mu dává právo jeho bydliště.
+- **Vracení peněz:** při vrácení peněz vracíme částku v eurech; poplatky za převod měny ani poplatky bank nevracíme.
+- **Neoprávněný spor u banky:** pokud firma u banky rozporuje platbu a spor skončí v náš prospěch, uhradí nám poplatek, který nám za spor účtovala platební služba.
+- **Obsah od firmy:** firma odpovídá za údaje, texty a logo, které poskytla, a nahradí nám škodu z nároků třetích osob, které z nich vzniknou.
+- **Výjimky z omezení:** omezení v těchto smluvních podmínkách neplatí pro škodu způsobenou úmyslně nebo z hrubé nedbalosti, pro újmu na přirozených právech člověka ani pro vrácení peněz podle těchto podmínek.
 - **Změny:** podmínky můžeme změnit pro budoucí platby; změnu oznámíme na webu nejméně 14 dnů předem. Na zaplacené platby se zpětně neuplatní.
-- **Komunikace a faktury:** komunikujeme česky nebo anglicky e-mailem. Zaplacením souhlasíte se zasíláním faktur v elektronické podobě.
+- **Komunikace a faktury:** komunikujeme česky nebo anglicky e-mailem. Zpráva odeslaná na e-mail účtu firmy se považuje za doručenou následující pracovní den. Zaplacením souhlasíte se zasíláním faktur v elektronické podobě.
 
 ## Provozovatel
 
@@ -101,7 +105,7 @@ Na žebříčku je název firmy, země, obor a potvrzená podpora. Logo se uká�
 
 ## Změny
 
-Pravidla můžeme změnit pro budoucí platby. Změnu oznámíme na webu předem. Na již potvrzené platby se nová pravidla zpětně neuplatní.
+Pravidla můžeme změnit pro budoucí platby. Změnu oznámíme na webu nejméně 14 dnů předem. Na již potvrzené platby se nová pravidla zpětně neuplatní.
 `,
 refunds:String.raw`
 # Vrácení peněz a zrušení
@@ -121,7 +125,7 @@ Platit mohou jen firmy a podnikatelé v rámci svého podnikání. Pokud by pře
 ## Kdy peníze vrátíme
 
 - **Platba omylem nebo dvakrát:** napiš do 14 dnů na office@origintrophy.com a vrátíme ji celou.
-- **Chyba na naší straně** (například se firma po zaplacení na žebříčku neobjevila): vrátíme celou platbu.
+- **Chyba na naší straně:** pokud se firma po potvrzené platbě na žebříčku vůbec neobjeví a nedokážeme to napravit, vrátíme celou platbu. Ostatní chyby řešíme opravou nebo prodloužením podle smluvních podmínek.
 - V ostatních případech posoudíme každou žádost jednotlivě.
 
 Peníze vracíme stejnou cestou, jakou přišly, přes platební službu Stripe.
@@ -224,7 +228,7 @@ Advertising is separate from board support. Buying advertising never moves a com
 - **What the contract consists of:** the payment terms accepted before payment, the pre-season rules, this commercial disclosure and the refund policy, as in force at the time of payment. If they conflict, the payment terms prevail, then the refund policy, then the others. Where a document exists in Czech and English, the Czech version prevails.
 - **Duration and guaranteed period:** each confirmed payment (entry or top-up) secures the company's display on the sponsored board for 183 days from its confirmation (the guaranteed period). After that, the company stays on the board with its support for as long as the operator runs the board, without a right to a refund.
 - **Operator ending the board:** the operator may end the board or the whole service, and will announce it by e-mail at least 30 days in advance. For every payment whose guaranteed period is still running on the end date, it refunds a proportionate part: the payment amount multiplied by the remaining days of the guaranteed period and divided by 183, rounded down to whole cents. The refund is made within 30 days of the end, the way the payment came. The company has no other claims arising from the end.
-- **Removal:** if we remove a company because it gave untrue details, was entered by someone without authority or materially breached these terms, no money is refunded. If we remove it for another reason, we refund a proportionate part as in the previous paragraph.
+- **Removal:** if a company gave untrue details or materially breached these terms and did not remedy it within 7 days of our notice, we may remove it and no money is refunded. If someone entered the company without authority, we refund the unused part to the payer only if they ask within 30 days. If we remove a company for another reason, we refund a proportionate part as in the previous paragraph.
 - **Transfer:** the operator may assign the contract to a successor who will run the board on the same terms; the company consents to this in advance. We will announce a transfer by e-mail. A company that does not agree may, within 30 days of the announcement, ask for a proportionate refund as in the paragraph on ending the board.
 - **The Founding Ten badge** stays for as long as the operator runs the board. It ends without compensation when the board ends.
 - **Availability and outages:** we run the site with care but without a guarantee of uninterrupted availability. Outages shorter than 72 consecutive hours and announced maintenance are not a defect. If the board or a company's page is unavailable for more than 72 consecutive hours, whether on our side or because of our providers (for example hosting or the payment service), we extend the guaranteed period of the affected payments by the whole outage. That is the only remedy for an outage. A permanent end of the service is covered by the paragraph on ending the board.
@@ -234,8 +238,12 @@ Advertising is separate from board support. Buying advertising never moves a com
 - **Liability:** our total liability to a company for damage is limited to the amount the company paid us in the 6 months before the event that caused the damage, but at least €100. We are not liable for lost profit, indirect damage, harm to reputation or the company's business results. We guarantee no particular position, traffic, number of views or uninterrupted availability of the site. This limit does not apply to damage caused intentionally or by gross negligence, to harm to a person's natural rights, or to refunds under these terms.
 - **Time limits:** rights under this contract become time-barred for both parties 1 year from the day the entitled party learned or could have learned of the circumstances that start the period, and no later than 2 years from the day of the event that gave rise to the right. This does not apply to rights arising from damage caused intentionally or by gross negligence, or from harm to a person's natural rights; those follow the law.
 - **Governing law and courts:** the contract is governed by Czech law. Disputes are decided by the courts of the Czech Republic; the court for the operator's place of business has local jurisdiction. A consumer keeps the protection given by the law of their residence.
+- **Refunds:** refunds are made in euro; currency conversion and bank fees are not refunded.
+- **Unjustified bank disputes:** if a company disputes a payment with its bank and the dispute is decided in our favour, it reimburses the fee the payment service charged us for the dispute.
+- **Content from the company:** the company is responsible for the details, texts and logo it provides and compensates us for third-party claims arising from them.
+- **Exceptions to the limits:** the limits in these contract terms do not apply to damage caused intentionally or by gross negligence, to harm to a person's natural rights, or to refunds under these terms.
 - **Changes:** we may change these terms for future payments and will announce a change on the site at least 14 days in advance. Changes never apply to payments already made.
-- **Communication and invoices:** we communicate in Czech or English by e-mail. By paying, you agree to receive invoices electronically.
+- **Communication and invoices:** we communicate in Czech or English by e-mail. A message sent to the company's account e-mail is deemed delivered on the next business day. By paying, you agree to receive invoices electronically.
 
 ## Operator
 
@@ -278,7 +286,7 @@ The board shows the company's name, country, sector and confirmed support. A log
 
 ## Changes
 
-We may change these rules for future payments and will announce a change on the site in advance. New rules never apply retroactively to confirmed payments.
+We may change these rules for future payments and will announce a change on the site at least 14 days in advance. New rules never apply retroactively to confirmed payments.
 `,
 refunds:String.raw`
 # Refunds and cancellation
@@ -298,7 +306,7 @@ Only companies and traders acting for their business may pay. If a consumer pays
 ## When we refund
 
 - **A payment made by mistake or twice:** write to office@origintrophy.com within 14 days and we refund it in full.
-- **An error on our side** (for example, the company did not appear on the board after paying): we refund the payment in full.
+- **An error on our side:** if the company does not appear on the board at all after a confirmed payment and we cannot fix it, we refund the payment in full. Other errors are handled by correction or extension under the contract terms.
 - Any other request is considered individually.
 
 Refunds go back the way the money came, through the payment provider Stripe.
