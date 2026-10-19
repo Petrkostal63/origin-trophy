@@ -53,9 +53,9 @@ test("no binding, no judge; an outage, a cut-off answer or a confidence out of r
   assert.deepEqual((AI_SCHEMA.properties.confidence as {minimum:number;maximum:number}).maximum,1);
 });
 
-test("the Worker prefers a key when there is one and otherwise judges with Workers AI",()=>{
+test("the Worker judges with Workers AI and the mail Worker carries the binding",()=>{
   const worker=readFileSync("workers/mail/index.ts","utf8");
-  assert.match(worker,/claudeJudge\(env\.ANTHROPIC_API_KEY\)\?\?workersAiJudge\(env\.AI\)/);
+  assert.ok(worker.includes("workersAiJudge(env.AI)"));
   const config=readFileSync("scripts/cloudflare-production-config.ts","utf8");
   assert.match(config,/ai:\{binding:"AI"\}/,"the mail Worker gets the AI binding");
 });

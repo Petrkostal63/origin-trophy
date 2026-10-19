@@ -51,7 +51,13 @@ export function workersAiJudge(ai:WorkersAi|undefined):AiJudge|null {
         max_completion_tokens:MAX_TOKENS,
       });
       const text=answerText(answer);
-      return text===null?null:readVerdict(text);
+      const verdict=text===null?null:readVerdict(text);
+      // A model that stops honouring the schema, or a parameter the platform
+      // starts ignoring, fails safe: every application would quietly go to a
+      // person. Counting it in the logs is how that is noticed (independent
+      // review of #158, finding 5).
+      if(verdict===null)console.error("workers_ai_review_unusable",text===null?"no_text":"not_a_verdict");
+      return verdict;
     } catch(error) {
       // By class only, never the evidence: an empty balance or a withdrawn
       // model is noticed instead of silently sending every application to a

@@ -307,13 +307,16 @@ export async function findImprint(domain:string,legalName:string,ico:string,fetc
 }
 
 /**
- * The company's own page that names it, read once. The "number" flag says
- * whether that page also carries the registration number. A page carrying
- * both is preferred over one carrying the name alone, so evaluate() sees the
- * stronger evidence whenever it exists.
+ * The company's own pages that name it, read once.
+ *
+ * "number" says whether the preferred page also carries the registration
+ * number, and a page carrying both is preferred. "paths" is every page that
+ * named the company, so the archive can be looked for on any of them rather
+ * than only on the one page: outside Czechia a small company's homepage is far
+ * more likely to have been crawled than its legal page.
  */
 export async function findImprintMatch(domain:string,legalName:string,registration:string,fetcher:Fetch,
-  czech=true):Promise<{path:string;number:boolean}|null> {
+  czech=true):Promise<{path:string;number:boolean;paths:string[]}|null> {
   if(!plainHostname(domain))return null;
   const pages=await Promise.all(IMPRINT_PATHS.map(path=>readPage(`https://${domain}${path}`,domain,fetcher)));
   const matches=pages.map((html,index)=>{
@@ -322,7 +325,12 @@ export async function findImprintMatch(domain:string,legalName:string,registrati
     if(!identityShown(text,legalName,registration,czech,true))return null;
     return {path:IMPRINT_PATHS[index],number:identityShown(text,legalName,registration,czech)};
   }).filter((match):match is {path:string;number:boolean}=>match!==null);
-  return matches.find(match=>match.number)??matches[0]??null;
+  const preferred=matches.find(match=>match.number)??matches[0];
+  if(!preferred)return null;
+  // The homepage first: it is the page most likely to have been archived.
+  const paths=[...new Set([IMPRINT_PATHS[0],preferred.path,...matches.map(match=>match.path)])]
+    .filter(path=>matches.some(match=>match.path===path));
+  return {...preferred,paths};
 }
 
 /** A page's text for the AI reviewer, or null. */
@@ -332,6 +340,16 @@ export async function pageExcerpt(domain:string,path:string,fetcher:Fetch):Promi
 }
 
 const ymd=(ms:number)=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
+
+/** The first of these pages with an old enough archived copy naming the company. */
+export async function firstHistory(domain:string,paths:readonly string[],legalName:string,registration:string,
+  now:number,registeredAt:number|null,fetcher:Fetch,limit=3):Promise<string|null> {
+  for(const path of paths.slice(0,limit)) {
+    const found=await imprintHistory(domain,path,legalName,registration,now,registeredAt,fetcher,false,true);
+    if(found!==null)return found;
+  }
+  return null;
+}
 
 /**
  * The imprint was already public at least MIN_IMPRINT_HISTORY_DAYS ago: the
@@ -426,19 +444,24 @@ export async function evaluate(facts:CompanyFacts,now:number,mode:AutoReviewMode
     const match=await findImprintMatch(domain,facts.legalName,facts.registrationNumber,fetcher,false);
     add("imprint",match!==null,match?`https://${domain}${match.path} shows "${facts.legalName}"${match.number?` and ${facts.registrationNumber}`:""}`
       :`no page on ${domain} shows the legal name`);
-    // Either is enough (founder, 19 October 2026): the registration number on
-    // the company's page, or an archived copy from 180+ days ago naming the
-    // company. Outside the EU a registration number is rarely published and a
-    // small site is often never crawled, so requiring both left almost every
-    // ordinary company waiting for a person. The mailbox on the domain, the
-    // domain's age and the AI's judgement of the site still all apply.
-    const history=match!==null&&!match.number
-      ?await imprintHistory(domain,match.path,facts.legalName,facts.registrationNumber,now,registered,fetcher,false,true):null;
-    const documented=match!==null&&(match.number||history!==null);
-    add("history",match===null?false:documented,match===null?`no page on ${domain} shows the legal name`
-      :match.number?"the registration number is published on that page"
+    // What is asked of the page itself is the legal name, not the registration
+    // number: outside Czechia nothing checks that number against a register,
+    // the applicant types it in, and the page is theirs - so two copies of a
+    // string they wrote prove nothing (independent review of #158, finding 1).
+    // Most companies outside the EU never publish it anyway (founder,
+    // 19 October 2026), which is why it is no longer required.
+    //
+    // What cannot be produced on the day is the archive: a copy of one of
+    // those pages from MIN_IMPRINT_HISTORY_DAYS ago, taken while this
+    // registration of the domain was already running, naming this company.
+    // Any of the pages that name it counts, because a small company's homepage
+    // is far more likely to have been crawled than its legal page.
+    const history=match===null?null:await firstHistory(domain,match.paths,facts.legalName,
+      facts.registrationNumber,now,registered,fetcher);
+    const documented=match!==null&&history!==null;
+    add("history",match===null?false:history!==null,match===null?`no page on ${domain} shows the legal name`
       :history!==null?`${history} names the company`
-      :`the page shows no registration number and no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago names the company`);
+      :`no archived copy from ${MIN_IMPRINT_HISTORY_DAYS}+ days ago names the company`);
     add("brand",documented,documented
       ?`${domain} is tied to the company by its own long-standing pages`:`${domain} is not tied to "${facts.legalName}"`);
   } else {

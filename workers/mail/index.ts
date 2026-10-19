@@ -13,7 +13,6 @@ import type { Database } from "../../lib/preseason/repository.ts";
 import { sweepAutoReview } from "../../lib/business/auto-review-sweep.ts";
 import { workersAiJudge, type WorkersAi } from "../../lib/business/workers-ai-review.ts";
 import { autoReviewMode } from "../../lib/business/auto-review.ts";
-import { claudeJudge } from "../../lib/business/ai-review.ts";
 
 /**
  * The mail Worker (P0.4). It consumes the queue the application's auth and
@@ -39,9 +38,7 @@ export type MailWorkerEnv=MailEnvironment&{
   AUTH_MAIL_ENVELOPE_KEY_ID?:string;
   /** The automatic review (lib/business/auto-review.ts): off | cz | ai. */
   AUTO_REVIEW?:string;
-  /** The AI reviewer's key (lib/business/ai-review.ts), a Worker secret. */
-  ANTHROPIC_API_KEY?:string;
-  /** Cloudflare Workers AI, used as the reviewer when there is no key. */
+  /** Cloudflare Workers AI: the reviewer in lib/business/workers-ai-review.ts. */
   AI?:WorkersAi;
 };
 
@@ -97,10 +94,11 @@ export default {
     // approval's mail is sent by the next minute's drain.
     if(env.DB) {
       try {
-        // A key, if the founder set one, otherwise Cloudflare's own Workers
-        // AI: the same prompt, schema and refusal rules either way.
+        // Cloudflare's own Workers AI, and only that: the privacy policy
+        // names one AI processor, and a key for another one must not be able to
+        // change where the data goes (independent review of #158, finding 4).
         const swept=await sweepAutoReview(env.DB as unknown as Database,Date.now,autoReviewMode(env.AUTO_REVIEW),
-          claudeJudge(env.ANTHROPIC_API_KEY)??workersAiJudge(env.AI));
+          workersAiJudge(env.AI));
         if(swept.reviewed>0)console.log(JSON.stringify({event:"auto_review.sweep",...swept}));
       } catch { console.error(JSON.stringify({event:"auto_review.sweep.failed"})); }
     }
