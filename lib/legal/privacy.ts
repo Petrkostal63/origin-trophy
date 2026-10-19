@@ -6,7 +6,7 @@
  * decision of 2026-10-14. The founder chose to publish without a lawyer's
  * review; the page therefore states its effective date and nothing about legal
  * approval. Processors match the deployment: Cloudflare (Workers, D1 in the EU
- * jurisdiction), Resend, Stripe, Google Workspace and Anthropic. Cookies match the code:
+ * jurisdiction), Resend, Stripe and Google Workspace. Cookies match the code:
  * ot_session, ot_csrf, ot-language and ot-world (plus the sound preference in
  * localStorage); no analytics or
  * advertising cookies exist, so no consent banner is needed.
@@ -63,17 +63,16 @@ export const PRIVACY_CS=String.raw`
 
 | Příjemce | Role | K čemu |
 |---|---|---|
-| **Cloudflare, Inc.** | zpracovatel | hosting aplikace a databáze (databáze v jurisdikci EU), ochrana a doručování webu, DNS, odvození země z IP adresy |
+| **Cloudflare, Inc.** | zpracovatel | hosting aplikace a databáze (databáze v jurisdikci EU), ochrana a doručování webu, DNS, odvození země z IP adresy, posouzení přihlášek firem umělou inteligencí (Workers AI: údaje o firmě a text jejího webu, ne e-mail žadatele) |
 | **Resend, Inc.** | zpracovatel | odesílání servisních e-mailů a e-mailů čekací listiny |
 | **Stripe** (Stripe Payments Europe, Ltd.) | zpracovatel a pro vlastní povinnosti (prevence podvodů, regulace) samostatný správce | zpracování plateb, vrácení peněz, spory |
 | **Google Ireland Ltd.** (Google Workspace) | zpracovatel | provozní e-mailová schránka a korespondence s podporou |
-| **Anthropic, PBC** | zpracovatel | posouzení přihlášek firem umělou inteligencí, kde je zapnuto (údaje o firmě a text jejího webu, ne e-mail žadatele) |
 | Účetní a daňový poradce | zpracovatel nebo samostatný správce | účetnictví a daně |
 | Orgány veřejné moci | příjemce | pokud to vyžaduje zákon |
 
 Osobní údaje neprodáváme.
 
-3.2. **Předání mimo EU/EHP:** někteří poskytovatelé (Cloudflare, Resend, Stripe, Google, Anthropic) mohou údaje zpracovávat i ve Spojených státech. Spoléháme na rozhodnutí Evropské komise o odpovídající ochraně (EU–US Data Privacy Framework) u certifikovaných poskytovatelů, jinak na standardní smluvní doložky.
+3.2. **Předání mimo EU/EHP:** někteří poskytovatelé (Cloudflare, Resend, Stripe, Google) mohou údaje zpracovávat i ve Spojených státech. Spoléháme na rozhodnutí Evropské komise o odpovídající ochraně (EU–US Data Privacy Framework) u certifikovaných poskytovatelů, jinak na standardní smluvní doložky.
 
 ## 4. Doba uchování
 
@@ -150,17 +149,16 @@ We share data only with providers we need to operate, under data processing agre
 
 | Recipient | Role | Purpose |
 |---|---|---|
-| **Cloudflare, Inc.** | processor | hosting the application and database (database in the EU jurisdiction), website protection and delivery, DNS, deriving the country from the IP address |
+| **Cloudflare, Inc.** | processor | hosting the application and database (database in the EU jurisdiction), website protection and delivery, DNS, deriving the country from the IP address, AI-assisted assessment of company applications (Workers AI: company details and website text, not the applicant's e-mail) |
 | **Resend, Inc.** | processor | sending service and waitlist e-mails |
 | **Stripe** (Stripe Payments Europe, Ltd.) | processor, and independent controller for its own obligations (fraud prevention, regulation) | payment processing, refunds, disputes |
 | **Google Ireland Ltd.** (Google Workspace) | processor | operational mailbox and support correspondence |
-| **Anthropic, PBC** | processor | AI-assisted assessment of company applications, where enabled (company details and website text, not the applicant's e-mail) |
 | Accountant and tax adviser | processor or independent controller | accounting and tax |
 | Public authorities | recipient | where required by law |
 
 We do not sell personal data.
 
-3.2. **Transfers outside the EU/EEA:** some providers (Cloudflare, Resend, Stripe, Google, Anthropic) may process data in the United States. We rely on the European Commission's adequacy decision (EU–US Data Privacy Framework) for certified providers, and otherwise on standard contractual clauses.
+3.2. **Transfers outside the EU/EEA:** some providers (Cloudflare, Resend, Stripe, Google) may process data in the United States. We rely on the European Commission's adequacy decision (EU–US Data Privacy Framework) for certified providers, and otherwise on standard contractual clauses.
 
 ## 4. Retention
 

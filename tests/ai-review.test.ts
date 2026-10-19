@@ -94,6 +94,27 @@ test("names match as whole words: Müller Bau is not Müller Bauunternehmen (fin
   assert.ok(nameOnPage("Impressum: Müller Bau GmbH, Berlin","Müller Bau GmbH"));
 });
 
+test("a page naming the company without a number needs the archive, and nothing else will do",async()=>{
+  const named="<h1>Impressum</h1><p>Schmiede Berg GmbH, Hauptstr. 1, Berlin. Telefon 030 123456</p>";
+  const site=(options:{archive:"old"|"none"})=>async(url:string)=>{
+    if(url.startsWith("https://rdap.org/"))return new Response(JSON.stringify({ldhName:"werkstatt-berg.de",
+      events:[{eventAction:"registration",eventDate:new Date(NOW-900*DAY).toISOString()}]}));
+    if(url.startsWith("https://archive.org/wayback/available"))
+      return new Response(JSON.stringify(options.archive==="none"?{archived_snapshots:{}}
+        :{archived_snapshots:{closest:{available:true,status:"200",timestamp:"20250315093000"}}}));
+    if(url.startsWith("https://web.archive.org/web/"))return new Response(named,{headers:{"content-type":"text/html"}});
+    if(url==="https://werkstatt-berg.de/")return new Response("<p>Willkommen</p>",{headers:{"content-type":"text/html"}});
+    if(url==="https://werkstatt-berg.de/impressum")return new Response(named,{headers:{"content-type":"text/html"}});
+    return new Response("",{status:404});
+  };
+  const old=await evaluate(foreign(),NOW,"ai",site({archive:"old"}),judge(yes).judge);
+  assert.equal(old.eligible,true,JSON.stringify(old.signals));
+  assert.match(old.signals.find(signal=>signal.name==="history")!.detail,/names the company/);
+  const fresh=await evaluate(foreign(),NOW,"ai",site({archive:"none"}),judge(yes).judge);
+  assert.equal(fresh.eligible,false,"a name on a page nobody ever archived proves nothing");
+  assert.equal(fresh.signals.find(signal=>signal.name==="imprint")!.passed,true,"the page itself still counts");
+});
+
 test("outside Czechia a domain named after the company still needs the imprint and archive (finding 1)",async()=>{
   const named=async(url:string)=>url.startsWith("https://rdap.org/")?new Response(JSON.stringify({ldhName:"acme.de",
     events:[{eventAction:"registration",eventDate:new Date(NOW-900*DAY).toISOString()}]}))
@@ -129,7 +150,9 @@ test("a foreign company is approved only with its identity on site and in the ar
 
 test("the AI is not asked when a hard check fails, and without a key nothing foreign is automatic",async()=>{
   const asked=judge(yes);
-  assert.equal((await evaluate(foreign(),NOW,"ai",web({archive:"none"}),asked.judge)).eligible,false,"no archive history");
+  // Either is enough (19 October 2026): the number on the page, or the
+  // archive. This imprint carries the number, so no snapshot is needed.
+  assert.equal((await evaluate(foreign(),NOW,"ai",web({archive:"none"}),judge(yes).judge)).eligible,true,"the number is on the page");
   assert.equal((await evaluate(foreign({claimEmail:"x@gmail.com"}),NOW,"ai",web(),asked.judge)).eligible,false,"no mailbox on the domain");
   assert.equal(asked.seen.length,0,"the AI is never the only check");
   assert.equal((await evaluate(foreign(),NOW,"ai",web(),null)).eligible,false,"no key: a person decides");

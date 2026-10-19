@@ -281,6 +281,9 @@ export function mailWorkerWranglerConfig(generated:GeneratedConfig,descriptor:Pr
     queues:{consumers:[{queue:mail.queue,max_batch_size:10,max_batch_timeout:5,max_retries:5,
       dead_letter_queue:mail.deadLetterQueue}]},
     triggers:{crons:["* * * * *"]},
+    // The automatic review runs here and judges with Workers AI unless a key
+    // is set, so the binding belongs to this Worker.
+    ai:{binding:"AI"},
     // AUTO_REVIEW travels with the phase: the mail Worker runs the automatic review sweep.
     vars:{APP_ENV:descriptor.vars.APP_ENV,APP_BASE_URL:descriptor.vars.APP_BASE_URL,
       ...(descriptor.vars.AUTO_REVIEW?{AUTO_REVIEW:descriptor.vars.AUTO_REVIEW}:{}),...mail.vars},
