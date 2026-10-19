@@ -41,11 +41,14 @@ export function stripeTestSecret():string|null {
 /**
  * The live secret, for reading Stripe's state of payments already taken -
  * refunds and disputes keep arriving after checkout is closed, so this does
- * not depend on whether new checkouts may open.
+ * not depend on whether new checkouts may open, only on the deployment being
+ * a live one.
  */
 export function stripeLiveSecret():string|null {
   const config=env as PaymentEnv;
-  if(config.CHECKOUT_MODE==="test")return null;
+  // "live" exactly, as for new checkouts: a dropped variable must not start
+  // reconciling real money (independent review of #162, finding 5).
+  if(config.CHECKOUT_MODE!=="live")return null;
   const secret=config.STRIPE_LIVE_SECRET_KEY;
   return typeof secret==="string"&&keyFitsMode(secret,"live")?secret:null;
 }

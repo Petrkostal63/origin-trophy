@@ -136,7 +136,7 @@ export class BusinessTopupService {
    * included; anybody else is refused uniformly.
    */
   async quote(accountId:string,companyId:unknown,now:number):Promise<TopupQuoteResult> {
-    const readiness=await new BusinessPaymentStepService(this.#db).readiness(accountId,companyId);
+    const readiness=await new BusinessPaymentStepService(this.#db).readiness(accountId,companyId,false,this.#mode);
     if(readiness.status!=="ok")return readiness;
     if(!readiness.value.unlocked)return {status:"rejected",reason:"forbidden"};
     return {status:"ok",value:await this.#quote(companyId as string,now),roleMayPay:readiness.value.roleMayPay};

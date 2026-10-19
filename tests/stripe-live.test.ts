@@ -147,13 +147,19 @@ test("every production payment service is built in the deployment's mode",()=>{
   // The services default to test for the suites; production must never rely on it.
   for(const [file,needles] of [
     ["lib/business/endpoints.ts",["new BusinessCheckoutService(context.db,newOrderId,provider.mode)",
-      "new BusinessTopupService(context.db,newOrderId,provider.mode)",`new BusinessTopupService(context.db,newOrderId,context.checkoutMode??"test")`]],
+      "new BusinessTopupService(context.db,newOrderId,provider.mode)","new BusinessTopupService(context.db,newOrderId,context.checkoutMode)"]],
     ["lib/business/server.ts",["new BusinessCheckoutService(config.DB as unknown as Database,newOrderId,deploymentMode())",
-      "new BusinessTopupService(config.DB as unknown as Database,newOrderId,deploymentMode())"]],
+      "new BusinessTopupService(config.DB as unknown as Database,newOrderId,deploymentMode())",
+      // The company page decides whether a pay button appears (review of #162, finding 1).
+      "!==null,deploymentMode());"]],
+    ["lib/business/checkout.ts",["readiness(accountId,companyId,false,this.#mode)"]],
+    ["lib/business/topup.ts",["readiness(accountId,companyId,false,this.#mode)"]],
+    ["lib/business/checkout-runtime.ts",[`if(config.CHECKOUT_MODE!=="live")return null;`]],
+    ["app/api/payments/stripe-test/route.ts",[`if(config.CHECKOUT_MODE!=="test")return new Response(null,{status:404`]],
     ["lib/business/reentry-server.ts",["new CompanyReentryService(db as unknown as Database,deploymentMode())"]],
     ["lib/business/topup-cap-server.ts",["new TopupCapService(db as unknown as Database,deploymentMode())"]],
-    ["lib/business/reentry-endpoints.ts",[`new CompanyReentryService(context.db,context.checkoutMode??"test")`]],
-    ["lib/business/topup-cap-endpoints.ts",[`new TopupCapService(context.db,context.checkoutMode??"test")`]],
+    ["lib/business/reentry-endpoints.ts",["new CompanyReentryService(context.db,context.checkoutMode)"]],
+    ["lib/business/topup-cap-endpoints.ts",["new TopupCapService(context.db,context.checkoutMode)"]],
     ["lib/auth/runtime.ts",["checkoutMode:deploymentModeOf(config)"]],
   ] as const) {
     const source=readFileSync(file,"utf8");

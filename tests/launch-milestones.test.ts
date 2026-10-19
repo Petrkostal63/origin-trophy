@@ -382,7 +382,7 @@ function setupHttp() {
   const sql=migrated();
   const db=mailDatabase(sql);
   const clock={value:100_000};
-  const context:AuthContext={db,csrf:CSRF,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,secureCookies:true,
+  const context:AuthContext={db,csrf:CSRF,limiter:new PersistentRateLimiter(db),appOrigin:ORIGIN,secureCookies:true,checkoutMode:"test" as const,
     iterations:MINIMUM_ITERATIONS,now:()=>clock.value,protector:PROTECTOR};
   installDatabaseClock(sql,context.now);
   return {sql,context,clock};

@@ -1,4 +1,4 @@
-import { deploymentMode } from "./checkout-runtime.ts";
+import { checkoutProvider, deploymentMode } from "./checkout-runtime.ts";
 import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
@@ -8,7 +8,6 @@ import { CompanyProfileService, type CompanyProfile, type PublicCompanyProfile }
 import { BusinessPaymentStepService, type PaymentStepView } from "./payment-step.ts";
 import { newOrderId, BusinessCheckoutService, type EntryQuote } from "./checkout.ts";
 import { BusinessTopupService, type TopupQuote } from "./topup.ts";
-import { stripeTestSecret } from "./checkout-runtime.ts";
 
 /**
  * Server-component read of the draft, so a page can render the resumed form on
@@ -59,11 +58,13 @@ export async function readBrandAssetFor(accountId:string,companyId:string):Promi
  * event can come out of it.
  */
 export async function readPaymentStepFor(accountId:string,companyId:string):Promise<PaymentStepView|null> {
-  const config=env as {DB?:D1Database};
+  const config=env as {DB?:D1Database;APP_BASE_URL?:string};
   if(!config.DB)return null;
   try {
+    // The same facts as /api/business/payment-step: a checkout can open here,
+    // in this deployment's mode (independent review of #162, finding 1).
     const result=await new BusinessPaymentStepService(config.DB as unknown as Database)
-      .readiness(accountId,companyId,stripeTestSecret()!==null);
+      .readiness(accountId,companyId,checkoutProvider(new URL(config.APP_BASE_URL??"http://localhost:5173").origin)!==null,deploymentMode());
     return result.status==="ok"?result.value:null;
   } catch { return null; }
 }

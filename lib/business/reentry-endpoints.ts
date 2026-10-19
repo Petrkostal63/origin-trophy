@@ -13,7 +13,7 @@ export async function handleBlockedCompanies(request:Request,context:AuthContext
   let account;
   try { account=await new AuthorizationService(context.db).requireVerifiedAccount(request,context.now()); }
   catch(error) { return authorizationResponse(error); }
-  try { return authResponse({companies:await new CompanyReentryService(context.db,context.checkoutMode??"test").blocked(account.accountId)},200); }
+  try { return authResponse({companies:await new CompanyReentryService(context.db,context.checkoutMode).blocked(account.accountId)},200); }
   catch(error) {
     // An account without a proved work mailbox is refused the same way as one without the role.
     const message=error instanceof Error?error.message:"";
@@ -32,7 +32,7 @@ async function guardedHandleApproveReentry(request:Request,context:AuthContext):
   if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
-  const result=await new CompanyReentryService(context.db,context.checkoutMode??"test")
+  const result=await new CompanyReentryService(context.db,context.checkoutMode)
     .approve(account.accountId,body.companyId,body.disputeOrderId,body.note,context.now());
   if(result.status!=="rejected")return authResponse({status:result.status,disputeOrderId:result.disputeOrderId},200);
   const code={forbidden:403,own_company:403,not_found:404,invalid_request:400}[result.reason];
