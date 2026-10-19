@@ -1,5 +1,6 @@
 import { getLanguage } from "@/lib/i18n/server";
 import { reviewCopy } from "@/lib/i18n/review";
+import { overviewCopy } from "@/lib/i18n/overview";
 import { canReviewFor } from "@/lib/business/reviewer-server";
 import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
@@ -50,6 +51,7 @@ export default async function AccountPage() {
 
     <div className="flow-actions">
       {mayReview&&<SiteLink href="/review" className="flow-primary-link">{reviewCopy(locale).title}</SiteLink>}
+      {mayReview&&<SiteLink href="/review/overview">{overviewCopy(locale).title}</SiteLink>}
       {viewer.emailVerified&&!reservation&&<SiteLink href="/people/reserve" className="flow-primary-link">{reserve.cta}</SiteLink>}
       <SiteLink href="/join" className="flow-primary-link">{t.joinBusinessCta}</SiteLink>
     </div>

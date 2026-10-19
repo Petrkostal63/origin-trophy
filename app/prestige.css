@@ -1217,3 +1217,4 @@ body:has(.how-page) .site-header .nav-how { color:var(--gold); }
 .company-own-words { margin:0; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted-foreground); }
 .profile-moderation { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 0; }
 .profile-moderation input { flex:1 1 220px; min-height:40px; padding:0 12px; border:1px solid #ffffff2e; border-radius:10px; background:#0b0d14cc; color:inherit; font:inherit; }
+.overview-card { border-radius:7px; border-color:#ffffff20; }
