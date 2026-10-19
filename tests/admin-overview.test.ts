@@ -104,7 +104,7 @@ test("money is for the operator role only, and never leaks to a reviewer",async(
   const service=new OverviewService(adapter(sql));
   assert.equal((await service.read("reviewer",NOW)).money,null,"a company reviewer has no reason to see revenue");
   assert.deepEqual((await service.read("operator",NOW)).money,
-    [{currency:"EUR",confirmedMinor:200000,supporters:1,openOrders:0,disputedMinor:50000}]);
+    [{currency:"EUR",confirmedMinor:200000,payers:1,payments:2,openOrders:0,disputedMinor:50000}]);
 });
 
 test("test-mode money is never presented as revenue (review of #159, finding 1)",async()=>{
@@ -115,7 +115,7 @@ test("test-mode money is never presented as revenue (review of #159, finding 1)"
   order("o-live","live","EUR");
   order("o-test","test","EUR");
   const money=(await new OverviewService(adapter(sql)).read("operator",NOW)).money;
-  assert.deepEqual(money,[{currency:"EUR",confirmedMinor:100000,supporters:1,openOrders:1,disputedMinor:0}]);
+  assert.deepEqual(money,[{currency:"EUR",confirmedMinor:100000,payers:1,payments:1,openOrders:1,disputedMinor:0}]);
 });
 
 test("unpaid orders are counted per currency, and only while they are still open",async()=>{
@@ -139,7 +139,7 @@ test("a currency with an open order but no payment yet still appears",async()=>{
   const {order}=seedMoney(sql);
   order("o1","live","GBP");
   assert.deepEqual((await new OverviewService(adapter(sql)).read("operator",NOW)).money,
-    [{currency:"GBP",confirmedMinor:0,supporters:0,openOrders:1,disputedMinor:0}]);
+    [{currency:"GBP",confirmedMinor:0,payers:0,payments:0,openOrders:1,disputedMinor:0}]);
 });
 
 test("one payer recorded two ways is one payer; a record attributed to nobody is nobody",async()=>{
@@ -149,7 +149,8 @@ test("one payer recorded two ways is one payer; a record attributed to nobody is
   support("byParticipant","live","EUR","confirmed",10000,{participant:"p"});
   support("byNobody","live","EUR","confirmed",10000);
   const money=(await new OverviewService(adapter(sql)).read("operator",NOW)).money;
-  assert.equal(money?.[0].supporters,2,"one account and one participant, and the unattributed record counts for nobody");
+  assert.equal(money?.[0].payers,2,"one account and one participant, and the unattributed record counts for nobody");
+  assert.equal(money?.[0].payments,3,"while every confirmed payment is counted");
   assert.equal(money?.[0].confirmedMinor,30000,"every confirmed record is still money");
 });
 
@@ -223,4 +224,14 @@ test("the page is a reviewer surface that only reads",()=>{
   assert.match(page,/readOverviewFor\(viewer\.accountId\)/);
   assert.match(page,/state==="forbidden"\)notFound\(\)/,"no page at all for anyone else");
   assert.doesNotMatch(page,/fetch\(|method:"POST"|useState/,"nothing on it can change anything");
+});
+
+test("money with no identifiable payer is money, not a bug: the count says so (review of #159)",async()=>{
+  // reconcile.ts takes the payer from a LEFT JOIN on the terms acceptance, so
+  // a confirmed record can carry no account and no participant.
+  const sql=migratedDatabase();seed(sql);
+  const {support}=seedMoney(sql);
+  support("anon","live","EUR","confirmed",100000);
+  const money=(await new OverviewService(adapter(sql)).read("operator",NOW)).money;
+  assert.deepEqual(money,[{currency:"EUR",confirmedMinor:100000,payers:0,payments:1,openOrders:0,disputedMinor:0}]);
 });

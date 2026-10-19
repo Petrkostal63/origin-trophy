@@ -20,7 +20,8 @@ const en={
   people:"People",
   reservations:"Reserved names",waitlistConfirmed:"Confirmed interest",waitlistPending:"Unconfirmed interest",
   money:"Money",
-  confirmed:"Confirmed support, live mode",supporters:"Paying participants",openOrders:"Unpaid orders",disputed:"Disputed",
+  confirmed:"Confirmed support, live mode",payers:"Identified payers",payments:"Confirmed payments",
+  openOrders:"Unpaid orders",disputed:"Disputed",
   moneyHidden:"The money section needs the operator role, which is separate from company review.",
   noMoney:"No confirmed payment yet.",
 };
@@ -47,7 +48,8 @@ const cs:OverviewCopy={
   people:"Lidé",
   reservations:"Rezervovaná jména",waitlistConfirmed:"Potvrzený zájem",waitlistPending:"Nepotvrzený zájem",
   money:"Peníze",
-  confirmed:"Potvrzená podpora, skutečný provoz",supporters:"Platící účastníci",openOrders:"Nezaplacené objednávky",disputed:"Sporné",
+  confirmed:"Potvrzená podpora, skutečný provoz",payers:"Rozpoznaní plátci",payments:"Potvrzené platby",
+  openOrders:"Nezaplacené objednávky",disputed:"Sporné",
   moneyHidden:"Část s penězi vyžaduje roli operátora, která je oddělená od kontroly firem.",
   noMoney:"Zatím žádná potvrzená platba.",
 };

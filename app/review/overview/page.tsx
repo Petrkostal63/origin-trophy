@@ -77,7 +77,7 @@ export default async function OverviewPage() {
         :money.length===0?<p>{t.noMoney}</p>
         :money.map(row=><div key={row.currency}>
           <p className="overview-headline"><strong>{amount(row.confirmedMinor,row.currency)}</strong> {t.confirmed}</p>
-          {rows([[t.supporters,row.supporters],[t.openOrders,row.openOrders]])}
+          {rows([[t.payments,row.payments],[t.payers,row.payers],[t.openOrders,row.openOrders]])}
           {row.disputedMinor>0&&<p className="overview-reason"><span>{t.disputed}:</span> {amount(row.disputedMinor,row.currency)}</p>}
         </div>)}
     </section>

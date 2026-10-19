@@ -33,7 +33,15 @@ export type RefusedApplication={companyName:string;country:string;at:number;fail
 export type VerificationCounts={review:number;register:number;domain:number};
 export type AutomationState={approvedToday:number;cap:number;waiting:number;givingUp:number};
 export type PeopleCounts={reservations:number;waitlistConfirmed:number;waitlistPending:number};
-export type MoneyTotals={confirmedMinor:number;currency:string;supporters:number;
+export type MoneyTotals={confirmedMinor:number;currency:string;
+  /**
+   * Distinct payers we can identify: the account when the order carried one,
+   * else the participant. A confirmed record attributed to neither counts for
+   * nobody here while its money still counts, so this can read below
+   * `payments` - which is why it is labelled as identified payers rather than
+   * as everyone who paid (independent review of #159).
+   */
+  payers:number;payments:number;
   openOrders:number;disputedMinor:number}[];
 
 export type Overview={
@@ -110,11 +118,12 @@ export class OverviewService {
       // is counted by none of them, rather than becoming its own supporter.
       operator?this.#db.prepare(`SELECT s.currency,
             SUM(CASE WHEN s.state='confirmed' THEN s.gross_minor ELSE 0 END) AS confirmedMinor,
-            COUNT(DISTINCT CASE WHEN s.state='confirmed' THEN COALESCE(s.supporter_account_id,s.supporter_participant_id) END) AS supporters,
+            COUNT(DISTINCT CASE WHEN s.state='confirmed' THEN COALESCE(s.supporter_account_id,s.supporter_participant_id) END) AS payers,
+            SUM(CASE WHEN s.state='confirmed' THEN 1 ELSE 0 END) AS payments,
             SUM(CASE WHEN s.state='disputed' THEN s.gross_minor ELSE 0 END) AS disputedMinor
           FROM support_records s JOIN ranking_universes u ON u.id=s.universe_id AND u.mode='live'
           GROUP BY s.currency ORDER BY confirmedMinor DESC`)
-        .all<{currency:string;confirmedMinor:number|null;supporters:number;disputedMinor:number|null}>():null,
+        .all<{currency:string;confirmedMinor:number|null;payers:number;payments:number|null;disputedMinor:number|null}>():null,
       ]);
     // Per currency, never one number shown under every heading (finding 2).
     const openOrders=operator?await this.#db.prepare(`SELECT o.currency,COUNT(*) AS n FROM payment_orders o
@@ -144,11 +153,11 @@ export class OverviewService {
       money:money===null?null:(()=>{
         const open=new Map((openOrders?.results??[]).map(row=>[row.currency,Number(row.n)]));
         const rows=money.results.map(row=>({currency:row.currency,confirmedMinor:Number(row.confirmedMinor??0),
-          supporters:Number(row.supporters??0),openOrders:open.get(row.currency)??0,
+          payers:Number(row.payers??0),payments:Number(row.payments??0),openOrders:open.get(row.currency)??0,
           disputedMinor:Number(row.disputedMinor??0)}));
         for(const [currency,n] of open)
           if(!rows.some(row=>row.currency===currency))
-            rows.push({currency,confirmedMinor:0,supporters:0,openOrders:n,disputedMinor:0});
+            rows.push({currency,confirmedMinor:0,payers:0,payments:0,openOrders:n,disputedMinor:0});
         return rows;
       })(),
     };
