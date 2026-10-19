@@ -14,7 +14,7 @@
  * Rendered by components/legal-document.tsx, which understands the small
  * Markdown subset used here: headings, paragraphs, bold, lists and tables.
  */
-export const PRIVACY_VERSION="2026-10-14";
+export const PRIVACY_VERSION="2026-10-20";
 
 export const OPERATOR={
   name:"Petr Košťál",
@@ -26,7 +26,7 @@ export const OPERATOR={
 export const PRIVACY_CS=String.raw`
 # Zásady ochrany osobních údajů
 
-Účinné od 19. 10. 2026. Rozhodující je tato česká verze.
+Účinné od 20. 10. 2026. Rozhodující je tato česká verze.
 
 ## 1. Správce osobních údajů
 
@@ -72,6 +72,8 @@ export const PRIVACY_CS=String.raw`
 
 Osobní údaje neprodáváme.
 
+3.3. **Zdroje a veřejné služby při kontrole přihlášky:** porovnáváme údaje s registrem ARES (Ministerstvo financí ČR) podle IČO, stáří domény ověřujeme přes službu RDAP (rdap.org), starší kopii webu přes Internet Archive (archive.org) a čteme veřejný web firmy. Těmto službám předáváme jen IČO nebo doménu, ne údaje žadatele. Formuláře chrání Cloudflare Turnstile (zpracovává IP adresu a údaje o prohlížeči). Pokud se přihlásíte přes Google nebo Apple, dostaneme od nich e-mail a identifikátor účtu; Google a Apple jsou při tom samostatnými správci.
+
 3.2. **Předání mimo EU/EHP:** někteří poskytovatelé (Cloudflare, Resend, Stripe, Google) mohou údaje zpracovávat i ve Spojených státech. Spoléháme na rozhodnutí Evropské komise o odpovídající ochraně (EU–US Data Privacy Framework) u certifikovaných poskytovatelů, jinak na standardní smluvní doložky.
 
 ## 4. Doba uchování
@@ -90,7 +92,7 @@ Máte právo na **přístup** k údajům, na **opravu**, na **výmaz** (s výjim
 
 5.3. Máte právo podat **stížnost u dozorového úřadu**: Úřad pro ochranu osobních údajů, Pplk. Sochora 27, 170 00 Praha 7, www.uoou.gov.cz.
 
-5.4. Nepoužíváme rozhodování založené výhradně na automatizovaném zpracování s právními nebo obdobně významnými účinky. Pořadí se počítá podle zveřejněného pravidla z potvrzených plateb, ne z hodnocení vaší osoby.
+5.4. Přihlášku firmy mohou automatické kontroly (včetně posouzení webu umělou inteligencí) samy jen schválit. Zamítnutí nebo vrácení k opravě vždy rozhoduje člověk. Proti každému výsledku se můžete ozvat na office@origintrophy.com a požádat o posouzení člověkem. Rozhodování výhradně automatizované s právními nebo obdobně významnými účinky nepoužíváme. Pořadí se počítá podle zveřejněného pravidla z potvrzených plateb, ne z hodnocení vaší osoby.
 
 ## 6. Zabezpečení
 
@@ -112,7 +114,7 @@ O podstatné změně vás předem informujeme na webu nebo e-mailem. Aktuální 
 export const PRIVACY_EN=String.raw`
 # Privacy Policy
 
-Effective 19 October 2026. This is a translation; the Czech version prevails.
+Effective 20 October 2026. This is a translation; the Czech version prevails.
 
 ## 1. Controller
 
@@ -158,6 +160,8 @@ We share data only with providers we need to operate, under data processing agre
 
 We do not sell personal data.
 
+3.3. **Sources and public services used in application checks:** we compare details with the Czech ARES register (Ministry of Finance) by company ID, check domain age through RDAP (rdap.org), an older copy of the website through the Internet Archive (archive.org), and read the company's public website. These services receive only the company ID or domain, not the applicant's details. Forms are protected by Cloudflare Turnstile (processes IP address and browser data). If you sign in with Google or Apple, we receive your e-mail and account identifier from them; Google and Apple act as independent controllers.
+
 3.2. **Transfers outside the EU/EEA:** some providers (Cloudflare, Resend, Stripe, Google) may process data in the United States. We rely on the European Commission's adequacy decision (EU–US Data Privacy Framework) for certified providers, and otherwise on standard contractual clauses.
 
 ## 4. Retention
@@ -176,7 +180,7 @@ You have the right to **access** your data, to **rectification**, to **erasure**
 
 5.3. You have the right to **lodge a complaint with a supervisory authority**: in the Czech Republic, the Office for Personal Data Protection (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Prague 7, www.uoou.gov.cz, or the authority where you live.
 
-5.4. We do not make decisions based solely on automated processing with legal or similarly significant effects. The ranking is calculated by the published rule from confirmed payments, not from an assessment of you.
+5.4. Automatic checks (including an AI assessment of the website) can on their own only approve a company application. A rejection or a request for changes is always decided by a person. You can contest any outcome at office@origintrophy.com and ask for a human review. We make no decisions based solely on automated processing with legal or similarly significant effects. The ranking is calculated by the published rule from confirmed payments, not from an assessment of you.
 
 ## 6. Security
 

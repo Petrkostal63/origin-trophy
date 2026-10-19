@@ -95,7 +95,7 @@ export type ParticipationTermsDocument={
  * refuses anything else, so a page that was open before a change cannot post an
  * acceptance of wording that no longer exists.
  */
-export const BUSINESS_PARTICIPATION_TERMS_VERSION="business-participation-terms-2026-09-22";
+export const BUSINESS_PARTICIPATION_TERMS_VERSION="business-participation-terms-2026-10-20";
 
 /** Where the full document is published, for the link beside the checkbox. */
 export const BUSINESS_PARTICIPATION_TERMS_PATH="/policies/terms";
@@ -157,8 +157,10 @@ export const BUSINESS_PARTICIPATION_TERMS:ParticipationTermsDocument={
       id:"review",
       heading:"3. Review and publication",
       points:[
-        "A reviewer may approve the application, ask you for changes, or reject it.",
-        "Once a reviewer has approved it, and only for as long as the company's publication, "+
+        "The application may be approved automatically when all automatic checks clearly pass. "+
+          "Otherwise a reviewer may approve it, ask you for changes, or reject it. A rejection or a "+
+          "request for changes is always decided by a person.",
+        "Once the application is approved, and only for as long as the company's publication, "+
           "verification and moderation state allows it, Origin Trophy may publicly show the "+
           "approved profile details from the application: the public display name, the country, "+
           "the sector, the description and the website.",
