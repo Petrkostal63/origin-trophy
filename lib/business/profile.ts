@@ -114,7 +114,7 @@ export class CompanyProfileService {
         (SELECT CASE WHEN e.actor_id IS NOT NULL THEN 'review' ELSE COALESCE(json_extract(e.details_json,'$.basis'),'domain') END
           FROM audit_events e JOIN applications a ON a.id=e.target_id WHERE a.company_id=c.id
             AND e.action='application.transition' AND json_extract(e.details_json,'$.to')='accepted'
-          ORDER BY e.created_at DESC LIMIT 1) AS basis
+          ORDER BY e.created_at DESC,e.id DESC LIMIT 1) AS basis
       FROM companies c LEFT JOIN company_profiles p ON p.company_id=c.id
       LEFT JOIN founding_entries f ON f.company_id=c.id AND f.campaign_id='preseason' AND f.mode='live'
       WHERE c.id=?`).bind(companyId).first<{whyHere:string|null;about:string|null;linksJson:string|null;hiddenAt:number|null;domain:string;

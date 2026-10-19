@@ -645,3 +645,16 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
   75% { transform: translateY(6px) scale(1); } 100% { transform: translateY(0) scale(1); opacity: 1; } }
 @keyframes token-burst { 0% { transform: scale(.5); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(3); opacity: 0; } }
 @keyframes vision-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.overview-card { border: 1px solid var(--border); border-radius: 7px; padding: 1.6rem; margin: 1.4rem 0; }
+.overview-card h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.overview-card h3 { margin: 1.4rem 0 .4rem; font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: #777671; }
+.overview-headline { margin: 0 0 .8rem; font-size: .9rem; }
+.overview-headline strong { font-size: 1.5rem; font-weight: 500; }
+.overview-figures { display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; margin: 0 0 1rem; }
+.overview-figures dt { color: #777671; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; }
+.overview-figures dd { margin: .2rem 0 0; font-size: 1.1rem; }
+.overview-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.overview-list li { border-top: 1px solid var(--border); padding-top: .8rem; }
+.overview-list p { margin: 0 0 .3rem; }
+.overview-reason { font-size: .82rem; color: #8f8d86; }
+.overview-reason span { color: #777671; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; }
