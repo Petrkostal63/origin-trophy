@@ -88,11 +88,11 @@ Pravidla můžeme změnit pro budoucí platby. Změnu oznámíme na webu předem
 refunds:String.raw`
 # Vrácení peněz a zrušení
 
-Účinné od 15. 10. 2026. Rozhodující je tato česká verze.
+Účinné od 19. 10. 2026. Rozhodující je tato česká verze.
 
-## Kdy se platby otevřou
+## Kdy platí
 
-Platby zatím nejsou otevřené. Tyto podmínky platí od okamžiku, kdy je otevřeme. Před každou platbou uvidíš částku i podmínky.
+Tyto podmínky platí pro každou platbu na Origin Trophy. Před každou platbou uvidíš částku i platební podmínky a potvrdíš je.
 
 ## Povaha platby
 
@@ -114,7 +114,12 @@ Peníze vracíme stejnou cestou, jakou přišly, přes platební službu Stripe.
 
 ## Reklamace u banky
 
-Pokud firma platbu reklamuje u své banky, podpora z ní se do rozhodnutí dál počítá. Když reklamaci vyhraje, podpora se odečte. Prosíme, napiš nám nejdřív, většinu věcí vyřešíme rychleji.
+Pokud firma platbu reklamuje u své banky, podpora z ní se po dobu reklamace nepočítá. Místo mezi prvními (včetně Founding Ten) firmě do rozhodnutí zůstává.
+
+- **Reklamace skončí v náš prospěch:** podpora se znovu započítá.
+- **Reklamaci vyhraje firma:** podpora se odečte natrvalo. Další platbu může firma udělat až poté, co ji schválíme.
+
+Prosíme, napiš nám nejdřív, většinu věcí vyřešíme rychleji.
 
 ## Kontakt
 
@@ -234,11 +239,11 @@ We may change these rules for future payments and will announce a change on the 
 refunds:String.raw`
 # Refunds and cancellation
 
-Effective 15 October 2026. The Czech version prevails; this is a translation.
+Effective 19 October 2026. The Czech version prevails; this is a translation.
 
-## When payments open
+## When this applies
 
-Payments are not open yet. These terms apply from the moment we open them. Before every payment you see the amount and the terms.
+These terms apply to every payment on Origin Trophy. Before every payment you see the amount and the payment terms, and you confirm them.
 
 ## What a payment is for
 
@@ -260,7 +265,12 @@ Refunds go back the way the money came, through the payment provider Stripe.
 
 ## Bank disputes
 
-If a company disputes a payment with its bank, the support keeps counting until the dispute is decided. If the company wins, the support is removed. Please write to us first; most things are solved faster that way.
+If a company disputes a payment with its bank, the support from it does not count while the dispute is open. The company keeps its place among the first entries (including the Founding Ten) until the dispute is decided.
+
+- **The dispute is decided in our favour:** the support counts again.
+- **The company wins the dispute:** the support is removed for good. The company can pay again only after we approve it.
+
+Please write to us first; most things are solved faster that way.
 
 ## Contact
 
