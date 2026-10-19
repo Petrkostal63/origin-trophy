@@ -339,6 +339,12 @@ html[lang="zh"] em,html[lang="ja"] em,html[lang="ko"] em,html[lang="hi"] em,html
   .hero-entry { max-width:100%; gap:1rem; }
   .brand-signature { font-size:.7rem; }
   .profile-status { flex-wrap:wrap; }
+  /* The overview is read on a phone, added to the home screen: the cards keep
+     their own edge but give the figures the width (founder, 19 October 2026). */
+  .overview-card { padding:1.1rem; margin:1rem 0; }
+  .overview-figures { gap:.9rem 1.4rem; }
+  .overview-figures div { min-width:7.5rem; }
+  .overview-headline strong { font-size:1.35rem; }
 }
 .hero-stage { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.25fr); align-items:center; gap:3vw; max-width:1600px; margin:auto; }
 .hero-stage .hero-content { width:100%; text-align:start; padding-block:1.5rem 3rem; }
