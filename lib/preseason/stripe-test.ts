@@ -153,7 +153,16 @@ export async function testPayment(stripe:StripeReader,checkoutId:string,mode:Che
   // not, such as a payment link with a typed reference, names no order.
   const names=[session.metadata?.order_id,session.client_reference_id,...(intent?[intent.metadata?.order_id]:[])];
   const orderId=names.every(name=>typeof name==="string"&&name===names[0])?names[0] as string:null;
-  return {orderId,companyId:session.metadata?.company_id??null,checkoutId:session.id,currency:(session.currency??"").toUpperCase(),
+  // Every amount read must be in one currency. Stripe documents that the
+  // session and PaymentIntent keep the integration currency under Adaptive
+  // Pricing, but not the charge or the disputes; if any of them disagrees, the
+  // reading's currency is reported as mixed, which the reconciler refuses as a
+  // money mismatch for an operator - never a refund counted in the wrong units
+  // (independent review of #162).
+  const currencies=new Set([session.currency,intent?.currency,charge?.currency,...disputes.map(dispute=>dispute.currency)]
+    .filter((value):value is string=>typeof value==="string"&&value!=="").map(value=>value.toUpperCase()));
+  const currency=currencies.size>1?"MIXED":(session.currency??"").toUpperCase();
+  return {orderId,companyId:session.metadata?.company_id??null,checkoutId:session.id,currency,
     receivedMinor:paid?intent.amount_received:0,refundedMinor:charge?.amount_refunded??0,
     disputes:disputes.map(dispute=>({status:disputeStatus(dispute.status),amountMinor:dispute.amount})),
     paidAt:paid&&charge?charge.created*1000:null,closed:session.status==="expired"};

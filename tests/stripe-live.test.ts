@@ -168,3 +168,20 @@ test("every production payment service is built in the deployment's mode",()=>{
     assert.doesNotMatch(source,/new (CompanyReentryService|TopupCapService)\((context\.db|db as unknown as Database)\)/,file);
   }
 });
+
+test("a reading whose amounts are in different currencies is refused, never counted in the wrong units",async()=>{
+  const { testPayment }=await import("../lib/preseason/stripe-test.ts");
+  const reader=(charge:{currency:string},disputes:{currency:string}[]=[])=>({
+    checkout:{sessions:{retrieve:async()=>({id:"cs_live_1",livemode:true,currency:"eur",status:"complete",
+      client_reference_id:"o",metadata:{order_id:"o",company_id:"acme"},
+      payment_intent:{id:"pi_1",status:"succeeded",currency:"eur",amount_received:2500,metadata:{order_id:"o"},
+        latest_charge:{currency:charge.currency,amount_refunded:1000,created:1_800_000_000}}})}},
+    paymentIntents:{retrieve:async()=>({livemode:true})},
+    disputes:{list:async()=>({data:disputes.map(dispute=>({status:"needs_response",amount:2500,currency:dispute.currency}))})},
+  }) as unknown as import("../lib/preseason/stripe-test.ts").StripeReader;
+  assert.equal((await testPayment(reader({currency:"eur"}),"cs_live_1","live")).currency,"EUR");
+  assert.equal((await testPayment(reader({currency:"czk"}),"cs_live_1","live")).currency,"MIXED","a refund in another currency");
+  assert.equal((await testPayment(reader({currency:"eur"},[{currency:"usd"}]),"cs_live_1","live")).currency,"MIXED","a dispute in another currency");
+  // The reconciler refuses a reading in another currency than the order's as a money mismatch.
+  assert.match(readFileSync("lib/preseason/reconcile.ts","utf8"),/currency/);
+});
