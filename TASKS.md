@@ -2243,6 +2243,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Add prohibited Business/category policy placeholder for final review.
 - [ ] State that sponsored rank is not an independent quality assessment or official Games result.
 - [ ] Never claim final legal/trademark clearance before it exists.
+- [ ] Legal drafts ready for founder review; publishing requires founder sign-off. Czech drafts with English versions are in `docs/legal/` (`obchodni-podminky.md`, `vraceni-penez.md`, `ochrana-osobnich-udaju.md`). They have not had legal review, are not wired into any public page, and each ends with a "Body k ověření" list. Open items are the operator identity placeholders and the entry-tier thresholds, which differ from `docs/MASTER_PLAN.md` section 2.4.
 - [ ] Run check/lint/build and commit.
 
 ## P0.12 — Share cards and analytics
