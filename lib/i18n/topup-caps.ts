@@ -1,7 +1,9 @@
-/** The operator top-up cap workspace. English and Czech; any other language reads the English with a note, like the re-entry workspace. */
+import type { Locale } from "./locales.ts";
+import { TOPUP_CAP_TRANSLATIONS } from "./operator-translations.ts";
+
+/** The operator top-up cap workspace. In all twenty site languages (operator-translations.ts). */
 const en={
   title:"Top-up daily cap",
-  fallback:"This operator workspace is currently available in English and Czech.",
   scope:"A company may have 3 top-ups a day (counting paid ones and ones still open or settling), to limit card testing. These companies are at or one below their cap, or hold an exception. After talking with a company you can raise its cap for a limited time. The exception is recorded with your account and note, ends by itself, and never lowers the cap or changes any payment, support or rank.",
   reload:"Reload list",loading:"Loading…",
   empty:"No company is at or near its top-up cap.",
@@ -19,10 +21,9 @@ const en={
   invalid:"Enter a cap from 4 to 20, a duration of 1 to 168 hours and a note of up to 2000 characters.",
   generic:"The result could not be confirmed. Reload the list before retrying."
 };
-type TopupCapCopy={ [K in keyof typeof en]:string };
+export type TopupCapCopy={ [K in keyof typeof en]:string };
 const cs:TopupCapCopy={
   title:"Denní limit dobití",
-  fallback:en.fallback,
   scope:"Firma může mít 3 dobití denně (počítají se zaplacená i ta, která jsou otevřená nebo se dokončují), aby se omezilo zkoušení karet. Tyto firmy jsou na limitu, o jedno pod ním, nebo mají výjimku. Po domluvě s firmou můžeš její limit na omezenou dobu zvýšit. Výjimka se zaznamená s tvým účtem a poznámkou, sama skončí a nikdy limit nesníží ani nezmění žádnou platbu, podporu či pořadí.",
   reload:"Obnovit seznam",loading:"Načítání…",
   empty:"Žádná firma není na limitu dobití ani blízko něj.",
@@ -40,4 +41,5 @@ const cs:TopupCapCopy={
   invalid:"Zadej limit od 4 do 20, dobu 1 až 168 hodin a poznámku nejvýše 2000 znaků.",
   generic:"Výsledek se nepodařilo potvrdit. Před dalším pokusem obnov seznam."
 };
-export const topupCapCopy=(locale:string):TopupCapCopy=>locale==="cs"?cs:en;
+const COPY:Record<Locale,TopupCapCopy>={en,cs,...TOPUP_CAP_TRANSLATIONS};
+export const topupCapCopy=(locale:string):TopupCapCopy=>COPY[locale as Locale]??en;

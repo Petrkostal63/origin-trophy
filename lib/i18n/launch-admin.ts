@@ -1,11 +1,13 @@
+import type { Locale } from "./locales.ts";
+import { LAUNCH_ADMIN_TRANSLATIONS } from "./admin-translations.ts";
+
 /**
- * Operator copy for the launch milestone page. Czech and English only, like the
- * other operator workspace (`review.ts`): the operators read those two, and an
- * unreviewed translation of an operational screen is worse than saying so.
+ * Operator copy for the launch milestone page, in all twenty site languages
+ * (founder decision 2026-10-25: the whole site is translatable). The other
+ * eighteen are in admin-translations.ts and have no native reviewer yet.
  */
 const en={
   title:"Launch milestones",
-  fallback:"This operator workspace is currently available in English and Czech.",
   intro:"Milestones reached by real, confirmed data, each with ready-to-post texts in Czech and English. Nothing is posted from here: copy a text and post it yourself.",
   check:"Read each text before posting. Numbers come from confirmed records only. A sponsored position is paid visibility, never a quality judgement. Waitlist texts assume Founding Ten has not opened yet.",
   loading:"Checking confirmed numbers…",
@@ -37,7 +39,6 @@ const en={
 type Copy={[K in keyof typeof en]:string};
 const cs:Copy={
   title:"Milníky spuštění",
-  fallback:en.fallback,
   intro:"Milníky dosažené podle skutečných potvrzených dat, každý s hotovými texty příspěvků česky a anglicky. Odtud se nic nepublikuje: text zkopíruj a zveřejni sám.",
   check:"Každý text si před zveřejněním přečti. Čísla pocházejí jen z potvrzených záznamů. Sponzorovaná pozice je placená viditelnost, nikdy hodnocení kvality. Texty o čekací listině předpokládají, že se Founding Ten ještě neotevřelo.",
   loading:"Kontroluji potvrzená čísla…",
@@ -66,5 +67,6 @@ const cs:Copy={
   characters:"znaků",
   tooLong:"přes limit X",
 };
-export const launchAdminCopy=(locale:string):Copy=>locale==="cs"?cs:en;
+const COPY:Record<Locale,Copy>={en,cs,...LAUNCH_ADMIN_TRANSLATIONS};
+export const launchAdminCopy=(locale:string):Copy=>COPY[locale as Locale]??en;
 export type LaunchAdminCopy=Copy;

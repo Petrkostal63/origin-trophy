@@ -84,10 +84,10 @@ const esc=(value:string):string=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;"
 type Locale=keyof typeof catalogs;
 const localeHolder=globalThis as {__termsSurfaceLocale?:Locale};
 
-async function policyMarkup(slug:string,locale:Locale="en"):Promise<string> {
+async function policyMarkup(slug:string,locale:Locale="en",original=false):Promise<string> {
   const {default:PolicyPage}=await load("app/policies/[slug]/page.tsx");
   localeHolder.__termsSurfaceLocale=locale;
-  try { return render(await PolicyPage({params:Promise.resolve({slug})})); }
+  try { return render(await PolicyPage({params:Promise.resolve({slug}),searchParams:Promise.resolve(original?{original:"1"}:{})})); }
   finally { delete localeHolder.__termsSurfaceLocale; }
 }
 
@@ -132,7 +132,8 @@ test("only the English terms are marked English and LTR; the localized page chro
   // Arabic back link must not be announced to a screen reader as English.
   assert.notEqual(catalogs.ar.back,en.back,"the check needs a visibly localized link");
   for(const locale of ["en","ar"] as const) {
-    const markup=await policyMarkup("terms",locale);
+    // The binding English text (?original=1); a translation is shown by default to non-English visitors.
+    const markup=await policyMarkup("terms",locale,true);
     const {before,inside,after}=termsBoundary(markup);
     const mainTag=before.match(/<main[^>]*>/);
     assert.ok(mainTag,locale);

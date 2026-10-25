@@ -1,6 +1,8 @@
+import type { Locale } from "./locales.ts";
+import { REVIEW_TRANSLATIONS } from "./review-translations.ts";
+
 const en={
-  title:"Business review",fallback:"This operator workspace is currently available in English and Czech.",
-  reload:"Reload queue",loading:"Loading…",empty:"No applications are waiting for your review.",
+  title:"Business review",reload:"Reload queue",loading:"Loading…",empty:"No applications are waiting for your review.",
   unavailable:"The review queue could not be loaded. Retry before making a decision.",
   working:"Saving…",start:"Start review",approve:"Approve Business",reject:"Reject application",
   changes:"Request changes",notes:"Review notes",notesHelp:"Required for every decision; explain requested changes in at least 20 characters.",
@@ -24,10 +26,9 @@ const en={
   logoNotesHelp:"Approving needs a short note; rejecting needs at least 20 characters the company can act on.",
   logoSize:"Size",logoDone:"Logo decision saved. An approved logo appears on the board and the company page."
 };
-type ReviewCopy={ [K in keyof typeof en]:string };
+export type ReviewCopy={ [K in keyof typeof en]:string };
 const cs:ReviewCopy={
-  title:"Kontrola firem",fallback:en.fallback,
-  reload:"Obnovit frontu",loading:"Načítání…",empty:"Žádná žádost nečeká na tvoji kontrolu.",
+  title:"Kontrola firem",reload:"Obnovit frontu",loading:"Načítání…",empty:"Žádná žádost nečeká na tvoji kontrolu.",
   unavailable:"Frontu se nepodařilo načíst. Před rozhodnutím to zkus znovu.",
   working:"Ukládání…",start:"Zahájit kontrolu",approve:"Schválit firmu",reject:"Zamítnout žádost",
   changes:"Požádat o opravy",notes:"Poznámky ke kontrole",notesHelp:"Povinné pro každé rozhodnutí; požadované opravy vysvětli alespoň 20 znaky.",
@@ -51,4 +52,5 @@ const cs:ReviewCopy={
   logoNotesHelp:"Ke schválení stačí krátká poznámka; zamítnutí vysvětli alespoň 20 znaky, aby firma věděla, co opravit.",
   logoSize:"Velikost",logoDone:"Rozhodnutí o logu je uložené. Schválené logo se objeví v žebříčku a na stránce firmy."
 };
-export const reviewCopy=(locale:string):ReviewCopy=>locale==="cs"?cs:en;
+const COPY:Record<Locale,ReviewCopy>={en,cs,...REVIEW_TRANSLATIONS};
+export const reviewCopy=(locale:string):ReviewCopy=>COPY[locale as Locale]??en;

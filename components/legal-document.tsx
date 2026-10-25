@@ -12,9 +12,9 @@ function inline(text:string):ReactNode[] {
 }
 const cells=(row:string)=>row.trim().replace(/^\||\|$/g,"").split("|").map(cell=>cell.trim());
 
-export function LegalDocument({source,lang}:{source:string;lang:string}) {
+export function LegalDocument({source,lang,dir="ltr"}:{source:string;lang:string;dir?:"ltr"|"rtl"}) {
   const blocks=source.trim().split(/\n\s*\n/);
-  return <div className="legal-document" lang={lang} dir="ltr">
+  return <div className="legal-document" lang={lang} dir={dir}>
     {blocks.map((block,index)=>{
       const lines=block.split("\n").map(line=>line.trimEnd());
       const first=lines[0];

@@ -235,3 +235,16 @@ test("money with no identifiable payer is money, not a bug: the count says so (r
   const money=(await new OverviewService(adapter(sql)).read("operator",NOW)).money;
   assert.deepEqual(money,[{currency:"EUR",confirmedMinor:100000,payers:0,payments:1,openOrders:0,disputedMinor:0}]);
 });
+
+test("operations are for the operator only: failed mail, suppressions, the live Founding Ten and the latest actions",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare("INSERT INTO mail_suppressions(email,reason,source_event_id,created_at) VALUES ('gone@x.test','bounced','evt',1)").run();
+  sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES ('a-last',NULL,'test.latest','t','{\"secret\":1}',?)").run(NOW);
+  const service=new OverviewService(adapter(sql));
+  assert.equal((await service.read("reviewer",NOW)).operations,null);
+  const operations=(await service.read("operator",NOW)).operations!;
+  assert.equal(operations.mail.suppressed,1);
+  assert.deepEqual(operations.foundingTen,[],"no live entry, no Founding Ten");
+  assert.deepEqual(operations.audit[0],{action:"test.latest",at:NOW,byPerson:false});
+  assert.ok(!JSON.stringify(operations.audit).includes("secret"),"details are never shown");
+});

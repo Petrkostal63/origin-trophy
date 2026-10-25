@@ -1,3 +1,6 @@
+import type { Locale } from "./locales.ts";
+import { OVERVIEW_TRANSLATIONS } from "./admin-translations.ts";
+
 const en={
   title:"Operating overview",
   intro:"Everything about the site in one place. This page only reads; decisions are made in the review queue.",
@@ -24,8 +27,12 @@ const en={
   openOrders:"Unpaid orders",disputed:"Disputed",
   moneyHidden:"The money section needs the operator role, which is separate from company review.",
   noMoney:"No confirmed payment yet.",
+  operations:"Operations",
+  mailFailed:"Mail that failed, last 7 days",mailPending:"Mail waiting to be sent",mailSuppressed:"Addresses the provider stopped",
+  foundingTen:"Founding Ten, live",foundingTenEmpty:"No Founding Ten seat is taken yet.",
+  audit:"Latest recorded actions",byPerson:"by a person",bySystem:"by the system",
 };
-type OverviewCopy={ [K in keyof typeof en]:string };
+export type OverviewCopy={ [K in keyof typeof en]:string };
 const cs:OverviewCopy={
   title:"Provozní přehled",
   intro:"Všechno o webu na jednom místě. Tato stránka jen čte; rozhoduje se ve frontě ke kontrole.",
@@ -52,5 +59,10 @@ const cs:OverviewCopy={
   openOrders:"Nezaplacené objednávky",disputed:"Sporné",
   moneyHidden:"Část s penězi vyžaduje roli operátora, která je oddělená od kontroly firem.",
   noMoney:"Zatím žádná potvrzená platba.",
+  operations:"Provoz",
+  mailFailed:"Neodeslané e-maily, posledních 7 dní",mailPending:"E-maily čekající na odeslání",mailSuppressed:"Adresy zablokované poskytovatelem",
+  foundingTen:"Founding Ten, skutečný provoz",foundingTenEmpty:"Zatím není obsazené žádné místo Founding Ten.",
+  audit:"Poslední zaznamenané akce",byPerson:"člověk",bySystem:"systém",
 };
-export const overviewCopy=(locale:string):OverviewCopy=>locale==="cs"?cs:en;
+const COPY:Record<Locale,OverviewCopy>={en,cs,...OVERVIEW_TRANSLATIONS};
+export const overviewCopy=(locale:string):OverviewCopy=>COPY[locale as Locale]??en;
