@@ -91,6 +91,16 @@ export default async function OverviewPage() {
       {operations.foundingTen.length===0?<p>{t.foundingTenEmpty}</p>:<ol className="overview-list">
         {operations.foundingTen.map(row=><li key={row.ordinal}>{number.format(row.ordinal)}. <bdi translate="no">{row.companyName}</bdi></li>)}
       </ol>}
+      <h3>{t.companyMoney}</h3>
+      {operations.companyMoney.length===0?<p>{t.companyMoneyEmpty}</p>:<div className="legal-table"><table>
+        <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>
+          <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th></tr></thead>
+        <tbody>{operations.companyMoney.map(row=><tr key={`${row.companyName}-${row.currency}`}>
+          <th scope="row"><bdi translate="no">{row.companyName}</bdi></th>
+          <td>{amount(row.receivedMinor,row.currency)}</td><td>{amount(row.refundedMinor,row.currency)}</td>
+          <td>{amount(row.chargedBackMinor,row.currency)}</td><td>{amount(row.rankCreditMinor,row.currency)}</td>
+        </tr>)}</tbody>
+      </table></div>}
       <h3>{t.audit}</h3>
       <ul className="overview-list">
         {operations.audit.map((row,at)=><li key={`${row.at}-${at}`}>

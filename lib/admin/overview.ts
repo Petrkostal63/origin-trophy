@@ -55,6 +55,13 @@ export type MoneyTotals={confirmedMinor:number;currency:string;
 export type Operations={
   mail:{failedWeek:number;pending:number;suppressed:number};
   foundingTen:{ordinal:number;companyName:string}[];
+  /**
+   * Money per company, live mode only, from the commercial ledger: received,
+   * refunded, charged back, and the rank credit that remains. Net amounts, so
+   * a refund that was later reversed nets out. Largest received first.
+   */
+  companyMoney:{companyName:string;currency:string;receivedMinor:number;refundedMinor:number;
+    chargedBackMinor:number;rankCreditMinor:number}[];
   /** Failed application mail an operator may send again (lib/email/resend-failed.ts). */
   failedMail:FailedMail[];
   audit:{action:string;at:number;byPerson:boolean}[];
@@ -202,7 +209,24 @@ export class OverviewService {
       mail:{failedWeek:Number(mail?.failed??0),pending:Number(mail?.pending??0),suppressed:Number(suppressed?.n??0)},
       foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
+      companyMoney:await this.#companyMoney(),
       failedMail:await new FailedMailService(this.#db).list(accountId),
     };
+  }
+
+  async #companyMoney():Promise<Operations["companyMoney"]> {
+    // Each category in its natural direction: support and rank credit are
+    // credits, refunds and chargebacks debits; the opposite direction undoes.
+    const net=(category:string,natural:"credit"|"debit")=>`SUM(CASE WHEN l.category='${category}'
+      THEN CASE WHEN l.direction='${natural}' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END)`;
+    const rows=await this.#db.prepare(`SELECT c.name AS companyName,l.currency,
+        ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
+        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor
+      FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
+        JOIN business_participants bp ON bp.participant_id=l.participant_id JOIN companies c ON c.id=bp.company_id
+      GROUP BY c.id,l.currency ORDER BY receivedMinor DESC,c.name LIMIT 50`)
+      .all<Operations["companyMoney"][number]>();
+    return rows.results.map(row=>({companyName:row.companyName,currency:row.currency,receivedMinor:Number(row.receivedMinor),
+      refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor)}));
   }
 }
