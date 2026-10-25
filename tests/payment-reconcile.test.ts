@@ -8,6 +8,7 @@ import { BusinessCheckoutService, CHECKOUT_HOLD_MS, type CheckoutProvider } from
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import { PaymentReconciler, ReconcileError, type ProviderPayment, type ReconcileOrder } from "../lib/preseason/reconcile.ts";
 import { PreseasonRepository, type Database, type Statement } from "../lib/preseason/repository.ts";
+import { recordRankEvents } from "../lib/preseason/rank-events.ts";
 import { reconcileTestEvent, recordWebhook, testPayment, type StripeReader } from "../lib/preseason/stripe-test.ts";
 
 /**
@@ -841,5 +842,30 @@ test("the webhook inbox stays pending through postcommit and replay provider fai
     const after=storedRows(sql);
     assert.equal(await deliver(),"duplicate");
     assert.deepEqual(storedRows(sql),after);
+  } finally {sql.close();}
+});
+
+test("rank events follow the board after each applied payment, and a replay writes nothing",async()=>{
+  const {sql,db,company,order}=setup();
+  try {
+    company("acme"); company("beta");
+    const a=await order("acme",2500), b=await order("beta",2500);
+    const stripe=provider(), reconciler=new PaymentReconciler(db,newId);
+    const kinds=(participant:string)=>rows(sql,"SELECT kind FROM participant_events WHERE participant_id=? AND kind NOT IN ('founder_joined','support_confirmed','support_reversed') ORDER BY kind",participant).map(r=>r.kind);
+    stripe.set(a,paid(a,2500)); await reconciler.reconcile(input("evt_a",a),o=>stripe.fetch(o));
+    assert.equal(await recordRankEvents(db,a,"evt_a",NOW+3000),6);
+    assert.deepEqual(kinds("acme"),["entered_top_10","entered_top_3","highest_rank_reached","new_number_one","podium_changed","rank_changed"]);
+    assert.equal(await recordRankEvents(db,a,"evt_a",NOW+3000),0,"nothing changed, nothing written");
+    assert.equal(await recordRankEvents(db,a,"evt_again",NOW+3000),0,"a later run with the same board writes nothing either");
+    // beta pays later at the same amount: second, the earlier total stays ahead.
+    stripe.set(b,paid(b,2500,{paidAt:NOW+5000})); await reconciler.reconcile(input("evt_b",b),o=>stripe.fetch(o));
+    await recordRankEvents(db,b,"evt_b",NOW+6000);
+    assert.deepEqual(rows(sql,"SELECT payload_json FROM participant_events WHERE participant_id='beta' AND kind='rank_changed'"),[{payload_json:JSON.stringify({from:null,to:1+1})}]);
+    // acme's entry is refunded in full: it leaves the board and beta becomes number one.
+    stripe.set(a,paid(a,2500,{refundedMinor:2500})); await reconciler.reconcile(input("evt_refund",a),o=>stripe.fetch(o));
+    await recordRankEvents(db,a,"evt_refund",NOW+7000);
+    assert.ok(kinds("acme").includes("left_top_3"));
+    assert.ok(kinds("beta").includes("new_number_one"));
+    assert.equal(await recordRankEvents(db,a,"evt_refund",NOW+7000),0);
   } finally {sql.close();}
 });

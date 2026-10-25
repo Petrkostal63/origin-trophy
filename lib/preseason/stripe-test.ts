@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import type { Database } from "./repository.ts";
 import { PaymentReconciler, ReconcileError, type ProviderPayment, type ReconcileOutcome } from "./reconcile.ts";
+import { recordRankEvents } from "./rank-events.ts";
 import type { CheckoutMode } from "../business/checkout.ts";
 
 /*
@@ -189,6 +190,10 @@ export async function reconcileTestEvent(db:Database,stripe:StripeReader,event:S
     const outcome=await new PaymentReconciler(db,newId).reconcile({providerEventId:event.id,orderId,mode,observedAt:event.created*1000,now,checkoutId},
       order=>testPayment(stripe,order.providerCheckoutId,mode));
     await mark("processed");
+    // The board moved: record its rank events. Not part of the payment's batch,
+    // and never fails it; the next applied payment catches up what this misses.
+    if(outcome==="applied")await recordRankEvents(db,orderId,event.id,now)
+      .catch(()=>console.error("rank_events_error",JSON.stringify({mode})));
     return outcome;
   } catch(error) {
     if(!(error instanceof ReconcileError)){

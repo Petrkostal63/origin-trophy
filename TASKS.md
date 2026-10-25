@@ -2061,43 +2061,43 @@ model already carries both participant types and separate ranking universes.
 > mode, force a reconcile (or run a one-off backfill) of every order with a lost
 > dispute so `lost_minor` is populated.
 
-- [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
-- [ ] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
-- [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
-- [ ] Implement server-side checkout creation.
-- [ ] Implement payment success/return/cancel routes.
-- [ ] Implement verified idempotent provider webhook processing as confirmation source of truth.
-- [ ] Persist provider IDs, amount, currency, pricing tier/version, status and audit history.
-- [ ] Post confirmed eligible Business entry payment into support ledger only after business rules allow it.
-- [ ] Persist support source explicitly.
-- [ ] Implement permanent non-ranking Founding Ten badge for first ten confirmed paid businesses.
-- [ ] Implement top-up selection and checkout.
-- [ ] Show current support + proposed top-up + provisional rank effect before top-up checkout.
-- [ ] Apply rank effect only after confirmed eligible support.
-- [ ] Implement refund/chargeback states removing affected rank credit and recalculating rank.
-- [ ] Prove duplicate provider events cannot double-count money.
-- [ ] Keep rank support, future rewards, advertising and Games ledgers separate.
-- [ ] Do **not** enable recipient payouts in P0.
-- [ ] Run check/lint/build and commit.
+- [x] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
+- [x] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
+- [x] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
+- [x] Implement server-side checkout creation.
+- [x] Implement payment success/return/cancel routes.
+- [x] Implement verified idempotent provider webhook processing as confirmation source of truth.
+- [x] Persist provider IDs, amount, currency, pricing tier/version, status and audit history.
+- [x] Post confirmed eligible Business entry payment into support ledger only after business rules allow it.
+- [x] Persist support source explicitly.
+- [x] Implement permanent non-ranking Founding Ten badge for first ten confirmed paid businesses.
+- [x] Implement top-up selection and checkout.
+- [x] Show current support + proposed top-up + provisional rank effect before top-up checkout.
+- [x] Apply rank effect only after confirmed eligible support.
+- [x] Implement refund/chargeback states removing affected rank credit and recalculating rank.
+- [x] Prove duplicate provider events cannot double-count money.
+- [x] Keep rank support, future rewards, advertising and Games ledgers separate.
+- [x] Do **not** enable recipient payouts in P0.
+- [x] Run check/lint/build and commit.
 
 ## P0.6 — Business Sponsored Founding Board and podium
 
-- [ ] Replace fixture ranking with persisted approved Business participants + eligible support totals.
-- [ ] Rank strictly by descending confirmed eligible promotional support.
-- [ ] Scope ranking universe explicitly to `business`.
-- [ ] Implement deterministic tie-break: earlier timestamp at tied total, then stable fallback.
+- [x] Replace fixture ranking with persisted approved Business participants + eligible support totals.
+- [x] Rank strictly by descending confirmed eligible promotional support.
+- [x] Scope ranking universe explicitly to `business`.
+- [x] Implement deterministic tie-break: earlier timestamp at tied total, then stable fallback.
 - [ ] Make tie-break/rule configurable and publicly explainable.
-- [ ] Build top-three podium from the same canonical ranking data.
-- [ ] Show approved logo, business, country, sector, verification and approved support metric.
-- [ ] Add unmistakable sponsored/commercial disclosure.
-- [ ] Implement zero-business, one-business, tie and large-board states.
-- [ ] Implement business-row/profile navigation.
-- [ ] Implement rank-change and podium-change events after committed recalculation.
-- [ ] Implement new-#1 and entered/left-top-three behavior.
-- [ ] Persist highest-rank/podium history in a replayable way where useful.
-- [ ] Ensure refunds/chargebacks cannot leave stale rank credit.
-- [ ] Ensure no Person participant can appear in Business rankings.
-- [ ] Run check/lint/build and commit.
+- [x] Build top-three podium from the same canonical ranking data.
+- [x] Show approved logo, business, country, sector, verification and approved support metric.
+- [x] Add unmistakable sponsored/commercial disclosure.
+- [x] Implement zero-business, one-business, tie and large-board states.
+- [x] Implement business-row/profile navigation.
+- [x] Implement rank-change and podium-change events after committed recalculation.
+- [x] Implement new-#1 and entered/left-top-three behavior.
+- [x] Persist highest-rank/podium history in a replayable way where useful.
+- [x] Ensure refunds/chargebacks cannot leave stale rank credit.
+- [x] Ensure no Person participant can appear in Business rankings.
+- [x] Run check/lint/build and commit.
 
 ## P0.7 — Operator/reviewer/admin workspace
 
@@ -2726,8 +2726,8 @@ Other blocks keep their boxes until each item is checked against the code.
 | P0.3 Business onboarding | done except ownership/admin transfer (founder decision) | #13–#25, #148 ARES, #150/#153/#155/#156/#158 auto-review, #152 profile |
 | P0.3P People at launch | partly: `/people`, name reservation and release, world switch | #132, #137, #165, #166 |
 | P0.4 Email | mostly done: Resend adapter, outbox, 23 templates × 20 locales, webhook, delivery events; newsletter/unsubscribe not verified | #43–#45, #92–#94, `lib/email` |
-| P0.5 Payments | mostly done: Stripe checkout, webhooks incl. refunds and disputes, idempotency, top-ups, re-entry and top-up caps, live key gated | #125, #162, `lib/preseason/stripe-test.ts`, migrations 0029–0032 |
-| P0.6 Board and podium | mostly done: approved companies on the board, search, pages, Founding Ten names | #136, #137 |
+| P0.5 Payments | done (verified item by item 2026-10-25): Stripe checkout, webhooks incl. refunds and disputes, idempotency, top-ups, re-entry and top-up caps, live key gated | #125, #162, `lib/preseason/stripe-test.ts`, migrations 0029–0032 |
+| P0.6 Board and podium | done except a configurable tie-break rule (it is fixed in `calculateBoard`: earlier total first, then id); rank, top-3/top-10, new #1, podium, overtaken and highest-rank events written after each applied payment (`lib/preseason/rank-events.ts`) | #136, #137, `lib/preseason/rules.ts` |
 | P0.7 Operator workspace | partly: `/review`, `/review/overview`, `/operator/reentry`, `/operator/topup-caps`, `/admin`, role and name CLIs | #131, #134, #159, #164, #166 |
 | P0.8 Advertising | not started | — |
 | P0.9 Website UX | largely done; full click-through audit not recorded | #128, #135, #137–#139, #160 |
@@ -2737,10 +2737,10 @@ Other blocks keep their boxes until each item is checked against the code.
 | P0.13 Security and QA | Turnstile, CSRF, rate limits, gates (`npm run gates`); manual QA and backup/rollback plan not recorded | #143, #161, #164 |
 | P0.14 Cutover | domain and production mail done; live payments gated on final payment terms | #140, #162 |
 
-**Next task:** P0.8 is the only P0 block not started, but it does not block
-the company launch. The launch-blocking next task is to verify and tick
-P0.5/P0.6 item by item, then close the gaps found, so live payments can be
-switched on. Founder decisions still open: Business ownership/admin transfer
+**Next task:** P0.5 and P0.6 are verified (2026-10-25). Next, verify P0.7
+(operator workspace) item by item the same way: it is the last launch block
+that the founder uses daily. P0.8 advertising is not started and does not block
+the company launch. Founder decisions still open: Business ownership/admin transfer
 (P0.3), final payment terms and VAT (P0.14).
 
 ### Original instructions
