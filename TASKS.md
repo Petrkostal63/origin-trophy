@@ -3597,9 +3597,11 @@ Done (local gates and a local browser run):
 - [x] Tests: `tests/name-reservation.test.ts`.
 
 Open:
-- [ ] Releasing a reservation (impersonation reports): needs an
-  operator/reviewer action with a reason and audit. Until then it is a
-  documented manual operation.
+- [x] Releasing a reservation (impersonation reports): the trusted manual CLI
+  `npm run people:release-name` (`lib/people/reservation-release.ts`), with an
+  operator, a reason and a `person.name_released` audit event in one atomic
+  import; the ordinal is kept. Documented in `docs/OPERATIONAL_ACCOUNTS.md`,
+  tested in `tests/reservation-release.test.ts`. A reviewer UI is not built.
 - [ ] Individuals' payments, public profiles and moderation: the second wave.
 - [ ] The account page still offers "start a company application" to
   individuals; the copy could be split by world.
