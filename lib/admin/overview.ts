@@ -44,6 +44,19 @@ export type MoneyTotals={confirmedMinor:number;currency:string;
   payers:number;payments:number;
   openOrders:number;disputedMinor:number}[];
 
+/**
+ * What the operator watches day to day (P0.7): mail that did not go out,
+ * addresses the provider stopped, the live Founding Ten, and the latest audit
+ * events. Read only, like the rest of the page; the audit list shows what was
+ * done and whether a person or the system did it, never the details, which
+ * can hold notes and addresses.
+ */
+export type Operations={
+  mail:{failedWeek:number;pending:number;suppressed:number};
+  foundingTen:{ordinal:number;companyName:string}[];
+  audit:{action:string;at:number;byPerson:boolean}[];
+};
+
 export type Overview={
   applications:ApplicationCounts;
   refused:RefusedApplication[];
@@ -52,6 +65,8 @@ export type Overview={
   people:PeopleCounts;
   /** Null when the viewer is a reviewer without the operator role. */
   money:MoneyTotals|null;
+  /** Null when the viewer is a reviewer without the operator role. */
+  operations:Operations|null;
 };
 
 const count=(rows:{state:string;n:number}[],state:string):number=>
@@ -130,7 +145,9 @@ export class OverviewService {
       WHERE o.mode='live' AND o.provider_closed_at IS NULL AND o.expires_at>?
         AND NOT EXISTS (SELECT 1 FROM support_records s WHERE s.order_id=o.id)
       GROUP BY o.currency`).bind(now).all<{currency:string;n:number}>():null;
+    const operations=operator?await this.#operations(now):null;
     return {
+      operations,
       applications:{draft:count(states.results,"draft"),submitted:count(states.results,"submitted"),
         underReview:count(states.results,"under_review"),changesRequested:count(states.results,"changes_requested"),
         accepted:count(states.results,"accepted"),rejected:count(states.results,"rejected")},
@@ -160,6 +177,28 @@ export class OverviewService {
             rows.push({currency,confirmedMinor:0,payers:0,payments:0,openOrders:n,disputedMinor:0});
         return rows;
       })(),
+    };
+  }
+
+  async #operations(now:number):Promise<Operations> {
+    const weekAgo=now-7*86_400_000;
+    const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox"];
+    const [mail,suppressed,founding,audit]=await Promise.all([
+      this.#db.prepare(`SELECT SUM(failed) AS failed, SUM(pending) AS pending FROM (${outboxes.map(table=>
+        `SELECT SUM(CASE WHEN state='failed' AND created_at>? THEN 1 ELSE 0 END) AS failed,
+          SUM(CASE WHEN state='pending' THEN 1 ELSE 0 END) AS pending FROM ${table}`).join(" UNION ALL ")})`)
+        .bind(...outboxes.map(()=>weekAgo)).first<{failed:number|null;pending:number|null}>(),
+      this.#db.prepare("SELECT COUNT(*) AS n FROM mail_suppressions").first<{n:number}>(),
+      // Live mode only, the same rule as the money: a test entry is not a founder.
+      this.#db.prepare(`SELECT f.ordinal, c.name AS companyName FROM founding_entries f JOIN companies c ON c.id=f.company_id
+        WHERE f.mode='live' AND f.founding_ten=1 ORDER BY f.ordinal`).all<{ordinal:number;companyName:string}>(),
+      this.#db.prepare("SELECT action, created_at AS at, actor_id IS NOT NULL AS byPerson FROM audit_events ORDER BY created_at DESC, id DESC LIMIT 30")
+        .all<{action:string;at:number;byPerson:number}>(),
+    ]);
+    return {
+      mail:{failedWeek:Number(mail?.failed??0),pending:Number(mail?.pending??0),suppressed:Number(suppressed?.n??0)},
+      foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
+      audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
     };
   }
 }

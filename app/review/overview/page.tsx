@@ -24,7 +24,7 @@ export default async function OverviewPage() {
   const t=overviewCopy(locale);
   const page=locale==="cs"?"cs":"en";
   if(result.state!=="ok")return <main className="flow-page" lang={page}><h1>{t.title}</h1><p>{t.unavailable}</p></main>;
-  const {applications,refused,verification,automation,people,money}=result.overview;
+  const {applications,refused,verification,automation,people,money,operations}=result.overview;
   const number=new Intl.NumberFormat(locale);
   const amount=(minor:number,currency:string)=>
     new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:0}).format(minor/100);
@@ -81,5 +81,21 @@ export default async function OverviewPage() {
           {row.disputedMinor>0&&<p className="overview-reason"><span>{t.disputed}:</span> {amount(row.disputedMinor,row.currency)}</p>}
         </div>)}
     </section>
+
+    {/* Operator only: the operations section is null for a company reviewer. */}
+    {operations&&<section className="overview-card">
+      <h2>{t.operations}</h2>
+      {rows([[t.mailFailed,operations.mail.failedWeek],[t.mailPending,operations.mail.pending],[t.mailSuppressed,operations.mail.suppressed]])}
+      <h3>{t.foundingTen}</h3>
+      {operations.foundingTen.length===0?<p>{t.foundingTenEmpty}</p>:<ol className="overview-list">
+        {operations.foundingTen.map(row=><li key={row.ordinal}>{number.format(row.ordinal)}. <bdi translate="no">{row.companyName}</bdi></li>)}
+      </ol>}
+      <h3>{t.audit}</h3>
+      <ul className="overview-list">
+        {operations.audit.map((row,at)=><li key={`${row.at}-${at}`}>
+          <code>{row.action}</code> · {day.format(new Date(row.at))} · {row.byPerson?t.byPerson:t.bySystem}
+        </li>)}
+      </ul>
+    </section>}
   </main>;
 }

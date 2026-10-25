@@ -2101,25 +2101,33 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.7 — Operator/reviewer/admin workspace
 
-- [ ] Application queue and detail.
-- [ ] Approve / reject / request changes.
-- [ ] Business/domain/work-email verification controls.
-- [ ] Business profile + brand asset approval.
+- [x] Application queue and detail.
+- [x] Approve / reject / request changes.
+- [x] Business/domain/work-email verification controls.
+- [x] Business profile + brand asset approval.
 - [ ] Public-visibility controls.
 - [ ] User/business role inspection and permitted management.
 - [ ] Payment/provider/support ledger visibility.
 - [ ] Eligible-support and ranking-eligibility visibility.
 - [ ] Refund/chargeback visibility.
 - [ ] Pricing/cohort/campaign configuration.
-- [ ] Founding Ten status inspection.
+- [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
 - [ ] Email event/failure visibility and safe resend.
 - [ ] Marketing consent/suppression visibility.
-- [ ] Audit log.
-- [ ] Require reason + audit event for dangerous overrides.
-- [ ] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
+- [x] Audit log.
+- [x] Require reason + audit event for dangerous overrides.
+- [x] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
 - [ ] Eliminate ordinary launch workflows requiring direct DB editing.
 - [ ] Run check/lint/build and commit.
+
+> Verified 2026-10-25: queue, decisions, verification, brand assets live at
+> `/review`; Founding Ten, the latest 30 audit events (action, time, person or
+> system) and mail failures/suppressions on `/review/overview` (operator only);
+> reasons and audit on re-entry, top-up caps, role grants and name releases;
+> `operator_migration` has no write path at all. Open: per-company ledger and
+> refund detail, safe mail resend, role inspection in the UI, visibility,
+> pricing and tie-break configuration, consent visibility.
 
 ## P0.8 — Advertising inventory
 
@@ -2728,7 +2736,7 @@ Other blocks keep their boxes until each item is checked against the code.
 | P0.4 Email | mostly done: Resend adapter, outbox, 23 templates × 20 locales, webhook, delivery events; newsletter/unsubscribe not verified | #43–#45, #92–#94, `lib/email` |
 | P0.5 Payments | done (verified item by item 2026-10-25): Stripe checkout, webhooks incl. refunds and disputes, idempotency, top-ups, re-entry and top-up caps, live key gated | #125, #162, `lib/preseason/stripe-test.ts`, migrations 0029–0032 |
 | P0.6 Board and podium | done except a configurable tie-break rule (it is fixed in `calculateBoard`: earlier total first, then id); rank, top-3/top-10, new #1, podium, overtaken and highest-rank events written after each applied payment (`lib/preseason/rank-events.ts`) | #136, #137, `lib/preseason/rules.ts` |
-| P0.7 Operator workspace | partly: `/review`, `/review/overview`, `/operator/reentry`, `/operator/topup-caps`, `/admin`, role and name CLIs | #131, #134, #159, #164, #166 |
+| P0.7 Operator workspace | 8 of 19 verified 2026-10-25 (see the note under P0.7); partly: `/review`, `/review/overview`, `/operator/reentry`, `/operator/topup-caps`, `/admin`, role and name CLIs | #131, #134, #159, #164, #166 |
 | P0.8 Advertising | not started | — |
 | P0.9 Website UX | largely done; full click-through audit not recorded | #128, #135, #137–#139, #160 |
 | P0.10 PWA | manifest, icons, service worker, shortcuts; installed-PWA QA not recorded | `public/manifest.webmanifest`, #142 |
@@ -2737,9 +2745,9 @@ Other blocks keep their boxes until each item is checked against the code.
 | P0.13 Security and QA | Turnstile, CSRF, rate limits, gates (`npm run gates`); manual QA and backup/rollback plan not recorded | #143, #161, #164 |
 | P0.14 Cutover | domain and production mail done; live payments gated on final payment terms | #140, #162 |
 
-**Next task:** P0.5 and P0.6 are verified (2026-10-25). Next, verify P0.7
-(operator workspace) item by item the same way: it is the last launch block
-that the founder uses daily. P0.8 advertising is not started and does not block
+**Next task:** P0.5, P0.6 and P0.7 are verified (2026-10-25). The P0.7 gap
+that matters first at launch is a safe resend of failed mail; then a
+per-company view of payments, refunds and disputes for the operator. P0.8 advertising is not started and does not block
 the company launch. Founder decisions still open: Business ownership/admin transfer
 (P0.3), final payment terms and VAT (P0.14).
 
