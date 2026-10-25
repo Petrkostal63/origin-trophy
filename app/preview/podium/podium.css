@@ -1,0 +1,32 @@
+/* Concept A preview (app/preview/podium). Company look: night, gold, serif. */
+.podium-preview-page { background:#0a0a0c; color:#f4f1ea; }
+.podium-scroll { position:relative; --podium-labels:1; --podium-action:1; }
+.podium-scroll[data-mode="scroll"] { height:340vh; --podium-labels:0; --podium-action:0; }
+.podium-scroll-sticky { position:relative; display:flex; flex-direction:column; justify-content:center; gap:1rem; padding:2rem 16px; min-height:100svh; box-sizing:border-box; }
+.podium-scroll[data-mode="scroll"] .podium-scroll-sticky { position:sticky; top:0; height:100svh; overflow:hidden; }
+.podium-scroll-stage { position:relative; width:100%; max-width:960px; margin:0 auto; aspect-ratio:16/9; }
+@media (max-width:700px) { .podium-scroll-stage { aspect-ratio:4/3; } }
+.podium-scroll-stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+/* The CSS podium, hidden once the WebGL canvas is in place. */
+.podium-scroll-fallback { position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; gap:2%; padding-bottom:6%; }
+.podium-scroll[data-gl] .podium-scroll-fallback { display:none; }
+.podium-scroll-fallback span { width:26%; background:linear-gradient(160deg,#f2e5c9,#cfb58d 40%,#7d6640); box-shadow:0 0 60px rgba(207,181,141,.18); }
+.podium-scroll-fallback [data-rank="1"] { height:70%; }
+.podium-scroll-fallback [data-rank="2"] { height:50%; opacity:.85; }
+.podium-scroll-fallback [data-rank="3"] { height:37%; opacity:.72; }
+.podium-scroll-labels { width:100%; max-width:960px; margin:0 auto; opacity:var(--podium-labels); transform:translateY(calc((1 - var(--podium-labels)) * 12px)); }
+.podium-scroll-places { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:2%; text-align:center; }
+.podium-scroll-places li { min-width:0; overflow-wrap:anywhere; }
+.podium-scroll-places h2 { font-family:var(--font-display); font-weight:400; font-size:clamp(1rem,2.4vw,1.6rem); margin:.2rem 0; color:#f2e5c9; }
+.podium-scroll-places p { margin:.15rem 0; font-size:.85rem; color:#b9b4a8; }
+.podium-scroll-rank { display:block; font-family:var(--font-display); font-size:clamp(1.6rem,4vw,2.6rem); color:#cfb58d; }
+.podium-scroll-places [data-empty] .podium-scroll-rank { opacity:.4; }
+.podium-scroll-copy { text-align:center; max-width:40rem; margin:1rem auto 0; }
+.podium-scroll-copy h2, .podium-scroll-cta h2 { font-family:var(--font-display); font-weight:400; color:#f2e5c9; }
+html[dir="rtl"] .podium-scroll-copy h2, html[dir="rtl"] .podium-scroll-cta h2, html[dir="rtl"] .podium-scroll-places h2 { font-family:Tahoma,Arial,sans-serif; }
+.podium-scroll-action { padding:3rem 16px 4rem; }
+/* The action follows the track in normal flow; it fades in as the track ends. */
+.podium-scroll[data-mode="scroll"] .podium-scroll-action { margin-top:-40vh; position:relative; opacity:var(--podium-action); }
+.podium-scroll-cta { max-width:40rem; margin:0 auto; text-align:center; }
+.podium-scroll-disclosure { max-width:960px; margin:0 auto; padding:0 16px 3rem; }
+@media (max-width:700px) { .podium-scroll-places p { font-size:.75rem; } }
