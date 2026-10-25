@@ -91,6 +91,15 @@ export default async function OverviewPage() {
       {operations.foundingTen.length===0?<p>{t.foundingTenEmpty}</p>:<ol className="overview-list">
         {operations.foundingTen.map(row=><li key={row.ordinal}>{number.format(row.ordinal)}. <bdi translate="no">{row.companyName}</bdi></li>)}
       </ol>}
+      <h3>{t.rolesTitle}</h3>
+      <p className="flow-note">{t.rolesNote}</p>
+      <ul className="overview-list">
+        {operations.roles.map(row=><li key={row.email}><bdi translate="no">{row.email}</bdi> · <code>{row.roles.join(", ")}</code>{row.disabled&&<> · {t.disabledAccount}</>}</li>)}
+      </ul>
+      <h3>{t.consentsTitle}</h3>
+      {rows([[t.newsletterGranted,operations.consents.newsletterGranted],[t.newsletterRevoked,operations.consents.newsletterRevoked],
+        [t.waitlistUnsubscribed,operations.consents.waitlistUnsubscribed],[t.bounced,operations.consents.bounced],
+        [t.suppressedAddr,operations.consents.suppressed],[t.complained,operations.consents.complained]])}
       <h3>{t.companyMoney}</h3>
       {operations.companyMoney.length===0?<p>{t.companyMoneyEmpty}</p>:<div className="legal-table"><table>
         <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>

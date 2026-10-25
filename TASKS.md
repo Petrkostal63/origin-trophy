@@ -2105,8 +2105,8 @@ model already carries both participant types and separate ranking universes.
 - [x] Approve / reject / request changes.
 - [x] Business/domain/work-email verification controls.
 - [x] Business profile + brand asset approval.
-- [ ] Public-visibility controls.
-- [ ] User/business role inspection and permitted management.
+- [x] Public-visibility controls. (Verified 2026-10-25: a reviewer hides or restores a company profile with a reason, `ProfileService.setHidden`; an acceptance can be revoked in `lib/preseason/company-workflow.ts`.)
+- [x] User/business role inspection and permitted management. (2026-10-25: platform roles listed on `/review/overview`; granting stays the audited CLI. Company member roles are managed by Owners in the product.)
 - [x] Payment/provider/support ledger visibility. (2026-10-25: live money per company from the ledger on `/review/overview`, operator only.)
 - [ ] Eligible-support and ranking-eligibility visibility.
 - [x] Refund/chargeback visibility. (2026-10-25: refunded and charged-back amounts per company, net, same table.)
@@ -2114,7 +2114,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
 - [x] Email event/failure visibility and safe resend. (2026-10-25: failed counts and suppressions on `/review/overview`; failed application mail resent by an operator with a reason and audit, `lib/email/resend-failed.ts`. Account and waitlist mail are not resendable by design: their links expire and the person requests a new one.)
-- [ ] Marketing consent/suppression visibility.
+- [x] Marketing consent/suppression visibility. (2026-10-25: consent and suppression counts on `/review/overview`.)
 - [x] Audit log.
 - [x] Require reason + audit event for dangerous overrides.
 - [x] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
@@ -2125,8 +2125,8 @@ model already carries both participant types and separate ranking universes.
 > `/review`; Founding Ten, the latest 30 audit events (action, time, person or
 > system) and mail failures/suppressions on `/review/overview` (operator only);
 > reasons and audit on re-entry, top-up caps, role grants and name releases;
-> `operator_migration` has no write path at all. Open: role inspection in the UI, visibility,
-> pricing and tie-break configuration, consent visibility.
+> `operator_migration` has no write path at all. Open after #172-#174: pricing and tie-break
+> configuration (founder decisions), and P0.7 sign-off.
 
 ## P0.8 — Advertising inventory
 

@@ -249,6 +249,16 @@ test("operations are for the operator only: failed mail, suppressions, the live 
   assert.ok(!JSON.stringify(operations.audit).includes("secret"),"details are never shown");
 });
 
+test("roles and consent counts are shown to the operator only",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare("INSERT INTO mail_suppressions(email,reason,source_event_id,created_at) VALUES ('x@y.z','complained','e',1)").run();
+  const service=new OverviewService(adapter(sql));
+  assert.equal((await service.read("reviewer",NOW)).operations,null);
+  const ops=(await service.read("operator",NOW)).operations!;
+  assert.deepEqual(ops.roles,[{email:"o@ot.cz",roles:["operator","reviewer"],disabled:false},{email:"r@ot.cz",roles:["reviewer"],disabled:false}]);
+  assert.deepEqual(ops.consents,{newsletterGranted:0,newsletterRevoked:0,waitlistUnsubscribed:0,bounced:0,suppressed:0,complained:1});
+});
+
 test("money per company: live ledger only, net of refunds, operator only",async()=>{
   const sql=migratedDatabase();seed(sql);
   const {order}=seedMoney(sql);
