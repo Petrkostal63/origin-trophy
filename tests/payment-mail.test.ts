@@ -122,7 +122,22 @@ test("a top-up mails support_topup_confirmed, and a refund or chargeback mails p
   await reconcile("evt_won",id,paid(id,10000,{refundedMinor:4000,disputes:[{status:"won",amountMinor:6000}]}));
   await projectPaymentMail(db,NOW+4000,{includeTestMode:false});
   assert.deepEqual(outbox(sql).map(row=>`${row.purpose} ${row.amount}`).sort(),
-    ["payment_refunded €40.00","payment_refunded €60.00","support_topup_confirmed €100.00"]);
+    ["payment_refunded €40.00","support_topup_confirmed €100.00"],"an open dispute that is then won mails nothing");
+  sql.close();
+});
+
+test("a lost dispute mails payment_refunded once; an open one mails nothing (review of #180)",async()=>{
+  const {sql,db,company,order,reconcile}=setup();
+  company("acme");
+  const id=await order("acme",10000,"live","topup");
+  await reconcile("evt_paid",id,paid(id,10000));
+  await reconcile("evt_open",id,paid(id,10000,{disputes:[{status:"open",amountMinor:10000}]}));
+  await projectPaymentMail(db,NOW+4000,{includeTestMode:false});
+  assert.deepEqual(outbox(sql).map(row=>row.purpose),["support_topup_confirmed"]);
+  await reconcile("evt_lost",id,paid(id,10000,{disputes:[{status:"lost",amountMinor:10000}]}));
+  await projectPaymentMail(db,NOW+5000,{includeTestMode:false});
+  await projectPaymentMail(db,NOW+6000,{includeTestMode:false});
+  assert.deepEqual(outbox(sql).map(row=>`${row.purpose} ${row.amount}`).sort(),["payment_refunded €100.00","support_topup_confirmed €100.00"]);
   sql.close();
 });
 

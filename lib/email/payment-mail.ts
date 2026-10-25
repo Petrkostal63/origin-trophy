@@ -49,15 +49,21 @@ export function formatAmount(amountMinor:number,currency:string,locale:string):s
 
 type Candidate={eventId:string;orderId:string;kind:string;mode:"test"|"live";currency:string;companyId:string;
   companyName:string;confirmedMinor:number;reversedMinor:number;prevConfirmed:number|null;prevReversed:number|null;
+  /** The payment state's own kind: confirmed, refunded, disputed or reinstated. */
+  stateKind:string;lostMinor:number;prevLost:number|null;
   recordedAt:number;accountId:string;email:string;disabledAt:number|null;locale:string};
 
 /** Which mails one payment state sends, with the amount each is about. */
-export function paymentMailsFor(row:Pick<Candidate,"kind"|"confirmedMinor"|"reversedMinor"|"prevConfirmed"|"prevReversed">):
+export function paymentMailsFor(row:Pick<Candidate,"kind"|"stateKind"|"confirmedMinor"|"reversedMinor"|"prevConfirmed"|"prevReversed"|"lostMinor"|"prevLost">):
   {purpose:PaymentMailPurpose;amountMinor:number}[] {
   const mails:{purpose:PaymentMailPurpose;amountMinor:number}[]=[];
   if((row.prevConfirmed??0)===0&&row.confirmedMinor>0)
     mails.push({purpose:row.kind==="topup"?"support_topup_confirmed":"payment_confirmed",amountMinor:row.confirmedMinor});
-  const taken=row.reversedMinor-(row.prevReversed??0);
+  // Only money that is gone for good is mailed as taken back: a refund, or a
+  // dispute the company lost. An open dispute is neither (review of #180): it
+  // may still be won, so it sends nothing, and a lost one mails once, by
+  // the growth of `lost_minor`.
+  const taken=row.stateKind==="disputed"?(row.lostMinor??0)-(row.prevLost??0):row.reversedMinor-(row.prevReversed??0);
   if(taken>0)mails.push({purpose:"payment_refunded",amountMinor:taken});
   return mails;
 }
@@ -71,16 +77,20 @@ export async function projectPaymentMail(db:Database,now:number,options:{include
   const rows=await db.prepare(`SELECT e.id AS eventId,o.id AS orderId,o.kind,o.mode,o.currency,o.company_id AS companyId,
       c.name AS companyName,e.confirmed_minor AS confirmedMinor,e.reversed_minor AS reversedMinor,
       prev.confirmed_minor AS prevConfirmed,prev.reversed_minor AS prevReversed,e.recorded_at AS recordedAt,
+      e.kind AS stateKind,e.lost_minor AS lostMinor,prev.lost_minor AS prevLost,
       a.id AS accountId,a.email,a.disabled_at AS disabledAt,a.preferred_locale AS locale
     FROM payment_events e
     JOIN payment_orders o ON o.id=e.order_id
     JOIN companies c ON c.id=o.company_id
     LEFT JOIN payment_events prev ON prev.order_id=e.order_id AND prev.sequence=e.sequence-1
     LEFT JOIN payment_terms_acceptances t ON t.order_id=o.id
-    JOIN accounts a ON a.id=COALESCE(t.account_id,(SELECT m.account_id FROM memberships m
+    JOIN accounts a ON a.id=COALESCE((SELECT t.account_id WHERE EXISTS (SELECT 1 FROM memberships cur
+        WHERE cur.company_id=o.company_id AND cur.account_id=t.account_id)),(SELECT m.account_id FROM memberships m
       WHERE m.company_id=o.company_id AND m.role='owner' ORDER BY m.created_at,m.account_id LIMIT 1))
     WHERE e.recorded_at>=? AND o.kind IN ('entry','topup') AND (o.mode='live' OR ?=1)
-      AND (COALESCE(prev.confirmed_minor,0)=0 OR e.reversed_minor>COALESCE(prev.reversed_minor,0))
+      AND ((COALESCE(prev.confirmed_minor,0)=0 AND e.confirmed_minor>0)
+        OR (e.kind<>'disputed' AND e.reversed_minor>COALESCE(prev.reversed_minor,0))
+        OR (e.kind='disputed' AND e.lost_minor>COALESCE(prev.lost_minor,0)))
       AND NOT EXISTS (SELECT 1 FROM payment_mail_outbox p WHERE p.event_id=e.id)
     ORDER BY e.recorded_at,e.id LIMIT ?`)
     .bind(now-MAX_PAYMENT_MAIL_AGE_MS,options.includeTestMode?1:0,Math.min(Math.max(options.limit??50,1),200))
