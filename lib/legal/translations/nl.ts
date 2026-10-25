@@ -233,6 +233,43 @@ Een logo verschijnt pas openbaar nadat het bedrijf bevestigt dat het getoond mag
 
 Als we ontdekken dat gegevens onjuist zijn of dat iemand zonder bevoegdheid heeft aangevraagd, kunnen we de aanvraag afwijzen of het bedrijf van het bord halen. Is je bedrijf zonder jouw medeweten verschenen, schrijf dan naar office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Verboden branches en inhoud
+
+Geldig vanaf 25 oktober 2026. De Tsjechische versie prevaleert; dit is een vertaling.
+
+## Bedrijven die niet aan het bord mogen deelnemen
+
+- Illegale goederen of diensten.
+- De verkoop van wapens of explosieven.
+- Drugs.
+- Erotische of seksuele diensten.
+- Gokken zonder vergunning.
+- Piramide- of multilevelmarketingsystemen en snel-rijk-schema's.
+- Niet-geregistreerde financiële diensten en de verkoop van cryptotokens.
+- Haat of extremisme.
+- Namaakproducten.
+- Alles wat sancties schendt.
+
+## Inhoud die niet in namen, logo's, teksten en links mag staan
+
+- Zich voordoen als een andere persoon of een ander bedrijf.
+- Merken of logo's van anderen zonder recht.
+- Haatdragende inhoud.
+- Expliciete inhoud.
+- Misleidende beweringen.
+- Links naar malware of phishing.
+
+## Wat wij doen
+
+- Wij wijzen de aanvraag af, verbergen het profiel van het bedrijf of verwijderen het van het bord.
+- Als het bedrijf deze regels niet heeft geschonden, betalen wij terug volgens het terugbetalingsbeleid.
+- Als een bedrijf een betaling bij zijn bank betwist, blijft de regel uit het terugbetalingsbeleid gelden: de steun telt mee tot het geschil is beslist en wordt verwijderd als het bedrijf wint.
+
+## Hoe meld je iets
+
+Zie je een bedrijf of inhoud die deze regels schendt, schrijf dan naar office@origintrophy.com.
+`,
 },
 terms:{
   title:"Deelnamevoorwaarden voor bedrijven",

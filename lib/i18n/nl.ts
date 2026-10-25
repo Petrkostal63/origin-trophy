@@ -57,6 +57,7 @@ commercial: Commerciële toelichting
 preseason: Regels voorseizoen
 refunds: Terugbetalingen
 verification: Bedrijfsverificatie
+prohibited: Verboden branches en inhoud
 draft: CONCEPT VÓÓR LANCERING · ONDER VOORBEHOUD VAN CONTROLE
 draftDesc: Deze pagina beschrijft het geplande product. Definitieve gecontroleerde voorwaarden verschijnen vóór registratie en betalingen openen.
 termsText: Exploitant, contactgegevens, contractvoorwaarden en geschillenprocedure worden vóór betaalde deelname gepubliceerd. Het voorseizoen biedt aangeduide promotionele zichtbaarheid; Games en de jaarlijkse competitietrofee staan los daarvan.

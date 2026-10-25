@@ -1,5 +1,5 @@
 /**
- * The four footer policies that were still drafts (founder request,
+ * The footer policies that were still drafts (founder request,
  * 2026-10-15): the commercial disclosure, the pre-season rules, refunds and
  * verification. Czech (prevailing) and English, rendered by
  * components/legal-document.tsx.
@@ -14,7 +14,7 @@
  * reviewed these texts and the pages say nothing about legal approval.
  */
 export const POLICIES_VERSION="2026-10-15";
-export type PolicySlug="commercial"|"preseason"|"refunds"|"verification";
+export type PolicySlug="commercial"|"preseason"|"refunds"|"verification"|"prohibited";
 
 const CS:Record<PolicySlug,string>={
 commercial:String.raw`
@@ -159,6 +159,43 @@ Logo se veřejně ukáže až poté, co firma potvrdí, že ho smíme zobrazit, 
 ## Když něco nesedí
 
 Pokud zjistíme, že údaje nejsou pravdivé nebo firmu přihlásil někdo bez oprávnění, můžeme přihlášku zamítnout nebo firmu ze žebříčku odebrat. Pokud se tvoje firma objevila bez tvého vědomí, napiš na office@origintrophy.com.
+`,
+prohibited:String.raw`
+# Zakázané obory a obsah
+
+Účinné od 25. 10. 2026. Rozhodující je tato česká verze.
+
+## Firmy, které se nemohou přidat na žebříček
+
+- Nezákonné zboží nebo služby.
+- Prodej zbraní nebo výbušnin.
+- Drogy.
+- Erotické nebo sexuální služby.
+- Hazard bez licence.
+- Letákové a pyramidové systémy, multi-level marketing a schémata rychlého zbohatnutí.
+- Neregistrované finanční služby a prodej kryptoměnových tokenů.
+- Nenávist nebo extremismus.
+- Padělané zboží.
+- Cokoli, co porušuje sankce.
+
+## Obsah, který se nesmí objevit v názvech, logech, textech a odkazech
+
+- Vydávání se za jinou osobu nebo firmu.
+- Cizí ochranná známka nebo logo bez práva je použít.
+- Nenávistný obsah.
+- Explicitní obsah.
+- Klamavá tvrzení.
+- Odkazy na škodlivý software nebo phishing.
+
+## Co děláme
+
+- Přihlášku odmítneme, profil firmy skryjeme nebo firmu z žebříčku odstraníme.
+- Pokud firma tato pravidla neporušila, peníze vrátíme podle pravidel vrácení plateb.
+- Pokud firma platbu zpochybní u banky, platí dál pravidlo z vrácení plateb: podpora se počítá do rozhodnutí sporu a při výhře firmy se odečte.
+
+## Jak to nahlásit
+
+Pokud vidíš firmu nebo obsah, který tato pravidla porušuje, napiš na office@origintrophy.com.
 `,
 };
 
@@ -306,9 +343,46 @@ A logo appears publicly only after the company confirms it may be shown and a re
 
 If we find that details are untrue or that someone applied without the right to, we may reject the application or remove the company from the board. If your company appeared without your knowledge, write to office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Prohibited businesses and content
+
+Effective 25 October 2026. The Czech version prevails; this is a translation.
+
+## Businesses that may not join the board
+
+- Illegal goods or services.
+- The sale of weapons or explosives.
+- Drugs.
+- Adult or sexual services.
+- Gambling without a licence.
+- Pyramid and multi-level marketing schemes and get-rich-quick schemes.
+- Unregistered financial services and the sale of crypto tokens.
+- Hate or extremism.
+- Counterfeit goods.
+- Anything that violates sanctions.
+
+## Content that may not appear in names, logos, texts and links
+
+- Impersonating another person or company.
+- Another party's trademark or logo used without the right to.
+- Hateful content.
+- Explicit content.
+- Misleading claims.
+- Links to malware or phishing.
+
+## What we do
+
+- We reject the application, hide the company's profile or remove the company from the board.
+- Where the company did not breach these rules, we refund according to the refund policy.
+- If a company disputes a payment with its bank, the rule in the refund policy still applies: the support counts until the dispute is decided and is removed if the company wins.
+
+## How to report
+
+If you see a company or content that breaks these rules, write to office@origintrophy.com.
+`,
 };
 
-export const POLICY_SLUGS:readonly PolicySlug[]=["commercial","preseason","refunds","verification"];
+export const POLICY_SLUGS:readonly PolicySlug[]=["commercial","preseason","refunds","verification","prohibited"];
 export function isPolicySlug(slug:string):slug is PolicySlug {
   return (POLICY_SLUGS as readonly string[]).includes(slug);
 }

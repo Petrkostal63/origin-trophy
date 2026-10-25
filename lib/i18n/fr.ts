@@ -57,6 +57,7 @@ commercial: Information commerciale
 preseason: Règles de présaison
 refunds: Remboursements
 verification: Vérification des entreprises
+prohibited: Secteurs et contenus interdits
 draft: PROJET AVANT LANCEMENT · SOUMIS À RÉVISION
 draftDesc: Cette page décrit le produit prévu. Les conditions finales révisées seront publiées avant l’ouverture des inscriptions et paiements.
 termsText: L’identité de l’opérateur, ses coordonnées, les conditions contractuelles et le règlement des litiges seront publiés avant la participation payante. La présaison offre une visibilité promotionnelle signalée ; les Games et le trophée compétitif annuel sont distincts.

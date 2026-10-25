@@ -233,6 +233,43 @@ Ein Logo erscheint öffentlich erst, nachdem die Firma bestätigt hat, dass es g
 
 Stellen wir fest, dass Angaben unwahr sind oder jemand ohne Berechtigung einen Antrag gestellt hat, können wir den Antrag ablehnen oder die Firma vom Board entfernen. Ist deine Firma ohne dein Wissen erschienen, schreib an office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Verbotene Branchen und Inhalte
+
+Gültig ab 25. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechische Fassung.
+
+## Unternehmen, die dem Board nicht beitreten dürfen
+
+- Illegale Waren oder Dienstleistungen.
+- Der Verkauf von Waffen oder Sprengstoffen.
+- Drogen.
+- Erotische oder sexuelle Dienstleistungen.
+- Glücksspiel ohne Lizenz.
+- Schneeball- und Multi-Level-Marketing-Systeme sowie Schnellreich-Versprechen.
+- Nicht registrierte Finanzdienstleistungen und der Verkauf von Krypto-Token.
+- Hass oder Extremismus.
+- Gefälschte Waren.
+- Alles, was gegen Sanktionen verstößt.
+
+## Inhalte, die in Namen, Logos, Texten und Links nicht erscheinen dürfen
+
+- Die Nachahmung einer anderen Person oder Firma.
+- Fremde Marken oder Logos ohne Berechtigung.
+- Hassinhalte.
+- Explizite Inhalte.
+- Irreführende Aussagen.
+- Links zu Schadsoftware oder Phishing.
+
+## Was wir tun
+
+- Wir lehnen den Antrag ab, blenden das Profil der Firma aus oder entfernen sie vom Board.
+- Hat die Firma gegen diese Regeln nicht verstoßen, erstatten wir nach den Erstattungsregeln.
+- Bestreitet eine Firma eine Zahlung bei ihrer Bank, gilt weiter die Regel der Erstattungsregeln: Die Unterstützung zählt bis zur Entscheidung des Streits und wird entfernt, wenn die Firma gewinnt.
+
+## So meldest du etwas
+
+Siehst du eine Firma oder einen Inhalt, die gegen diese Regeln verstoßen, schreib an office@origintrophy.com.
+`,
 },
 terms:{
   title:"Teilnahmebedingungen für Firmen",

@@ -233,6 +233,43 @@ Logo tampil secara publik hanya setelah perusahaan mengonfirmasi logo boleh dita
 
 Jika kami menemukan bahwa data tidak benar atau seseorang mengajukan tanpa hak, kami dapat menolak pengajuan atau menghapus perusahaan dari papan. Jika perusahaan Anda muncul tanpa sepengetahuan Anda, tulis ke office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Bidang usaha dan konten yang dilarang
+
+Berlaku mulai 25 Oktober 2026. Versi Ceko yang berlaku; ini adalah terjemahan.
+
+## Perusahaan yang tidak boleh bergabung di papan
+
+- Barang atau jasa ilegal.
+- Penjualan senjata atau bahan peledak.
+- Narkoba.
+- Layanan dewasa atau seksual.
+- Perjudian tanpa izin.
+- Skema piramida atau multi-level marketing dan skema cepat kaya.
+- Layanan keuangan tidak terdaftar dan penjualan token kripto.
+- Kebencian atau ekstremisme.
+- Barang palsu.
+- Segala hal yang melanggar sanksi.
+
+## Konten yang tidak boleh muncul di nama, logo, teks, dan tautan
+
+- Menyamar sebagai orang atau perusahaan lain.
+- Merek dagang atau logo pihak lain tanpa hak.
+- Konten kebencian.
+- Konten eksplisit.
+- Klaim yang menyesatkan.
+- Tautan ke malware atau phishing.
+
+## Yang kami lakukan
+
+- Kami menolak pendaftaran, menyembunyikan profil perusahaan, atau menghapusnya dari papan.
+- Jika perusahaan tidak melanggar aturan ini, kami mengembalikan dana sesuai kebijakan pengembalian dana.
+- Jika perusahaan menyengketakan pembayaran ke banknya, aturan kebijakan pengembalian dana tetap berlaku: dukungan dihitung sampai sengketa diputuskan dan dihapus jika perusahaan menang.
+
+## Cara melapor
+
+Jika Anda melihat perusahaan atau konten yang melanggar aturan ini, tulis ke office@origintrophy.com.
+`,
 },
 terms:{
   title:"Ketentuan partisipasi untuk perusahaan",

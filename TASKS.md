@@ -2247,7 +2247,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Complete Verification explanation page. (Verified 2026-10-25: /policies/verification.)
 - [ ] Complete Contact/Support flow + confirmation.
 - [x] Add cookie/analytics disclosure where required. (Verified 2026-10-25: privacy policy §7; no analytics cookies.)
-- [ ] Add prohibited Business/category policy placeholder for final review.
+- [x] Add prohibited Business/category policy placeholder for final review. Published as the fifth policy `/policies/prohibited` (Czech + English in `lib/legal/policies.ts`, translated in all 18 `lib/legal/translations/*.ts`, linked in the footer in all 20 languages). Factual placeholder only: no legal approval is claimed, and counsel still has to finalize the category list (see the open "Finalize prohibited content/category policy" item).
 - [x] State that sponsored rank is not an independent quality assessment or official Games result. (Verified 2026-10-25: commercial disclosure, How it works.)
 - [x] Never claim final legal/trademark clearance before it exists. (Verified 2026-10-25: no page claims legal or trademark clearance.)
 - [ ] Run check/lint/build and commit.

@@ -233,6 +233,43 @@ Un logo n'apparaît publiquement qu'après que l'entreprise a confirmé qu'il pe
 
 Si nous constatons que des informations sont fausses ou que quelqu'un a candidaté sans en avoir le droit, nous pouvons rejeter la candidature ou retirer l'entreprise du tableau. Si votre entreprise est apparue à votre insu, écrivez à office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Secteurs et contenus interdits
+
+En vigueur le 25 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
+
+## Entreprises qui ne peuvent pas rejoindre le classement
+
+- Biens ou services illégaux.
+- La vente d'armes ou d'explosifs.
+- Les drogues.
+- Les services pour adultes ou sexuels.
+- Les jeux d'argent sans licence.
+- Les systèmes pyramidaux ou de marketing multiniveau et les promesses d'enrichissement rapide.
+- Les services financiers non enregistrés et la vente de jetons crypto.
+- La haine ou l'extrémisme.
+- Les produits contrefaits.
+- Tout ce qui viole des sanctions.
+
+## Contenus interdits dans les noms, logos, textes et liens
+
+- L'usurpation d'une autre personne ou entreprise.
+- Les marques ou logos d'autrui sans droit.
+- Les contenus haineux.
+- Les contenus explicites.
+- Les allégations trompeuses.
+- Les liens vers des logiciels malveillants ou de l'hameçonnage.
+
+## Ce que nous faisons
+
+- Nous refusons la candidature, masquons le profil de l'entreprise ou la retirons du classement.
+- Si l'entreprise n'a pas enfreint ces règles, nous remboursons selon la politique de remboursement.
+- Si une entreprise conteste un paiement auprès de sa banque, la règle de la politique de remboursement demeure : le soutien compte jusqu'à la décision du litige et il est retiré si l'entreprise gagne.
+
+## Comment signaler
+
+Si vous voyez une entreprise ou un contenu qui enfreint ces règles, écrivez à office@origintrophy.com.
+`,
 },
 terms:{
   title:"Conditions de participation des entreprises",

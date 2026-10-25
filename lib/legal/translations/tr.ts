@@ -233,6 +233,43 @@ Bir logo, şirket gösterilebileceğini onayladıktan ve bir inceleyici onaylad�
 
 Bilgilerin doğru olmadığını veya birinin yetkisi olmadan başvurduğunu tespit edersek başvuruyu reddedebilir veya şirketi panodan kaldırabiliriz. Şirketiniz bilginiz dışında göründüyse office@origintrophy.com adresine yazın.
 `,
+prohibited:String.raw`
+# Yasaklı sektörler ve içerik
+
+25 Ekim 2026 tarihinden itibaren geçerlidir. Çekçe sürüm esastır; bu bir çeviridir.
+
+## Panoya katılamayacak şirketler
+
+- Yasa dışı mal veya hizmetler.
+- Silah veya patlayıcı satışı.
+- Uyuşturucu.
+- Yetişkin veya cinsel hizmetler.
+- Lisanssız kumar.
+- Piramit veya çok seviyeli pazarlama ve hızlı zengin olma düzenleri.
+- Kayıtsız finansal hizmetler ve kripto token satışı.
+- Nefret veya aşırıcılık.
+- Sahte ürünler.
+- Yaptırımları ihlal eden her şey.
+
+## Adlarda, logolarda, metinlerde ve bağlantılarda yer alamayacak içerik
+
+- Başka bir kişi veya şirketin kimliğine bürünmek.
+- Hakkı olmadan başkasının ticari markası veya logosu.
+- Nefret içeriği.
+- Müstehcen içerik.
+- Yanıltıcı iddialar.
+- Kötü amaçlı yazılım veya kimlik avı bağlantıları.
+
+## Ne yapıyoruz
+
+- Başvuruyu reddederiz, şirketin profilini gizleriz veya şirketi panodan kaldırırız.
+- Şirket bu kuralları ihlal etmediyse iade politikasına göre ödemeyi iade ederiz.
+- Şirket bir ödemeye bankasında itiraz ederse iade politikasındaki kural geçerli kalır: destek, itiraz sonuçlanana kadar sayılır ve şirket kazanırsa kaldırılır.
+
+## Nasıl bildirilir
+
+Bu kuralları ihlal eden bir şirket veya içerik görürseniz office@origintrophy.com adresine yazın.
+`,
 },
 terms:{
   title:"Şirketler için katılım koşulları",
