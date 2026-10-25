@@ -23,7 +23,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["Die Reihenfolge bestimmt bestätigte Unterstützung","Firmen sind nach ihrer gesamten bestätigten Werbeunterstützung geordnet. Mehr Unterstützung heißt höhere gesponserte Position. Bei Gleichstand bleibt vorn, wer den Betrag zuerst erreicht hat."],
       ["Eine gesponserte Position, keine Qualitätsbewertung","Ein Platz auf dem Board ist bezahlte kommerzielle Sichtbarkeit. Er sagt nicht, dass eine Firma besser, zahlungskräftiger oder erfolgreicher ist als eine andere, und wir stellen ihn nie so dar."],
       ["Ergebnisse sind nicht käuflich","Künftige Ergebnisse der Origin Games und die jährliche Trophäe entscheidet nur die Leistung. Keine Zahlung, Unterstützung oder Werbung kann sie kaufen."],
-      ["Jede Firma wird von einem Menschen geprüft","Bevor eine Firma erscheint, prüfen wir die geschäftliche E-Mail, die Firmendaten und das Vertretungsrecht, und eine prüfende Person gibt den Antrag frei. Erst dann kann sie zahlen und aufs Board."],
+      ["Jede Firma wird geprüft, bevor sie erscheint","Wir prüfen die geschäftliche E-Mail, die Firmendaten und das Vertretungsrecht. Eindeutige Anträge werden automatisch freigegeben, unklare prüft ein Mensch. Erst dann kann eine Firma zahlen und aufs Board."],
       ["Nur freigegebene Logos werden gezeigt","Das Logo einer Firma erscheint öffentlich erst, nachdem die Firma bestätigt hat, dass es gezeigt werden darf, und eine prüfende Person es freigibt."],
       ["Eine Erstattung verlässt auch das Board","Wird eine Zahlung erstattet oder zurückgebucht, wird die damit verbundene Unterstützung aus der Reihenfolge entfernt. Der Verlauf bleibt, damit jede Änderung nachvollziehbar ist."],
       ["Founding Ten","Die ersten zehn zahlenden Firmen behalten das Founding-Ten-Abzeichen für immer. Es würdigt die Reihenfolge des Eintritts, nie den Betrag, und ist keine Position auf dem Board."],
@@ -33,7 +33,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Für Firmen, Schritt für Schritt",companySteps:[
       ["Konto erstellen","Registriere dich und bestätige deine E-Mail."],
       ["Für deine Firma bewerben","Gib die Firmendaten ein und bestätige deine geschäftliche E-Mail."],
-      ["Prüfung","Eine prüfende Person sieht sich den Antrag an. Du bekommst das Ergebnis per E-Mail."],
+      ["Prüfung","Automatische Prüfungen und, wenn sie unsicher sind, ein Mensch. Du bekommst das Ergebnis per E-Mail."],
       ["Eintritt","Nach der Freigabe zahlst du deinen Eintritt. Vor der Zahlung siehst du den Mindestbetrag und alle Bedingungen."],
       ["Auf dem Board","Deine Firma erscheint an ihrem Platz, mit eigener Seite, ihrem Logo nach Freigabe und einer Karte zum Teilen."]],
     peopleTitle:"Für Menschen",peoplePoints:[
@@ -48,7 +48,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["L'ordre dépend du soutien confirmé","Les entreprises sont classées selon leur soutien promotionnel confirmé total. Plus de soutien signifie une position sponsorisée plus haute. En cas d'égalité, celle qui a atteint le montant en premier reste devant."],
       ["Une position sponsorisée, pas une note de qualité","Une place au tableau est une visibilité commerciale payée. Elle ne dit pas qu'une entreprise est meilleure, plus solvable ou plus prospère qu'une autre, et nous ne la présentons jamais ainsi."],
       ["Les résultats ne s'achètent pas","Les futurs résultats des Origin Games et le trophée annuel ne dépendent que de la performance. Aucun paiement, soutien ou publicité ne peut les acheter."],
-      ["Chaque entreprise est vérifiée par une personne","Avant qu'une entreprise apparaisse, nous vérifions l'e-mail professionnel, les informations de l'entreprise et le droit de la représenter, puis un vérificateur approuve la candidature. Ensuite seulement elle peut payer et rejoindre le tableau."],
+      ["Chaque entreprise est vérifiée avant d'apparaître","Nous vérifions l'e-mail professionnel, les informations de l'entreprise et le droit de la représenter. Les candidatures claires sont approuvées automatiquement ; les cas incertains vont à une personne. Ensuite seulement une entreprise peut payer et rejoindre le tableau."],
       ["Seuls les logos approuvés sont affichés","Le logo d'une entreprise n'apparaît publiquement qu'après que l'entreprise a confirmé qu'il peut l'être et qu'un vérificateur l'a approuvé."],
       ["Un remboursement quitte aussi le tableau","Si un paiement est remboursé ou contesté, le soutien qu'il apportait est retiré du classement. L'historique est conservé pour que chaque changement soit traçable."],
       ["Founding Ten","Les dix premières entreprises payantes gardent pour toujours le badge Founding Ten. Il récompense l'ordre d'entrée, jamais le montant, et n'est pas une position au tableau."],
@@ -58,7 +58,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Pour les entreprises, étape par étape",companySteps:[
       ["Créer un compte","Inscrivez-vous et confirmez votre e-mail."],
       ["Candidater pour votre entreprise","Renseignez les informations de l'entreprise et vérifiez votre e-mail professionnel."],
-      ["Vérification","Un vérificateur examine la candidature. Vous recevez le résultat par e-mail."],
+      ["Vérification","Des contrôles automatiques, et une personne en cas de doute. Vous recevez le résultat par e-mail."],
       ["Entrée","Une fois approuvé, payez votre entrée. Avant de payer, vous voyez le minimum et toutes les conditions."],
       ["Au tableau","Votre entreprise apparaît à sa place, avec sa page, son logo une fois approuvé et une carte à partager."]],
     peopleTitle:"Pour les personnes",peoplePoints:[
@@ -73,7 +73,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["El orden lo fija el apoyo confirmado","Las empresas se ordenan por su apoyo promocional confirmado total. Más apoyo significa una posición patrocinada más alta. En empate, se queda delante quien alcanzó antes la cantidad."],
       ["Una posición patrocinada, no una nota de calidad","Un puesto en el tablero es visibilidad comercial pagada. No dice que una empresa sea mejor, más solvente o más exitosa que otra, y nunca lo presentamos así."],
       ["Los resultados no se compran","Los futuros resultados de los Origin Games y el trofeo anual dependen solo del rendimiento. Ningún pago, apoyo ni publicidad puede comprarlos."],
-      ["Cada empresa la revisa una persona","Antes de que una empresa aparezca, verificamos el correo de trabajo, los datos de la empresa y el derecho a representarla, y un revisor aprueba la solicitud. Solo entonces puede pagar y entrar en el tablero."],
+      ["Cada empresa se verifica antes de aparecer","Verificamos el correo de trabajo, los datos de la empresa y el derecho a representarla. Las solicitudes claras se aprueban automáticamente; las dudosas las revisa una persona. Solo entonces una empresa puede pagar y entrar en el tablero."],
       ["Solo se muestran logotipos aprobados","El logotipo de una empresa aparece públicamente solo después de que la empresa confirme que puede mostrarse y un revisor lo apruebe."],
       ["Un reembolso también sale del tablero","Si un pago se reembolsa o se retrocede, el apoyo que aportó se retira del orden. El historial se conserva para que cada cambio pueda rastrearse."],
       ["Founding Ten","Las diez primeras empresas que pagan conservan para siempre la insignia Founding Ten. Premia el orden de entrada, nunca la cantidad, y no es una posición en el tablero."],
@@ -83,7 +83,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Para empresas, paso a paso",companySteps:[
       ["Crea una cuenta","Regístrate y confirma tu correo."],
       ["Solicita para tu empresa","Rellena los datos de la empresa y verifica tu correo de trabajo."],
-      ["Revisión","Un revisor comprueba la solicitud. Recibes el resultado por correo."],
+      ["Revisión","Comprobaciones automáticas y, si hay dudas, una persona. Recibes el resultado por correo."],
       ["Entrada","Una vez aprobada, paga tu entrada. Antes de pagar ves el mínimo y todas las condiciones."],
       ["En el tablero","Tu empresa aparece en su puesto, con su página, su logotipo una vez aprobado y una tarjeta para compartir."]],
     peopleTitle:"Para personas",peoplePoints:[
@@ -98,7 +98,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["A ordem é definida pelo apoio confirmado","As empresas são ordenadas pelo apoio promocional confirmado total. Mais apoio significa uma posição patrocinada mais alta. Em empate, fica à frente quem atingiu o valor primeiro."],
       ["Uma posição patrocinada, não uma nota de qualidade","Um lugar no quadro é visibilidade comercial paga. Não diz que uma empresa é melhor, mais solvente ou mais bem-sucedida do que outra, e nunca a apresentamos assim."],
       ["Os resultados não se compram","Os futuros resultados dos Origin Games e o troféu anual dependem apenas do desempenho. Nenhum pagamento, apoio ou publicidade os pode comprar."],
-      ["Cada empresa é verificada por uma pessoa","Antes de uma empresa aparecer, verificamos o e-mail profissional, os dados da empresa e o direito de a representar, e um revisor aprova a candidatura. Só então pode pagar e entrar no quadro."],
+      ["Cada empresa é verificada antes de aparecer","Verificamos o e-mail profissional, os dados da empresa e o direito de a representar. As candidaturas claras são aprovadas automaticamente; as incertas vão para uma pessoa. Só então uma empresa pode pagar e entrar no quadro."],
       ["Só aparecem logótipos aprovados","O logótipo de uma empresa só aparece publicamente depois de a empresa confirmar que pode ser mostrado e um revisor o aprovar."],
       ["Um reembolso também sai do quadro","Se um pagamento for reembolsado ou estornado, o apoio que trouxe é retirado da ordem. O histórico é mantido para que cada alteração possa ser rastreada."],
       ["Founding Ten","As dez primeiras empresas pagantes mantêm para sempre o distintivo Founding Ten. Recompensa a ordem de entrada, nunca o valor, e não é uma posição no quadro."],
@@ -108,7 +108,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Para empresas, passo a passo",companySteps:[
       ["Criar uma conta","Registe-se e confirme o seu e-mail."],
       ["Candidatar a sua empresa","Preencha os dados da empresa e verifique o seu e-mail profissional."],
-      ["Revisão","Um revisor verifica a candidatura. Recebe o resultado por e-mail."],
+      ["Revisão","Verificações automáticas e, em caso de dúvida, uma pessoa. Recebe o resultado por e-mail."],
       ["Entrada","Depois de aprovada, pague a entrada. Antes de pagar vê o mínimo e todas as condições."],
       ["No quadro","A sua empresa aparece no seu lugar, com a sua página, o logótipo depois de aprovado e um cartão para partilhar."]],
     peopleTitle:"Para pessoas",peoplePoints:[
@@ -123,7 +123,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["L'ordine lo decide il sostegno confermato","Le aziende sono ordinate per sostegno promozionale confermato totale. Più sostegno significa una posizione sponsorizzata più alta. A parità, resta davanti chi ha raggiunto l'importo per primo."],
       ["Una posizione sponsorizzata, non un voto di qualità","Un posto in bacheca è visibilità commerciale a pagamento. Non dice che un'azienda sia migliore, più solvibile o di maggior successo di un'altra, e non la presentiamo mai così."],
       ["I risultati non si comprano","I futuri risultati degli Origin Games e il trofeo annuale dipendono solo dalla prestazione. Nessun pagamento, sostegno o pubblicità può comprarli."],
-      ["Ogni azienda è verificata da una persona","Prima che un'azienda compaia, verifichiamo l'e-mail di lavoro, i dati aziendali e il diritto di rappresentarla, e un revisore approva la domanda. Solo allora può pagare ed entrare in bacheca."],
+      ["Ogni azienda è verificata prima di comparire","Verifichiamo l'e-mail di lavoro, i dati aziendali e il diritto di rappresentarla. Le domande chiare sono approvate automaticamente; quelle incerte vanno a una persona. Solo allora un'azienda può pagare ed entrare in bacheca."],
       ["Si mostrano solo loghi approvati","Il logo di un'azienda compare pubblicamente solo dopo che l'azienda conferma che può essere mostrato e un revisore lo approva."],
       ["Un rimborso esce anche dalla bacheca","Se un pagamento viene rimborsato o stornato, il sostegno che portava viene tolto dall'ordine. Lo storico resta, così ogni modifica è tracciabile."],
       ["Founding Ten","Le prime dieci aziende paganti conservano per sempre il badge Founding Ten. Premia l'ordine di ingresso, mai l'importo, e non è una posizione in bacheca."],
@@ -133,7 +133,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Per le aziende, passo dopo passo",companySteps:[
       ["Crea un account","Registrati e conferma la tua e-mail."],
       ["Candida la tua azienda","Inserisci i dati aziendali e verifica la tua e-mail di lavoro."],
-      ["Revisione","Un revisore controlla la domanda. Ricevi l'esito via e-mail."],
+      ["Revisione","Controlli automatici e, in caso di dubbio, una persona. Ricevi l'esito via e-mail."],
       ["Ingresso","Una volta approvata, paga l'ingresso. Prima di pagare vedi il minimo e tutte le condizioni."],
       ["In bacheca","La tua azienda compare al suo posto, con la sua pagina, il logo una volta approvato e una scheda da condividere."]],
     peopleTitle:"Per le persone",peoplePoints:[
@@ -148,7 +148,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["Kolejność ustala potwierdzone wsparcie","Firmy są uszeregowane według łącznego potwierdzonego wsparcia promocyjnego. Więcej wsparcia to wyższa pozycja sponsorowana. Przy remisie wyżej zostaje ten, kto pierwszy osiągnął kwotę."],
       ["Pozycja sponsorowana, nie ocena jakości","Miejsce na tablicy to płatna widoczność komercyjna. Nie mówi, że firma jest lepsza, bardziej wypłacalna czy skuteczniejsza od innej, i nigdy tak jej nie przedstawiamy."],
       ["Wyników nie da się kupić","Przyszłe wyniki Origin Games i coroczne trofeum zależą wyłącznie od osiągnięć. Żadna płatność, wsparcie ani reklama ich nie kupi."],
-      ["Każdą firmę sprawdza człowiek","Zanim firma się pojawi, weryfikujemy służbowy e-mail, dane firmy i prawo do jej reprezentowania, a weryfikator zatwierdza wniosek. Dopiero wtedy może zapłacić i trafić na tablicę."],
+      ["Każdą firmę sprawdzamy, zanim się pojawi","Weryfikujemy służbowy e-mail, dane firmy i prawo do jej reprezentowania. Jednoznaczne wnioski są zatwierdzane automatycznie, niepewne ocenia człowiek. Dopiero wtedy firma może zapłacić i trafić na tablicę."],
       ["Pokazujemy tylko zatwierdzone loga","Logo firmy pojawia się publicznie dopiero, gdy firma potwierdzi, że można je pokazać, a weryfikator je zatwierdzi."],
       ["Zwrot znika też z tablicy","Jeśli płatność zostanie zwrócona lub cofnięta, wsparcie, które przyniosła, zostaje usunięte z kolejności. Historia zostaje, by każdą zmianę dało się prześledzić."],
       ["Founding Ten","Pierwsze dziesięć płacących firm zachowuje odznakę Founding Ten na zawsze. Nagradza kolejność wejścia, nigdy kwotę, i nie jest pozycją na tablicy."],
@@ -158,7 +158,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Dla firm, krok po kroku",companySteps:[
       ["Załóż konto","Zarejestruj się i potwierdź e-mail."],
       ["Złóż wniosek za firmę","Uzupełnij dane firmy i zweryfikuj służbowy e-mail."],
-      ["Weryfikacja","Weryfikator sprawdza wniosek. Wynik dostaniesz e-mailem."],
+      ["Weryfikacja","Kontrole automatyczne, a w razie wątpliwości człowiek. Wynik dostaniesz e-mailem."],
       ["Wejście","Po zatwierdzeniu opłać wejście. Przed płatnością widzisz minimum i wszystkie warunki."],
       ["Na tablicy","Twoja firma pojawia się na swoim miejscu, ze swoją stroną, logo po zatwierdzeniu i kartą do udostępnienia."]],
     peopleTitle:"Dla ludzi",peoplePoints:[
@@ -173,7 +173,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["Порядок визначає підтверджена підтримка","Компанії впорядковані за загальною підтвердженою рекламною підтримкою. Більше підтримки — вища спонсорська позиція. За рівності попереду той, хто першим досяг суми."],
       ["Спонсорська позиція, а не оцінка якості","Місце на дошці — це оплачена комерційна видимість. Воно не означає, що компанія краща, платоспроможніша чи успішніша за іншу, і ми ніколи так його не подаємо."],
       ["Результати не купуються","Майбутні результати Origin Games і щорічний трофей визначає лише результат виступу. Жоден платіж, підтримка чи реклама їх не купить."],
-      ["Кожну компанію перевіряє людина","Перш ніж компанія з'явиться, ми перевіряємо робочу пошту, дані компанії та право її представляти, а перевіряльник схвалює заявку. Лише тоді вона може заплатити й потрапити на дошку."],
+      ["Кожну компанію перевіряємо до появи","Ми перевіряємо робочу пошту, дані компанії та право її представляти. Однозначні заявки схвалюються автоматично, сумнівні розглядає людина. Лише тоді компанія може заплатити й потрапити на дошку."],
       ["Показуємо лише схвалені логотипи","Логотип компанії з'являється публічно лише після того, як компанія підтвердить, що його можна показувати, і перевіряльник його схвалить."],
       ["Повернення коштів зникає і з дошки","Якщо платіж повернуто або оскаржено, підтримку, яку він приніс, буде вилучено з порядку. Історія зберігається, щоб кожну зміну можна було відстежити."],
       ["Founding Ten","Перші десять компаній, що заплатили, назавжди зберігають значок Founding Ten. Він відзначає порядок входу, а не суму, і не є позицією на дошці."],
@@ -183,7 +183,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Для компаній, крок за кроком",companySteps:[
       ["Створіть обліковий запис","Зареєструйтеся й підтвердьте e-mail."],
       ["Подайте заявку за компанію","Заповніть дані компанії й підтвердьте робочу пошту."],
-      ["Перевірка","Перевіряльник розглядає заявку. Результат ви отримаєте e-mailом."],
+      ["Перевірка","Автоматичні перевірки, а в разі сумнівів — людина. Результат ви отримаєте e-mailом."],
       ["Вхід","Після схвалення оплатіть вхід. Перед оплатою ви бачите мінімум і всі умови."],
       ["На дошці","Ваша компанія з'являється на своєму місці, зі своєю сторінкою, логотипом після схвалення та карткою для поширення."]],
     peopleTitle:"Для людей",peoplePoints:[
@@ -198,7 +198,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["Порядок задаёт подтверждённая поддержка","Компании упорядочены по общей подтверждённой рекламной поддержке. Больше поддержки — выше спонсорская позиция. При равенстве впереди тот, кто первым достиг суммы."],
       ["Спонсорская позиция, а не оценка качества","Место на доске — это оплаченная коммерческая видимость. Оно не говорит, что компания лучше, платёжеспособнее или успешнее другой, и мы никогда так его не представляем."],
       ["Результаты не покупаются","Будущие результаты Origin Games и ежегодный трофей определяет только результат выступления. Никакой платёж, поддержка или реклама их не купят."],
-      ["Каждую компанию проверяет человек","Прежде чем компания появится, мы проверяем рабочую почту, данные компании и право её представлять, а проверяющий одобряет заявку. Только тогда она может заплатить и попасть на доску."],
+      ["Каждую компанию проверяем до появления","Мы проверяем рабочую почту, данные компании и право её представлять. Однозначные заявки одобряются автоматически, сомнительные рассматривает человек. Только тогда компания может заплатить и попасть на доску."],
       ["Показываем только одобренные логотипы","Логотип компании появляется публично только после того, как компания подтвердит, что его можно показывать, и проверяющий его одобрит."],
       ["Возврат уходит и с доски","Если платёж возвращён или оспорен, принесённая им поддержка убирается из порядка. История сохраняется, чтобы каждое изменение можно было отследить."],
       ["Founding Ten","Первые десять заплативших компаний навсегда сохраняют значок Founding Ten. Он отмечает порядок входа, а не сумму, и не является позицией на доске."],
@@ -208,7 +208,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Для компаний, шаг за шагом",companySteps:[
       ["Создайте учётную запись","Зарегистрируйтесь и подтвердите e-mail."],
       ["Подайте заявку за компанию","Заполните данные компании и подтвердите рабочую почту."],
-      ["Проверка","Проверяющий рассматривает заявку. Результат придёт по e-mail."],
+      ["Проверка","Автоматические проверки, а при сомнениях — человек. Результат придёт по e-mail."],
       ["Вход","После одобрения оплатите вход. Перед оплатой вы видите минимум и все условия."],
       ["На доске","Ваша компания появляется на своём месте, со своей страницей, логотипом после одобрения и карточкой для публикации."]],
     peopleTitle:"Для людей",peoplePoints:[
@@ -223,7 +223,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["الترتيب يحدده الدعم المؤكد","تُرتَّب الشركات حسب إجمالي دعمها الترويجي المؤكد. دعم أكثر يعني مركزًا مموَّلًا أعلى. عند التعادل يبقى في المقدمة من بلغ المبلغ أولًا."],
       ["مركز مموَّل، لا تقييم للجودة","المكان على اللوحة ظهور تجاري مدفوع. لا يعني أن شركة أفضل أو أكثر ملاءة أو نجاحًا من غيرها، ولا نقدّمه هكذا أبدًا."],
       ["النتائج لا تُشترى","نتائج Origin Games المستقبلية والكأس السنوية يحددها الأداء وحده. لا يمكن لأي دفع أو دعم أو إعلان شراؤها."],
-      ["كل شركة يراجعها شخص","قبل ظهور أي شركة نتحقق من بريد العمل وبيانات الشركة وحق تمثيلها، ثم يعتمد مراجعٌ الطلب. عندها فقط يمكنها الدفع والانضمام إلى اللوحة."],
+      ["كل شركة يُتحقق منها قبل ظهورها","نتحقق من بريد العمل وبيانات الشركة وحق تمثيلها. تُعتمد الطلبات الواضحة تلقائيًا، وما فيه شك يراجعه شخص. عندها فقط يمكن للشركة الدفع والانضمام إلى اللوحة."],
       ["لا تُعرض إلا الشعارات المعتمدة","يظهر شعار الشركة علنًا فقط بعد أن تؤكد الشركة جواز عرضه ويعتمده مراجع."],
       ["الاسترداد يغادر اللوحة أيضًا","إذا استُرد دفع أو أُلغي بنزاع، يُزال الدعم الذي جلبه من الترتيب. يُحفظ السجل ليمكن تتبّع كل تغيير."],
       ["Founding Ten","تحتفظ أول عشر شركات دافعة بشارة Founding Ten إلى الأبد. تكافئ ترتيب الدخول لا المبلغ، وليست مركزًا على اللوحة."],
@@ -233,7 +233,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"للشركات، خطوة بخطوة",companySteps:[
       ["أنشئ حسابًا","سجّل وأكّد بريدك الإلكتروني."],
       ["قدّم طلبًا لشركتك","املأ بيانات الشركة وتحقّق من بريد العمل."],
-      ["المراجعة","يراجع مراجعٌ الطلب. تصلك النتيجة بالبريد الإلكتروني."],
+      ["المراجعة","فحوص تلقائية، وشخص عند الشك. تصلك النتيجة بالبريد الإلكتروني."],
       ["الدخول","بعد الاعتماد ادفع رسوم دخولك. قبل الدفع ترى الحد الأدنى وكل الشروط."],
       ["على اللوحة","تظهر شركتك في مكانها، مع صفحتها وشعارها بعد اعتماده وبطاقة للمشاركة."]],
     peopleTitle:"للأفراد",peoplePoints:[
@@ -248,7 +248,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["क्रम पुष्ट समर्थन से तय होता है","कंपनियाँ अपने कुल पुष्ट प्रचार समर्थन के क्रम में होती हैं। ज़्यादा समर्थन यानी ऊँची प्रायोजित स्थिति। बराबरी पर, जिसने राशि पहले पाई वह आगे रहता है।"],
       ["प्रायोजित स्थिति, गुणवत्ता रेटिंग नहीं","बोर्ड पर जगह भुगतान की गई व्यावसायिक दृश्यता है। इसका अर्थ नहीं कि कोई कंपनी दूसरी से बेहतर, अधिक सक्षम या सफल है, और हम इसे कभी ऐसा नहीं दिखाते।"],
       ["परिणाम ख़रीदे नहीं जा सकते","भविष्य के Origin Games परिणाम और वार्षिक ट्रॉफी केवल प्रदर्शन से तय होते हैं। कोई भुगतान, समर्थन या विज्ञापन उन्हें नहीं ख़रीद सकता।"],
-      ["हर कंपनी की जाँच एक व्यक्ति करता है","कंपनी के दिखने से पहले हम कार्य ईमेल, कंपनी विवरण और प्रतिनिधित्व का अधिकार जाँचते हैं, और एक समीक्षक आवेदन स्वीकृत करता है। तभी वह भुगतान कर बोर्ड पर आ सकती है।"],
+      ["हर कंपनी दिखने से पहले जाँची जाती है","हम कार्य ईमेल, कंपनी विवरण और प्रतिनिधित्व का अधिकार जाँचते हैं। स्पष्ट आवेदन स्वचालित रूप से स्वीकृत होते हैं; अनिश्चित मामले एक व्यक्ति देखता है। तभी कंपनी भुगतान कर बोर्ड पर आ सकती है।"],
       ["केवल स्वीकृत लोगो दिखते हैं","कंपनी का लोगो सार्वजनिक रूप से तभी दिखता है जब कंपनी पुष्टि करे कि उसे दिखाया जा सकता है और समीक्षक उसे स्वीकृत करे।"],
       ["रिफ़ंड बोर्ड से भी हटता है","अगर भुगतान रिफ़ंड या चार्जबैक होता है, तो उससे आया समर्थन क्रम से हटा दिया जाता है। इतिहास रखा जाता है ताकि हर बदलाव का पता चल सके।"],
       ["Founding Ten","भुगतान करने वाली पहली दस कंपनियाँ Founding Ten बैज हमेशा रखती हैं। यह प्रवेश के क्रम को सम्मान देता है, राशि को कभी नहीं, और यह बोर्ड पर कोई स्थिति नहीं है।"],
@@ -258,7 +258,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"कंपनियों के लिए, क़दम दर क़दम",companySteps:[
       ["खाता बनाएँ","साइन अप करें और अपना ईमेल पुष्ट करें।"],
       ["अपनी कंपनी के लिए आवेदन करें","कंपनी का विवरण भरें और अपना कार्य ईमेल सत्यापित करें।"],
-      ["समीक्षा","एक समीक्षक आवेदन जाँचता है। परिणाम आपको ईमेल से मिलता है।"],
+      ["समीक्षा","स्वचालित जाँचें, और संदेह होने पर एक व्यक्ति। परिणाम आपको ईमेल से मिलता है।"],
       ["प्रवेश","स्वीकृति के बाद प्रवेश शुल्क चुकाएँ। भुगतान से पहले आप न्यूनतम राशि और सभी शर्तें देखते हैं।"],
       ["बोर्ड पर","आपकी कंपनी अपनी जगह दिखती है, अपने पेज, स्वीकृत लोगो और साझा करने के कार्ड के साथ।"]],
     peopleTitle:"लोगों के लिए",peoplePoints:[
@@ -273,7 +273,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["ক্রম ঠিক করে নিশ্চিত সমর্থন","কোম্পানিগুলো তাদের মোট নিশ্চিত প্রচার সমর্থন অনুযায়ী সাজানো। বেশি সমর্থন মানে উঁচু স্পনসর্ড অবস্থান। সমান হলে, যে আগে পরিমাণে পৌঁছেছে সে এগিয়ে থাকে।"],
       ["স্পনসর্ড অবস্থান, মানের রেটিং নয়","বোর্ডে জায়গা হলো অর্থপ্রদত্ত বাণিজ্যিক দৃশ্যমানতা। এটি বলে না যে কোনো কোম্পানি অন্যটির চেয়ে ভালো, সচ্ছল বা সফল, এবং আমরা কখনো এভাবে উপস্থাপন করি না।"],
       ["ফলাফল কেনা যায় না","ভবিষ্যৎ Origin Games-এর ফলাফল ও বার্ষিক ট্রফি শুধু পারফরম্যান্সে নির্ধারিত হয়। কোনো পেমেন্ট, সমর্থন বা বিজ্ঞাপন সেগুলো কিনতে পারে না।"],
-      ["প্রতিটি কোম্পানি একজন মানুষ যাচাই করেন","কোম্পানি দেখা দেওয়ার আগে আমরা কাজের ইমেইল, কোম্পানির তথ্য ও প্রতিনিধিত্বের অধিকার যাচাই করি, এবং একজন পর্যালোচক আবেদন অনুমোদন করেন। তবেই সে পেমেন্ট করে বোর্ডে আসতে পারে।"],
+      ["প্রতিটি কোম্পানি দেখা দেওয়ার আগে যাচাই হয়","আমরা কাজের ইমেইল, কোম্পানির তথ্য ও প্রতিনিধিত্বের অধিকার যাচাই করি। স্পষ্ট আবেদন স্বয়ংক্রিয়ভাবে অনুমোদিত হয়; অনিশ্চিতগুলো একজন মানুষ দেখেন। তবেই কোম্পানি পেমেন্ট করে বোর্ডে আসতে পারে।"],
       ["শুধু অনুমোদিত লোগো দেখানো হয়","কোম্পানি নিশ্চিত করলে যে লোগো দেখানো যায় এবং পর্যালোচক অনুমোদন করলে তবেই তা প্রকাশ্যে দেখা যায়।"],
       ["রিফান্ড বোর্ড থেকেও সরে যায়","কোনো পেমেন্ট রিফান্ড বা চার্জব্যাক হলে তার আনা সমর্থন ক্রম থেকে সরানো হয়। ইতিহাস রাখা হয় যাতে প্রতিটি পরিবর্তন খুঁজে পাওয়া যায়।"],
       ["Founding Ten","প্রথম দশটি পেমেন্টকারী কোম্পানি চিরকাল Founding Ten ব্যাজ রাখে। এটি প্রবেশের ক্রমকে পুরস্কৃত করে, কখনো পরিমাণকে নয়, এবং এটি বোর্ডে কোনো অবস্থান নয়।"],
@@ -283,7 +283,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"কোম্পানির জন্য, ধাপে ধাপে",companySteps:[
       ["অ্যাকাউন্ট খুলুন","সাইন আপ করে আপনার ইমেইল নিশ্চিত করুন।"],
       ["আপনার কোম্পানির জন্য আবেদন করুন","কোম্পানির তথ্য পূরণ করে কাজের ইমেইল যাচাই করুন।"],
-      ["পর্যালোচনা","একজন পর্যালোচক আবেদন দেখেন। ফলাফল আপনি ইমেইলে পাবেন।"],
+      ["পর্যালোচনা","স্বয়ংক্রিয় যাচাই, আর সন্দেহ হলে একজন মানুষ। ফলাফল আপনি ইমেইলে পাবেন।"],
       ["প্রবেশ","অনুমোদনের পর প্রবেশমূল্য দিন। পেমেন্টের আগে ন্যূনতম ও সব শর্ত দেখতে পাবেন।"],
       ["বোর্ডে","আপনার কোম্পানি তার জায়গায় দেখা যায়, নিজস্ব পাতা, অনুমোদিত লোগো ও শেয়ার করার কার্ডসহ।"]],
     peopleTitle:"মানুষের জন্য",peoplePoints:[
@@ -298,7 +298,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["顺序由已确认的支持决定","企业按其已确认的推广支持总额排序。支持越多，赞助排名越高。总额相同时，先达到该金额者排在前面。"],
       ["赞助排名，而非质量评级","榜单上的位置是付费的商业曝光。它并不表示一家企业比另一家更好、更有偿付能力或更成功，我们也绝不会这样呈现。"],
       ["结果无法购买","未来 Origin Games 的结果和年度奖杯只取决于表现。任何付款、支持或广告都无法买到。"],
-      ["每家企业都由人工审核","企业上榜前，我们会核实工作邮箱、企业信息和代表权，并由审核员批准申请。之后企业才能付款并登上榜单。"],
+      ["每家企业上榜前都经过核查","我们核实工作邮箱、企业信息和代表权。明确无误的申请自动批准，存疑的交由人工审核。之后企业才能付款并登上榜单。"],
       ["只展示已批准的标志","企业标志只有在企业确认可以展示且审核员批准后才会公开显示。"],
       ["退款也会离开榜单","付款若被退款或拒付，其带来的支持将从排序中移除。历史记录会保留，以便追溯每一次变化。"],
       ["Founding Ten","首批十家付款企业将永久保留 Founding Ten 徽章。它表彰的是加入顺序而非金额，也不是榜单上的名次。"],
@@ -308,7 +308,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"企业参与步骤",companySteps:[
       ["创建账户","注册并确认你的邮箱。"],
       ["为企业提交申请","填写企业信息并验证工作邮箱。"],
-      ["审核","审核员检查申请。结果将通过邮件告知。"],
+      ["审核","自动检查，存疑时由人工审核。结果将通过邮件告知。"],
       ["入场","获批后支付入场费用。付款前你会看到最低金额和所有条件。"],
       ["登上榜单","你的企业出现在相应位置，拥有自己的页面、获批后的标志以及可分享的卡片。"]],
     peopleTitle:"个人",peoplePoints:[
@@ -323,7 +323,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["順位は確認済みの支援で決まる","企業は確認済みのプロモーション支援の合計で並びます。支援が多いほどスポンサー順位は上がります。同額の場合は、先にその額に達した方が上になります。"],
       ["スポンサー順位であり、品質評価ではない","ボード上の位置は有料の商業的な露出です。ある企業が他より優れている、支払能力がある、成功しているという意味ではなく、そのように見せることもありません。"],
       ["結果は買えない","今後の Origin Games の結果と年間トロフィーは成績だけで決まります。支払い、支援、広告で買うことはできません。"],
-      ["すべての企業を人が確認","企業が掲載される前に、業務用メール、企業情報、代表権を確認し、審査担当者が申請を承認します。その後に初めて支払い、ボードに参加できます。"],
+      ["すべての企業は掲載前に確認されます","業務用メール、企業情報、代表権を確認します。明確な申請は自動で承認され、不確かなものは人が判断します。その後に初めて企業は支払い、ボードに参加できます。"],
       ["承認済みのロゴのみ表示","企業のロゴは、企業が表示を許可し、審査担当者が承認した後にのみ公開されます。"],
       ["返金はボードからも外れる","支払いが返金またはチャージバックされた場合、それによる支援は順位から除かれます。すべての変更を追えるよう履歴は残ります。"],
       ["Founding Ten","最初に支払った10社は Founding Ten バッジをずっと保持します。参加の順番を称えるもので、金額ではなく、ボード上の順位でもありません。"],
@@ -333,7 +333,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"企業向けの手順",companySteps:[
       ["アカウントを作成","登録してメールアドレスを確認します。"],
       ["企業として申請","企業情報を入力し、業務用メールを確認します。"],
-      ["審査","審査担当者が申請を確認します。結果はメールで届きます。"],
+      ["審査","自動チェックと、確実でない場合は人による判断。結果はメールで届きます。"],
       ["参加","承認後に参加費を支払います。支払い前に最低額とすべての条件が表示されます。"],
       ["ボードに掲載","企業が該当の順位に表示され、企業ページ、承認後のロゴ、共有用カードが用意されます。"]],
     peopleTitle:"個人向け",peoplePoints:[
@@ -348,7 +348,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["순서는 확인된 후원으로 정해집니다","기업은 확인된 홍보 후원 총액 순으로 정렬됩니다. 후원이 많을수록 후원 순위가 높아집니다. 동점이면 먼저 그 금액에 도달한 쪽이 앞섭니다."],
       ["후원 순위일 뿐 품질 평가가 아닙니다","보드의 자리는 유료 상업 노출입니다. 어떤 기업이 다른 기업보다 낫거나 재정이 탄탄하거나 성공적이라는 뜻이 아니며, 그렇게 보여 주지도 않습니다."],
       ["결과는 살 수 없습니다","앞으로의 Origin Games 결과와 연간 트로피는 오직 성과로 결정됩니다. 어떤 결제, 후원, 광고로도 살 수 없습니다."],
-      ["모든 기업은 사람이 확인합니다","기업이 표시되기 전에 업무용 이메일, 기업 정보, 대표 권한을 확인하고 검토자가 신청을 승인합니다. 그 후에야 결제하고 보드에 오를 수 있습니다."],
+      ["모든 기업은 표시되기 전에 확인됩니다","업무용 이메일, 기업 정보, 대표 권한을 확인합니다. 명확한 신청은 자동 승인되고, 불확실한 신청은 사람이 판단합니다. 그 후에야 기업은 결제하고 보드에 오를 수 있습니다."],
       ["승인된 로고만 표시됩니다","기업 로고는 기업이 표시를 허락하고 검토자가 승인한 뒤에만 공개됩니다."],
       ["환불되면 보드에서도 빠집니다","결제가 환불되거나 지불 거절되면 그로 인한 후원이 순위에서 제외됩니다. 모든 변경을 추적할 수 있도록 이력은 남습니다."],
       ["Founding Ten","처음 결제한 10개 기업은 Founding Ten 배지를 영구히 유지합니다. 금액이 아니라 참여 순서를 기리며, 보드의 순위가 아닙니다."],
@@ -358,7 +358,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"기업을 위한 단계별 안내",companySteps:[
       ["계정 만들기","가입하고 이메일을 확인하세요."],
       ["회사로 신청하기","회사 정보를 입력하고 업무용 이메일을 인증하세요."],
-      ["심사","검토자가 신청을 확인합니다. 결과는 이메일로 받습니다."],
+      ["심사","자동 검사, 그리고 확실하지 않을 때는 사람이 판단합니다. 결과는 이메일로 받습니다."],
       ["참여","승인되면 참여 비용을 결제합니다. 결제 전에 최소 금액과 모든 조건을 확인할 수 있습니다."],
       ["보드에 표시","회사가 해당 자리에 표시되며 회사 페이지, 승인된 로고, 공유 카드가 함께 제공됩니다."]],
     peopleTitle:"개인을 위해",peoplePoints:[
@@ -373,7 +373,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["Urutan ditentukan oleh dukungan terkonfirmasi","Perusahaan diurutkan menurut total dukungan promosi terkonfirmasi. Dukungan lebih besar berarti posisi bersponsor lebih tinggi. Jika seri, yang lebih dulu mencapai jumlah itu tetap di depan."],
       ["Posisi bersponsor, bukan penilaian kualitas","Tempat di papan adalah visibilitas komersial berbayar. Itu tidak berarti sebuah perusahaan lebih baik, lebih mampu, atau lebih sukses dari yang lain, dan kami tidak pernah menampilkannya begitu."],
       ["Hasil tidak bisa dibeli","Hasil Origin Games mendatang dan trofi tahunan ditentukan hanya oleh prestasi. Tidak ada pembayaran, dukungan, atau iklan yang bisa membelinya."],
-      ["Setiap perusahaan diperiksa oleh orang","Sebelum perusahaan tampil, kami memverifikasi email kerja, data perusahaan, dan hak mewakilinya, lalu peninjau menyetujui pengajuan. Baru setelah itu perusahaan dapat membayar dan masuk papan."],
+      ["Setiap perusahaan diperiksa sebelum tampil","Kami memverifikasi email kerja, data perusahaan, dan hak mewakilinya. Pengajuan yang jelas disetujui otomatis; yang meragukan diperiksa orang. Baru setelah itu perusahaan dapat membayar dan masuk papan."],
       ["Hanya logo yang disetujui yang ditampilkan","Logo perusahaan tampil publik hanya setelah perusahaan mengonfirmasi logo boleh ditampilkan dan peninjau menyetujuinya."],
       ["Pengembalian dana juga keluar dari papan","Jika pembayaran dikembalikan atau ditarik kembali, dukungan yang dibawanya dihapus dari urutan. Riwayat disimpan agar setiap perubahan dapat ditelusuri."],
       ["Founding Ten","Sepuluh perusahaan pertama yang membayar menyimpan lencana Founding Ten selamanya. Lencana ini menghargai urutan masuk, bukan jumlah, dan bukan posisi di papan."],
@@ -383,7 +383,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Untuk perusahaan, langkah demi langkah",companySteps:[
       ["Buat akun","Daftar dan konfirmasi email Anda."],
       ["Ajukan untuk perusahaan Anda","Isi data perusahaan dan verifikasi email kerja Anda."],
-      ["Tinjauan","Peninjau memeriksa pengajuan. Anda menerima hasilnya lewat email."],
+      ["Tinjauan","Pemeriksaan otomatis, dan orang jika ragu. Anda menerima hasilnya lewat email."],
       ["Masuk","Setelah disetujui, bayar biaya masuk. Sebelum membayar Anda melihat minimum dan semua ketentuan."],
       ["Di papan","Perusahaan Anda tampil di tempatnya, dengan halamannya, logo setelah disetujui, dan kartu untuk dibagikan."]],
     peopleTitle:"Untuk orang",peoplePoints:[
@@ -398,7 +398,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["Sırayı onaylanmış destek belirler","Şirketler toplam onaylanmış tanıtım desteklerine göre sıralanır. Daha fazla destek, daha yüksek sponsorlu konum demektir. Eşitlikte tutara önce ulaşan önde kalır."],
       ["Sponsorlu konum, kalite puanı değil","Panodaki yer, ücretli ticari görünürlüktür. Bir şirketin diğerinden daha iyi, daha güçlü veya daha başarılı olduğunu söylemez ve onu asla böyle sunmayız."],
       ["Sonuçlar satın alınamaz","Gelecekteki Origin Games sonuçları ve yıllık kupa yalnızca performansla belirlenir. Hiçbir ödeme, destek veya reklam bunları satın alamaz."],
-      ["Her şirketi bir insan kontrol eder","Bir şirket görünmeden önce iş e-postasını, şirket bilgilerini ve temsil yetkisini doğrularız; bir inceleyici başvuruyu onaylar. Ancak bundan sonra ödeme yapıp panoya girebilir."],
+      ["Her şirket görünmeden önce kontrol edilir","İş e-postasını, şirket bilgilerini ve temsil yetkisini doğrularız. Net başvurular otomatik onaylanır, belirsiz olanlara bir insan bakar. Ancak bundan sonra şirket ödeme yapıp panoya girebilir."],
       ["Yalnızca onaylı logolar gösterilir","Bir şirketin logosu, şirket gösterilebileceğini onayladıktan ve bir inceleyici onayladıktan sonra herkese açık görünür."],
       ["İade panodan da çıkar","Bir ödeme iade edilir veya ters ibraz edilirse getirdiği destek sıralamadan çıkarılır. Her değişiklik izlenebilsin diye geçmiş saklanır."],
       ["Founding Ten","İlk ödeme yapan on şirket Founding Ten rozetini sonsuza dek korur. Tutarı değil giriş sırasını ödüllendirir ve panoda bir konum değildir."],
@@ -408,7 +408,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Şirketler için adım adım",companySteps:[
       ["Hesap oluşturun","Kaydolun ve e-postanızı onaylayın."],
       ["Şirketiniz için başvurun","Şirket bilgilerini doldurun ve iş e-postanızı doğrulayın."],
-      ["İnceleme","Bir inceleyici başvuruyu kontrol eder. Sonucu e-postayla alırsınız."],
+      ["İnceleme","Otomatik kontroller, emin olunamazsa bir insan. Sonucu e-postayla alırsınız."],
       ["Giriş","Onaylandıktan sonra girişinizi ödeyin. Ödemeden önce asgari tutarı ve tüm koşulları görürsünüz."],
       ["Panoda","Şirketiniz yerinde görünür; kendi sayfası, onaylandıktan sonra logosu ve paylaşılacak bir kartla."]],
     peopleTitle:"İnsanlar için",peoplePoints:[
@@ -423,7 +423,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["Thứ tự do hỗ trợ đã xác nhận quyết định","Doanh nghiệp được xếp theo tổng hỗ trợ quảng bá đã xác nhận. Hỗ trợ càng nhiều, vị trí được tài trợ càng cao. Khi bằng nhau, ai đạt số tiền trước sẽ đứng trước."],
       ["Vị trí được tài trợ, không phải đánh giá chất lượng","Một vị trí trên bảng là hiển thị thương mại trả phí. Nó không nói rằng một doanh nghiệp tốt hơn, vững tài chính hơn hay thành công hơn doanh nghiệp khác, và chúng tôi không bao giờ trình bày như vậy."],
       ["Kết quả không thể mua","Kết quả Origin Games sau này và cúp thường niên chỉ do thành tích quyết định. Không khoản thanh toán, hỗ trợ hay quảng cáo nào mua được."],
-      ["Mỗi doanh nghiệp đều được người kiểm tra","Trước khi doanh nghiệp xuất hiện, chúng tôi xác minh email công việc, thông tin doanh nghiệp và quyền đại diện, rồi người duyệt phê duyệt đơn. Chỉ khi đó doanh nghiệp mới có thể thanh toán và lên bảng."],
+      ["Mỗi doanh nghiệp đều được kiểm tra trước khi xuất hiện","Chúng tôi xác minh email công việc, thông tin doanh nghiệp và quyền đại diện. Đơn rõ ràng được phê duyệt tự động; trường hợp chưa chắc do người xem xét. Chỉ khi đó doanh nghiệp mới có thể thanh toán và lên bảng."],
       ["Chỉ hiển thị logo đã duyệt","Logo của doanh nghiệp chỉ hiện công khai sau khi doanh nghiệp xác nhận được phép hiển thị và người duyệt phê duyệt."],
       ["Hoàn tiền cũng rời khỏi bảng","Nếu một khoản thanh toán bị hoàn hoặc bị bồi hoàn, phần hỗ trợ nó mang lại sẽ bị gỡ khỏi thứ tự. Lịch sử được giữ để mọi thay đổi đều truy được."],
       ["Founding Ten","Mười doanh nghiệp thanh toán đầu tiên giữ huy hiệu Founding Ten mãi mãi. Nó ghi nhận thứ tự tham gia, không phải số tiền, và không phải một vị trí trên bảng."],
@@ -433,7 +433,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Dành cho doanh nghiệp, từng bước",companySteps:[
       ["Tạo tài khoản","Đăng ký và xác nhận email của bạn."],
       ["Nộp đơn cho công ty","Điền thông tin công ty và xác minh email công việc."],
-      ["Duyệt","Người duyệt kiểm tra đơn. Bạn nhận kết quả qua email."],
+      ["Duyệt","Kiểm tra tự động, và có người xem xét khi chưa chắc chắn. Bạn nhận kết quả qua email."],
       ["Tham gia","Sau khi được duyệt, hãy thanh toán phí tham gia. Trước khi thanh toán bạn thấy mức tối thiểu và mọi điều kiện."],
       ["Trên bảng","Công ty bạn xuất hiện ở vị trí của mình, có trang riêng, logo sau khi duyệt và một thẻ để chia sẻ."]],
     peopleTitle:"Dành cho cá nhân",peoplePoints:[
@@ -448,7 +448,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
       ["De volgorde wordt bepaald door bevestigde steun","Bedrijven staan gerangschikt op hun totale bevestigde promotionele steun. Meer steun betekent een hogere gesponsorde positie. Bij gelijke stand blijft wie het bedrag het eerst bereikte vooraan."],
       ["Een gesponsorde positie, geen kwaliteitsoordeel","Een plaats op het bord is betaalde commerciële zichtbaarheid. Het zegt niet dat een bedrijf beter, kapitaalkrachtiger of succesvoller is dan een ander, en zo presenteren we het nooit."],
       ["Resultaten zijn niet te koop","Toekomstige resultaten van de Origin Games en de jaarlijkse trofee worden alleen door prestaties bepaald. Geen betaling, steun of reclame kan ze kopen."],
-      ["Elk bedrijf wordt door een mens gecontroleerd","Voordat een bedrijf verschijnt, controleren we het werk-e-mailadres, de bedrijfsgegevens en het recht om het te vertegenwoordigen, en keurt een beoordelaar de aanvraag goed. Pas dan kan het betalen en op het bord komen."],
+      ["Elk bedrijf wordt gecontroleerd voordat het verschijnt","We controleren het werk-e-mailadres, de bedrijfsgegevens en het recht om het te vertegenwoordigen. Duidelijke aanvragen worden automatisch goedgekeurd; twijfelgevallen gaan naar een mens. Pas dan kan een bedrijf betalen en op het bord komen."],
       ["Alleen goedgekeurde logo's worden getoond","Het logo van een bedrijf verschijnt pas openbaar nadat het bedrijf bevestigt dat het getoond mag worden en een beoordelaar het goedkeurt."],
       ["Een terugbetaling verlaat ook het bord","Als een betaling wordt terugbetaald of teruggeboekt, wordt de steun die ze bracht uit de volgorde gehaald. De geschiedenis blijft bewaard, zodat elke wijziging te volgen is."],
       ["Founding Ten","De eerste tien betalende bedrijven houden de Founding Ten-badge voor altijd. Die beloont de volgorde van binnenkomst, nooit het bedrag, en is geen positie op het bord."],
@@ -458,7 +458,7 @@ export const HOW_TRANSLATIONS:Record<Other,HowCopy>={
     companiesTitle:"Voor bedrijven, stap voor stap",companySteps:[
       ["Maak een account","Meld je aan en bevestig je e-mail."],
       ["Meld je bedrijf aan","Vul de bedrijfsgegevens in en verifieer je werk-e-mailadres."],
-      ["Beoordeling","Een beoordelaar controleert de aanvraag. Je krijgt het resultaat per e-mail."],
+      ["Beoordeling","Automatische controles, en een mens bij twijfel. Je krijgt het resultaat per e-mail."],
       ["Deelname","Na goedkeuring betaal je je deelname. Vóór het betalen zie je het minimum en alle voorwaarden."],
       ["Op het bord","Je bedrijf verschijnt op zijn plaats, met een eigen pagina, het logo na goedkeuring en een kaart om te delen."]],
     peopleTitle:"Voor mensen",peoplePoints:[
