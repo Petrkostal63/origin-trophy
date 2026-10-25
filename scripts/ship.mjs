@@ -64,7 +64,9 @@ if (!/No migrations to apply/.test(pending)) {
   // The restore point for a bad migration (docs/INCIDENT_RESPONSE.md), printed
   // before anything changes, as the deploy workflow does.
   const travel = run("restore point", `npx wrangler d1 time-travel info DB --config ${CONFIG} --json`, { quiet: true });
-  console.log(`restore point: ${(travel.match(/"bookmark":\s*"([^"]+)"/) ?? [, "see wrangler output"])[1]}`);
+  const bookmark = travel.match(/"bookmark":\s*"([^"]+)"/)?.[1];
+  if (!bookmark) stop(`no restore point could be read, so nothing was migrated:\n${travel.trim().split(/\r?\n/).slice(-10).join("\n")}`);
+  console.log(`restore point: ${bookmark}`);
   run("migrate", `npx wrangler d1 migrations apply DB --remote --config ${CONFIG}`);
 } else console.log("migrations: none pending");
 

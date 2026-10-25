@@ -14,6 +14,11 @@ Contact for everything: **office@origintrophy.com** (Google Workspace).
 3. Do not delete rows or edit the database by hand. Every fix below is either a
    deploy, a rollback, a documented CLI or a Time Travel restore.
 
+## 0. Before any command here
+
+The commands use `dist/server/wrangler.production.json`, which exists only
+after `npm run cf:config` (or `npm run ship -- --check`). Run one of those first.
+
 ## 2. The site is broken after a deploy
 
 `npm run ship` prints the new version ID. To go back:
@@ -40,7 +45,8 @@ npx wrangler d1 time-travel restore DB --config dist/server/wrangler.production.
 This discards **every write after that moment**: sign-ups, applications,
 payments recorded by webhooks, audit events. After a restore, replay payment
 state from Stripe (the reconciler reads the provider, so re-delivering the
-webhook events from the Stripe dashboard brings payments back) and tell the
+webhook events from the Stripe dashboard brings payments back; this needs
+`STRIPE_LIVE_SECRET_KEY` to be set) and tell the
 affected people. Time Travel reaches back 30 days.
 
 ## 4. Payments misbehave
@@ -51,10 +57,15 @@ affected people. Time Travel reaches back 30 days.
   is idempotent, so a resend never counts money twice.
 - **Wrong amounts on the board:** never edit `support_records` or the ledger.
   A refund in Stripe flows back through the webhook and removes the credit.
-- **Stop taking money:** `npx wrangler secret delete STRIPE_LIVE_SECRET_KEY --name origin-trophy`.
-  New live checkouts are then refused plainly; open ones expire on their own.
-  Keep `STRIPE_LIVE_WEBHOOK_SECRET`, so payments already made are still
-  recorded. Put the key back with `wrangler secret put` once fixed.
+- **Stop taking money:** there is no separate pause switch yet. The only
+  lever is `npx wrangler secret delete STRIPE_LIVE_SECRET_KEY --name origin-trophy`,
+  and it stops **both** directions: new live checkouts fail, and the live
+  webhook answers 503 (`lib/preseason/stripe-webhook.ts`), so refunds and
+  disputes stop removing ranking credit until the key is back. Stripe retries a
+  failed webhook for about three days, so put the key back
+  (`npx wrangler secret put STRIPE_LIVE_SECRET_KEY --name origin-trophy`) within
+  that window and nothing is lost. Use this only when taking money is the
+  bigger danger.
 
 ## 5. Mail misbehaves
 
@@ -71,7 +82,8 @@ If personal data was exposed, lost or changed without authorisation:
    `npx wrangler secret put`, disable the affected account).
 2. Within **72 hours** of becoming aware, notify the Czech Office for Personal
    Data Protection (Úřad pro ochranu osobních údajů, www.uoou.gov.cz) unless the
-   breach is unlikely to put anyone at risk (GDPR art. 33).
+   breach is unlikely to put anyone at risk (GDPR art. 33). A later
+   notification must say why it was late.
 3. If the risk to people is high, tell them directly without undue delay
    (art. 34). The privacy policy promises this.
 4. Record what happened, the data and people affected, and what was done, even
