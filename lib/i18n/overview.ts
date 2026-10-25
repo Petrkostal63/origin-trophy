@@ -31,6 +31,7 @@ const en={
   mailFailed:"Mail that failed, last 7 days",mailPending:"Mail waiting to be sent",mailSuppressed:"Addresses the provider stopped",
   foundingTen:"Founding Ten, live",foundingTenEmpty:"No Founding Ten seat is taken yet.",
   audit:"Latest recorded actions",byPerson:"by a person",bySystem:"by the system",
+  rolesTitle:"Platform roles",rolesNote:"Granted and revoked only with the audited terminal command (npm run account:grant-role).",disabledAccount:"disabled",consentsTitle:"Consent and blocked addresses",newsletterGranted:"Newsletter consents",newsletterRevoked:"Newsletter consents withdrawn",waitlistUnsubscribed:"Waitlist unsubscribed",bounced:"Bounced addresses",suppressedAddr:"Addresses blocked by the provider",complained:"Spam complaints",
 };
 export type OverviewCopy={ [K in keyof typeof en]:string };
 const cs:OverviewCopy={
@@ -63,6 +64,7 @@ const cs:OverviewCopy={
   mailFailed:"Neodeslané e-maily, posledních 7 dní",mailPending:"E-maily čekající na odeslání",mailSuppressed:"Adresy zablokované poskytovatelem",
   foundingTen:"Founding Ten, skutečný provoz",foundingTenEmpty:"Zatím není obsazené žádné místo Founding Ten.",
   audit:"Poslední zaznamenané akce",byPerson:"člověk",bySystem:"systém",
+  rolesTitle:"Role na platformě",rolesNote:"Přidělují se a odebírají jen auditovaným příkazem v terminálu (npm run account:grant-role).",disabledAccount:"zablokovaný",consentsTitle:"Souhlasy a zablokované adresy",newsletterGranted:"Souhlasy s newsletterem",newsletterRevoked:"Odvolané souhlasy s newsletterem",waitlistUnsubscribed:"Odhlášení z čekací listiny",bounced:"Nedoručitelné adresy",suppressedAddr:"Adresy zablokované poskytovatelem",complained:"Stížnosti na spam",
 };
 const COPY:Record<Locale,OverviewCopy>={en,cs,...OVERVIEW_TRANSLATIONS};
 export const overviewCopy=(locale:string):OverviewCopy=>COPY[locale as Locale]??en;

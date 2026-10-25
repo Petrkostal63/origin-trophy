@@ -54,6 +54,11 @@ export type MoneyTotals={confirmedMinor:number;currency:string;
 export type Operations={
   mail:{failedWeek:number;pending:number;suppressed:number};
   foundingTen:{ordinal:number;companyName:string}[];
+  /** Who holds a platform role, so the operator can see it without a database query. Granted only by the audited CLI. */
+  roles:{email:string;roles:string[];disabled:boolean}[];
+  /** Marketing consent and the addresses the provider stopped, as counts. */
+  consents:{newsletterGranted:number;newsletterRevoked:number;waitlistUnsubscribed:number;
+    bounced:number;suppressed:number;complained:number};
   audit:{action:string;at:number;byPerson:boolean}[];
 };
 
@@ -199,6 +204,29 @@ export class OverviewService {
       mail:{failedWeek:Number(mail?.failed??0),pending:Number(mail?.pending??0),suppressed:Number(suppressed?.n??0)},
       foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
+      ...await this.#rolesAndConsents(),
+    };
+  }
+
+  async #rolesAndConsents():Promise<Pick<Operations,"roles"|"consents">> {
+    const [roles,counts]=await Promise.all([
+      this.#db.prepare(`SELECT a.email,group_concat(pr.role,',') AS roles,a.disabled_at IS NOT NULL AS disabled
+        FROM platform_roles pr JOIN accounts a ON a.id=pr.account_id GROUP BY a.id ORDER BY a.email`)
+        .all<{email:string;roles:string;disabled:number}>(),
+      this.#db.prepare(`SELECT
+          (SELECT COUNT(*) FROM email_consents WHERE purpose='newsletter' AND status='granted') AS newsletterGranted,
+          (SELECT COUNT(*) FROM email_consents WHERE purpose='newsletter' AND status='revoked') AS newsletterRevoked,
+          (SELECT COUNT(*) FROM waitlist_signups WHERE unsubscribed_at IS NOT NULL) AS waitlistUnsubscribed,
+          (SELECT COUNT(*) FROM mail_suppressions WHERE reason='bounced') AS bounced,
+          (SELECT COUNT(*) FROM mail_suppressions WHERE reason='suppressed') AS suppressed,
+          (SELECT COUNT(*) FROM mail_suppressions WHERE reason='complained') AS complained`)
+        .first<Record<string,number>>(),
+    ]);
+    const n=(key:string)=>Number(counts?.[key]??0);
+    return {
+      roles:roles.results.map(row=>({email:row.email,roles:row.roles.split(",").sort(),disabled:Boolean(row.disabled)})),
+      consents:{newsletterGranted:n("newsletterGranted"),newsletterRevoked:n("newsletterRevoked"),
+        waitlistUnsubscribed:n("waitlistUnsubscribed"),bounced:n("bounced"),suppressed:n("suppressed"),complained:n("complained")},
     };
   }
 }

@@ -2106,7 +2106,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Business/domain/work-email verification controls.
 - [x] Business profile + brand asset approval.
 - [ ] Public-visibility controls.
-- [ ] User/business role inspection and permitted management.
+- [x] User/business role inspection and permitted management. (2026-10-25: platform roles listed on `/review/overview`; granting stays the audited CLI. Company member roles are managed by Owners in the product.)
 - [ ] Payment/provider/support ledger visibility.
 - [ ] Eligible-support and ranking-eligibility visibility.
 - [ ] Refund/chargeback visibility.
@@ -2114,7 +2114,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
 - [ ] Email event/failure visibility and safe resend.
-- [ ] Marketing consent/suppression visibility.
+- [x] Marketing consent/suppression visibility. (2026-10-25: consent and suppression counts on `/review/overview`.)
 - [x] Audit log.
 - [x] Require reason + audit event for dangerous overrides.
 - [x] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
