@@ -31,6 +31,7 @@ const en={
   mailFailed:"Mail that failed, last 7 days",mailPending:"Mail waiting to be sent",mailSuppressed:"Addresses the provider stopped",
   foundingTen:"Founding Ten, live",foundingTenEmpty:"No Founding Ten seat is taken yet.",
   audit:"Latest recorded actions",byPerson:"by a person",bySystem:"by the system",
+  companyMoney:"Money by company, live mode",companyMoneyEmpty:"No live payment yet.",received:"Received",refunded:"Refunded",chargedBack:"Charged back",rankCredit:"Rank credit",
 };
 export type OverviewCopy={ [K in keyof typeof en]:string };
 const cs:OverviewCopy={
@@ -63,6 +64,7 @@ const cs:OverviewCopy={
   mailFailed:"Neodeslané e-maily, posledních 7 dní",mailPending:"E-maily čekající na odeslání",mailSuppressed:"Adresy zablokované poskytovatelem",
   foundingTen:"Founding Ten, skutečný provoz",foundingTenEmpty:"Zatím není obsazené žádné místo Founding Ten.",
   audit:"Poslední zaznamenané akce",byPerson:"člověk",bySystem:"systém",
+  companyMoney:"Peníze podle firem, skutečný provoz",companyMoneyEmpty:"Zatím žádná skutečná platba.",received:"Přijato",refunded:"Vráceno",chargedBack:"Chargeback",rankCredit:"Kredit do žebříčku",
 };
 const COPY:Record<Locale,OverviewCopy>={en,cs,...OVERVIEW_TRANSLATIONS};
 export const overviewCopy=(locale:string):OverviewCopy=>COPY[locale as Locale]??en;

@@ -2107,9 +2107,9 @@ model already carries both participant types and separate ranking universes.
 - [x] Business profile + brand asset approval.
 - [ ] Public-visibility controls.
 - [ ] User/business role inspection and permitted management.
-- [ ] Payment/provider/support ledger visibility.
+- [x] Payment/provider/support ledger visibility. (2026-10-25: live money per company from the ledger on `/review/overview`, operator only.)
 - [ ] Eligible-support and ranking-eligibility visibility.
-- [ ] Refund/chargeback visibility.
+- [x] Refund/chargeback visibility. (2026-10-25: refunded and charged-back amounts per company, net, same table.)
 - [ ] Pricing/cohort/campaign configuration.
 - [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
@@ -2125,8 +2125,7 @@ model already carries both participant types and separate ranking universes.
 > `/review`; Founding Ten, the latest 30 audit events (action, time, person or
 > system) and mail failures/suppressions on `/review/overview` (operator only);
 > reasons and audit on re-entry, top-up caps, role grants and name releases;
-> `operator_migration` has no write path at all. Open: per-company ledger and
-> refund detail, safe mail resend, role inspection in the UI, visibility,
+> `operator_migration` has no write path at all. Open: safe mail resend, role inspection in the UI, visibility,
 > pricing and tie-break configuration, consent visibility.
 
 ## P0.8 — Advertising inventory
