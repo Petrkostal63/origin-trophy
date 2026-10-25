@@ -60,9 +60,10 @@ test("submitted applications offer start, and change-requested applications show
   assert.doesNotMatch(waiting,/<textarea|type="checkbox"|>Approve Business<|>Reject application</);
 });
 
-test("the operator workspace uses Czech or visibly declared English fallback with the correct language attribute",()=>{
+test("the operator workspace speaks every site language with its own language and direction",()=>{
   assert.match(render([],"cs"),/Obnovit frontu/);
-  const fallback=render([],"ar");
-  assert.match(fallback,/currently available in English and Czech/);
-  assert.match(fallback,/<section[^>]*lang="en"/);
+  const arabic=render([],"ar");
+  assert.match(arabic,/إعادة تحميل القائمة/);
+  assert.match(arabic,/<section[^>]*lang="ar"[^>]*dir="rtl"/);
+  assert.doesNotMatch(arabic,/currently available in English and Czech/);
 });

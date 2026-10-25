@@ -22,7 +22,7 @@ export default async function OverviewPage() {
   const [result,{locale}]=await Promise.all([readOverviewFor(viewer.accountId),getLanguage()]);
   if(result.state==="forbidden")notFound();
   const t=overviewCopy(locale);
-  const page=locale==="cs"?"cs":"en";
+  const page=locale;
   if(result.state!=="ok")return <main className="flow-page" lang={page}><h1>{t.title}</h1><p>{t.unavailable}</p></main>;
   const {applications,refused,verification,automation,people,money,operations}=result.overview;
   const number=new Intl.NumberFormat(locale);
@@ -33,7 +33,7 @@ export default async function OverviewPage() {
   const rows=(items:[string,number][])=><dl className="overview-figures">
     {items.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}
   </dl>;
-  return <main className="flow-page flow-wide" lang={page} dir="ltr">
+  return <main className="flow-page flow-wide" lang={page} dir={locale==="ar"?"rtl":"ltr"}>
     <h1>{t.title}</h1>
     <p className="flow-intro">{t.intro}</p>
 

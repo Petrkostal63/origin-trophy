@@ -1,12 +1,13 @@
 import type { Locale } from "./locales.ts";
+import { HOW_TRANSLATIONS } from "./how-it-works-translations.ts";
 
 /**
  * "How it works" (app/how-it-works/page.tsx): the house rules in plain words,
  * kept where everyone can see them (founder request, 2026-10-15). Every line
  * restates a rule the product already enforces (docs/MASTER_PLAN.md and
  * lib/preseason/rules.ts); nothing here promises more than the code does.
- * Czech and English by hand; other languages read the English text, marked
- * as such, with only the navigation label translated.
+ * Czech and English by hand; the other eighteen (how-it-works-translations.ts)
+ * have no native reviewer yet and must follow every change to the English.
  */
 export type HowCopy={
   kicker:string;title:string;lede:string;
@@ -95,7 +96,8 @@ export const HOW_NAV:Record<Locale,string>={en:"How it works",cs:"Jak to funguje
   ru:"Как это работает",tr:"Nasıl çalışır",ar:"كيف يعمل",hi:"यह कैसे काम करता है",bn:"কীভাবে কাজ করে",zh:"运作方式",
   ja:"仕組み",ko:"이용 방법",id:"Cara kerjanya",vi:"Cách hoạt động"};
 
-/** The page's copy and the language it is written in (English where no translation exists yet). */
-export function howCopy(locale:Locale):{copy:HowCopy;lang:"cs"|"en"} {
-  return locale==="cs"?{copy:cs,lang:"cs"}:{copy:en,lang:"en"};
+const COPY:Record<Locale,HowCopy>={en,cs,...HOW_TRANSLATIONS};
+/** The page's copy and the language it is written in. */
+export function howCopy(locale:Locale):{copy:HowCopy;lang:Locale} {
+  return COPY[locale]?{copy:COPY[locale],lang:locale}:{copy:en,lang:"en"};
 }
