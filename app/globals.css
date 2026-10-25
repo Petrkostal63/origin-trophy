@@ -664,3 +664,6 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 .overview-list p { margin: 0 0 .3rem; }
 .overview-reason { font-size: .82rem; color: #8f8d86; }
 .overview-reason span { color: #777671; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; }
+
+/* A translated legal document says which version binds, above the text. */
+.legal-translation-notice { border: 1px solid rgba(214,180,106,.35); border-radius: 12px; padding: .75rem 1rem; margin: 1rem 0 1.5rem; color: #d8d4c8; }

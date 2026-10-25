@@ -5,76 +5,86 @@ import { BUSINESS_PARTICIPATION_TERMS } from "@/lib/business/participation-terms
 import { LegalDocument } from "@/components/legal-document";
 import { PRIVACY_CS, PRIVACY_EN } from "@/lib/legal/privacy";
 import { isPolicySlug, policySource } from "@/lib/legal/policies";
+import { legalTranslation, termsTranslation } from "@/lib/legal/translated";
 
 /**
  * The policy surfaces.
  *
- * `/policies/terms` is no longer one of the drafts. It publishes the Business
- * participation terms that an applicant explicitly accepts at submission, and it
- * renders them from `lib/business/participation-terms.ts` - the same module the
- * submit panel reads the statement and the version from - so the document a
- * person is asked to accept is literally the document published here, at the
- * version recorded against their application.
+ * `/policies/terms` publishes the Business participation terms that an
+ * applicant explicitly accepts at submission, rendered from
+ * `lib/business/participation-terms.ts` - the same module the submit panel
+ * reads the statement and the version from - so the document a person is asked
+ * to accept is literally the document published here, at the version recorded
+ * against their application.
  *
- * `/policies/privacy` is published too (lib/legal/privacy.ts, founder
- * decision of 2026-10-14, operator identity and retention filled in).
+ * `/policies/privacy` (lib/legal/privacy.ts, founder decision of 2026-10-14)
+ * and the commercial disclosure, the pre-season rules, the refund/cancellation
+ * terms and the verification explanation (lib/legal/policies.ts, founder
+ * decision of 2026-10-15, no lawyer review) are published too.
  *
- * The commercial disclosure, the pre-season rules, the refund/cancellation
- * terms and the verification explanation are published too
- * (lib/legal/policies.ts, founder decision of 2026-10-15, no lawyer review).
+ * Every document is shown in the visitor's language (founder decision
+ * 2026-10-25), but only the originals bind: Czech and English for the privacy
+ * policy and the four policies, with Czech prevailing, and English alone for
+ * the participation terms. A translation therefore always carries a notice
+ * saying so and a link to the binding text (`?original=1`), which shows the
+ * original - Czech for Czech visitors where one exists, English otherwise.
  *
- * The participation terms are English-only, deliberately, for the reason the
- * onboarding flow copy is: the twenty-language catalogue is enforced key-for-key
- * and inventing nineteen translations of conditions people are asked to ACCEPT,
- * with no native reviewer, would be worse than one honest language. The terms
- * page renders only the canonical document; the old catalog `termsText` is not
- * a second statement of what applicants accept.
- *
- * Only the document itself is marked `lang="en" dir="ltr"`. The page around it -
- * `main` and the localized back link - keeps the visitor's locale and direction
- * from the root layout, so an Arabic visitor's link is not announced as English
- * and the English terms are not laid out right-to-left.
+ * The page around the document keeps the visitor's locale and direction from
+ * the root layout; the document carries its own `lang` and `dir`.
  */
-export default async function PolicyPage({params}:{params:Promise<{slug:string}>}) {
-  const [{slug},{t,locale}]=await Promise.all([params,getLanguage()]);
-
-  // The privacy policy is published (lib/legal/privacy.ts): Czech, which
-  // prevails, for Czech visitors and the English translation for everyone else.
-  if(slug==="privacy") {
-    const czech=locale==="cs";
-    return <main className="inner-page policy-page">
-      <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
-      <LegalDocument source={czech?PRIVACY_CS:PRIVACY_EN} lang={czech?"cs":"en"}/>
-    </main>;
-  }
+export default async function PolicyPage({params,searchParams}:{params:Promise<{slug:string}>;searchParams?:Promise<{original?:string}>}) {
+  const [{slug},{t,locale},{original}]=await Promise.all([params,getLanguage(),searchParams??Promise.resolve({} as {original?:string})]);
+  const showOriginal=original==="1";
+  const back=<SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>;
+  const notice=(text:string,label:string)=><p className="legal-translation-notice" role="note">
+    {text} <SiteLink href={`/policies/${slug}?original=1`}>{label}</SiteLink>
+  </p>;
+  const direction=locale==="ar"?"rtl":"ltr";
 
   if(slug==="terms") {
-    const terms=BUSINESS_PARTICIPATION_TERMS;
+    const english=BUSINESS_PARTICIPATION_TERMS;
+    const translated=showOriginal?null:termsTranslation(locale);
+    const terms=translated?.terms??english;
     return <main className="inner-page policy-page">
-      <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
-      <div lang="en" dir="ltr">
-        <p className="page-kicker">{terms.version}</p>
+      {back}
+      {translated&&notice(translated.termsNotice,translated.original)}
+      <div lang={translated?locale:"en"} dir={translated?direction:"ltr"}>
+        <p className="page-kicker">{english.version}</p>
         <h1>{terms.title}</h1>
         <p>{terms.lead}</p>
-        {terms.sections.map(section=><section key={section.id} id={section.id}>
+        {terms.sections.map((section,index)=><section key={english.sections[index].id} id={english.sections[index].id}>
           <h2>{section.heading}</h2>
           <ul className="policy-points">
-            {section.points.map((point,index)=><li key={index}>{point}</li>)}
+            {section.points.map((point,at)=><li key={at}>{point}</li>)}
           </ul>
         </section>)}
         <section id="outside">
           <h2>{terms.outsideHeading}</h2>
-          {terms.outsidePoints.map((point,index)=><p key={index}>{point}</p>)}
+          {terms.outsidePoints.map((point,at)=><p key={at}>{point}</p>)}
         </section>
       </div>
     </main>;
   }
 
-  // The four remaining policies, published 2026-10-15 (lib/legal/policies.ts).
+  const translated=showOriginal?null:legalTranslation(locale);
+  if(slug==="privacy") {
+    const czech=locale==="cs";
+    return <main className="inner-page policy-page">
+      {back}
+      {translated&&notice(translated.notice,translated.original)}
+      {translated
+        ?<LegalDocument source={translated.privacy} lang={locale} dir={direction}/>
+        :<LegalDocument source={czech?PRIVACY_CS:PRIVACY_EN} lang={czech?"cs":"en"}/>}
+    </main>;
+  }
+
   if(!isPolicySlug(slug))notFound();
   const {source,lang}=policySource(slug,locale);
   return <main className="inner-page policy-page">
-    <SiteLink href="/" className="back-link">{t.back} · Origin Trophy</SiteLink>
-    <LegalDocument source={source} lang={lang}/>
+    {back}
+    {translated&&notice(translated.notice,translated.original)}
+    {translated
+      ?<LegalDocument source={translated.policies[slug]} lang={locale} dir={direction}/>
+      :<LegalDocument source={source} lang={lang}/>}
   </main>;
 }
