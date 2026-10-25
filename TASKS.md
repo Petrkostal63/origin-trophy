@@ -2105,7 +2105,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Approve / reject / request changes.
 - [x] Business/domain/work-email verification controls.
 - [x] Business profile + brand asset approval.
-- [ ] Public-visibility controls.
+- [x] Public-visibility controls. (Verified 2026-10-25: a reviewer hides or restores a company profile with a reason, `ProfileService.setHidden`; an acceptance can be revoked in `lib/preseason/company-workflow.ts`.)
 - [x] User/business role inspection and permitted management. (2026-10-25: platform roles listed on `/review/overview`; granting stays the audited CLI. Company member roles are managed by Owners in the product.)
 - [ ] Payment/provider/support ledger visibility.
 - [ ] Eligible-support and ranking-eligibility visibility.
