@@ -3587,5 +3587,6 @@ Open:
   operator/reviewer action with a reason and audit. Until then it is a
   documented manual operation.
 - [ ] Individuals' payments, public profiles and moderation: the second wave.
-- [ ] The account page still offers "start a company application" to
-  individuals; the copy could be split by world.
+- [x] The account page split by world: an individual with a name reservation
+  sees the company application only as a secondary link, and the work-email
+  row only once a work e-mail is verified. No new copy was needed.

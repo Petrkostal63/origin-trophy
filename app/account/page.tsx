@@ -32,11 +32,12 @@ export default async function AccountPage() {
           {viewer.emailVerified?t.accountVerified:t.accountNotVerified}
         </span>
       </dd></div>
-      <div><dt>{t.accountWorkEmail}</dt><dd>
+      {/* The work e-mail is a company fact; an individual who reserved a name sees it only once it exists. */}
+      {(!reservation||viewer.workEmailVerified)&&<div><dt>{t.accountWorkEmail}</dt><dd>
         <span className={viewer.workEmailVerified?"state-pill state-ok":"state-pill state-warn"}>
           {viewer.workEmailVerified?t.accountVerified:t.accountNotVerified}
         </span>
-      </dd></div>
+      </dd></div>}
     </dl>
 
     {!viewer.emailVerified&&<VerifyEmailPanel messages={t}/>}
@@ -51,7 +52,8 @@ export default async function AccountPage() {
     <div className="flow-actions">
       {mayReview&&<SiteLink href="/review" className="flow-primary-link">{reviewCopy(locale).title}</SiteLink>}
       {viewer.emailVerified&&!reservation&&<SiteLink href="/people/reserve" className="flow-primary-link">{reserve.cta}</SiteLink>}
-      <SiteLink href="/join" className="flow-primary-link">{t.joinBusinessCta}</SiteLink>
+      {/* An individual keeps the company route, but not as the main action. */}
+      <SiteLink href="/join" className={reservation?"flow-secondary":"flow-primary-link"}>{t.joinBusinessCta}</SiteLink>
     </div>
   </main>;
 }
