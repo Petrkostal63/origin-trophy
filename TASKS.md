@@ -2107,13 +2107,13 @@ model already carries both participant types and separate ranking universes.
 - [x] Business profile + brand asset approval.
 - [x] Public-visibility controls. (Verified 2026-10-25: a reviewer hides or restores a company profile with a reason, `ProfileService.setHidden`; an acceptance can be revoked in `lib/preseason/company-workflow.ts`.)
 - [x] User/business role inspection and permitted management. (2026-10-25: platform roles listed on `/review/overview`; granting stays the audited CLI. Company member roles are managed by Owners in the product.)
-- [ ] Payment/provider/support ledger visibility.
+- [x] Payment/provider/support ledger visibility. (2026-10-25: live money per company from the ledger on `/review/overview`, operator only.)
 - [ ] Eligible-support and ranking-eligibility visibility.
-- [ ] Refund/chargeback visibility.
+- [x] Refund/chargeback visibility. (2026-10-25: refunded and charged-back amounts per company, net, same table.)
 - [ ] Pricing/cohort/campaign configuration.
 - [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
-- [ ] Email event/failure visibility and safe resend.
+- [x] Email event/failure visibility and safe resend. (2026-10-25: failed counts and suppressions on `/review/overview`; failed application mail resent by an operator with a reason and audit, `lib/email/resend-failed.ts`. Account and waitlist mail are not resendable by design: their links expire and the person requests a new one.)
 - [x] Marketing consent/suppression visibility. (2026-10-25: consent and suppression counts on `/review/overview`.)
 - [x] Audit log.
 - [x] Require reason + audit event for dangerous overrides.
@@ -2310,10 +2310,10 @@ model already carries both participant types and separate ranking universes.
 - [ ] Idempotency tests for payment/email/ranking flows.
 - [ ] Upload type/size controls and private handling before asset approval.
 - [ ] Verify no secrets/tokens appear in logs or client bundle.
-- [ ] Add database backup/restore plan.
-- [ ] Add rollback/recovery plan.
+- [x] Add database backup/restore plan. (2026-10-25: D1 Time Travel, 30 days; restore point printed before every migration by the workflow and by `npm run ship -- --migrate`; `docs/INCIDENT_RESPONSE.md` §3, `docs/DEPLOYMENT.md`. No scheduled off-site export yet.)
+- [x] Add rollback/recovery plan. (2026-10-25: `docs/INCIDENT_RESPONSE.md` §2-5.)
 - [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
-- [ ] Add basic incident-response/contact procedure.
+- [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
 - [ ] Add provider-degraded/outage handling where practical.
 - [ ] Accessibility basics.
 - [ ] Performance basics.

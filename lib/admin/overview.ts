@@ -1,6 +1,7 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { AUTO_APPROVALS_PER_DAY } from "../business/auto-review.ts";
+import { FailedMailService, type FailedMail } from "../email/resend-failed.ts";
 
 /**
  * The operating overview (founder, 19 October 2026: "one place with everything
@@ -59,6 +60,15 @@ export type Operations={
   /** Marketing consent and the addresses the provider stopped, as counts. */
   consents:{newsletterGranted:number;newsletterRevoked:number;waitlistUnsubscribed:number;
     bounced:number;suppressed:number;complained:number};
+  /**
+   * Money per company, live mode only, from the commercial ledger: received,
+   * refunded, charged back, and the rank credit that remains. Net amounts, so
+   * a refund that was later reversed nets out. Largest received first.
+   */
+  companyMoney:{companyName:string;currency:string;receivedMinor:number;refundedMinor:number;
+    chargedBackMinor:number;rankCreditMinor:number}[];
+  /** Failed application mail an operator may send again (lib/email/resend-failed.ts). */
+  failedMail:FailedMail[];
   audit:{action:string;at:number;byPerson:boolean}[];
 };
 
@@ -150,7 +160,7 @@ export class OverviewService {
       WHERE o.mode='live' AND o.provider_closed_at IS NULL AND o.expires_at>?
         AND NOT EXISTS (SELECT 1 FROM support_records s WHERE s.order_id=o.id)
       GROUP BY o.currency`).bind(now).all<{currency:string;n:number}>():null;
-    const operations=operator?await this.#operations(now):null;
+    const operations=operator?await this.#operations(accountId,now):null;
     return {
       operations,
       applications:{draft:count(states.results,"draft"),submitted:count(states.results,"submitted"),
@@ -185,7 +195,7 @@ export class OverviewService {
     };
   }
 
-  async #operations(now:number):Promise<Operations> {
+  async #operations(accountId:string,now:number):Promise<Operations> {
     const weekAgo=now-7*86_400_000;
     const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox"];
     const [mail,suppressed,founding,audit]=await Promise.all([
@@ -205,6 +215,8 @@ export class OverviewService {
       foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
       ...await this.#rolesAndConsents(),
+      companyMoney:await this.#companyMoney(),
+      failedMail:await new FailedMailService(this.#db).list(accountId),
     };
   }
 
@@ -228,5 +240,21 @@ export class OverviewService {
       consents:{newsletterGranted:n("newsletterGranted"),newsletterRevoked:n("newsletterRevoked"),
         waitlistUnsubscribed:n("waitlistUnsubscribed"),bounced:n("bounced"),suppressed:n("suppressed"),complained:n("complained")},
     };
+  }
+
+  async #companyMoney():Promise<Operations["companyMoney"]> {
+    // Each category in its natural direction: support and rank credit are
+    // credits, refunds and chargebacks debits; the opposite direction undoes.
+    const net=(category:string,natural:"credit"|"debit")=>`SUM(CASE WHEN l.category='${category}'
+      THEN CASE WHEN l.direction='${natural}' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END)`;
+    const rows=await this.#db.prepare(`SELECT c.name AS companyName,l.currency,
+        ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
+        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor
+      FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
+        JOIN business_participants bp ON bp.participant_id=l.participant_id JOIN companies c ON c.id=bp.company_id
+      GROUP BY c.id,l.currency ORDER BY receivedMinor DESC,c.name LIMIT 50`)
+      .all<Operations["companyMoney"][number]>();
+    return rows.results.map(row=>({companyName:row.companyName,currency:row.currency,receivedMinor:Number(row.receivedMinor),
+      refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor)}));
   }
 }

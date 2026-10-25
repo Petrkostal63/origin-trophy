@@ -4,6 +4,7 @@ import { readOverviewFor } from "@/lib/admin/overview-server";
 import { getLanguage } from "@/lib/i18n/server";
 import { overviewCopy } from "@/lib/i18n/overview";
 import { SiteLink } from "@/components/site-link";
+import { MailResendList } from "@/components/mail-resend-list";
 
 export const dynamic="force-dynamic";
 
@@ -99,12 +100,23 @@ export default async function OverviewPage() {
       {rows([[t.newsletterGranted,operations.consents.newsletterGranted],[t.newsletterRevoked,operations.consents.newsletterRevoked],
         [t.waitlistUnsubscribed,operations.consents.waitlistUnsubscribed],[t.bounced,operations.consents.bounced],
         [t.suppressedAddr,operations.consents.suppressed],[t.complained,operations.consents.complained]])}
+      <h3>{t.companyMoney}</h3>
+      {operations.companyMoney.length===0?<p>{t.companyMoneyEmpty}</p>:<div className="legal-table"><table>
+        <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>
+          <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th></tr></thead>
+        <tbody>{operations.companyMoney.map(row=><tr key={`${row.companyName}-${row.currency}`}>
+          <th scope="row"><bdi translate="no">{row.companyName}</bdi></th>
+          <td>{amount(row.receivedMinor,row.currency)}</td><td>{amount(row.refundedMinor,row.currency)}</td>
+          <td>{amount(row.chargedBackMinor,row.currency)}</td><td>{amount(row.rankCreditMinor,row.currency)}</td>
+        </tr>)}</tbody>
+      </table></div>}
       <h3>{t.audit}</h3>
       <ul className="overview-list">
         {operations.audit.map((row,at)=><li key={`${row.at}-${at}`}>
           <code>{row.action}</code> · {day.format(new Date(row.at))} · {row.byPerson?t.byPerson:t.bySystem}
         </li>)}
       </ul>
+      <MailResendList initial={operations.failedMail} locale={locale}/>
     </section>}
   </main>;
 }
