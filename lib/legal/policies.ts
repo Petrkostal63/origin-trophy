@@ -13,7 +13,7 @@
  * duplicate payments is the founder's decision of 2026-10-15; no lawyer
  * reviewed these texts and the pages say nothing about legal approval.
  */
-export const POLICIES_VERSION="2026-10-15";
+export const POLICIES_VERSION="2026-10-25";
 export type PolicySlug="commercial"|"preseason"|"refunds"|"verification"|"prohibited";
 
 const CS:Record<PolicySlug,string>={
