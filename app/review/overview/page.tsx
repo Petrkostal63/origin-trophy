@@ -4,6 +4,7 @@ import { readOverviewFor } from "@/lib/admin/overview-server";
 import { getLanguage } from "@/lib/i18n/server";
 import { overviewCopy } from "@/lib/i18n/overview";
 import { SiteLink } from "@/components/site-link";
+import { MailResendList } from "@/components/mail-resend-list";
 
 export const dynamic="force-dynamic";
 
@@ -106,6 +107,7 @@ export default async function OverviewPage() {
           <code>{row.action}</code> · {day.format(new Date(row.at))} · {row.byPerson?t.byPerson:t.bySystem}
         </li>)}
       </ul>
+      <MailResendList initial={operations.failedMail} locale={locale}/>
     </section>}
   </main>;
 }

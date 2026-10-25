@@ -1,6 +1,7 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { AUTO_APPROVALS_PER_DAY } from "../business/auto-review.ts";
+import { FailedMailService, type FailedMail } from "../email/resend-failed.ts";
 
 /**
  * The operating overview (founder, 19 October 2026: "one place with everything
@@ -61,6 +62,8 @@ export type Operations={
    */
   companyMoney:{companyName:string;currency:string;receivedMinor:number;refundedMinor:number;
     chargedBackMinor:number;rankCreditMinor:number}[];
+  /** Failed application mail an operator may send again (lib/email/resend-failed.ts). */
+  failedMail:FailedMail[];
   audit:{action:string;at:number;byPerson:boolean}[];
 };
 
@@ -152,7 +155,7 @@ export class OverviewService {
       WHERE o.mode='live' AND o.provider_closed_at IS NULL AND o.expires_at>?
         AND NOT EXISTS (SELECT 1 FROM support_records s WHERE s.order_id=o.id)
       GROUP BY o.currency`).bind(now).all<{currency:string;n:number}>():null;
-    const operations=operator?await this.#operations(now):null;
+    const operations=operator?await this.#operations(accountId,now):null;
     return {
       operations,
       applications:{draft:count(states.results,"draft"),submitted:count(states.results,"submitted"),
@@ -187,7 +190,7 @@ export class OverviewService {
     };
   }
 
-  async #operations(now:number):Promise<Operations> {
+  async #operations(accountId:string,now:number):Promise<Operations> {
     const weekAgo=now-7*86_400_000;
     const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox"];
     const [mail,suppressed,founding,audit]=await Promise.all([
@@ -207,6 +210,7 @@ export class OverviewService {
       foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
       companyMoney:await this.#companyMoney(),
+      failedMail:await new FailedMailService(this.#db).list(accountId),
     };
   }
 

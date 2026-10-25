@@ -2113,7 +2113,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Pricing/cohort/campaign configuration.
 - [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
-- [ ] Email event/failure visibility and safe resend.
+- [x] Email event/failure visibility and safe resend. (2026-10-25: failed counts and suppressions on `/review/overview`; failed application mail resent by an operator with a reason and audit, `lib/email/resend-failed.ts`. Account and waitlist mail are not resendable by design: their links expire and the person requests a new one.)
 - [ ] Marketing consent/suppression visibility.
 - [x] Audit log.
 - [x] Require reason + audit event for dangerous overrides.
@@ -2125,7 +2125,7 @@ model already carries both participant types and separate ranking universes.
 > `/review`; Founding Ten, the latest 30 audit events (action, time, person or
 > system) and mail failures/suppressions on `/review/overview` (operator only);
 > reasons and audit on re-entry, top-up caps, role grants and name releases;
-> `operator_migration` has no write path at all. Open: safe mail resend, role inspection in the UI, visibility,
+> `operator_migration` has no write path at all. Open: role inspection in the UI, visibility,
 > pricing and tie-break configuration, consent visibility.
 
 ## P0.8 — Advertising inventory
@@ -2310,10 +2310,10 @@ model already carries both participant types and separate ranking universes.
 - [ ] Idempotency tests for payment/email/ranking flows.
 - [ ] Upload type/size controls and private handling before asset approval.
 - [ ] Verify no secrets/tokens appear in logs or client bundle.
-- [ ] Add database backup/restore plan.
-- [ ] Add rollback/recovery plan.
+- [x] Add database backup/restore plan. (2026-10-25: D1 Time Travel, 30 days; restore point printed before every migration by the workflow and by `npm run ship -- --migrate`; `docs/INCIDENT_RESPONSE.md` §3, `docs/DEPLOYMENT.md`. No scheduled off-site export yet.)
+- [x] Add rollback/recovery plan. (2026-10-25: `docs/INCIDENT_RESPONSE.md` §2-5.)
 - [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
-- [ ] Add basic incident-response/contact procedure.
+- [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
 - [ ] Add provider-degraded/outage handling where practical.
 - [ ] Accessibility basics.
 - [ ] Performance basics.
