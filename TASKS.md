@@ -1725,6 +1725,8 @@ model already carries both participant types and separate ranking universes.
 - [ ] Implement HTML + plain-text templates for account/security emails.
 - [ ] Implement Business application/verification emails.
 - [ ] Implement payment/support/ranking emails.
+  - [x] Payment/support mail: entry confirmed, top-up confirmed, refund/chargeback, projected from committed `payment_events` into `payment_mail_outbox` (migration 0038), live orders only (test only under capture). Awaiting independent review.
+  - [ ] Ranking notifications (`ranking_overtaken` etc.) — still open.
 - [ ] Implement support/contact confirmation email.
 - [ ] Implement separate newsletter consent model and confirm/welcome templates.
 - [ ] Implement working unsubscribe/preferences path affecting marketing only.

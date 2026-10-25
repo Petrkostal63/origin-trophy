@@ -214,6 +214,21 @@ cap, and a permanent refusal parked at once. A disabled account or a
 suppressed address is cancelled first. The webhook applies delivery reports
 to either outbox.
 
+**Payment mail** (`lib/email/payment-mail.ts`, migration `0038`): projected
+from committed `payment_events` rows (written by reconciliation in the same
+batch as support, ledger and participant events) into `payment_mail_outbox`.
+An order's first state mails `payment_confirmed` (entry) or
+`support_topup_confirmed` (top-up); a state whose reversed amount grew (refund,
+dispute opened or lost) mails `payment_refunded` for the amount taken back. A
+won dispute sends nothing; `payment_failed` is not sent (no committed failure
+signal). (event id, purpose) is unique, so projecting twice never mails twice.
+The recipient is the member who accepted the order's payment terms, else the
+company owner, in their `preferred_locale`; the row stores only company name
+and the formatted amount. Only live orders mail; test-mode orders are
+projected only when `MAIL_PROVIDER=capture` (which itself only delivers to
+`.test` addresses). Delivery rules (suppression, disabled accounts, backoff,
+8-attempt cap) match application mail; `drainPaymentMail` runs with the others.
+
 **One drain, both outboxes.** The mail Worker runs both passes after every
 queue batch and once a minute (`drainAuthMail`, `drainApplicationMail`). Account
 mail is parked, then cancelled where the address is suppressed, and only then

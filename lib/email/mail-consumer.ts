@@ -8,6 +8,9 @@ import {
   deliverPendingApplicationMail, projectApplicationMail, type ApplicationMailSender,
 } from "./application-mail.ts";
 import {
+  deliverPendingPaymentMail, projectPaymentMail, type PaymentMailSender,
+} from "./payment-mail.ts";
+import {
   deliverPendingWaitlistMail, projectWaitlistConfirmations, type WaitlistMailSender,
 } from "../waitlist/mail.ts";
 
@@ -79,6 +82,8 @@ export type MailServices={
    * or test that does not wire it simply has no third drain.
    */
   waitlistSender?:WaitlistMailSender;
+  /** Payment and support mail, projected from committed payment states. Optional like the waitlist. */
+  paymentSender?:PaymentMailSender;
 };
 
 /** One intent, prepared by the reviewed method for its kind. Throws only for a transient failure. */
@@ -155,6 +160,22 @@ export async function drainWaitlistMail(now:number,services:MailServices):Promis
   return {projected:projected.projected,...sent};
 }
 
+export type PaymentDrainSummary={projected:number;delivered:number;failed:number;cancelled:number;parked:number};
+
+/**
+ * Projects committed payment states into their outbox, then sends what is due,
+ * under the same attempt cap and backoff. Test-mode orders are projected only
+ * for a capturing sender.
+ */
+export async function drainPaymentMail(now:number,services:MailServices):Promise<PaymentDrainSummary|null> {
+  if(!services.paymentSender)return null;
+  const projected=await projectPaymentMail(services.db,now,{includeTestMode:services.paymentSender.includeTestMode});
+  const sent=await deliverPendingPaymentMail(services.db,now,services.paymentSender,
+    {retryDelaysMs:DELIVERY_RETRY_DELAYS_MS,maxAttempts:MAX_DELIVERY_ATTEMPTS});
+  return {projected:projected.projected,delivered:sent.delivered,failed:sent.failed,
+    cancelled:sent.cancelled+projected.cancelled,parked:sent.parked};
+}
+
 /** The subset of a Cloudflare queue message this consumer uses. */
 export interface QueueMessageLike {
   readonly body:unknown;
@@ -168,6 +189,7 @@ export type BatchResult={
   drain:DrainResult|null;
   applicationDrain:ApplicationDrainSummary|null;
   waitlistDrain?:WaitlistDrainSummary|null;
+  paymentDrain?:PaymentDrainSummary|null;
 };
 
 export async function handleMailBatch(messages:readonly QueueMessageLike[],now:number,
@@ -193,6 +215,9 @@ export async function handleMailBatch(messages:readonly QueueMessageLike[],now:n
   // deployment without it keeps its shape.
   if(services.waitlistSender) {
     try { result.waitlistDrain=await drainWaitlistMail(now,services); } catch { result.waitlistDrain=null; }
+  }
+  if(services.paymentSender) {
+    try { result.paymentDrain=await drainPaymentMail(now,services); } catch { result.paymentDrain=null; }
   }
   return result;
 }
