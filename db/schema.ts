@@ -334,6 +334,34 @@ export const applicationMailOutbox = sqliteTable("application_mail_outbox", {
   check("application_mail_outbox_attempts",sql`${t.attempts} >= 0`),
   check("application_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
 
+// Payment and support mail (P0.4, migration 0038): projected from committed
+// `payment_events` (lib/email/payment-mail.ts). (event id, purpose) is unique,
+// so projecting again never mails twice. Company name and the formatted amount
+// are fixed at projection, so a retry sends the same bytes.
+export const paymentMailOutbox = sqliteTable("payment_mail_outbox", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(),
+  orderId: text("order_id").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), mode: text("mode").notNull(), purpose: text("purpose").notNull(),
+  recipientEmail: text("recipient_email").notNull(), companyName: text("company_name").notNull(),
+  amountText: text("amount_text").notNull(), deliveryKey: text("delivery_key").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
+  providerMessageId: text("provider_message_id"), templateVersion: text("template_version"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+  locale: text("locale").notNull().default("en"),
+}, t => [uniqueIndex("payment_mail_outbox_event").on(t.eventId,t.purpose),
+  uniqueIndex("payment_mail_outbox_delivery_key").on(t.deliveryKey),
+  index("payment_mail_outbox_pending").on(t.state,t.createdAt),
+  index("payment_mail_outbox_provider_message").on(t.providerMessageId),
+  check("payment_mail_outbox_mode",sql`${t.mode} IN ('test','live')`),
+  check("payment_mail_outbox_purpose",sql`${t.purpose} IN ('payment_confirmed','support_topup_confirmed','payment_refunded')`),
+  check("payment_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("payment_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("payment_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`),
+  check("payment_mail_outbox_locale",sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`)]);
+
 // Persistent rate-limit counters. A purely in-memory limiter would reset on
 // every isolate recycle and would not be shared between them, so it cannot
 // protect anything on a serverless edge runtime.

@@ -197,7 +197,7 @@ export class OverviewService {
 
   async #operations(accountId:string,now:number):Promise<Operations> {
     const weekAgo=now-7*86_400_000;
-    const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox"];
+    const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox","payment_mail_outbox"];
     const [mail,suppressed,founding,audit]=await Promise.all([
       this.#db.prepare(`SELECT SUM(failed) AS failed, SUM(pending) AS pending FROM (${outboxes.map(table=>
         `SELECT SUM(CASE WHEN state='failed' AND created_at>? THEN 1 ELSE 0 END) AS failed,
