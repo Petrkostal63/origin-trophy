@@ -172,7 +172,7 @@ prohibited:String.raw`
 - Drogy.
 - Erotické nebo sexuální služby.
 - Hazard bez licence.
-- Letákové a pyramidové systémy, multi-level marketing a schémata rychlého zbohatnutí.
+- Pyramidové a letadlové hry, multi-level marketing a schémata rychlého zbohatnutí.
 - Neregistrované finanční služby a prodej kryptoměnových tokenů.
 - Nenávist nebo extremismus.
 - Padělané zboží.
