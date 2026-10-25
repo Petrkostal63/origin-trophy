@@ -18,7 +18,7 @@
  * Any change to the text below needs a new version id: an accepted version is
  * recorded per order.
  */
-export const BUSINESS_PAYMENT_TERMS_VERSION="2026-10-25-v2";
+export const BUSINESS_PAYMENT_TERMS_VERSION="2026-10-25-v3";
 export const BUSINESS_PAYMENT_TERMS_FINAL=false;
 
 export const BUSINESS_PAYMENT_TERMS_STATEMENT=
@@ -34,7 +34,7 @@ export const BUSINESS_PAYMENT_TERMS={
     "Refunds. A payment made by mistake or twice is refunded in full if you write to office@origintrophy.com within 14 days, and an error on our side is refunded in full. Any other request is considered individually. Refunds go back through Stripe.",
     "Refunds, chargebacks and the board. A refunded or charged-back amount is removed from support and the board is recalculated. If the entry payment is refunded in full or a dispute is lost, the company leaves the board and loses its place among the first entries, including the Founding Ten badge; it may enter again.",
     "Founding Ten. The first ten companies whose entry is confirmed receive a Founding Ten badge. It marks the order of entry, gives no ranking credit and stays while the entry stands.",
-    "Liability. We provide the board as published and promise no commercial result from visibility, such as customers, sales or reach. As far as the law allows: our total liability for all claims is limited to the amount the company paid us in the twelve months before the claim; we are not liable for lost profit, lost business or other indirect loss; and we are not liable for outages or errors of services we do not control, such as Stripe, the company's bank or the internet. This does not limit liability that the law does not allow to be limited, in particular for intent or gross negligence.",
+    "Liability. We provide the board as published and promise no commercial result from visibility, such as customers, sales or reach. As far as the law allows: our liability for a claim is limited to the amount of the payment the claim relates to; we are not liable for lost profit, lost business or other indirect loss; and we are not liable for outages or errors of services we do not control, such as Stripe, the company's bank or the internet. This does not limit liability that the law does not allow to be limited, in particular for intent or gross negligence.",
     "Force majeure. Neither party is liable for a delay or failure caused by events outside its reasonable control, such as natural disasters, war, power or network failures, or acts of authorities. Our obligations resume when the event ends.",
     "The company's content. The company is responsible for the name, logo, texts and links it submits and confirms that it may use them. If a third party claims that this content infringes its rights, the company bears the costs of that claim, and we may hide the content until it is resolved.",
     "Changes. We may change these terms for future payments and announce a change on the site in advance. A change never applies retroactively: each confirmed payment is governed by the version accepted with it.",
