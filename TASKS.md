@@ -2311,10 +2311,10 @@ model already carries both participant types and separate ranking universes.
 - [ ] Idempotency tests for payment/email/ranking flows.
 - [ ] Upload type/size controls and private handling before asset approval.
 - [ ] Verify no secrets/tokens appear in logs or client bundle.
-- [ ] Add database backup/restore plan.
-- [ ] Add rollback/recovery plan.
+- [x] Add database backup/restore plan. (2026-10-25: D1 Time Travel, 30 days; restore point printed before every migration by the workflow and by `npm run ship -- --migrate`; `docs/INCIDENT_RESPONSE.md` §3, `docs/DEPLOYMENT.md`. No scheduled off-site export yet.)
+- [x] Add rollback/recovery plan. (2026-10-25: `docs/INCIDENT_RESPONSE.md` §2-5.)
 - [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
-- [ ] Add basic incident-response/contact procedure.
+- [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
 - [ ] Add provider-degraded/outage handling where practical.
 - [ ] Accessibility basics.
 - [ ] Performance basics.
