@@ -14,7 +14,7 @@
  * Rendered by components/legal-document.tsx, which understands the small
  * Markdown subset used here: headings, paragraphs, bold, lists and tables.
  */
-export const PRIVACY_VERSION="2026-10-14";
+export const PRIVACY_VERSION="2026-10-20";
 
 export const OPERATOR={
   name:"Petr Košťál",
@@ -26,7 +26,7 @@ export const OPERATOR={
 export const PRIVACY_CS=String.raw`
 # Zásady ochrany osobních údajů
 
-Účinné od 19. 10. 2026. Rozhodující je tato česká verze.
+Účinné od 20. 10. 2026. Rozhodující je tato česká verze.
 
 ## 1. Správce osobních údajů
 
@@ -40,13 +40,13 @@ export const PRIVACY_CS=String.raw`
 
 | Účel | Údaje | Právní základ | Doba uchování |
 |---|---|---|---|
-| Účet a přihlášení, ověření e-mailu, zabezpečení | e-mail, otisk (hash) hesla, údaje o ověření, bezpečnostní záznamy (např. neúspěšná přihlášení) | plnění smlouvy; oprávněný zájem (zabezpečení) | po dobu trvání účtu a 30 dnů po jeho zrušení; bezpečnostní záznamy nejvýše 12 měsíců |
-| Žádost firmy o zařazení a její posouzení | název a údaje o firmě, země, obor, oficiální web, jméno a funkce zástupce, ověření domény nebo pracovního e-mailu, schválené logo, verze přijatých podmínek | plnění smlouvy (kroky před jejím uzavřením); oprávněný zájem (ověření pravosti a ochrana před zneužitím) | po dobu zařazení a 3 roky po jeho skončení |
-| Platby | částka, datum, stav platby, identifikátory od Stripe, cenová úroveň, vrácení a spory, fakturační údaje; **číslo karty neukládáme, zpracovává je Stripe** | plnění smlouvy; právní povinnost (účetnictví, daně) | daňové a účetní doklady 10 let |
-| Pořadí a auditní stopa | podpora, přepočty pořadí, rozhodnutí operátorů | oprávněný zájem (transparentnost, ochrana před podvodem); právní povinnost | po dobu existence žebříčku a 3 roky poté |
-| Zákaznická podpora a vrácení peněz | obsah zpráv, e-mail, údaje k žádosti | plnění smlouvy; oprávněný zájem | 3 roky po vyřízení |
-| Servisní e-maily (ověření, platby, bezpečnost, stav žádosti) | e-mail, obsah zprávy, stav doručení | plnění smlouvy; oprávněný zájem | spolu s účtem; záznamy o doručení nejvýše 12 měsíců |
-| Čekací listina | e-mail, zda jste firma, nebo jednotlivec, nepovinný název firmy, jazyk, čas a znění souhlasu | **souhlas** | do odvolání souhlasu, nejdéle 3 roky od jeho udělení; záznam o odhlášení po dobu nutnou k jeho prokázání |
+| Účet a přihlášení, ověření e-mailu, zabezpečení | e-mail, otisk (hash) hesla, údaje o ověření, bezpečnostní záznamy (např. neúspěšná přihlášení) | plnění smlouvy; oprávněný zájem (zabezpečení) | po dobu trvání účtu a 14 dnů po jeho zrušení; účet s neověřeným e-mailem smažeme po 7 dnech; bezpečnostní záznamy nejvýše 90 dnů |
+| Žádost firmy o zařazení a její posouzení | název a údaje o firmě, země, obor, oficiální web, jméno a funkce zástupce, ověření domény nebo pracovního e-mailu, schválené logo, verze přijatých podmínek | plnění smlouvy (kroky před jejím uzavřením); oprávněný zájem (ověření pravosti a ochrana před zneužitím) | schválená: po dobu zařazení a 1 rok po jeho skončení; zamítnutá nebo stažená: 6 měsíců od rozhodnutí, poté jen doména, IČO, datum a důvod zamítnutí nejvýše 1 rok (ochrana před opakovaným zneužitím); text webu firmy neukládáme, jen výsledky kontrol spolu s přihláškou; doklad o přijetí podmínek, prohlášení zástupce, výsledek ověření a rozhodnutí o odebrání firmy 3 roky od poslední platby nebo od rozhodnutí (obrana právních nároků) |
+| Platby | částka, datum, stav platby, identifikátory od Stripe, cenová úroveň, vrácení a spory, fakturační údaje; **číslo karty neukládáme, zpracovává je Stripe** | plnění smlouvy; právní povinnost (účetnictví, daně) | faktury, záznamy o platbách, vráceních a sporech 10 let od konce kalendářního roku, v němž byla platba přijata (vyžaduje zákon o DPH); ostatní platební údaje 1 rok od poslední platby |
+| Pořadí a auditní stopa | podpora, přepočty pořadí, rozhodnutí operátorů | oprávněný zájem (transparentnost, ochrana před podvodem); právní povinnost | záznamy týkající se plateb stejně jako platby (10 let); ostatní záznamy 1 rok od chvíle, kdy firma žebříček opustí nebo žebříček skončí |
+| Zákaznická podpora a vrácení peněz | obsah zpráv, e-mail, údaje k žádosti | plnění smlouvy; oprávněný zájem | 1 rok po vyřízení; pokud se zpráva týká uplatněného nároku, do jeho vyřešení nebo promlčení |
+| Servisní e-maily (ověření, platby, bezpečnost, stav žádosti) | e-mail, obsah zprávy, stav doručení | plnění smlouvy; oprávněný zájem | spolu s účtem; záznamy o doručení nejvýše 90 dnů |
+| Čekací listina | e-mail, zda jste firma, nebo jednotlivec, nepovinný název firmy, jazyk, čas a znění souhlasu | **souhlas** | do odvolání souhlasu, nejdéle 1 rok od jeho udělení; záznam o odhlášení po dobu nutnou k jeho prokázání |
 | Marketingové e-maily (např. upozornění na změnu pořadí, novinky) | e-mail, nastavení, čas a znění souhlasu, stav doručení | **samostatný souhlas** | do odvolání souhlasu |
 | Země návštěvníka pro zobrazení na úvodní straně | zemi odvodí Cloudflare z IP adresy a použije se jen k sestavení odpovědi; **neukládáme ji** | oprávněný zájem | neuchovává se |
 | Provoz a bezpečnost webu | IP adresa, údaje o zařízení a prohlížeči, technické záznamy | oprávněný zájem | nejvýše 30 dnů |
@@ -74,6 +74,8 @@ Osobní údaje neprodáváme.
 
 3.2. **Předání mimo EU/EHP:** někteří poskytovatelé (Cloudflare, Resend, Stripe, Google) mohou údaje zpracovávat i ve Spojených státech. Spoléháme na rozhodnutí Evropské komise o odpovídající ochraně (EU–US Data Privacy Framework) u certifikovaných poskytovatelů, jinak na standardní smluvní doložky.
 
+3.3. **Zdroje a veřejné služby při kontrole přihlášky:** porovnáváme údaje s registrem ARES (Ministerstvo financí ČR) podle IČO, stáří domény ověřujeme přes službu RDAP (rdap.org), starší kopii webu přes Internet Archive (archive.org) a čteme veřejný web firmy. Těmto službám předáváme jen IČO nebo doménu, ne údaje žadatele. Formuláře chrání Cloudflare Turnstile (zpracovává IP adresu a údaje o prohlížeči). Pokud se přihlásíte přes Google nebo Apple, dostaneme od nich e-mail a identifikátor účtu; Google a Apple jsou při tom samostatnými správci.
+
 ## 4. Doba uchování
 
 4.1. Údaje uchováváme jen po dobu uvedenou v tabulce výše. Poté je vymažeme nebo anonymizujeme.
@@ -90,7 +92,7 @@ Máte právo na **přístup** k údajům, na **opravu**, na **výmaz** (s výjim
 
 5.3. Máte právo podat **stížnost u dozorového úřadu**: Úřad pro ochranu osobních údajů, Pplk. Sochora 27, 170 00 Praha 7, www.uoou.gov.cz.
 
-5.4. Nepoužíváme rozhodování založené výhradně na automatizovaném zpracování s právními nebo obdobně významnými účinky. Pořadí se počítá podle zveřejněného pravidla z potvrzených plateb, ne z hodnocení vaší osoby.
+5.4. Přihlášku firmy mohou automatické kontroly (včetně posouzení webu umělou inteligencí) samy jen schválit. Zamítnutí nebo vrácení k opravě vždy rozhoduje člověk. Proti každému výsledku se můžete ozvat na office@origintrophy.com a požádat o posouzení člověkem. Rozhodování výhradně automatizované s právními nebo obdobně významnými účinky nepoužíváme. Pořadí se počítá podle zveřejněného pravidla z potvrzených plateb, ne z hodnocení vaší osoby.
 
 ## 6. Zabezpečení
 
@@ -112,7 +114,7 @@ O podstatné změně vás předem informujeme na webu nebo e-mailem. Aktuální 
 export const PRIVACY_EN=String.raw`
 # Privacy Policy
 
-Effective 19 October 2026. This is a translation; the Czech version prevails.
+Effective 20 October 2026. This is a translation; the Czech version prevails.
 
 ## 1. Controller
 
@@ -126,13 +128,13 @@ Effective 19 October 2026. This is a translation; the Czech version prevails.
 
 | Purpose | Data | Legal basis | Retention |
 |---|---|---|---|
-| Account and sign-in, e-mail verification, security | e-mail, password hash, verification data, security logs (for example failed sign-ins) | performance of contract; legitimate interest (security) | for the life of the account and 30 days after it is closed; security logs at most 12 months |
-| Company application and review | company name and details, country, sector, official website, representative's name and role, domain or work-email verification, approved logo, version of accepted terms | performance of contract (pre-contractual steps); legitimate interest (verifying authenticity, preventing abuse) | during the listing and 3 years after it ends |
-| Payments | amount, date, payment status, Stripe identifiers, price tier, refunds and disputes, billing details; **we do not store card numbers, Stripe processes them** | performance of contract; legal obligation (accounting, tax) | tax and accounting records 10 years |
-| Ranking and audit trail | support, ranking recalculations, operator decisions | legitimate interest (transparency, fraud prevention); legal obligation | while the board exists and 3 years after |
-| Support and refunds | message content, e-mail, request details | performance of contract; legitimate interest | 3 years after resolution |
-| Service e-mails (verification, payments, security, application status) | e-mail, message content, delivery status | performance of contract; legitimate interest | with the account; delivery records at most 12 months |
-| Waitlist | e-mail, whether you are a company or an individual, optional company name, language, time and wording of consent | **consent** | until consent is withdrawn, at most 3 years from when it was given; a record of unsubscribing as long as needed to evidence it |
+| Account and sign-in, e-mail verification, security | e-mail, password hash, verification data, security logs (for example failed sign-ins) | performance of contract; legitimate interest (security) | for the life of the account and 14 days after it is closed; an account with an unverified e-mail is deleted after 7 days; security logs at most 90 days |
+| Company application and review | company name and details, country, sector, official website, representative's name and role, domain or work-email verification, approved logo, version of accepted terms | performance of contract (pre-contractual steps); legitimate interest (verifying authenticity, preventing abuse) | approved: during the listing and 1 year after it ends; rejected or withdrawn: 6 months from the decision, then only the domain, company ID, date and reason for rejection for at most 1 year (preventing repeated abuse); we do not store the company's website text, only the check results with the application; the record of accepted terms, the representative's statement, the verification result and any removal decision 3 years from the last payment or the decision (defence of legal claims) |
+| Payments | amount, date, payment status, Stripe identifiers, price tier, refunds and disputes, billing details; **we do not store card numbers, Stripe processes them** | performance of contract; legal obligation (accounting, tax) | invoices and records of payments, refunds and disputes 10 years from the end of the calendar year in which the payment was received (required by Czech VAT law); other payment data 1 year from the last payment |
+| Ranking and audit trail | support, ranking recalculations, operator decisions | legitimate interest (transparency, fraud prevention); legal obligation | records relating to payments as long as payments (10 years); other records 1 year from when the company leaves the board or the board ends |
+| Support and refunds | message content, e-mail, request details | performance of contract; legitimate interest | 1 year after resolution; where a message concerns a raised claim, until it is settled or time-barred |
+| Service e-mails (verification, payments, security, application status) | e-mail, message content, delivery status | performance of contract; legitimate interest | with the account; delivery records at most 90 days |
+| Waitlist | e-mail, whether you are a company or an individual, optional company name, language, time and wording of consent | **consent** | until consent is withdrawn, at most 1 year from when it was given; a record of unsubscribing as long as needed to evidence it |
 | Marketing e-mails (for example ranking changes, news) | e-mail, preferences, time and wording of consent, delivery status | **separate consent** | until consent is withdrawn |
 | Visitor country shown on the home page | Cloudflare derives the country from the IP address and it is used only to build the response; **we do not store it** | legitimate interest | not retained |
 | Site operation and security | IP address, device and browser data, technical logs | legitimate interest | at most 30 days |
@@ -160,6 +162,8 @@ We do not sell personal data.
 
 3.2. **Transfers outside the EU/EEA:** some providers (Cloudflare, Resend, Stripe, Google) may process data in the United States. We rely on the European Commission's adequacy decision (EU–US Data Privacy Framework) for certified providers, and otherwise on standard contractual clauses.
 
+3.3. **Sources and public services used in application checks:** we compare details with the Czech ARES register (Ministry of Finance) by company ID, check domain age through RDAP (rdap.org), an older copy of the website through the Internet Archive (archive.org), and read the company's public website. These services receive only the company ID or domain, not the applicant's details. Forms are protected by Cloudflare Turnstile (processes IP address and browser data). If you sign in with Google or Apple, we receive your e-mail and account identifier from them; Google and Apple act as independent controllers.
+
 ## 4. Retention
 
 4.1. We keep data only for the periods in the table above. Then we delete or anonymise it.
@@ -176,7 +180,7 @@ You have the right to **access** your data, to **rectification**, to **erasure**
 
 5.3. You have the right to **lodge a complaint with a supervisory authority**: in the Czech Republic, the Office for Personal Data Protection (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Prague 7, www.uoou.gov.cz, or the authority where you live.
 
-5.4. We do not make decisions based solely on automated processing with legal or similarly significant effects. The ranking is calculated by the published rule from confirmed payments, not from an assessment of you.
+5.4. Automatic checks (including an AI assessment of the website) can on their own only approve a company application. A rejection or a request for changes is always decided by a person. You can contest any outcome at office@origintrophy.com and ask for a human review. We make no decisions based solely on automated processing with legal or similarly significant effects. The ranking is calculated by the published rule from confirmed payments, not from an assessment of you.
 
 ## 6. Security
 
