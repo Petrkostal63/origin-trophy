@@ -2125,9 +2125,8 @@ model already carries both participant types and separate ranking universes.
 > `/review`; Founding Ten, the latest 30 audit events (action, time, person or
 > system) and mail failures/suppressions on `/review/overview` (operator only);
 > reasons and audit on re-entry, top-up caps, role grants and name releases;
-> `operator_migration` has no write path at all. Open: per-company ledger and
-> refund detail, safe mail resend, role inspection in the UI, visibility,
-> pricing and tie-break configuration, consent visibility.
+> `operator_migration` has no write path at all. Open after #172-#174: pricing and tie-break
+> configuration (founder decisions), and P0.7 sign-off.
 
 ## P0.8 — Advertising inventory
 
