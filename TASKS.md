@@ -2113,7 +2113,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Pricing/cohort/campaign configuration.
 - [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
-- [ ] Email event/failure visibility and safe resend.
+- [x] Email event/failure visibility and safe resend. (2026-10-25: failed counts and suppressions on `/review/overview`; failed application mail resent by an operator with a reason and audit, `lib/email/resend-failed.ts`. Account and waitlist mail are not resendable by design: their links expire and the person requests a new one.)
 - [ ] Marketing consent/suppression visibility.
 - [x] Audit log.
 - [x] Require reason + audit event for dangerous overrides.
@@ -2126,7 +2126,7 @@ model already carries both participant types and separate ranking universes.
 > system) and mail failures/suppressions on `/review/overview` (operator only);
 > reasons and audit on re-entry, top-up caps, role grants and name releases;
 > `operator_migration` has no write path at all. Open: per-company ledger and
-> refund detail, safe mail resend, role inspection in the UI, visibility,
+> refund detail, role inspection in the UI, visibility,
 > pricing and tie-break configuration, consent visibility.
 
 ## P0.8 — Advertising inventory
