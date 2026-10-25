@@ -5,7 +5,7 @@ import { sentences } from "@/lib/sentences";
 import { HOW_NAV } from "@/lib/i18n/how-it-works";
 export async function SiteFooter() {
   const {t,locale}=await getLanguage();
-  const items=[["terms",t.terms],["privacy",t.privacy],["commercial",t.commercial],["preseason",t.preseason],["refunds",t.refunds],["verification",t.verification]];
+  const items=[["terms",t.terms],["privacy",t.privacy],["commercial",t.commercial],["preseason",t.preseason],["refunds",t.refunds],["verification",t.verification],["prohibited",t.prohibited]];
   // The painted ring, the name in its serif, and the line the homepage closes
   // on - the house's signature at the foot of every page. On a narrow phone
   // the motto breaks between its sentences, never inside one.

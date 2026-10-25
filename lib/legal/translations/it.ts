@@ -233,6 +233,43 @@ Un logo compare pubblicamente solo dopo che l'azienda ha confermato che può ess
 
 Se scopriamo che i dati sono falsi o che qualcuno ha presentato domanda senza averne diritto, possiamo respingere la domanda o rimuovere l'azienda dalla bacheca. Se la tua azienda è comparsa a tua insaputa, scrivi a office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Settori e contenuti vietati
+
+In vigore dal 25 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
+
+## Aziende che non possono entrare nella classifica
+
+- Beni o servizi illegali.
+- La vendita di armi o esplosivi.
+- Droghe.
+- Servizi per adulti o sessuali.
+- Gioco d'azzardo senza licenza.
+- Schemi piramidali o di marketing multilivello e promesse di arricchimento rapido.
+- Servizi finanziari non registrati e vendita di token cripto.
+- Odio o estremismo.
+- Merci contraffatte.
+- Tutto ciò che viola le sanzioni.
+
+## Contenuti che non possono comparire in nomi, loghi, testi e link
+
+- Spacciarsi per un'altra persona o azienda.
+- Marchi o loghi altrui senza diritto.
+- Contenuti d'odio.
+- Contenuti espliciti.
+- Affermazioni ingannevoli.
+- Link a malware o phishing.
+
+## Cosa facciamo
+
+- Rifiutiamo la domanda, nascondiamo il profilo dell'azienda o la rimuoviamo dalla classifica.
+- Se l'azienda non ha violato queste regole, rimborsiamo secondo la politica di rimborso.
+- Se un'azienda contesta un pagamento alla propria banca, resta valida la regola della politica di rimborso: il sostegno conta fino alla decisione della contestazione e viene rimosso se l'azienda vince.
+
+## Come segnalare
+
+Se vedi un'azienda o un contenuto che viola queste regole, scrivi a office@origintrophy.com.
+`,
 },
 terms:{
   title:"Condizioni di partecipazione per le aziende",

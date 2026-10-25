@@ -233,6 +233,43 @@ Un logotipo solo aparece públicamente después de que la empresa confirme que p
 
 Si descubrimos que los datos son falsos o que alguien solicitó sin tener derecho, podemos rechazar la solicitud o retirar a la empresa del tablero. Si tu empresa apareció sin tu conocimiento, escribe a office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Sectores y contenidos prohibidos
+
+En vigor desde el 25 de octubre de 2026. Prevalece la versión checa; esto es una traducción.
+
+## Empresas que no pueden unirse al tablero
+
+- Bienes o servicios ilegales.
+- La venta de armas o explosivos.
+- Drogas.
+- Servicios para adultos o sexuales.
+- Juego de azar sin licencia.
+- Esquemas piramidales o de marketing multinivel y promesas de enriquecimiento rápido.
+- Servicios financieros no registrados y venta de tokens cripto.
+- Odio o extremismo.
+- Productos falsificados.
+- Todo lo que infrinja sanciones.
+
+## Contenidos que no pueden aparecer en nombres, logotipos, textos y enlaces
+
+- Suplantar a otra persona o empresa.
+- Marcas o logotipos ajenos sin derecho a usarlos.
+- Contenido de odio.
+- Contenido explícito.
+- Afirmaciones engañosas.
+- Enlaces a malware o phishing.
+
+## Qué hacemos
+
+- Rechazamos la solicitud, ocultamos el perfil de la empresa o la retiramos del tablero.
+- Si la empresa no incumplió estas reglas, reembolsamos según la política de reembolsos.
+- Si una empresa disputa un pago con su banco, sigue vigente la regla de la política de reembolsos: el apoyo cuenta hasta que se resuelva la disputa y se retira si la empresa gana.
+
+## Cómo denunciar
+
+Si ves una empresa o un contenido que incumple estas reglas, escribe a office@origintrophy.com.
+`,
 },
 terms:{
   title:"Condiciones de participación para empresas",

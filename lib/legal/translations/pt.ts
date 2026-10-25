@@ -233,6 +233,43 @@ Um logótipo só aparece publicamente depois de a empresa confirmar que pode ser
 
 Se verificarmos que os dados são falsos ou que alguém se candidatou sem ter direito, podemos rejeitar a candidatura ou retirar a empresa do quadro. Se a sua empresa apareceu sem o seu conhecimento, escreva para office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Setores e conteúdos proibidos
+
+Em vigor desde 25 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
+
+## Empresas que não podem entrar no quadro
+
+- Bens ou serviços ilegais.
+- A venda de armas ou explosivos.
+- Drogas.
+- Serviços para adultos ou sexuais.
+- Jogos de azar sem licença.
+- Esquemas de pirâmide ou marketing multinível e promessas de enriquecimento rápido.
+- Serviços financeiros não registrados e venda de tokens cripto.
+- Ódio ou extremismo.
+- Produtos falsificados.
+- Tudo o que viole sanções.
+
+## Conteúdos que não podem aparecer em nomes, logotipos, textos e links
+
+- Fazer-se passar por outra pessoa ou empresa.
+- Marcas ou logotipos de terceiros sem direito.
+- Conteúdo de ódio.
+- Conteúdo explícito.
+- Alegações enganosas.
+- Links para malware ou phishing.
+
+## O que fazemos
+
+- Recusamos o pedido, ocultamos o perfil da empresa ou a retiramos do quadro.
+- Se a empresa não violou estas regras, reembolsamos conforme a política de reembolso.
+- Se uma empresa contestar um pagamento junto ao banco, a regra da política de reembolso continua: o apoio conta até a disputa ser decidida e é retirado se a empresa ganhar.
+
+## Como denunciar
+
+Se vir uma empresa ou conteúdo que viole estas regras, escreva para office@origintrophy.com.
+`,
 },
 terms:{
   title:"Condições de participação para empresas",

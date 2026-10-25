@@ -57,6 +57,7 @@ commercial: Công bố thương mại
 preseason: Quy tắc tiền mùa giải
 refunds: Hoàn tiền
 verification: Xác minh doanh nghiệp
+prohibited: Ngành nghề và nội dung bị cấm
 draft: BẢN NHÁP TRƯỚC RA MẮT · CHỜ RÀ SOÁT
 draftDesc: Trang này mô tả sản phẩm dự kiến. Điều khoản cuối cùng đã rà soát sẽ công bố trước khi mở đăng ký và thanh toán.
 termsText: Danh tính đơn vị vận hành, liên hệ, hợp đồng và giải quyết tranh chấp sẽ công bố trước khi tham gia trả phí. Tiền mùa giải cung cấp hiển thị quảng bá được ghi rõ; Games và cúp tranh tài thường niên độc lập.

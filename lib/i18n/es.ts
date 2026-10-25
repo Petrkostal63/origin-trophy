@@ -57,6 +57,7 @@ commercial: Información comercial
 preseason: Reglas de pretemporada
 refunds: Reembolsos
 verification: Verificación de empresas
+prohibited: Sectores y contenidos prohibidos
 draft: BORRADOR PREVIO AL LANZAMIENTO · SUJETO A REVISIÓN
 draftDesc: Esta página describe el producto previsto. Las condiciones finales revisadas se publicarán antes de abrir el registro y los pagos.
 termsText: La identidad del operador, los contactos, las condiciones contractuales y la resolución de disputas se publicarán antes de la participación de pago. La pretemporada ofrece visibilidad promocional identificada; Games y el trofeo competitivo anual son independientes.

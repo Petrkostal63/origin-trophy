@@ -57,6 +57,7 @@ commercial: Pengungkapan komersial
 preseason: Aturan pramusim
 refunds: Pengembalian dana
 verification: Verifikasi perusahaan
+prohibited: Bidang usaha dan konten yang dilarang
 draft: DRAF PRAPELUNCURAN · DALAM PENINJAUAN
 draftDesc: Halaman ini menjelaskan produk yang direncanakan. Ketentuan akhir yang ditinjau akan terbit sebelum pendaftaran dan pembayaran dibuka.
 termsText: Identitas operator, kontak, ketentuan kontrak, dan penyelesaian sengketa akan diterbitkan sebelum partisipasi berbayar. Pramusim menawarkan visibilitas promosi yang diungkapkan; Games dan trofi kompetitif tahunan terpisah.

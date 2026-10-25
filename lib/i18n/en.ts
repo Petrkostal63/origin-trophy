@@ -32,7 +32,7 @@ export const en = {
   step3: "Enter the sponsored board", step3Desc: "Approved companies appear after eligible payment is confirmed.",
   closed: "Registration is not open yet", closedDesc: "Secure registration and payment processing are in preparation. No payment is collected on this site.",
   prices: "Planned minimums: EUR 25 for the first 10 paid companies, EUR 50 for companies 11–100, then EUR 100. Founding Ten recognises entry order, not ranking position, and grants no ranking credit or Games advantage. Additional eligible support can improve position. Final terms and the applicable pricing version will be shown before payment.",
-  terms: "Participation terms", privacy: "Privacy", commercial: "Commercial disclosure", preseason: "Pre-season rules", refunds: "Refunds", verification: "Company verification",
+  terms: "Participation terms", privacy: "Privacy", commercial: "Commercial disclosure", preseason: "Pre-season rules", refunds: "Refunds", verification: "Company verification", prohibited: "Prohibited businesses and content",
   draft: "PRE-LAUNCH DRAFT · SUBJECT TO REVIEW",
   draftDesc: "This page describes the planned product. Final reviewed terms will be published before registration and payments open.",
   termsText: "Operator identity, contact details, contractual terms and dispute procedures will be published before paid participation opens. Pre-season purchases disclosed promotional visibility; future Games and the annual competitive Trophy are separate.",

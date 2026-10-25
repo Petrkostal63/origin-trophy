@@ -233,6 +233,43 @@ Logo chỉ xuất hiện công khai sau khi công ty xác nhận được phép 
 
 Nếu phát hiện thông tin không đúng sự thật hoặc ai đó nộp đơn mà không có quyền, chúng tôi có thể từ chối đơn hoặc gỡ công ty khỏi bảng. Nếu công ty của bạn xuất hiện mà bạn không biết, hãy viết tới office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Ngành nghề và nội dung bị cấm
+
+Có hiệu lực từ ngày 25 tháng 10 năm 2026. Bản tiếng Séc có giá trị ưu tiên; đây là bản dịch.
+
+## Các công ty không được tham gia bảng xếp hạng
+
+- Hàng hóa hoặc dịch vụ bất hợp pháp.
+- Bán vũ khí hoặc chất nổ.
+- Ma túy.
+- Dịch vụ người lớn hoặc tình dục.
+- Cờ bạc không có giấy phép.
+- Mô hình kim tự tháp, đa cấp và các chiêu làm giàu nhanh.
+- Dịch vụ tài chính chưa đăng ký và bán token tiền mã hóa.
+- Thù ghét hoặc cực đoan.
+- Hàng giả.
+- Mọi thứ vi phạm lệnh trừng phạt.
+
+## Nội dung không được xuất hiện trong tên, logo, văn bản và liên kết
+
+- Mạo danh người hoặc công ty khác.
+- Nhãn hiệu hoặc logo của người khác khi không có quyền.
+- Nội dung thù ghét.
+- Nội dung khiêu dâm lộ liễu.
+- Tuyên bố gây hiểu lầm.
+- Liên kết tới phần mềm độc hại hoặc lừa đảo.
+
+## Chúng tôi làm gì
+
+- Chúng tôi từ chối hồ sơ, ẩn hồ sơ công ty hoặc gỡ công ty khỏi bảng.
+- Nếu công ty không vi phạm các quy tắc này, chúng tôi hoàn tiền theo chính sách hoàn tiền.
+- Nếu công ty khiếu nại khoản thanh toán với ngân hàng, quy tắc trong chính sách hoàn tiền vẫn áp dụng: khoản hỗ trợ được tính cho đến khi tranh chấp được quyết định và bị gỡ nếu công ty thắng.
+
+## Cách báo cáo
+
+Nếu bạn thấy công ty hoặc nội dung vi phạm các quy tắc này, hãy viết tới office@origintrophy.com.
+`,
 },
 terms:{
   title:"Điều khoản tham gia dành cho doanh nghiệp",

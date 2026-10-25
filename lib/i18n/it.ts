@@ -57,6 +57,7 @@ commercial: Informativa commerciale
 preseason: Regole pre-stagionali
 refunds: Rimborsi
 verification: Verifica aziendale
+prohibited: Settori e contenuti vietati
 draft: BOZZA PRE-LANCIO · SOGGETTA A REVISIONE
 draftDesc: Questa pagina descrive il prodotto previsto. Le condizioni definitive revisionate saranno pubblicate prima di aprire iscrizioni e pagamenti.
 termsText: Identità dell’operatore, contatti, condizioni contrattuali e procedure per le controversie saranno pubblicati prima della partecipazione a pagamento. La pre-stagione offre visibilità promozionale dichiarata; Games e trofeo competitivo annuale sono separati.

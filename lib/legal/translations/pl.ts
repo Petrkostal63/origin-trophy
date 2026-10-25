@@ -233,6 +233,43 @@ Logo pojawia się publicznie dopiero, gdy firma potwierdzi, że można je pokaza
 
 Jeśli ustalimy, że dane są nieprawdziwe lub że ktoś złożył wniosek bez uprawnień, możemy odrzucić wniosek lub usunąć firmę z tablicy. Jeśli twoja firma pojawiła się bez twojej wiedzy, napisz na office@origintrophy.com.
 `,
+prohibited:String.raw`
+# Zakazane branże i treści
+
+Obowiązuje od 25 października 2026. Rozstrzygająca jest wersja czeska; to jest tłumaczenie.
+
+## Firmy, które nie mogą dołączyć do tablicy
+
+- Nielegalne towary lub usługi.
+- Sprzedaż broni lub materiałów wybuchowych.
+- Narkotyki.
+- Usługi dla dorosłych lub seksualne.
+- Hazard bez licencji.
+- Piramidy finansowe, marketing wielopoziomowy i obietnice szybkiego wzbogacenia.
+- Niezarejestrowane usługi finansowe i sprzedaż tokenów kryptowalutowych.
+- Nienawiść lub ekstremizm.
+- Podróbki.
+- Wszystko, co narusza sankcje.
+
+## Treści, które nie mogą się pojawić w nazwach, logo, tekstach i linkach
+
+- Podszywanie się pod inną osobę lub firmę.
+- Cudze znaki towarowe lub logo bez prawa do ich użycia.
+- Treści szerzące nienawiść.
+- Treści dosłowne.
+- Wprowadzające w błąd twierdzenia.
+- Linki do złośliwego oprogramowania lub phishingu.
+
+## Co robimy
+
+- Odrzucamy zgłoszenie, ukrywamy profil firmy lub usuwamy ją z tablicy.
+- Jeśli firma nie naruszyła tych zasad, zwracamy pieniądze zgodnie z polityką zwrotów.
+- Jeśli firma zakwestionuje płatność w swoim banku, nadal obowiązuje zasada z polityki zwrotów: wsparcie liczy się do rozstrzygnięcia sporu i jest usuwane, gdy firma wygra.
+
+## Jak zgłosić
+
+Jeśli widzisz firmę lub treść naruszającą te zasady, napisz na office@origintrophy.com.
+`,
 },
 terms:{
   title:"Warunki udziału dla firm",

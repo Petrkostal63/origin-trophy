@@ -32,7 +32,7 @@ step2:"Zvol svou podporu", step2Desc:"Před platbou uvidíš minimální vstupn�
 step3:"Vstup do sponzorovaného žebříčku", step3Desc:"Jakmile potvrdíme způsobilou platbu, schválená firma se objeví v žebříčku.",
 closed:"Registrace zatím není otevřená", closedDesc:"Připravujeme bezpečnou registraci a zpracování plateb. Tento web zatím žádné platby nepřijímá.",
 prices:"Plánované minimální vstupy: 25 EUR pro prvních 10 platících firem, 50 EUR pro 11. až 100. firmu, poté 100 EUR. Odznak Founding Ten oceňuje pořadí vstupu, ne pozici v žebříčku, a nepřidává podporu ani výhodu v Games. Dodatečná způsobilá podpora může pozici zlepšit. Konečné podmínky a platný ceník uvidíš před platbou.",
-terms:"Podmínky účasti", privacy:"Soukromí", commercial:"Komerční sdělení", preseason:"Pravidla předsezóny", refunds:"Vrácení plateb", verification:"Ověření firem",
+terms:"Podmínky účasti", privacy:"Soukromí", commercial:"Komerční sdělení", preseason:"Pravidla předsezóny", refunds:"Vrácení plateb", verification:"Ověření firem", prohibited:"Zakázané obory a obsah",
 draft:"NÁVRH PŘED SPUŠTĚNÍM · ČEKÁ NA REVIZI", draftDesc:"Tato stránka popisuje plánovaný produkt. Konečné posouzené podmínky zveřejníme před otevřením registrací a plateb.",
 termsText:"Identitu provozovatele, kontaktní údaje, smluvní podmínky a řešení sporů zveřejníme před otevřením placené účasti. Předsezóna nabízí označenou propagační viditelnost; budoucí Games a výroční soutěžní trofej jsou oddělené.",
 privacyText:"Připravujeme údaje o správci, poskytovatelích, účelech zpracování, době uchování a kontaktech pro ochranu soukromí. Tato verze nepřijímá přihlášky ani platby. Hosting může zpracovávat technické údaje požadavků. Vybraný jazyk ukládáme do preferenčního cookie; konečné zásady tyto procesy popíšou.",
