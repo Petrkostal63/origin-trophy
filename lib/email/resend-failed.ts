@@ -24,9 +24,10 @@ export type ResendResult={status:"requeued"}|{status:"rejected";reason:"forbidde
 
 const OPERATOR=`EXISTS (SELECT 1 FROM platform_roles pr JOIN accounts a ON a.id=pr.account_id
   WHERE pr.account_id=? AND pr.role='operator' AND a.disabled_at IS NULL AND a.work_email_verified_at IS NOT NULL)`;
-const RESENDABLE=`o.state='failed'
-  AND lower(o.recipient_email) NOT IN (SELECT email FROM mail_suppressions WHERE reason IN ('bounced','suppressed'))
-  AND o.account_id NOT IN (SELECT id FROM accounts WHERE disabled_at IS NOT NULL)`;
+/** What may be resent, for a row named by `row` (an alias, or the table itself in an UPDATE). */
+const resendable=(row:string)=>`${row}.state='failed'
+  AND lower(${row}.recipient_email) NOT IN (SELECT email FROM mail_suppressions WHERE reason IN ('bounced','suppressed'))
+  AND ${row}.account_id NOT IN (SELECT id FROM accounts WHERE disabled_at IS NOT NULL)`;
 
 export class FailedMailService {
   readonly #db:Database;
@@ -37,7 +38,7 @@ export class FailedMailService {
     const allowed=await this.#db.prepare(`SELECT ${OPERATOR} AS ok`).bind(accountId).first<{ok:number}>();
     if(!allowed?.ok)throw new Error("Platform access denied");
     const rows=await this.#db.prepare(`SELECT o.id,o.purpose,o.company_name AS companyName,o.recipient_email AS recipientEmail,
-        o.attempts,o.updated_at AS failedAt FROM application_mail_outbox o WHERE ${RESENDABLE}
+        o.attempts,o.updated_at AS failedAt FROM application_mail_outbox o WHERE ${resendable("o")}
       ORDER BY o.updated_at DESC,o.id LIMIT ?`).bind(Math.min(Math.max(limit,1),100)).all<FailedMail>();
     return rows.results.map(row=>({...row,attempts:Number(row.attempts),failedAt:Number(row.failedAt)}));
   }
@@ -52,7 +53,7 @@ export class FailedMailService {
     const auditId=`mail-resend:${crypto.randomUUID()}`;
     const results=await this.#db.batch<{id:string}>([
       this.#db.prepare(`UPDATE application_mail_outbox SET state='pending',attempts=0,last_error_at=NULL,updated_at=?
-        WHERE id=? AND ${RESENDABLE.replaceAll("o.","")} AND ${OPERATOR} RETURNING id`).bind(now,outboxId,accountId),
+        WHERE id=? AND ${resendable("application_mail_outbox")} AND ${OPERATOR} RETURNING id`).bind(now,outboxId,accountId),
       this.#db.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at)
         SELECT ?,?,'mail.resend_requested',?,json_object('outbox','application_mail_outbox','reason',?),? WHERE changes()=1`)
         .bind(auditId,accountId,outboxId,text,now),
