@@ -57,6 +57,7 @@ commercial: 상업적 고지
 preseason: 프리시즌 규칙
 refunds: 환불
 verification: 기업 검증
+prohibited: 금지된 업종과 콘텐츠
 draft: 출시 전 초안 · 검토 예정
 draftDesc: 이 페이지는 계획 중인 제품을 설명합니다. 검토된 최종 약관은 등록과 결제 시작 전에 공개됩니다.
 termsText: 운영자 신원, 연락처, 계약 조건 및 분쟁 처리 절차는 유료 참여 시작 전에 공개됩니다. 프리시즌은 고지된 홍보 노출을 제공하며 향후 Games 및 연간 경쟁 트로피와 별개입니다.

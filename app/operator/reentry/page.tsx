@@ -15,7 +15,7 @@ export default async function ReentryPage() {
   if(!viewer.emailVerified)notFound();
   const [queue,{locale}]=await Promise.all([readBlockedCompaniesFor(viewer.accountId),getLanguage()]);
   if(queue.state==="forbidden")notFound();
-  return <main className="flow-page flow-wide" lang={locale==="cs"?"cs":"en"} dir="ltr">
+  return <main className="flow-page flow-wide" lang={locale} dir={locale==="ar"?"rtl":"ltr"}>
     <h1>{reentryCopy(locale).title}</h1>
     <ReentryWorkspace initial={queue.state==="ok"?queue.companies:null} locale={locale}/>
   </main>;

@@ -1,5 +1,5 @@
 /**
- * The four footer policies that were still drafts (founder request,
+ * The footer policies that were still drafts (founder request,
  * 2026-10-15): the commercial disclosure, the pre-season rules, refunds and
  * verification. Czech (prevailing) and English, rendered by
  * components/legal-document.tsx.
@@ -13,8 +13,8 @@
  * duplicate payments is the founder's decision of 2026-10-15; no lawyer
  * reviewed these texts and the pages say nothing about legal approval.
  */
-export const POLICIES_VERSION="2026-10-20";
-export type PolicySlug="commercial"|"preseason"|"refunds"|"verification";
+export const POLICIES_VERSION="2026-10-25";
+export type PolicySlug="commercial"|"preseason"|"refunds"|"verification"|"prohibited";
 
 const CS:Record<PolicySlug,string>={
 commercial:String.raw`
@@ -194,6 +194,43 @@ Pokud zjistíme, že údaje nejsou pravdivé nebo firmu přihlásil někdo bez o
 ## Nahlášení obsahu
 
 Pokud je na stránce některé firmy nezákonný nebo nepravdivý obsah, napiš na office@origintrophy.com s odkazem a vysvětlením. Každé hlášení posoudíme a výsledek ti sdělíme. Když firmě obsah nebo profil omezíme, sdělíme jí důvod a jak se může ohradit. Kontaktní místo pro uživatele i úřady podle nařízení (EU) 2022/2065: office@origintrophy.com, česky nebo anglicky.
+`,
+prohibited:String.raw`
+# Zakázané obory a obsah
+
+Účinné od 25. 10. 2026. Rozhodující je tato česká verze.
+
+## Firmy, které se nemohou přidat na žebříček
+
+- Nezákonné zboží nebo služby.
+- Prodej zbraní nebo výbušnin.
+- Drogy.
+- Erotické nebo sexuální služby.
+- Hazard bez licence.
+- Pyramidové a letadlové hry, multi-level marketing a schémata rychlého zbohatnutí.
+- Neregistrované finanční služby a prodej kryptoměnových tokenů.
+- Nenávist nebo extremismus.
+- Padělané zboží.
+- Cokoli, co porušuje sankce.
+
+## Obsah, který se nesmí objevit v názvech, logech, textech a odkazech
+
+- Vydávání se za jinou osobu nebo firmu.
+- Cizí ochranná známka nebo logo bez práva je použít.
+- Nenávistný obsah.
+- Explicitní obsah.
+- Klamavá tvrzení.
+- Odkazy na škodlivý software nebo phishing.
+
+## Co děláme
+
+- Přihlášku odmítneme, profil firmy skryjeme nebo firmu z žebříčku odstraníme.
+- Pokud firma tato pravidla neporušila, peníze vrátíme podle pravidel vrácení plateb.
+- Pokud firma platbu zpochybní u banky, platí dál pravidlo z vrácení plateb: podpora se počítá do rozhodnutí sporu a při výhře firmy se odečte.
+
+## Jak to nahlásit
+
+Pokud vidíš firmu nebo obsah, který tato pravidla porušuje, napiš na office@origintrophy.com.
 `,
 };
 
@@ -376,9 +413,46 @@ If we find that details are untrue or that someone applied without the right to,
 
 If a company page contains illegal or untrue content, write to office@origintrophy.com with a link and an explanation. We assess every report and tell you the outcome. If we restrict a company's content or profile, we tell the company why and how it can contest it. Point of contact for users and authorities under Regulation (EU) 2022/2065: office@origintrophy.com, in Czech or English.
 `,
+prohibited:String.raw`
+# Prohibited businesses and content
+
+Effective 25 October 2026. The Czech version prevails; this is a translation.
+
+## Businesses that may not join the board
+
+- Illegal goods or services.
+- The sale of weapons or explosives.
+- Drugs.
+- Adult or sexual services.
+- Gambling without a licence.
+- Pyramid and multi-level marketing schemes and get-rich-quick schemes.
+- Unregistered financial services and the sale of crypto tokens.
+- Hate or extremism.
+- Counterfeit goods.
+- Anything that violates sanctions.
+
+## Content that may not appear in names, logos, texts and links
+
+- Impersonating another person or company.
+- Another party's trademark or logo used without the right to.
+- Hateful content.
+- Explicit content.
+- Misleading claims.
+- Links to malware or phishing.
+
+## What we do
+
+- We reject the application, hide the company's profile or remove the company from the board.
+- Where the company did not breach these rules, we refund according to the refund policy.
+- If a company disputes a payment with its bank, the rule in the refund policy still applies: the support counts until the dispute is decided and is removed if the company wins.
+
+## How to report
+
+If you see a company or content that breaks these rules, write to office@origintrophy.com.
+`,
 };
 
-export const POLICY_SLUGS:readonly PolicySlug[]=["commercial","preseason","refunds","verification"];
+export const POLICY_SLUGS:readonly PolicySlug[]=["commercial","preseason","refunds","verification","prohibited"];
 export function isPolicySlug(slug:string):slug is PolicySlug {
   return (POLICY_SLUGS as readonly string[]).includes(slug);
 }

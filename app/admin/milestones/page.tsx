@@ -19,12 +19,11 @@ export default async function AdminMilestonesPage() {
   if(!viewer||!canAdminister(viewer.platformRole))notFound();
   const {locale}=await getLanguage();
   const copy=launchAdminCopy(locale);
-  return <main className="flow-page flow-wide" lang={locale==="cs"?"cs":"en"} dir="ltr">
+  return <main className="flow-page flow-wide" lang={locale} dir={locale==="ar"?"rtl":"ltr"}>
     <div className="page-kicker">Administration</div>
     <h1>{copy.title}</h1>
     <p className="flow-intro">{copy.intro}</p>
     <p className="flow-note">{copy.check}</p>
-    {locale!=="cs"&&locale!=="en"&&<p className="flow-note">{copy.fallback}</p>}
     <LaunchMilestonesBoard copy={copy} locale={locale==="cs"?"cs":"en"}/>
   </main>;
 }

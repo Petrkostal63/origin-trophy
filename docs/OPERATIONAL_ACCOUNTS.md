@@ -211,3 +211,21 @@ npm run account:grant-role -- --email founder@example.com --role reviewer --data
 
 The reviewer then sees a Business review link on `/account` and works at
 `/review`.
+
+## Releasing a People name (`people:release-name`)
+
+When a reserved name impersonates a real person or brand, an operator releases
+it with a reason, in one atomic import with its audit event:
+
+```bash
+npm run people:release-name -- --name "Jana Nová" --database origin-trophy-preview --operator "Your name" --reason "Impersonation report #12"
+```
+
+- The name is matched the way it was reserved (case, diacritics and punctuation
+  ignored). The script shows the holder's e-mail and asks before writing.
+- The row is kept with `released_at`; its Founding Member ordinal is never
+  reissued. The name is free to reserve again at once.
+- Each run writes one `person.name_released` audit event with ID
+  `name-release:<operation UUID>`, the operator, the reason, the name and the
+  ordinal. With no active reservation under that name, nothing is written.
+- The holder is not notified automatically; tell them by e-mail.

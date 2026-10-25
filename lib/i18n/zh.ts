@@ -57,6 +57,7 @@ commercial: 商业披露
 preseason: 季前规则
 refunds: 退款
 verification: 企业验证
+prohibited: 禁止的行业和内容
 draft: 上线前草案 · 待审核
 draftDesc: 本页面介绍计划中的产品。经审核的最终条款将在注册和付款开放前公布。
 termsText: 运营方身份、联系方式、合同条款及争议处理流程将在付费参与开放前公布。季前阶段提供明确披露的推广展示；未来 Games 与年度竞技奖杯相互独立。

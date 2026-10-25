@@ -235,3 +235,43 @@ test("money with no identifiable payer is money, not a bug: the count says so (r
   const money=(await new OverviewService(adapter(sql)).read("operator",NOW)).money;
   assert.deepEqual(money,[{currency:"EUR",confirmedMinor:100000,payers:0,payments:1,openOrders:0,disputedMinor:0}]);
 });
+
+test("operations are for the operator only: failed mail, suppressions, the live Founding Ten and the latest actions",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare("INSERT INTO mail_suppressions(email,reason,source_event_id,created_at) VALUES ('gone@x.test','bounced','evt',1)").run();
+  sql.prepare("INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES ('a-last',NULL,'test.latest','t','{\"secret\":1}',?)").run(NOW);
+  const service=new OverviewService(adapter(sql));
+  assert.equal((await service.read("reviewer",NOW)).operations,null);
+  const operations=(await service.read("operator",NOW)).operations!;
+  assert.equal(operations.mail.suppressed,1);
+  assert.deepEqual(operations.foundingTen,[],"no live entry, no Founding Ten");
+  assert.deepEqual(operations.audit[0],{action:"test.latest",at:NOW,byPerson:false});
+  assert.ok(!JSON.stringify(operations.audit).includes("secret"),"details are never shown");
+});
+
+test("roles and consent counts are shown to the operator only",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  sql.prepare("INSERT INTO mail_suppressions(email,reason,source_event_id,created_at) VALUES ('x@y.z','complained','e',1)").run();
+  const service=new OverviewService(adapter(sql));
+  assert.equal((await service.read("reviewer",NOW)).operations,null);
+  const ops=(await service.read("operator",NOW)).operations!;
+  assert.deepEqual(ops.roles,[{email:"o@ot.cz",roles:["operator","reviewer"],disabled:false},{email:"r@ot.cz",roles:["reviewer"],disabled:false}]);
+  assert.deepEqual(ops.consents,{newsletterGranted:0,newsletterRevoked:0,waitlistUnsubscribed:0,bounced:0,suppressed:0,complained:1});
+});
+
+test("money per company: live ledger only, net of refunds, operator only",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  const {order}=seedMoney(sql);
+  order("live1","live","EUR"); order("test1","test","EUR");
+  sql.prepare("INSERT INTO business_participants(participant_id,company_id) VALUES ('p','co3')").run();
+  const ledger=(id:string,orderId:string,category:string,direction:string,amount:number)=>sql.prepare(`INSERT INTO commercial_ledger_entries
+    (id,idempotency_key,order_id,participant_id,category,direction,amount_minor,currency,effective_at,created_at,metadata_json)
+    VALUES (?,?,?,'p',?,?,?,'EUR',?,?,'{}')`).run(id,id,orderId,category,direction,amount,NOW,NOW);
+  ledger("g1","live1","gross_support","credit",2500); ledger("r1","live1","refund","debit",1000);
+  ledger("e1","live1","eligible_rank_credit","credit",2500); ledger("e2","live1","eligible_rank_credit","debit",1000);
+  ledger("g2","test1","gross_support","credit",9999);
+  const service=new OverviewService(adapter(sql));
+  assert.equal((await service.read("reviewer",NOW)).operations,null);
+  assert.deepEqual((await service.read("operator",NOW)).operations!.companyMoney,
+    [{companyName:"Firma 3",currency:"EUR",receivedMinor:2500,refundedMinor:1000,chargedBackMinor:0,rankCreditMinor:1500}]);
+});

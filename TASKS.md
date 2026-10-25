@@ -1,6 +1,6 @@
 # Origin Trophy — Execution Queue
 
-Last updated: 2026-10-05
+Last updated: 2026-10-25 (see "Current state" below the Resume point heading)
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
@@ -1555,23 +1555,23 @@ operator overrides in P0.7. Do not widen this exception.
 > change. No P0.3 checklist item changes; the block stays open on the
 > ownership-transfer and public-website-display founder decisions.
 
-- [ ] Turn `/join` into a real resumable persisted Business application flow.
-- [ ] Require authenticated + verified email before business claim/application progresses.
-- [ ] Collect legal company data and public display name.
-- [ ] Collect official domain + work email.
-- [ ] Implement domain/work-email verification plus manual-review fallback.
-- [ ] Collect primary country and sector.
-- [ ] Collect representative attestation.
-- [ ] Collect website, description and approved public profile fields.
-- [ ] Implement logo/brand-asset submission and approval status.
-- [ ] Record acceptance of current terms/disclosures with version/timestamp.
-- [ ] Implement draft save/resume.
-- [ ] Implement submitted / under review / changes requested / approved / rejected states.
-- [ ] Implement reviewer-safe change requests and resubmission.
-- [ ] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
-- [ ] Ensure approved Business unlocks correct payment step.
+- [x] Turn `/join` into a real resumable persisted Business application flow.
+- [x] Require authenticated + verified email before business claim/application progresses.
+- [x] Collect legal company data and public display name.
+- [x] Collect official domain + work email.
+- [x] Implement domain/work-email verification plus manual-review fallback.
+- [x] Collect primary country and sector.
+- [x] Collect representative attestation.
+- [x] Collect website, description and approved public profile fields.
+- [x] Implement logo/brand-asset submission and approval status.
+- [x] Record acceptance of current terms/disclosures with version/timestamp.
+- [x] Implement draft save/resume.
+- [x] Implement submitted / under review / changes requested / approved / rejected states.
+- [x] Implement reviewer-safe change requests and resubmission.
+- [x] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
+- [x] Ensure approved Business unlocks correct payment step.
 - [ ] Add safe Business ownership/admin-transfer design for later operations.
-- [ ] Do not implement bespoke ID-document storage unless explicitly approved.
+- [x] Do not implement bespoke ID-document storage unless explicitly approved.
 - [ ] Run check/lint/build and commit.
 
 ## P0.3P — People at launch (founder decision, 2026-09-23)
@@ -1719,21 +1719,23 @@ model already carries both participant types and separate ranking universes.
 > mail Worker"). The integration slice below wires slice 4's suppression and
 > slice 5's application-mail pass into this Worker's drain.
 
-- [ ] Implement provider-neutral transactional mail service with Resend adapter.
-- [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
-- [ ] Implement local/test capture mode that cannot accidentally email arbitrary real users.
-- [ ] Implement HTML + plain-text templates for account/security emails.
-- [ ] Implement Business application/verification emails.
+- [x] Implement provider-neutral transactional mail service with Resend adapter. (Verified 2026-10-25: Resend adapter, lib/email/delivery.ts.)
+- [x] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state. (Verified 2026-10-25: outboxes with template version, provider id, delivery key, retries, delivery status.)
+- [x] Implement local/test capture mode that cannot accidentally email arbitrary real users. (Verified 2026-10-25: capture provider for .test recipients.)
+- [x] Implement HTML + plain-text templates for account/security emails. (Verified 2026-10-25: 23 templates, HTML + text.)
+- [x] Implement Business application/verification emails. (Verified 2026-10-25: application mail outbox.)
 - [ ] Implement payment/support/ranking emails.
+  - [x] Payment/support mail: entry confirmed, top-up confirmed, refund/chargeback, projected from committed `payment_events` into `payment_mail_outbox` (migration 0038), live orders only (test only under capture). Awaiting independent review.
+  - [ ] Ranking notifications (`ranking_overtaken` etc.) — still open.
 - [ ] Implement support/contact confirmation email.
-- [ ] Implement separate newsletter consent model and confirm/welcome templates.
-- [ ] Implement working unsubscribe/preferences path affecting marketing only.
-- [ ] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
+- [x] Implement separate newsletter consent model and confirm/welcome templates. (Verified 2026-10-25: waitlist double opt-in confirmation (newsletter_confirmation).)
+- [x] Implement working unsubscribe/preferences path affecting marketing only. (Verified 2026-10-25: /waitlist/unsubscribe.)
+- [x] Implement provider webhook verification + delivered/bounce/complaint/suppression updates. (Verified 2026-10-25: verified Resend webhook, suppressions.)
 - [ ] Rate-limit/dedupe ranking movement notifications.
-- [ ] Add admin visibility for delivery/failures and safe resend.
-- [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
-- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`.
-- [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
+- [x] Add admin visibility for delivery/failures and safe resend. (Verified 2026-10-25: /review/overview: failures, suppressions, resend (#172).)
+- [x] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag. (Verified 2026-10-25: .env.example.)
+- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`. (Verified 2026-10-25: docs/EMAIL.md.)
+- [x] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate. (Verified 2026-10-25: live since #140.)
 - [ ] Run check/lint/build and commit.
 
 > **P0.4 slice 2 (PR #41, accepted and merged to `main` as `dbfc2ce`): the
@@ -2061,65 +2063,72 @@ model already carries both participant types and separate ranking universes.
 > mode, force a reconcile (or run a one-off backfill) of every order with a lost
 > dispute so `lost_minor` is populated.
 
-- [ ] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
-- [ ] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
-- [ ] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
-- [ ] Implement server-side checkout creation.
-- [ ] Implement payment success/return/cancel routes.
-- [ ] Implement verified idempotent provider webhook processing as confirmation source of truth.
-- [ ] Persist provider IDs, amount, currency, pricing tier/version, status and audit history.
-- [ ] Post confirmed eligible Business entry payment into support ledger only after business rules allow it.
-- [ ] Persist support source explicitly.
-- [ ] Implement permanent non-ranking Founding Ten badge for first ten confirmed paid businesses.
-- [ ] Implement top-up selection and checkout.
-- [ ] Show current support + proposed top-up + provisional rank effect before top-up checkout.
-- [ ] Apply rank effect only after confirmed eligible support.
-- [ ] Implement refund/chargeback states removing affected rank credit and recalculating rank.
-- [ ] Prove duplicate provider events cannot double-count money.
-- [ ] Keep rank support, future rewards, advertising and Games ledgers separate.
-- [ ] Do **not** enable recipient payouts in P0.
-- [ ] Run check/lint/build and commit.
+- [x] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
+- [x] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
+- [x] Show exact minimum, commercial meaning and sponsored-ranking rule before checkout.
+- [x] Implement server-side checkout creation.
+- [x] Implement payment success/return/cancel routes.
+- [x] Implement verified idempotent provider webhook processing as confirmation source of truth.
+- [x] Persist provider IDs, amount, currency, pricing tier/version, status and audit history.
+- [x] Post confirmed eligible Business entry payment into support ledger only after business rules allow it.
+- [x] Persist support source explicitly.
+- [x] Implement permanent non-ranking Founding Ten badge for first ten confirmed paid businesses.
+- [x] Implement top-up selection and checkout.
+- [x] Show current support + proposed top-up + provisional rank effect before top-up checkout.
+- [x] Apply rank effect only after confirmed eligible support.
+- [x] Implement refund/chargeback states removing affected rank credit and recalculating rank.
+- [x] Prove duplicate provider events cannot double-count money.
+- [x] Keep rank support, future rewards, advertising and Games ledgers separate.
+- [x] Do **not** enable recipient payouts in P0.
+- [x] Run check/lint/build and commit.
 
 ## P0.6 — Business Sponsored Founding Board and podium
 
-- [ ] Replace fixture ranking with persisted approved Business participants + eligible support totals.
-- [ ] Rank strictly by descending confirmed eligible promotional support.
-- [ ] Scope ranking universe explicitly to `business`.
-- [ ] Implement deterministic tie-break: earlier timestamp at tied total, then stable fallback.
+- [x] Replace fixture ranking with persisted approved Business participants + eligible support totals.
+- [x] Rank strictly by descending confirmed eligible promotional support.
+- [x] Scope ranking universe explicitly to `business`.
+- [x] Implement deterministic tie-break: earlier timestamp at tied total, then stable fallback.
 - [ ] Make tie-break/rule configurable and publicly explainable.
-- [ ] Build top-three podium from the same canonical ranking data.
-- [ ] Show approved logo, business, country, sector, verification and approved support metric.
-- [ ] Add unmistakable sponsored/commercial disclosure.
-- [ ] Implement zero-business, one-business, tie and large-board states.
-- [ ] Implement business-row/profile navigation.
-- [ ] Implement rank-change and podium-change events after committed recalculation.
-- [ ] Implement new-#1 and entered/left-top-three behavior.
-- [ ] Persist highest-rank/podium history in a replayable way where useful.
-- [ ] Ensure refunds/chargebacks cannot leave stale rank credit.
-- [ ] Ensure no Person participant can appear in Business rankings.
-- [ ] Run check/lint/build and commit.
+- [x] Build top-three podium from the same canonical ranking data.
+- [x] Show approved logo, business, country, sector, verification and approved support metric.
+- [x] Add unmistakable sponsored/commercial disclosure.
+- [x] Implement zero-business, one-business, tie and large-board states.
+- [x] Implement business-row/profile navigation.
+- [x] Implement rank-change and podium-change events after committed recalculation.
+- [x] Implement new-#1 and entered/left-top-three behavior.
+- [x] Persist highest-rank/podium history in a replayable way where useful.
+- [x] Ensure refunds/chargebacks cannot leave stale rank credit.
+- [x] Ensure no Person participant can appear in Business rankings.
+- [x] Run check/lint/build and commit.
 
 ## P0.7 — Operator/reviewer/admin workspace
 
-- [ ] Application queue and detail.
-- [ ] Approve / reject / request changes.
-- [ ] Business/domain/work-email verification controls.
-- [ ] Business profile + brand asset approval.
-- [ ] Public-visibility controls.
-- [ ] User/business role inspection and permitted management.
-- [ ] Payment/provider/support ledger visibility.
+- [x] Application queue and detail.
+- [x] Approve / reject / request changes.
+- [x] Business/domain/work-email verification controls.
+- [x] Business profile + brand asset approval.
+- [x] Public-visibility controls. (Verified 2026-10-25: a reviewer hides or restores a company profile with a reason, `ProfileService.setHidden`; an acceptance can be revoked in `lib/preseason/company-workflow.ts`.)
+- [x] User/business role inspection and permitted management. (2026-10-25: platform roles listed on `/review/overview`; granting stays the audited CLI. Company member roles are managed by Owners in the product.)
+- [x] Payment/provider/support ledger visibility. (2026-10-25: live money per company from the ledger on `/review/overview`, operator only.)
 - [ ] Eligible-support and ranking-eligibility visibility.
-- [ ] Refund/chargeback visibility.
+- [x] Refund/chargeback visibility. (2026-10-25: refunded and charged-back amounts per company, net, same table.)
 - [ ] Pricing/cohort/campaign configuration.
-- [ ] Founding Ten status inspection.
+- [x] Founding Ten status inspection.
 - [ ] Tie-break/ranking configuration.
-- [ ] Email event/failure visibility and safe resend.
-- [ ] Marketing consent/suppression visibility.
-- [ ] Audit log.
-- [ ] Require reason + audit event for dangerous overrides.
-- [ ] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
+- [x] Email event/failure visibility and safe resend. (2026-10-25: failed counts and suppressions on `/review/overview`; failed application mail resent by an operator with a reason and audit, `lib/email/resend-failed.ts`. Account and waitlist mail are not resendable by design: their links expire and the person requests a new one.)
+- [x] Marketing consent/suppression visibility. (2026-10-25: consent and suppression counts on `/review/overview`.)
+- [x] Audit log.
+- [x] Require reason + audit event for dangerous overrides.
+- [x] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
 - [ ] Eliminate ordinary launch workflows requiring direct DB editing.
 - [ ] Run check/lint/build and commit.
+
+> Verified 2026-10-25: queue, decisions, verification, brand assets live at
+> `/review`; Founding Ten, the latest 30 audit events (action, time, person or
+> system) and mail failures/suppressions on `/review/overview` (operator only);
+> reasons and audit on re-entry, top-up caps, role grants and name releases;
+> `operator_migration` has no write path at all. Open after #172-#174: pricing and tie-break
+> configuration (founder decisions), and P0.7 sign-off.
 
 ## P0.8 — Advertising inventory
 
@@ -2207,15 +2216,15 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.10 — PWA and mobile
 
-- [ ] Add valid web app manifest.
-- [ ] Add standalone mode + brand theme/background.
-- [ ] Add OT-branded favicon family.
-- [ ] Add 192x192 and 512x512 icons.
-- [ ] Add maskable variants.
-- [ ] Add Apple touch icon.
+- [x] Add valid web app manifest. (Verified 2026-10-25: public/manifest.webmanifest.)
+- [x] Add standalone mode + brand theme/background. (Verified 2026-10-25: standalone, #080808.)
+- [x] Add OT-branded favicon family. (Verified 2026-10-25: favicon.ico + SVG.)
+- [x] Add 192x192 and 512x512 icons. (Verified 2026-10-25: icon-192/512.)
+- [x] Add maskable variants. (Verified 2026-10-25: maskable-192/512.)
+- [x] Add Apple touch icon. (Verified 2026-10-25: apple-touch-icon.png.)
 - [ ] Verify Android launcher safe zones.
 - [ ] Add intentional splash/loading presentation.
-- [ ] Add install UX only when installation is genuinely available.
+- [x] Add install UX only when installation is genuinely available. (Verified 2026-10-25: components/install-app.tsx (beforeinstallprompt).)
 - [ ] Test launch-critical flows as installed PWA on mobile.
 - [ ] Keep brand assets replaceable until final master vector is approved.
 - [ ] Run check/lint/build and commit.
@@ -2232,17 +2241,17 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.11 — Business legal/trust/customer-support surfaces
 
-- [ ] Complete editable Terms page for counsel review.
-- [ ] Complete Privacy page.
-- [ ] Complete Sponsored/Commercial Disclosure page.
-- [ ] Complete Business Pre-season Rules page with exact paid-ranking rule.
-- [ ] Complete Refund/Cancellation page placeholder based on current configuration and later review.
-- [ ] Complete Verification explanation page.
+- [x] Complete editable Terms page for counsel review. (Verified 2026-10-25: /policies/terms; counsel review still open.)
+- [x] Complete Privacy page. (Verified 2026-10-25: /policies/privacy.)
+- [x] Complete Sponsored/Commercial Disclosure page. (Verified 2026-10-25: /policies/commercial.)
+- [x] Complete Business Pre-season Rules page with exact paid-ranking rule. (Verified 2026-10-25: /policies/preseason.)
+- [x] Complete Refund/Cancellation page placeholder based on current configuration and later review. (Verified 2026-10-25: /policies/refunds.)
+- [x] Complete Verification explanation page. (Verified 2026-10-25: /policies/verification.)
 - [ ] Complete Contact/Support flow + confirmation.
-- [ ] Add cookie/analytics disclosure where required.
-- [ ] Add prohibited Business/category policy placeholder for final review.
-- [ ] State that sponsored rank is not an independent quality assessment or official Games result.
-- [ ] Never claim final legal/trademark clearance before it exists.
+- [x] Add cookie/analytics disclosure where required. (Verified 2026-10-25: privacy policy §7; no analytics cookies.)
+- [x] Add prohibited Business/category policy placeholder for final review. Published as the fifth policy `/policies/prohibited` (Czech + English in `lib/legal/policies.ts`, translated in all 18 `lib/legal/translations/*.ts`, linked in the footer in all 20 languages). Factual placeholder only: no legal approval is claimed, and counsel still has to finalize the category list (see the open "Finalize prohibited content/category policy" item).
+- [x] State that sponsored rank is not an independent quality assessment or official Games result. (Verified 2026-10-25: commercial disclosure, How it works.)
+- [x] Never claim final legal/trademark clearance before it exists. (Verified 2026-10-25: no page claims legal or trademark clearance.)
 - [ ] Run check/lint/build and commit.
 
 ## P0.12 — Share cards and analytics
@@ -2304,10 +2313,10 @@ model already carries both participant types and separate ranking universes.
 - [ ] Idempotency tests for payment/email/ranking flows.
 - [ ] Upload type/size controls and private handling before asset approval.
 - [ ] Verify no secrets/tokens appear in logs or client bundle.
-- [ ] Add database backup/restore plan.
-- [ ] Add rollback/recovery plan.
+- [x] Add database backup/restore plan. (2026-10-25: D1 Time Travel, 30 days; restore point printed before every migration by the workflow and by `npm run ship -- --migrate`; `docs/INCIDENT_RESPONSE.md` §3, `docs/DEPLOYMENT.md`. No scheduled off-site export yet.)
+- [x] Add rollback/recovery plan. (2026-10-25: `docs/INCIDENT_RESPONSE.md` §2-5.)
 - [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
-- [ ] Add basic incident-response/contact procedure.
+- [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
 - [ ] Add provider-degraded/outage handling where practical.
 - [ ] Accessibility basics.
 - [ ] Performance basics.
@@ -2712,6 +2721,39 @@ Games stay separate from sponsored support/ranking.
 A task is not complete because a page renders or looks polished. It is complete only when the real journey works, state persists where required, authorization is server-enforced, normal error/empty/permission states exist, financial/audit state is correct where relevant, tests/check/lint/build pass, and the UI is usable on required devices.
 
 ## Resume point
+
+### Current state — verified against the code on 2026-10-25
+
+The older resume blocks below are history. The checkboxes in P0.4–P0.14 were
+not kept up to date; this table is the current picture, built from the merged
+PRs (up to #167), the migrations (up to `0037`) and the presence of the code.
+P0.3 checkboxes were ticked on 2026-10-25 from the merged slices (#13–#25).
+Other blocks keep their boxes until each item is checked against the code.
+
+| Block | State | Evidence |
+|---|---|---|
+| P0.0–P0.2 | done | #8–#12 |
+| P0.3 Business onboarding | done except ownership/admin transfer (founder decision) | #13–#25, #148 ARES, #150/#153/#155/#156/#158 auto-review, #152 profile |
+| P0.3P People at launch | partly: `/people`, name reservation and release, world switch | #132, #137, #165, #166 |
+| P0.4 Email | mostly done: Resend adapter, outbox, 23 templates × 20 locales, webhook, delivery events; newsletter/unsubscribe not verified | #43–#45, #92–#94, `lib/email` |
+| P0.5 Payments | done (verified item by item 2026-10-25): Stripe checkout, webhooks incl. refunds and disputes, idempotency, top-ups, re-entry and top-up caps, live key gated | #125, #162, `lib/preseason/stripe-test.ts`, migrations 0029–0032 |
+| P0.6 Board and podium | done except a configurable tie-break rule (it is fixed in `calculateBoard`: earlier total first, then id); rank, top-3/top-10, new #1, podium, overtaken and highest-rank events written after each applied payment (`lib/preseason/rank-events.ts`) | #136, #137, `lib/preseason/rules.ts` |
+| P0.7 Operator workspace | 8 of 19 verified 2026-10-25 (see the note under P0.7); partly: `/review`, `/review/overview`, `/operator/reentry`, `/operator/topup-caps`, `/admin`, role and name CLIs | #131, #134, #159, #164, #166 |
+| P0.8 Advertising | not started | — |
+| P0.9 Website UX | largely done; full click-through audit not recorded | #128, #135, #137–#139, #160 |
+| P0.10 PWA | manifest, icons, service worker, shortcuts; installed-PWA QA not recorded | `public/manifest.webmanifest`, #142 |
+| P0.11 Legal | policies published incl. refunds and verification; counsel review open | #130, #141 |
+| P0.12 Share and analytics | share cards exist (`lib/share.ts`); funnel analytics not verified | — |
+| P0.13 Security and QA | Turnstile, CSRF, rate limits, gates (`npm run gates`); manual QA and backup/rollback plan not recorded | #143, #161, #164 |
+| P0.14 Cutover | domain and production mail done; live payments gated on final payment terms | #140, #162 |
+
+**Next task:** P0.5, P0.6 and P0.7 are verified (2026-10-25). The P0.7 gap
+that matters first at launch is a safe resend of failed mail; then a
+per-company view of payments, refunds and disputes for the operator. P0.8 advertising is not started and does not block
+the company launch. Founder decisions still open: Business ownership/admin transfer
+(P0.3), final payment terms and VAT (P0.14).
+
+### Original instructions
 
 When a Codex run stops because of usage/context limits, update this section with:
 
@@ -3598,9 +3640,12 @@ Done (local gates and a local browser run):
 - [x] Tests: `tests/name-reservation.test.ts`.
 
 Open:
-- [ ] Releasing a reservation (impersonation reports): needs an
-  operator/reviewer action with a reason and audit. Until then it is a
-  documented manual operation.
+- [x] Releasing a reservation (impersonation reports): the trusted manual CLI
+  `npm run people:release-name` (`lib/people/reservation-release.ts`), with an
+  operator, a reason and a `person.name_released` audit event in one atomic
+  import; the ordinal is kept. Documented in `docs/OPERATIONAL_ACCOUNTS.md`,
+  tested in `tests/reservation-release.test.ts`. A reviewer UI is not built.
 - [ ] Individuals' payments, public profiles and moderation: the second wave.
-- [ ] The account page still offers "start a company application" to
-  individuals; the copy could be split by world.
+- [x] The account page split by world: an individual with a name reservation
+  sees the company application only as a secondary link, and the work-email
+  row only once a work e-mail is verified. No new copy was needed.

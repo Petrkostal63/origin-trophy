@@ -1,7 +1,9 @@
-/** The operator re-entry workspace. English and Czech; any other language reads the English with a note, like the review workspace. */
+import type { Locale } from "./locales.ts";
+import { REENTRY_TRANSLATIONS } from "./operator-translations.ts";
+
+/** The operator re-entry workspace. In all twenty site languages (operator-translations.ts). */
 const en={
   title:"Re-entry after a lost dispute",
-  fallback:"This operator workspace is currently available in English and Czech.",
   scope:"These companies lost a bank dispute and cannot start a new checkout until you approve their re-entry. Approving is recorded with your account and note. It adds no support, ranking credit, place or payment; the company still pays and is confirmed like any other.",
   reload:"Reload list",loading:"Loading…",
   empty:"No company is waiting for a re-entry approval.",
@@ -17,10 +19,9 @@ const en={
   invalid:"Enter an approval note of up to 2000 characters.",
   generic:"The result could not be confirmed. Reload the list before retrying."
 };
-type ReentryCopy={ [K in keyof typeof en]:string };
+export type ReentryCopy={ [K in keyof typeof en]:string };
 const cs:ReentryCopy={
   title:"Návrat po prohraném sporu",
-  fallback:en.fallback,
   scope:"Tyto firmy prohrály spor u banky a nemohou zahájit novou platbu, dokud jejich návrat neschválíš. Schválení se zaznamená s tvým účtem a poznámkou. Nepřidává žádnou podporu, hodnocení, místo ani platbu; firma platí a je potvrzena stejně jako každá jiná.",
   reload:"Obnovit seznam",loading:"Načítání…",
   empty:"Žádná firma nečeká na schválení návratu.",
@@ -36,4 +37,5 @@ const cs:ReentryCopy={
   invalid:"Zadej poznámku ke schválení, nejvýše 2000 znaků.",
   generic:"Výsledek se nepodařilo potvrdit. Před dalším pokusem obnov seznam."
 };
-export const reentryCopy=(locale:string):ReentryCopy=>locale==="cs"?cs:en;
+const COPY:Record<Locale,ReentryCopy>={en,cs,...REENTRY_TRANSLATIONS};
+export const reentryCopy=(locale:string):ReentryCopy=>COPY[locale as Locale]??en;

@@ -14,7 +14,7 @@ export default async function ReviewPage() {
   if(!viewer.emailVerified)notFound();
   const [queue,{locale}]=await Promise.all([readReviewerQueueFor(viewer.accountId),getLanguage()]);
   if(queue.state==="forbidden")notFound();
-  return <main className="flow-page flow-wide" lang={locale==="cs"?"cs":"en"} dir="ltr">
+  return <main className="flow-page flow-wide" lang={locale} dir={locale==="ar"?"rtl":"ltr"}>
     <h1>{reviewCopy(locale).title}</h1>
     <p className="flow-intro"><SiteLink href="/review/overview">{overviewCopy(locale).title}</SiteLink></p>
     <BusinessReviewWorkspace initial={queue.state==="ok"?queue.applications:null} locale={locale}/>

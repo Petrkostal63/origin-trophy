@@ -35,5 +35,5 @@ test("the workspace says empty and unavailable plainly, in both languages, and l
     assert.match(listed,/<textarea[^>]*required/);
   }
   assert.notEqual(topupCapCopy("cs").title,topupCapCopy("en").title);
-  assert.equal(topupCapCopy("de").title,topupCapCopy("en").title,"other languages read the English");
+  assert.notEqual(topupCapCopy("de").title,topupCapCopy("en").title,"other languages have their own copy");
 });

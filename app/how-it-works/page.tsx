@@ -18,7 +18,7 @@ export default async function HowItWorksPage() {
   const {locale}=await getLanguage();
   const {copy,lang}=howCopy(locale);
   const two=new Intl.NumberFormat(locale,{minimumIntegerDigits:2});
-  return <main className="inner-page how-page" lang={lang} dir={lang==="en"&&locale!=="en"?"ltr":undefined}>
+  return <main className="inner-page how-page" lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
     <section className="how-hero">
       <p className="page-kicker">{copy.kicker}</p>
       <h1>{copy.title}</h1>

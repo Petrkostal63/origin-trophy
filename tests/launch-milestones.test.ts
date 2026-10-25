@@ -1,3 +1,4 @@
+import { locales } from "../lib/i18n/locales.ts";
 import { installDatabaseClock } from "./helpers/database-clock.ts";
 import { mailDatabase } from "./helpers/mail-requests.ts";
 import { test } from "node:test";
@@ -480,14 +481,18 @@ test("a session that has lost admin standing is refused even though the page onc
   } finally { sql.close(); }
 });
 
-test("operator copy exists in Czech and English with every key, and the other languages fall back to English",()=>{
+test("operator copy exists in every site language with every key",()=>{
   const cs=launchAdminCopy("cs"),en=launchAdminCopy("en");
   assert.deepEqual(Object.keys(cs).sort(),Object.keys(en).sort());
   for(const key of Object.keys(en) as (keyof typeof en)[]) {
     assert.ok(en[key].trim().length>0&&cs[key].trim().length>0,key);
-    if(!["fallback","linkedin","x","instagram"].includes(key))assert.notEqual(cs[key],en[key],key);
+    if(!["linkedin","x","instagram"].includes(key))assert.notEqual(cs[key],en[key],key);
   }
-  assert.equal(launchAdminCopy("de"),en);
+  for(const [locale] of locales) {
+    const copy=launchAdminCopy(locale);
+    assert.deepEqual(Object.keys(copy).sort(),Object.keys(en).sort(),locale);
+    if(locale!=="en")assert.notEqual(copy.title,en.title,locale);
+  }
   assert.match(en.check,/paid visibility/);
   assert.match(cs.check,/placená viditelnost/);
 });

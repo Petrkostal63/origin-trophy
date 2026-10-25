@@ -4,6 +4,7 @@ import { readOverviewFor } from "@/lib/admin/overview-server";
 import { getLanguage } from "@/lib/i18n/server";
 import { overviewCopy } from "@/lib/i18n/overview";
 import { SiteLink } from "@/components/site-link";
+import { MailResendList } from "@/components/mail-resend-list";
 
 export const dynamic="force-dynamic";
 
@@ -22,9 +23,9 @@ export default async function OverviewPage() {
   const [result,{locale}]=await Promise.all([readOverviewFor(viewer.accountId),getLanguage()]);
   if(result.state==="forbidden")notFound();
   const t=overviewCopy(locale);
-  const page=locale==="cs"?"cs":"en";
+  const page=locale;
   if(result.state!=="ok")return <main className="flow-page" lang={page}><h1>{t.title}</h1><p>{t.unavailable}</p></main>;
-  const {applications,refused,verification,automation,people,money}=result.overview;
+  const {applications,refused,verification,automation,people,money,operations}=result.overview;
   const number=new Intl.NumberFormat(locale);
   const amount=(minor:number,currency:string)=>
     new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:0}).format(minor/100);
@@ -33,7 +34,7 @@ export default async function OverviewPage() {
   const rows=(items:[string,number][])=><dl className="overview-figures">
     {items.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}
   </dl>;
-  return <main className="flow-page flow-wide" lang={page} dir="ltr">
+  return <main className="flow-page flow-wide" lang={page} dir={locale==="ar"?"rtl":"ltr"}>
     <h1>{t.title}</h1>
     <p className="flow-intro">{t.intro}</p>
 
@@ -81,5 +82,41 @@ export default async function OverviewPage() {
           {row.disputedMinor>0&&<p className="overview-reason"><span>{t.disputed}:</span> {amount(row.disputedMinor,row.currency)}</p>}
         </div>)}
     </section>
+
+    {/* Operator only: the operations section is null for a company reviewer. */}
+    {operations&&<section className="overview-card">
+      <h2>{t.operations}</h2>
+      {rows([[t.mailFailed,operations.mail.failedWeek],[t.mailPending,operations.mail.pending],[t.mailSuppressed,operations.mail.suppressed]])}
+      <h3>{t.foundingTen}</h3>
+      {operations.foundingTen.length===0?<p>{t.foundingTenEmpty}</p>:<ol className="overview-list">
+        {operations.foundingTen.map(row=><li key={row.ordinal}>{number.format(row.ordinal)}. <bdi translate="no">{row.companyName}</bdi></li>)}
+      </ol>}
+      <h3>{t.rolesTitle}</h3>
+      <p className="flow-note">{t.rolesNote}</p>
+      <ul className="overview-list">
+        {operations.roles.map(row=><li key={row.email}><bdi translate="no">{row.email}</bdi> · <code>{row.roles.join(", ")}</code>{row.disabled&&<> · {t.disabledAccount}</>}</li>)}
+      </ul>
+      <h3>{t.consentsTitle}</h3>
+      {rows([[t.newsletterGranted,operations.consents.newsletterGranted],[t.newsletterRevoked,operations.consents.newsletterRevoked],
+        [t.waitlistUnsubscribed,operations.consents.waitlistUnsubscribed],[t.bounced,operations.consents.bounced],
+        [t.suppressedAddr,operations.consents.suppressed],[t.complained,operations.consents.complained]])}
+      <h3>{t.companyMoney}</h3>
+      {operations.companyMoney.length===0?<p>{t.companyMoneyEmpty}</p>:<div className="legal-table"><table>
+        <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>
+          <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th></tr></thead>
+        <tbody>{operations.companyMoney.map(row=><tr key={`${row.companyName}-${row.currency}`}>
+          <th scope="row"><bdi translate="no">{row.companyName}</bdi></th>
+          <td>{amount(row.receivedMinor,row.currency)}</td><td>{amount(row.refundedMinor,row.currency)}</td>
+          <td>{amount(row.chargedBackMinor,row.currency)}</td><td>{amount(row.rankCreditMinor,row.currency)}</td>
+        </tr>)}</tbody>
+      </table></div>}
+      <h3>{t.audit}</h3>
+      <ul className="overview-list">
+        {operations.audit.map((row,at)=><li key={`${row.at}-${at}`}>
+          <code>{row.action}</code> · {day.format(new Date(row.at))} · {row.byPerson?t.byPerson:t.bySystem}
+        </li>)}
+      </ul>
+      <MailResendList initial={operations.failedMail} locale={locale}/>
+    </section>}
   </main>;
 }

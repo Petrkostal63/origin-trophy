@@ -1,6 +1,7 @@
 import type { Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { AUTO_APPROVALS_PER_DAY } from "../business/auto-review.ts";
+import { FailedMailService, type FailedMail } from "../email/resend-failed.ts";
 
 /**
  * The operating overview (founder, 19 October 2026: "one place with everything
@@ -44,6 +45,33 @@ export type MoneyTotals={confirmedMinor:number;currency:string;
   payers:number;payments:number;
   openOrders:number;disputedMinor:number}[];
 
+/**
+ * What the operator watches day to day (P0.7): mail that did not go out,
+ * addresses the provider stopped, the live Founding Ten, and the latest audit
+ * events. Read only, like the rest of the page; the audit list shows what was
+ * done and whether a person or the system did it, never the details, which
+ * can hold notes and addresses.
+ */
+export type Operations={
+  mail:{failedWeek:number;pending:number;suppressed:number};
+  foundingTen:{ordinal:number;companyName:string}[];
+  /** Who holds a platform role, so the operator can see it without a database query. Granted only by the audited CLI. */
+  roles:{email:string;roles:string[];disabled:boolean}[];
+  /** Marketing consent and the addresses the provider stopped, as counts. */
+  consents:{newsletterGranted:number;newsletterRevoked:number;waitlistUnsubscribed:number;
+    bounced:number;suppressed:number;complained:number};
+  /**
+   * Money per company, live mode only, from the commercial ledger: received,
+   * refunded, charged back, and the rank credit that remains. Net amounts, so
+   * a refund that was later reversed nets out. Largest received first.
+   */
+  companyMoney:{companyName:string;currency:string;receivedMinor:number;refundedMinor:number;
+    chargedBackMinor:number;rankCreditMinor:number}[];
+  /** Failed application mail an operator may send again (lib/email/resend-failed.ts). */
+  failedMail:FailedMail[];
+  audit:{action:string;at:number;byPerson:boolean}[];
+};
+
 export type Overview={
   applications:ApplicationCounts;
   refused:RefusedApplication[];
@@ -52,6 +80,8 @@ export type Overview={
   people:PeopleCounts;
   /** Null when the viewer is a reviewer without the operator role. */
   money:MoneyTotals|null;
+  /** Null when the viewer is a reviewer without the operator role. */
+  operations:Operations|null;
 };
 
 const count=(rows:{state:string;n:number}[],state:string):number=>
@@ -130,7 +160,9 @@ export class OverviewService {
       WHERE o.mode='live' AND o.provider_closed_at IS NULL AND o.expires_at>?
         AND NOT EXISTS (SELECT 1 FROM support_records s WHERE s.order_id=o.id)
       GROUP BY o.currency`).bind(now).all<{currency:string;n:number}>():null;
+    const operations=operator?await this.#operations(accountId,now):null;
     return {
+      operations,
       applications:{draft:count(states.results,"draft"),submitted:count(states.results,"submitted"),
         underReview:count(states.results,"under_review"),changesRequested:count(states.results,"changes_requested"),
         accepted:count(states.results,"accepted"),rejected:count(states.results,"rejected")},
@@ -161,5 +193,68 @@ export class OverviewService {
         return rows;
       })(),
     };
+  }
+
+  async #operations(accountId:string,now:number):Promise<Operations> {
+    const weekAgo=now-7*86_400_000;
+    const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox","payment_mail_outbox"];
+    const [mail,suppressed,founding,audit]=await Promise.all([
+      this.#db.prepare(`SELECT SUM(failed) AS failed, SUM(pending) AS pending FROM (${outboxes.map(table=>
+        `SELECT SUM(CASE WHEN state='failed' AND created_at>? THEN 1 ELSE 0 END) AS failed,
+          SUM(CASE WHEN state='pending' THEN 1 ELSE 0 END) AS pending FROM ${table}`).join(" UNION ALL ")})`)
+        .bind(...outboxes.map(()=>weekAgo)).first<{failed:number|null;pending:number|null}>(),
+      this.#db.prepare("SELECT COUNT(*) AS n FROM mail_suppressions").first<{n:number}>(),
+      // Live mode only, the same rule as the money: a test entry is not a founder.
+      this.#db.prepare(`SELECT f.ordinal, c.name AS companyName FROM founding_entries f JOIN companies c ON c.id=f.company_id
+        WHERE f.mode='live' AND f.founding_ten=1 ORDER BY f.ordinal`).all<{ordinal:number;companyName:string}>(),
+      this.#db.prepare("SELECT action, created_at AS at, actor_id IS NOT NULL AS byPerson FROM audit_events ORDER BY created_at DESC, id DESC LIMIT 30")
+        .all<{action:string;at:number;byPerson:number}>(),
+    ]);
+    return {
+      mail:{failedWeek:Number(mail?.failed??0),pending:Number(mail?.pending??0),suppressed:Number(suppressed?.n??0)},
+      foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
+      audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
+      ...await this.#rolesAndConsents(),
+      companyMoney:await this.#companyMoney(),
+      failedMail:await new FailedMailService(this.#db).list(accountId),
+    };
+  }
+
+  async #rolesAndConsents():Promise<Pick<Operations,"roles"|"consents">> {
+    const [roles,counts]=await Promise.all([
+      this.#db.prepare(`SELECT a.email,group_concat(pr.role,',') AS roles,a.disabled_at IS NOT NULL AS disabled
+        FROM platform_roles pr JOIN accounts a ON a.id=pr.account_id GROUP BY a.id ORDER BY a.email`)
+        .all<{email:string;roles:string;disabled:number}>(),
+      this.#db.prepare(`SELECT
+          (SELECT COUNT(*) FROM email_consents WHERE purpose='newsletter' AND status='granted') AS newsletterGranted,
+          (SELECT COUNT(*) FROM email_consents WHERE purpose='newsletter' AND status='revoked') AS newsletterRevoked,
+          (SELECT COUNT(*) FROM waitlist_signups WHERE unsubscribed_at IS NOT NULL) AS waitlistUnsubscribed,
+          (SELECT COUNT(*) FROM mail_suppressions WHERE reason='bounced') AS bounced,
+          (SELECT COUNT(*) FROM mail_suppressions WHERE reason='suppressed') AS suppressed,
+          (SELECT COUNT(*) FROM mail_suppressions WHERE reason='complained') AS complained`)
+        .first<Record<string,number>>(),
+    ]);
+    const n=(key:string)=>Number(counts?.[key]??0);
+    return {
+      roles:roles.results.map(row=>({email:row.email,roles:row.roles.split(",").sort(),disabled:Boolean(row.disabled)})),
+      consents:{newsletterGranted:n("newsletterGranted"),newsletterRevoked:n("newsletterRevoked"),
+        waitlistUnsubscribed:n("waitlistUnsubscribed"),bounced:n("bounced"),suppressed:n("suppressed"),complained:n("complained")},
+    };
+  }
+
+  async #companyMoney():Promise<Operations["companyMoney"]> {
+    // Each category in its natural direction: support and rank credit are
+    // credits, refunds and chargebacks debits; the opposite direction undoes.
+    const net=(category:string,natural:"credit"|"debit")=>`SUM(CASE WHEN l.category='${category}'
+      THEN CASE WHEN l.direction='${natural}' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END)`;
+    const rows=await this.#db.prepare(`SELECT c.name AS companyName,l.currency,
+        ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
+        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor
+      FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
+        JOIN business_participants bp ON bp.participant_id=l.participant_id JOIN companies c ON c.id=bp.company_id
+      GROUP BY c.id,l.currency ORDER BY receivedMinor DESC,c.name LIMIT 50`)
+      .all<Operations["companyMoney"][number]>();
+    return rows.results.map(row=>({companyName:row.companyName,currency:row.currency,receivedMinor:Number(row.receivedMinor),
+      refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor)}));
   }
 }

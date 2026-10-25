@@ -57,6 +57,7 @@ commercial: Kommerzielle Offenlegung
 preseason: Vorsaison-Regeln
 refunds: Erstattungen
 verification: Unternehmensprüfung
+prohibited: Verbotene Branchen und Inhalte
 draft: ENTWURF VOR DEM START · IN PRÜFUNG
 draftDesc: Diese Seite beschreibt das geplante Produkt. Geprüfte endgültige Bedingungen erscheinen vor Öffnung von Anmeldung und Zahlungen.
 termsText: Betreiberidentität, Kontaktdaten, Vertragsbedingungen und Streitbeilegung werden vor bezahlter Teilnahme veröffentlicht. Die Vorsaison bietet gekennzeichnete Werbesichtbarkeit; Games und die jährliche Wettbewerbstrophäe sind getrennt.

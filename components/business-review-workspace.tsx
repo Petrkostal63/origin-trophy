@@ -42,8 +42,7 @@ export function BusinessReviewWorkspace({initial,locale}:{initial:ReviewedApplic
     }
     setBusy(false);
   }
-  return <section aria-busy={busy} lang={locale==="cs"?"cs":"en"} dir="ltr">
-    {locale!=="cs"&&locale!=="en"&&<p lang="en" className="flow-note">{t.fallback}</p>}
+  return <section aria-busy={busy} lang={locale} dir={locale==="ar"?"rtl":"ltr"}>
     <p>{t.scope}</p>
     <button type="button" className="flow-primary" disabled={busy} onClick={()=>void reload()}>{busy?t.loading:t.reload}</button>
     {notice&&<p className={"flow-message "+(notice.error?"flow-error":"flow-success")} role={notice.error?"alert":"status"}>{notice.text}</p>}

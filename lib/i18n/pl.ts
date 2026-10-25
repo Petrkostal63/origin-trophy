@@ -57,6 +57,7 @@ commercial: Informacja handlowa
 preseason: Zasady przedsezonu
 refunds: Zwroty
 verification: Weryfikacja firm
+prohibited: Zakazane branże i treści
 draft: PROJEKT PRZED STARTEM · DO WERYFIKACJI
 draftDesc: Ta strona opisuje planowany produkt. Ostateczne sprawdzone warunki opublikujemy przed uruchomieniem rejestracji i płatności.
 termsText: Tożsamość operatora, kontakt, warunki umowne i procedury sporów pojawią się przed płatnym udziałem. Przedsezon oferuje oznaczoną widoczność promocyjną; Games i roczne trofeum sportowe są oddzielne.

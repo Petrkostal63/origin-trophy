@@ -7,7 +7,8 @@ import { locales } from "../lib/i18n/locales.ts";
 test("the house rules are named in every language and linked from header and footer",()=>{
   for(const [code] of locales)assert.ok(HOW_NAV[code]?.trim(),code);
   assert.equal(howCopy("cs").lang,"cs");
-  assert.equal(howCopy("de").lang,"en","untranslated languages read the English text, marked as English");
+  assert.equal(howCopy("de").lang,"de","every site language has its own text");
+  assert.equal(howCopy("de").copy.principles.length,howCopy("en").copy.principles.length);
   assert.equal(howCopy("cs").copy.principles.length,howCopy("en").copy.principles.length);
   const header=fs.readFileSync(new URL("../components/site-header.tsx",import.meta.url),"utf8");
   const footer=fs.readFileSync(new URL("../components/site-footer.tsx",import.meta.url),"utf8");

@@ -57,6 +57,7 @@ commercial: Ticari açıklama
 preseason: Sezon öncesi kuralları
 refunds: İadeler
 verification: Şirket doğrulama
+prohibited: Yasaklı sektörler ve içerik
 draft: LANSMAN ÖNCESİ TASLAK · İNCELEMEYE TABİ
 draftDesc: Bu sayfa planlanan ürünü açıklar. İncelenmiş nihai koşullar kayıt ve ödemeler açılmadan yayımlanacak.
 termsText: İşletmeci kimliği, iletişim bilgileri, sözleşme koşulları ve uyuşmazlık süreçleri ücretli katılım öncesi yayımlanacak. Sezon öncesi, belirtilmiş tanıtım görünürlüğü sunar; Games ve yıllık rekabet kupası ayrıdır.

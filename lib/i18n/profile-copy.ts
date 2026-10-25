@@ -1,9 +1,12 @@
 import type { Network } from "../business/profile.ts";
+import type { Locale } from "./locales.ts";
+import { PROFILE_TRANSLATIONS } from "./profile-copy-translations.ts";
 
 /**
  * Copy for the company profile: the editor (components/company-profile-editor.tsx)
- * and the public block (components/company-profile-public.tsx). Czech and
- * English by hand; other languages read English until translated.
+ * and the public block (components/company-profile-public.tsx), in all twenty
+ * site languages. Czech and English by hand; the other eighteen
+ * (profile-copy-translations.ts) have no native reviewer yet.
  */
 export type ProfileCopy={
   editorTitle:string;editorIntro:string;notYet:string;whyHere:string;whyHereHint:string;about:string;aboutHint:string;
@@ -14,7 +17,7 @@ export type ProfileCopy={
   ownWords:string;moderation:{hide:string;restore:string;reason:string;done:string;failed:string};hiddenNote:string;
 };
 
-const networks:Record<Network,string>={website:"Web",linkedin:"LinkedIn",instagram:"Instagram",facebook:"Facebook",x:"X",
+export const networks:Record<Network,string>={website:"Web",linkedin:"LinkedIn",instagram:"Instagram",facebook:"Facebook",x:"X",
   tiktok:"TikTok",youtube:"YouTube",threads:"Threads",github:"GitHub",pinterest:"Pinterest",bluesky:"Bluesky"};
 
 const en:ProfileCopy={
@@ -57,4 +60,6 @@ const cs:ProfileCopy={
   ownWords:"Slovy firmy",hiddenNote:"Tento profil skryl kontrolor.",
   moderation:{hide:"Skrýt profil",restore:"Znovu zobrazit profil",reason:"Důvod (povinný)",done:"Hotovo.",failed:"Nepodařilo se změnit."},
 };
-export const profileCopy=(locale:string):ProfileCopy=>locale==="cs"?cs:en;
+const COPY:Record<Locale,ProfileCopy>={en,cs,...Object.fromEntries(Object.entries(PROFILE_TRANSLATIONS)
+  .map(([locale,copy])=>[locale,{...copy,networks}])) as Record<Exclude<Locale,"en"|"cs">,ProfileCopy>};
+export const profileCopy=(locale:string):ProfileCopy=>COPY[locale as Locale]??en;
