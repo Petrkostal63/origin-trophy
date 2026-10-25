@@ -1,6 +1,6 @@
 # Origin Trophy — Execution Queue
 
-Last updated: 2026-10-05
+Last updated: 2026-10-25 (see "Current state" below the Resume point heading)
 
 **Source of truth:** `docs/MASTER_PLAN.md`.
 
@@ -1555,23 +1555,23 @@ operator overrides in P0.7. Do not widen this exception.
 > change. No P0.3 checklist item changes; the block stays open on the
 > ownership-transfer and public-website-display founder decisions.
 
-- [ ] Turn `/join` into a real resumable persisted Business application flow.
-- [ ] Require authenticated + verified email before business claim/application progresses.
-- [ ] Collect legal company data and public display name.
-- [ ] Collect official domain + work email.
-- [ ] Implement domain/work-email verification plus manual-review fallback.
-- [ ] Collect primary country and sector.
-- [ ] Collect representative attestation.
-- [ ] Collect website, description and approved public profile fields.
-- [ ] Implement logo/brand-asset submission and approval status.
-- [ ] Record acceptance of current terms/disclosures with version/timestamp.
-- [ ] Implement draft save/resume.
-- [ ] Implement submitted / under review / changes requested / approved / rejected states.
-- [ ] Implement reviewer-safe change requests and resubmission.
-- [ ] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
-- [ ] Ensure approved Business unlocks correct payment step.
+- [x] Turn `/join` into a real resumable persisted Business application flow.
+- [x] Require authenticated + verified email before business claim/application progresses.
+- [x] Collect legal company data and public display name.
+- [x] Collect official domain + work email.
+- [x] Implement domain/work-email verification plus manual-review fallback.
+- [x] Collect primary country and sector.
+- [x] Collect representative attestation.
+- [x] Collect website, description and approved public profile fields.
+- [x] Implement logo/brand-asset submission and approval status.
+- [x] Record acceptance of current terms/disclosures with version/timestamp.
+- [x] Implement draft save/resume.
+- [x] Implement submitted / under review / changes requested / approved / rejected states.
+- [x] Implement reviewer-safe change requests and resubmission.
+- [x] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
+- [x] Ensure approved Business unlocks correct payment step.
 - [ ] Add safe Business ownership/admin-transfer design for later operations.
-- [ ] Do not implement bespoke ID-document storage unless explicitly approved.
+- [x] Do not implement bespoke ID-document storage unless explicitly approved.
 - [ ] Run check/lint/build and commit.
 
 ## P0.3P — People at launch (founder decision, 2026-09-23)
@@ -2711,6 +2711,39 @@ Games stay separate from sponsored support/ranking.
 A task is not complete because a page renders or looks polished. It is complete only when the real journey works, state persists where required, authorization is server-enforced, normal error/empty/permission states exist, financial/audit state is correct where relevant, tests/check/lint/build pass, and the UI is usable on required devices.
 
 ## Resume point
+
+### Current state — verified against the code on 2026-10-25
+
+The older resume blocks below are history. The checkboxes in P0.4–P0.14 were
+not kept up to date; this table is the current picture, built from the merged
+PRs (up to #167), the migrations (up to `0037`) and the presence of the code.
+P0.3 checkboxes were ticked on 2026-10-25 from the merged slices (#13–#25).
+Other blocks keep their boxes until each item is checked against the code.
+
+| Block | State | Evidence |
+|---|---|---|
+| P0.0–P0.2 | done | #8–#12 |
+| P0.3 Business onboarding | done except ownership/admin transfer (founder decision) | #13–#25, #148 ARES, #150/#153/#155/#156/#158 auto-review, #152 profile |
+| P0.3P People at launch | partly: `/people`, name reservation and release, world switch | #132, #137, #165, #166 |
+| P0.4 Email | mostly done: Resend adapter, outbox, 23 templates × 20 locales, webhook, delivery events; newsletter/unsubscribe not verified | #43–#45, #92–#94, `lib/email` |
+| P0.5 Payments | mostly done: Stripe checkout, webhooks incl. refunds and disputes, idempotency, top-ups, re-entry and top-up caps, live key gated | #125, #162, `lib/preseason/stripe-test.ts`, migrations 0029–0032 |
+| P0.6 Board and podium | mostly done: approved companies on the board, search, pages, Founding Ten names | #136, #137 |
+| P0.7 Operator workspace | partly: `/review`, `/review/overview`, `/operator/reentry`, `/operator/topup-caps`, `/admin`, role and name CLIs | #131, #134, #159, #164, #166 |
+| P0.8 Advertising | not started | — |
+| P0.9 Website UX | largely done; full click-through audit not recorded | #128, #135, #137–#139, #160 |
+| P0.10 PWA | manifest, icons, service worker, shortcuts; installed-PWA QA not recorded | `public/manifest.webmanifest`, #142 |
+| P0.11 Legal | policies published incl. refunds and verification; counsel review open | #130, #141 |
+| P0.12 Share and analytics | share cards exist (`lib/share.ts`); funnel analytics not verified | — |
+| P0.13 Security and QA | Turnstile, CSRF, rate limits, gates (`npm run gates`); manual QA and backup/rollback plan not recorded | #143, #161, #164 |
+| P0.14 Cutover | domain and production mail done; live payments gated on final payment terms | #140, #162 |
+
+**Next task:** P0.8 is the only P0 block not started, but it does not block
+the company launch. The launch-blocking next task is to verify and tick
+P0.5/P0.6 item by item, then close the gaps found, so live payments can be
+switched on. Founder decisions still open: Business ownership/admin transfer
+(P0.3), final payment terms and VAT (P0.14).
+
+### Original instructions
 
 When a Codex run stops because of usage/context limits, update this section with:
 
