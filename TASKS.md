@@ -1719,21 +1719,21 @@ model already carries both participant types and separate ranking universes.
 > mail Worker"). The integration slice below wires slice 4's suppression and
 > slice 5's application-mail pass into this Worker's drain.
 
-- [ ] Implement provider-neutral transactional mail service with Resend adapter.
-- [ ] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state.
-- [ ] Implement local/test capture mode that cannot accidentally email arbitrary real users.
-- [ ] Implement HTML + plain-text templates for account/security emails.
-- [ ] Implement Business application/verification emails.
+- [x] Implement provider-neutral transactional mail service with Resend adapter. (Verified 2026-10-25: Resend adapter, lib/email/delivery.ts.)
+- [x] Implement persisted email outbox/event model with template version, provider ID, idempotency, retry and delivery state. (Verified 2026-10-25: outboxes with template version, provider id, delivery key, retries, delivery status.)
+- [x] Implement local/test capture mode that cannot accidentally email arbitrary real users. (Verified 2026-10-25: capture provider for .test recipients.)
+- [x] Implement HTML + plain-text templates for account/security emails. (Verified 2026-10-25: 23 templates, HTML + text.)
+- [x] Implement Business application/verification emails. (Verified 2026-10-25: application mail outbox.)
 - [ ] Implement payment/support/ranking emails.
 - [ ] Implement support/contact confirmation email.
-- [ ] Implement separate newsletter consent model and confirm/welcome templates.
-- [ ] Implement working unsubscribe/preferences path affecting marketing only.
-- [ ] Implement provider webhook verification + delivered/bounce/complaint/suppression updates.
+- [x] Implement separate newsletter consent model and confirm/welcome templates. (Verified 2026-10-25: waitlist double opt-in confirmation (newsletter_confirmation).)
+- [x] Implement working unsubscribe/preferences path affecting marketing only. (Verified 2026-10-25: /waitlist/unsubscribe.)
+- [x] Implement provider webhook verification + delivered/bounce/complaint/suppression updates. (Verified 2026-10-25: verified Resend webhook, suppressions.)
 - [ ] Rate-limit/dedupe ranking movement notifications.
-- [ ] Add admin visibility for delivery/failures and safe resend.
-- [ ] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag.
-- [ ] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`.
-- [ ] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate.
+- [x] Add admin visibility for delivery/failures and safe resend. (Verified 2026-10-25: /review/overview: failures, suppressions, resend (#172).)
+- [x] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag. (Verified 2026-10-25: .env.example.)
+- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`. (Verified 2026-10-25: docs/EMAIL.md.)
+- [x] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate. (Verified 2026-10-25: live since #140.)
 - [ ] Run check/lint/build and commit.
 
 > **P0.4 slice 2 (PR #41, accepted and merged to `main` as `dbfc2ce`): the
@@ -2214,15 +2214,15 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.10 — PWA and mobile
 
-- [ ] Add valid web app manifest.
-- [ ] Add standalone mode + brand theme/background.
-- [ ] Add OT-branded favicon family.
-- [ ] Add 192x192 and 512x512 icons.
-- [ ] Add maskable variants.
-- [ ] Add Apple touch icon.
+- [x] Add valid web app manifest. (Verified 2026-10-25: public/manifest.webmanifest.)
+- [x] Add standalone mode + brand theme/background. (Verified 2026-10-25: standalone, #080808.)
+- [x] Add OT-branded favicon family. (Verified 2026-10-25: favicon.ico + SVG.)
+- [x] Add 192x192 and 512x512 icons. (Verified 2026-10-25: icon-192/512.)
+- [x] Add maskable variants. (Verified 2026-10-25: maskable-192/512.)
+- [x] Add Apple touch icon. (Verified 2026-10-25: apple-touch-icon.png.)
 - [ ] Verify Android launcher safe zones.
 - [ ] Add intentional splash/loading presentation.
-- [ ] Add install UX only when installation is genuinely available.
+- [x] Add install UX only when installation is genuinely available. (Verified 2026-10-25: components/install-app.tsx (beforeinstallprompt).)
 - [ ] Test launch-critical flows as installed PWA on mobile.
 - [ ] Keep brand assets replaceable until final master vector is approved.
 - [ ] Run check/lint/build and commit.
@@ -2239,17 +2239,17 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.11 — Business legal/trust/customer-support surfaces
 
-- [ ] Complete editable Terms page for counsel review.
-- [ ] Complete Privacy page.
-- [ ] Complete Sponsored/Commercial Disclosure page.
-- [ ] Complete Business Pre-season Rules page with exact paid-ranking rule.
-- [ ] Complete Refund/Cancellation page placeholder based on current configuration and later review.
-- [ ] Complete Verification explanation page.
+- [x] Complete editable Terms page for counsel review. (Verified 2026-10-25: /policies/terms; counsel review still open.)
+- [x] Complete Privacy page. (Verified 2026-10-25: /policies/privacy.)
+- [x] Complete Sponsored/Commercial Disclosure page. (Verified 2026-10-25: /policies/commercial.)
+- [x] Complete Business Pre-season Rules page with exact paid-ranking rule. (Verified 2026-10-25: /policies/preseason.)
+- [x] Complete Refund/Cancellation page placeholder based on current configuration and later review. (Verified 2026-10-25: /policies/refunds.)
+- [x] Complete Verification explanation page. (Verified 2026-10-25: /policies/verification.)
 - [ ] Complete Contact/Support flow + confirmation.
-- [ ] Add cookie/analytics disclosure where required.
+- [x] Add cookie/analytics disclosure where required. (Verified 2026-10-25: privacy policy §7; no analytics cookies.)
 - [ ] Add prohibited Business/category policy placeholder for final review.
-- [ ] State that sponsored rank is not an independent quality assessment or official Games result.
-- [ ] Never claim final legal/trademark clearance before it exists.
+- [x] State that sponsored rank is not an independent quality assessment or official Games result. (Verified 2026-10-25: commercial disclosure, How it works.)
+- [x] Never claim final legal/trademark clearance before it exists. (Verified 2026-10-25: no page claims legal or trademark clearance.)
 - [ ] Run check/lint/build and commit.
 
 ## P0.12 — Share cards and analytics
