@@ -67,6 +67,7 @@ eligibilityText: La entrada de pago requiere correo laboral verificado, revisió
 refundsText: Esta versión no cobra pagos. Las condiciones de reembolso, cancelación, facturación e impuestos se publicarán antes de abrir los pagos. Los reembolsos y contracargos confirmados eliminan el apoyo no admisible correspondiente; el historial de auditoría se conserva.
 verificationText: El control del buzón, la vinculación al dominio, los datos de la entidad y la autorización del representante son verificaciones distintas. Un buzón verificado no demuestra por sí solo autoridad empresarial. Una ficha verificada indica revisión de la plataforma, no evaluación independiente de calidad, solvencia o rendimiento competitivo.
 position: Posición patrocinada
+bestPosition: Mejor posición alcanzada
 company: Empresa
 support: Apoyo admisible
 companyCount: Empresas

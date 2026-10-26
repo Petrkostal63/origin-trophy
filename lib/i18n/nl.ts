@@ -67,6 +67,7 @@ eligibilityText: Betaalde deelname vereist geverifieerde zakelijke e-mail, bedri
 refundsText: Deze versie neemt geen betalingen aan. Voorwaarden voor terugbetaling, annulering, facturering en belastingen verschijnen vóór betalingen openen. Bevestigde terugbetalingen en terugboekingen verwijderen bijbehorende niet-meetellende steun; de auditgeschiedenis blijft bewaard.
 verificationText: Postvakcontrole, domeinkoppeling, rechtspersoongegevens en vertegenwoordigingsbevoegdheid zijn afzonderlijke controles. Alleen een geverifieerd postvak bewijst geen bevoegdheid. Een geverifieerd profiel betekent afgeronde platformcontrole, geen onafhankelijke beoordeling van kwaliteit, solvabiliteit of wedstrijdprestaties.
 position: Gesponsorde positie
+bestPosition: Beste behaalde positie
 company: Bedrijf
 support: Meetellende steun
 companyCount: Bedrijven

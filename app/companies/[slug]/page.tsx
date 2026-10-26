@@ -4,7 +4,7 @@ import { ShareCardActions } from "@/components/share-card-actions";
 import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { publicBoard } from "@/lib/preseason/runtime";
-import { isProfileReviewer, readPublicCompanyProfile, readPublicLogoFor } from "@/lib/business/server";
+import { isProfileReviewer, readBestRankFor, readPublicCompanyProfile, readPublicLogoFor } from "@/lib/business/server";
 import { readViewer } from "@/lib/auth/viewer";
 import { ProfileModeration } from "@/components/profile-moderation";
 import { CompanyProfilePublic } from "@/components/company-profile-public";
@@ -36,7 +36,7 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
   // company that was picked. The read returns an approved asset whose bytes the
   // service has just verified, or nothing - so no pending, rejected,
   // superseded, legacy or unreadable asset can reach this markup.
-  const [logo,profile,viewer]=await Promise.all([readPublicLogoFor(company.id),readPublicCompanyProfile(company.id),readViewer()]);
+  const [logo,profile,viewer,best]=await Promise.all([readPublicLogoFor(company.id),readPublicCompanyProfile(company.id),readViewer(),readBestRankFor(company.id)]);
   const moderator=viewer?await isProfileReviewer(viewer.accountId):false;
   const pcopy=profileCopy(locale);
   const number=new Intl.NumberFormat(locale);
@@ -46,7 +46,7 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
 <CompanyProfilePublic profile={profile} copy={pcopy} locale={locale}/>
       {moderator&&<>{profile.hidden&&<p className="flow-note">{pcopy.hiddenNote}</p>}
         <ProfileModeration companyId={company.id} hidden={profile.hidden} copy={pcopy.moderation}/></>}
-    </section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{number.format(company.rank)}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div></aside></div>
+    </section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{number.format(company.rank)}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div>{best!==null&&best<company.rank&&<div><span>{t.bestPosition}</span><b><bdi>#{number.format(best)}</bdi></b></div>}</aside></div>
     {/* Where the company stands around itself - in its country, in its sector,
         between its neighbours on the board - all from the same confirmed rows. */}
     <ul className="profile-standing">

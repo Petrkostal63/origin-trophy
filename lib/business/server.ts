@@ -161,3 +161,20 @@ export async function readPublicCompanyProfile(companyId:string):Promise<PublicC
   try { return await new CompanyProfileService(config.DB as unknown as Database).publicProfile(companyId); }
   catch { console.error("company_profile_unavailable"); return empty; }
 }
+
+/**
+ * The best sponsored position a company has reached on the live board, from
+ * its recorded `highest_rank_reached` events (lib/preseason/rank-events.ts).
+ * Null when none is recorded or it cannot be read.
+ */
+export async function readBestRankFor(companyId:string):Promise<number|null> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return null;
+  try {
+    const row=await (config.DB as unknown as Database).prepare(`SELECT MIN(CAST(json_extract(e.payload_json,'$.rank') AS INTEGER)) AS best
+      FROM participant_events e JOIN ranking_universes u ON u.id=e.universe_id
+      JOIN business_participants bp ON bp.participant_id=e.participant_id
+      WHERE bp.company_id=? AND u.mode='live' AND e.kind='highest_rank_reached'`).bind(companyId).first<{best:number|null}>();
+    return row?.best==null?null:Number(row.best);
+  } catch { return null; }
+}

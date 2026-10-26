@@ -67,6 +67,7 @@ eligibilityText: A entrada paga exige e-mail profissional verificado, análise d
 refundsText: Esta versão não recebe pagamentos. Condições de reembolso, cancelamento, faturamento e tributos serão publicadas antes dos pagamentos. Reembolsos e estornos confirmados removem o apoio inelegível correspondente; o histórico de auditoria permanece.
 verificationText: Controle do e-mail, vínculo com o domínio, dados da entidade e autorização do representante são verificações separadas. Um e-mail verificado não comprova sozinho autoridade empresarial. Um perfil verificado indica análise concluída pela plataforma, não avaliação independente de qualidade, solvência ou desempenho competitivo.
 position: Posição patrocinada
+bestPosition: Melhor posição alcançada
 company: Empresa
 support: Apoio elegível
 companyCount: Empresas

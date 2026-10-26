@@ -67,6 +67,7 @@ eligibilityText: Ücretli giriş için doğrulanmış iş e-postası, şirket in
 refundsText: Bu sürüm ödeme almıyor. İade, iptal, fatura ve vergi koşulları ödemelerden önce yayımlanacak. Onaylanmış iadeler ve ters ibrazlar ilgili uygunsuz desteği kaldırır; ödeme ve sıralama denetim geçmişi korunur.
 verificationText: Posta kutusu kontrolü, alan adı ilişkisi, tüzel kişi bilgileri ve temsil yetkisi ayrı kontrollerdir. Doğrulanmış posta kutusu tek başına şirket yetkisini kanıtlamaz. Doğrulanmış profil platform incelemesinin tamamlandığını gösterir; kalite, ödeme gücü veya rekabet performansının bağımsız değerlendirmesi değildir.
 position: Sponsorlu konum
+bestPosition: Ulaşılan en iyi sıra
 company: Şirket
 support: Uygun destek
 companyCount: Şirketler

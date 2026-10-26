@@ -67,6 +67,7 @@ eligibilityText: Tham gia trả phí cần email công việc đã xác minh, r�
 refundsText: Bản này chưa thu tiền. Điều kiện hoàn tiền, hủy, hóa đơn và thuế sẽ công bố trước khi thanh toán. Hoàn tiền và bồi hoàn đã xác nhận loại bỏ phần hỗ trợ không hợp lệ tương ứng; lịch sử kiểm toán được giữ lại.
 verificationText: Kiểm soát hộp thư, liên hệ tên miền, thông tin pháp nhân và quyền đại diện là các kiểm tra riêng. Chỉ xác minh hộp thư không chứng minh quyền đại diện. Hồ sơ đã xác minh nghĩa là hoàn tất kiểm tra nền tảng, không phải đánh giá độc lập về chất lượng, khả năng thanh toán hay thành tích.
 position: Vị trí được tài trợ
+bestPosition: Vị trí tốt nhất từng đạt
 company: Doanh nghiệp
 support: Hỗ trợ hợp lệ
 companyCount: Doanh nghiệp

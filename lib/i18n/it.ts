@@ -67,6 +67,7 @@ eligibilityText: L’ingresso a pagamento richiede e-mail professionale verifica
 refundsText: Questa versione non incassa pagamenti. Condizioni di rimborso, cancellazione, fatturazione e imposte saranno pubblicate prima dei pagamenti. Rimborsi e storni confermati rimuovono il sostegno non ammissibile corrispondente; lo storico di controllo viene conservato.
 verificationText: Controllo della casella, legame con il dominio, dati dell’entità e autorizzazione del rappresentante sono verifiche distinte. Una casella verificata da sola non prova autorità aziendale. Un profilo verificato indica controllo della piattaforma completato, non una valutazione indipendente di qualità, solvibilità o prestazioni competitive.
 position: Posizione sponsorizzata
+bestPosition: Miglior posizione raggiunta
 company: Azienda
 support: Sostegno ammissibile
 companyCount: Aziende

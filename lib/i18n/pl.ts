@@ -67,6 +67,7 @@ eligibilityText: Płatny udział wymaga zweryfikowanego służbowego e-maila, ko
 refundsText: Ta wersja nie przyjmuje płatności. Warunki zwrotów, anulowania, faktur i podatków opublikujemy przed płatnościami. Potwierdzone zwroty i obciążenia zwrotne usuwają odpowiednie niekwalifikowane wsparcie; historia audytowa pozostaje.
 verificationText: Kontrola skrzynki, związek z domeną, dane podmiotu i uprawnienia przedstawiciela to osobne kontrole. Sama zweryfikowana skrzynka nie potwierdza prawa do reprezentacji. Zweryfikowany profil oznacza ukończenie kontroli platformy, nie niezależną ocenę jakości, wypłacalności lub wyników.
 position: Pozycja sponsorowana
+bestPosition: Najlepsza osiągnięta pozycja
 company: Firma
 support: Kwalifikowane wsparcie
 companyCount: Firmy

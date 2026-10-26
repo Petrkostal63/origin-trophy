@@ -67,6 +67,7 @@ eligibilityText: Partisipasi berbayar memerlukan email kerja terverifikasi, peni
 refundsText: Versi ini tidak menerima pembayaran. Ketentuan pengembalian, pembatalan, faktur, dan pajak akan terbit sebelum pembayaran. Pengembalian dan sanggahan yang dikonfirmasi menghapus dukungan terkait yang tidak memenuhi syarat; riwayat audit tetap disimpan.
 verificationText: Kontrol email, hubungan domain, data badan hukum, dan wewenang perwakilan merupakan pemeriksaan terpisah. Email terverifikasi saja tidak membuktikan kewenangan perusahaan. Profil terverifikasi menandakan peninjauan platform selesai, bukan penilaian independen kualitas, solvabilitas, atau kinerja kompetitif.
 position: Posisi bersponsor
+bestPosition: Posisi terbaik yang dicapai
 company: Perusahaan
 support: Dukungan yang memenuhi syarat
 companyCount: Perusahaan

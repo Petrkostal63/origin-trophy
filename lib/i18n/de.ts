@@ -67,6 +67,7 @@ eligibilityText: Bezahlter Eintritt erfordert verifizierte Geschäfts-E-Mail, Un
 refundsText: Diese Version nimmt keine Zahlungen an. Erstattungs-, Stornierungs-, Rechnungs- und Steuerbedingungen erscheinen vor Zahlungsöffnung. Bestätigte Erstattungen und Rückbuchungen entfernen entsprechende nicht anrechenbare Unterstützung; Zahlungs- und Ranglistenprüfverläufe bleiben erhalten.
 verificationText: Postfachkontrolle, Domainzugehörigkeit, Rechtsträgerdaten und Vertretungsberechtigung sind separate Prüfungen. Ein verifiziertes Postfach allein belegt keine Unternehmensvollmacht. Ein verifizierter Eintrag bedeutet eine abgeschlossene Plattformprüfung, keine unabhängige Bewertung von Qualität, Zahlungsfähigkeit oder Wettbewerbsleistung.
 position: Gesponserte Position
+bestPosition: Beste erreichte Position
 company: Unternehmen
 support: Anrechenbare Unterstützung
 companyCount: Unternehmen
