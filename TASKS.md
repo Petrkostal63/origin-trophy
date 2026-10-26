@@ -2314,27 +2314,27 @@ model already carries both participant types and separate ranking universes.
 
 
 - [ ] Full server-side authorization review.
-- [ ] CSRF protection where applicable.
-- [ ] Sensitive-write rate limits.
-- [ ] Webhook signature verification for payment/email providers.
-- [ ] Idempotency tests for payment/email/ranking flows.
-- [ ] Upload type/size controls and private handling before asset approval.
-- [ ] Verify no secrets/tokens appear in logs or client bundle.
+- [x] CSRF protection where applicable. (Verified 2026-10-26: lib/auth/csrf.ts on every cookie-authenticated write; tests/auth-http*.test.ts.)
+- [x] Sensitive-write rate limits. (Verified 2026-10-26: persistent `rate_limits` counters used by 28 lib modules (sign-in, sign-up, reset, application, claim, checkout).)
+- [x] Webhook signature verification for payment/email providers. (Verified 2026-10-26: Stripe `verifyTestWebhook` (lib/preseason/stripe-test.ts, stripe-webhook.ts); Resend Svix HMAC (tests/resend-webhook.test.ts).)
+- [x] Idempotency tests for payment/email/ranking flows. (Verified 2026-10-26: tests/payment-reconcile.test.ts (duplicate events, replays), payment-mail/ranking-mail/application-mail outbox tests, rank-events replay.)
+- [x] Upload type/size controls and private handling before asset approval. (Verified 2026-10-26: PNG/JPEG/WebP only, 256 KB, 64-4096 px (lib/business/brand-image.ts); unapproved assets answer 404 to anyone but the company and reviewers (BrandAssetService.content).)
+- [x] Verify no secrets/tokens appear in logs or client bundle. (Verified 2026-10-26: 2026-10-26: no Stripe/Resend key patterns or secret env names in dist/client; no console call logs a token, secret or password.)
 - [x] Add database backup/restore plan. (2026-10-25: D1 Time Travel, 30 days; restore point printed before every migration by the workflow and by `npm run ship -- --migrate`; `docs/INCIDENT_RESPONSE.md` §3, `docs/DEPLOYMENT.md`. No scheduled off-site export yet.)
 - [x] Add rollback/recovery plan. (2026-10-25: `docs/INCIDENT_RESPONSE.md` §2-5.)
 - [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
 - [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
-- [ ] Add provider-degraded/outage handling where practical.
+- [x] Add provider-degraded/outage handling where practical. (Verified 2026-10-26: board answers an honest 'unavailable' state; mail 503 shows 'delivery not on yet'; checkout without a provider says so; mail outboxes retry with backoff.)
 - [ ] Accessibility basics.
 - [ ] Performance basics.
 - [ ] Manual desktop QA.
 - [ ] Manual mobile QA.
 - [ ] Installed PWA QA.
-- [ ] Test anonymous, unverified, applicant, Owner, Admin, Viewer, reviewer/operator roles.
-- [ ] Test zero businesses, one business, top three, ties and larger board.
-- [ ] Test payment success/cancel/failure/duplicate webhook/refund/chargeback.
-- [ ] Test missing/rejected logo.
-- [ ] Test expired session/verification/reset tokens and permission denial.
+- [x] Test anonymous, unverified, applicant, Owner, Admin, Viewer, reviewer/operator roles. (Verified 2026-10-26: tests/company-roles.test.ts, platform-roles.test.ts, admin-overview.test.ts, auth-http-capabilities.test.ts.)
+- [x] Test zero businesses, one business, top three, ties and larger board. (Verified 2026-10-26: tests/rules.test.ts (ties, refunds, podium), board-view.test.ts, rank-events.test.ts.)
+- [x] Test payment success/cancel/failure/duplicate webhook/refund/chargeback. (Verified 2026-10-26: tests/payment-reconcile.test.ts and payment-mail.test.ts.)
+- [x] Test missing/rejected logo. (Verified 2026-10-26: tests/business-brand-assets.test.ts, public-company-logo.test.ts, brand-storage-d1.test.ts.)
+- [x] Test expired session/verification/reset tokens and permission denial. (Verified 2026-10-26: tests/auth-token-consumption-expiry.test.ts, company-roles.test.ts.)
 - [ ] Final check/lint/build clean.
 
 > **Two Workers runtime incompatibilities found 2026-09-29 by running the
