@@ -2,6 +2,7 @@ import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
 import { readRankFor } from "@/lib/business/rank-server";
+import { passGap } from "@/lib/rankings/view";
 import { revealCopy } from "@/lib/i18n/rank-reveal";
 import { RankReveal } from "@/components/rank-reveal";
 import { readViewer } from "@/lib/auth/viewer";
@@ -92,7 +93,8 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
         text:`${ownName} · ${site.position} #${rank.rank} · Origin Trophy`,
         copy:{share:site.share,copy:site.copyLink,copied:site.linkCopied,newTab:site.newTab}}:null}/>}
 
-    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t}/>
+    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t} pass={(()=>{const own=rank?.rows.find(row=>row.own);const gap=own?passGap(rank?.rows.find(row=>row.rank===own.rank-1),own):null;
+      return own&&gap!==null?{rank:own.rank-1,minor:gap}:null;})()}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
   </main>;

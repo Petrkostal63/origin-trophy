@@ -676,3 +676,7 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 
 /* Under each support amount: what it takes to pass the company one place up. */
 .rank-gap { display:block; margin-top:.2rem; color:#c9b985; font-size:.75rem; font-variant-numeric:tabular-nums; }
+
+/* The top-up that takes the place above: offered first, in the brand's gold. */
+.topup-preset-pass { border-color:#d8c27a; }
+.topup-preset-pass strong { color:#e4d3a8; }
