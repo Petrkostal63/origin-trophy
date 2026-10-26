@@ -272,6 +272,10 @@ test("money per company: live ledger only, net of refunds, operator only",async(
   ledger("g2","test1","gross_support","credit",9999);
   const service=new OverviewService(adapter(sql));
   assert.equal((await service.read("reviewer",NOW)).operations,null);
-  assert.deepEqual((await service.read("operator",NOW)).operations!.companyMoney,
-    [{companyName:"Firma 3",currency:"EUR",receivedMinor:2500,refundedMinor:1000,chargedBackMinor:0,rankCreditMinor:1500}]);
+  const eligible=(value:boolean)=>[{companyName:"Firma 3",currency:"EUR",receivedMinor:2500,refundedMinor:1000,chargedBackMinor:0,
+    rankCreditMinor:1500,rankingEligible:value}];
+  sql.prepare("UPDATE companies SET ranking_eligible=0 WHERE id='co3'").run();
+  assert.deepEqual((await service.read("operator",NOW)).operations!.companyMoney,eligible(false));
+  sql.prepare("UPDATE companies SET ranking_eligible=1 WHERE id='co3'").run();
+  assert.deepEqual((await service.read("operator",NOW)).operations!.companyMoney,eligible(true),"ranking eligibility is shown beside the credit");
 });

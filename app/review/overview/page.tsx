@@ -103,11 +103,12 @@ export default async function OverviewPage() {
       <h3>{t.companyMoney}</h3>
       {operations.companyMoney.length===0?<p>{t.companyMoneyEmpty}</p>:<div className="legal-table"><table>
         <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>
-          <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th></tr></thead>
+          <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th><th scope="col">{t.rankingEligible}</th></tr></thead>
         <tbody>{operations.companyMoney.map(row=><tr key={`${row.companyName}-${row.currency}`}>
           <th scope="row"><bdi translate="no">{row.companyName}</bdi></th>
           <td>{amount(row.receivedMinor,row.currency)}</td><td>{amount(row.refundedMinor,row.currency)}</td>
           <td>{amount(row.chargedBackMinor,row.currency)}</td><td>{amount(row.rankCreditMinor,row.currency)}</td>
+          <td>{row.rankingEligible?"✓":"✗"}</td>
         </tr>)}</tbody>
       </table></div>}
       <h3>{t.audit}</h3>

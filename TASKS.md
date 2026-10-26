@@ -2110,7 +2110,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Public-visibility controls. (Verified 2026-10-25: a reviewer hides or restores a company profile with a reason, `ProfileService.setHidden`; an acceptance can be revoked in `lib/preseason/company-workflow.ts`.)
 - [x] User/business role inspection and permitted management. (2026-10-25: platform roles listed on `/review/overview`; granting stays the audited CLI. Company member roles are managed by Owners in the product.)
 - [x] Payment/provider/support ledger visibility. (2026-10-25: live money per company from the ledger on `/review/overview`, operator only.)
-- [ ] Eligible-support and ranking-eligibility visibility.
+- [x] Eligible-support and ranking-eligibility visibility. (2026-10-26: remaining eligible rank credit and the company's ranking eligibility per company, live mode, on `/review/overview`, operator only.)
 - [x] Refund/chargeback visibility. (2026-10-25: refunded and charged-back amounts per company, net, same table.)
 - [ ] Pricing/cohort/campaign configuration.
 - [x] Founding Ten status inspection.

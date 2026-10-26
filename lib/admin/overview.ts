@@ -66,7 +66,9 @@ export type Operations={
    * a refund that was later reversed nets out. Largest received first.
    */
   companyMoney:{companyName:string;currency:string;receivedMinor:number;refundedMinor:number;
-    chargedBackMinor:number;rankCreditMinor:number}[];
+    chargedBackMinor:number;rankCreditMinor:number;
+    /** The company's ranking eligibility: rank credit counts on the board only while this is true. */
+    rankingEligible:boolean}[];
   /** Failed application mail an operator may send again (lib/email/resend-failed.ts). */
   failedMail:FailedMail[];
   audit:{action:string;at:number;byPerson:boolean}[];
@@ -249,12 +251,14 @@ export class OverviewService {
       THEN CASE WHEN l.direction='${natural}' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END)`;
     const rows=await this.#db.prepare(`SELECT c.name AS companyName,l.currency,
         ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
-        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor
+        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor,
+        MAX(c.ranking_eligible) AS rankingEligible
       FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
         JOIN business_participants bp ON bp.participant_id=l.participant_id JOIN companies c ON c.id=bp.company_id
       GROUP BY c.id,l.currency ORDER BY receivedMinor DESC,c.name LIMIT 50`)
       .all<Operations["companyMoney"][number]>();
     return rows.results.map(row=>({companyName:row.companyName,currency:row.currency,receivedMinor:Number(row.receivedMinor),
-      refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor)}));
+      refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor),
+      rankingEligible:Boolean(Number(row.rankingEligible))}));
   }
 }
