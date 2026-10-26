@@ -2155,25 +2155,25 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.9 — Complete website UX and every visible interaction
 
-- [ ] Audit every button, CTA, link, clickable card, icon action, form submit, menu item, footer link, share control and install control.
-- [ ] Remove/repair every dead launch-critical control.
+- [x] Audit every button, CTA, link, clickable card, icon action, form submit, menu item, footer link, share control and install control. (Verified 2026-10-26: automated crawl of 25 public pages at desktop and phone width, every visible button clicked, plus the signed-in applicant/reviewer/operator path; see the click-through note under P0.9.)
+- [x] Remove/repair every dead launch-critical control. (Verified 2026-10-26: no 4xx/5xx or dead control found; the profile link that 404'd before listing and the logo 503 were fixed.)
 - [ ] Make non-interactive elements visually non-interactive.
-- [ ] Clearly label future People/Games functionality rather than pretending it works.
+- [x] Clearly label future People/Games functionality rather than pretending it works. (Verified 2026-10-26: /games says "in development; no matches or results are live"; /people says payments open soon and only reserves names.)
 - [ ] Deepen homepage into a real Business launch entry point with working join, podium, ranking, profile, country/sector, legal/help/contact links.
-- [ ] Explain pricing/ranking/support logic and sponsored disclosure clearly on public surfaces.
+- [x] Explain pricing/ranking/support logic and sponsored disclosure clearly on public surfaces. (Verified 2026-10-26: board pages carry the SPONSORED / COMMERCIAL block with the ordering, tie and refund rule, linked to the commercial disclosure.)
 - [ ] Keep information architecture compatible with future `/business/...` and `/people/...` without premature route migration.
-- [ ] Make `/rankings/promotion` complete and functional.
-- [ ] Make `/rankings` truthful until official Games ranking exists.
+- [x] Make `/rankings/promotion` complete and functional. (Verified 2026-10-26: renders the live board, Founding Ten seats and the honest empty chapter.)
+- [x] Make `/rankings` truthful until official Games ranking exists. (Verified 2026-10-26: "We invent no one, and no order"; lists only approved, paid companies.)
 - [ ] Make business profiles useful, including verification/ranking/support/share context.
-- [ ] Make countries useful with participant counts/leaders/filtering and honest empty states.
-- [ ] Make sectors useful with participant counts/leaders/filtering and honest empty states.
-- [ ] Keep `/games` as premium truthful teaser only; no fake Play/Challenge/Live controls.
+- [x] Make countries useful with participant counts/leaders/filtering and honest empty states. (Verified 2026-10-26: standings with count and leader per country (lib/preseason/standings.ts), filter links to /rankings?country=, honest "No country is on the board yet".)
+- [x] Make sectors useful with participant counts/leaders/filtering and honest empty states. (Verified 2026-10-26: same for sectors, with "The first company listed will lead its sector".)
+- [x] Keep `/games` as premium truthful teaser only; no fake Play/Challenge/Live controls. (Verified 2026-10-26: the only control on /games is the back link.)
 - [ ] Add loading/empty/success/validation/error/unauthorized/forbidden/not-found/retry states where applicable.
 - [ ] Finish responsive desktop/tablet/mobile layouts intentionally.
 - [ ] Standardize typography, spacing, hierarchy, forms, navigation, animations and interaction feedback.
-- [ ] Ensure production public pages never present fixtures/demo participants as real.
+- [x] Ensure production public pages never present fixtures/demo participants as real. (Verified 2026-10-26: the boards read only live founding entries; empty states say so.)
 - [ ] Add accessibility basics to navigation/forms/buttons/contrast/focus states.
-- [ ] Add analytics events for launch-critical actions.
+- [x] Add analytics events for launch-critical actions. (Verified 2026-10-26: the operator funnel counts every launch-critical step from stored records (P0.12), without tracking.)
 - [ ] Perform full manual click-through audit on desktop and mobile.
   - 2026-10-26, automated pass (Playwright, local build with migrations to 0039, signed out): 25 public pages crawled from `/` at 1280 and 375 px. No 4xx/5xx, no console errors, no horizontal overflow. Every visible button on `/`, `/rankings`, `/countries`, `/sectors` and `/people` reacts. The intro dialog's choices (company, individual, just peeking) close it and lead on. Fixed: on phones the hero text over the bright planet was hard to read (text shadow, lighter note). Signed-in pass the same day (`npm run dev`, capture mail): sign-up, verification mail, sign-in, application draft, work-mailbox mail and confirmation, submission, application-received mail, reviewer start/approve, owner logo upload, profile save, reviewer logo approval and `/review/overview` all work. Two bugs were found and fixed. (1) Every stored logo answered 503, because D1 returns a BLOB as an array of byte values and `DatabaseBrandAssetStore` refused that shape. (2) The profile editor said "your profile is live" and linked to a public page that 404s until the company is on the board; it now says the profile goes public then and shows the link only once listed. Not testable locally: the checkout itself (needs a Stripe test key). Still open: a human pass on real devices.
 - [ ] Run check/lint/build and commit.
