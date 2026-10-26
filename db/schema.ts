@@ -751,6 +751,12 @@ export const paymentTermsAcceptances=sqliteTable("payment_terms_acceptances",{
   companyId:text("company_id").notNull().references(()=>companies.id),
   termsVersion:text("terms_version").notNull(), acceptedAt:integer("accepted_at").notNull(),
 },t=>[index("payment_terms_account").on(t.accountId,t.acceptedAt)]);
+// The payment terms a person accepted for an order (migration 0047, lib/people/checkout.ts).
+export const personPaymentTermsAcceptances=sqliteTable("person_payment_terms_acceptances",{
+  orderId:text("order_id").primaryKey().references(()=>paymentOrders.id),
+  accountId:text("account_id").notNull().references(()=>accounts.id),
+  termsVersion:text("terms_version").notNull(), acceptedAt:integer("accepted_at").notNull(),
+},t=>[index("person_payment_terms_account").on(t.accountId,t.acceptedAt)]);
 
 // A support record describes the commercial relationship. It is not a wallet
 // balance and it does not by itself grant rank credit; confirmed ledger entries do.

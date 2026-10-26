@@ -81,9 +81,10 @@ function check(order:ReconcileOrder,checkoutId:string,payment:ProviderPayment,pr
 
 const ORDER=`SELECT o.id, o.company_id AS companyId, o.participant_id AS participantId, o.campaign_id AS campaignId, o.mode, o.kind,
   o.amount_minor AS amountMinor, o.support_minor AS supportMinor, o.currency, o.provider_checkout_id AS providerCheckoutId,
-  p.config_json AS pricingConfig, t.account_id AS payerAccountId
+  p.config_json AS pricingConfig, COALESCE(t.account_id,pt.account_id) AS payerAccountId
   FROM payment_orders o JOIN pricing_versions p ON p.id=o.pricing_version_id
-  LEFT JOIN payment_terms_acceptances t ON t.order_id=o.id WHERE o.id=?`;
+  LEFT JOIN payment_terms_acceptances t ON t.order_id=o.id
+  LEFT JOIN person_payment_terms_acceptances pt ON pt.order_id=o.id WHERE o.id=?`;
 const LATEST=`SELECT sequence, kind, confirmed_minor AS confirmedMinor, reversed_minor AS reversedMinor, lost_minor AS lostMinor, occurred_at AS occurredAt
   FROM payment_events WHERE order_id=? ORDER BY sequence DESC LIMIT 1`;
 /** Ledger categories, each with the direction it normally moves in. */

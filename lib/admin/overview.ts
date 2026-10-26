@@ -75,6 +75,14 @@ export type Operations={
     /** The company's ranking eligibility: rank credit counts on the board only while this is true. */
     rankingEligible:boolean}[];
   /**
+   * Individuals' money, live mode (review of #184): the same ledger figures by
+   * person, and whether the entry is still public. Rank credit on an entry
+   * that is not public (rejected, released, disabled) is money a person paid
+   * for nothing: a refund is owed and must be made by hand in Stripe.
+   */
+  personMoney:{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;
+    rankCreditMinor:number;listed:boolean;refundOwed:boolean}[];
+  /**
    * The Business funnel (MASTER_PLAN §19), counted from records the product
    * already keeps - no tracking, cookies or third party. Money steps are live
    * mode only. Visits, join clicks and shares are not counted: that would need
@@ -238,6 +246,7 @@ export class OverviewService {
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
       ...await this.#rolesAndConsents(),
       companyMoney:await this.#companyMoney(),
+      personMoney:await this.#personMoney(),
       funnel:await this.#funnel(),
       failedMail:await new FailedMailService(this.#db).list(accountId),
     };
@@ -303,5 +312,28 @@ export class OverviewService {
     return rows.results.map(row=>({companyName:row.companyName,currency:row.currency,receivedMinor:Number(row.receivedMinor),
       refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor),
       rankingEligible:Boolean(Number(row.rankingEligible))}));
+  }
+
+  async #personMoney():Promise<Operations["personMoney"]> {
+    const net=(category:string,natural:"credit"|"debit")=>`SUM(CASE WHEN l.category='${category}'
+      THEN CASE WHEN l.direction='${natural}' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END)`;
+    const rows=await this.#db.prepare(`SELECT COALESCE(r.display_name,p.display_name) AS displayName,l.currency,
+        ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
+        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor,
+        EXISTS (SELECT 1 FROM person_profiles pp JOIN person_name_reservations ar ON ar.id=pp.reservation_id
+          AND ar.account_id=pp.account_id AND ar.released_at IS NULL JOIN accounts a ON a.id=pp.account_id AND a.disabled_at IS NULL
+          WHERE pp.account_id=o2.owner_account_id AND pp.state='approved') AS listed
+      FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
+        JOIN participants p ON p.id=l.participant_id AND p.type='person'
+        JOIN person_participants o2 ON o2.participant_id=p.id
+        LEFT JOIN person_profiles pr ON pr.account_id=o2.owner_account_id
+        LEFT JOIN person_name_reservations r ON r.id=pr.reservation_id
+      GROUP BY p.id,l.currency ORDER BY receivedMinor DESC LIMIT 50`)
+      .all<{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;rankCreditMinor:number;listed:number}>();
+    return rows.results.map(row=>{
+      const listed=Boolean(Number(row.listed)),rankCreditMinor=Number(row.rankCreditMinor);
+      return {displayName:row.displayName,currency:row.currency,receivedMinor:Number(row.receivedMinor),refundedMinor:Number(row.refundedMinor),
+        chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor,listed,refundOwed:!listed&&rankCreditMinor>0};
+    });
   }
 }

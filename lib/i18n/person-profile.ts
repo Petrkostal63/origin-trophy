@@ -23,6 +23,14 @@ const en={
   photoStates:{pending:"Photo waiting for review.",approved:"Photo approved.",rejected:"Photo not approved."},
   photoFailed:"The photo could not be uploaded: {code}.",photoRightsRequired:"Confirm that the photo is of you.",
   photoReviewTitle:"People photos",photoReviewEmpty:"No photos are waiting.",
+  payTitle:"Take your place",payLead:"Your entry is approved. Pay at least €10; more support gives a higher sponsored position.",
+  payAmount:"Amount in euro",payTerms:"Payment terms",payButton:"Continue to payment",paySending:"Opening the payment…",
+  payDraft:"These terms are not final yet: only test payments are possible for now.",
+  payProcessing:"Thank you. Your position changes once Stripe confirms the payment.",payCancelled:"The payment was cancelled; nothing was charged.",
+  payErrors:{terms_required:"Accept the payment terms first.",amount_below_minimum:"The minimum is €10.",amount_too_large:"That amount is too large.",
+    invalid_request:"Enter a whole amount in euro.",too_many_attempts:"Too many unfinished payments today. Try again tomorrow.",
+    dispute_open:"A payment is under dispute; new payments wait until it is resolved.",not_eligible:"Your entry must be approved first.",
+    checkout_unavailable:"Payments are not open yet.",terms_version_stale:"The terms changed. Reload the page.",other:"The payment could not be opened. Try again in a moment."},
 };
 export type PersonProfileCopy=typeof en;
 const cs:PersonProfileCopy={
@@ -45,6 +53,14 @@ const cs:PersonProfileCopy={
   photoStates:{pending:"Fotka čeká na kontrolu.",approved:"Fotka schválena.",rejected:"Fotka neschválena."},
   photoFailed:"Fotku se nepodařilo nahrát: {code}.",photoRightsRequired:"Potvrď, že je to tvoje fotka.",
   photoReviewTitle:"Fotky jednotlivců",photoReviewEmpty:"Žádné fotky nečekají.",
+  payTitle:"Zaujmi své místo",payLead:"Tvůj zápis je schválený. Zaplať nejméně 10 €; vyšší podpora znamená vyšší sponzorovanou pozici.",
+  payAmount:"Částka v eurech",payTerms:"Platební podmínky",payButton:"Pokračovat k platbě",paySending:"Otevírám platbu…",
+  payDraft:"Tyto podmínky ještě nejsou konečné: zatím jsou možné jen testovací platby.",
+  payProcessing:"Díky. Pozice se změní, jakmile Stripe platbu potvrdí.",payCancelled:"Platba byla zrušena, nic se nestrhlo.",
+  payErrors:{terms_required:"Nejdřív potvrď platební podmínky.",amount_below_minimum:"Minimum je 10 €.",amount_too_large:"Tato částka je příliš vysoká.",
+    invalid_request:"Zadej celou částku v eurech.",too_many_attempts:"Dnes je příliš mnoho nedokončených plateb. Zkus to zítra.",
+    dispute_open:"Jedna platba je ve sporu; nové počkají na jeho vyřešení.",not_eligible:"Zápis musí být nejdřív schválený.",
+    checkout_unavailable:"Platby ještě nejsou otevřené.",terms_version_stale:"Podmínky se změnily. Načti stránku znovu.",other:"Platbu se nepodařilo otevřít. Zkus to za chvíli."},
 };
 export function personProfileCopy(locale:string):{copy:PersonProfileCopy;lang:"en"|"cs"} {
   return locale==="cs"?{copy:cs,lang:"cs"}:{copy:en,lang:"en"};

@@ -15,8 +15,6 @@ function setup() {
       async all<T>() { return {results:sql.prepare(query).all(...values) as T[]}; }};
   }
   const db:Database={prepare,async batch<T>(s:Statement[]){const out=[];for(const x of s)out.push(await x.all<T>());return out;}};
-  sql.prepare(`INSERT OR IGNORE INTO ranking_universes(id,key,participant_type,campaign_id,mode,currency,state,tie_break_rule,created_at)
-    VALUES ('people-live','people-live-eur','person','people-launch','live','EUR','published','earliest_attainment',1)`).run();
   let n=0;
   const person=(id:string,{state="approved",released=false,eligible=1}={})=>{
     sql.prepare(`INSERT INTO accounts(id,provider,subject,email,email_verified_at,created_at) VALUES (?,'password',?,?,1,1)`).run(id,id,`${id}@p.test`);
@@ -29,7 +27,7 @@ function setup() {
       moderation_state,ranking_eligible,created_at,updated_at) VALUES (?,'person',?,?,'CZ','music','active','published','verified','clear',?,1,1)`).run(`pp-${id}`,`pp-${id}`,id,eligible);
     sql.prepare("INSERT INTO person_participants(participant_id,owner_account_id) VALUES (?,?)").run(`pp-${id}`,id);
   };
-  const credit=(id:string,amount:number,at:number,direction="credit",{universe="people-live",currency="EUR",state="confirmed"}={})=>{
+  const credit=(id:string,amount:number,at:number,direction="credit",{universe="person-people-launch-live",currency="EUR",state="confirmed"}={})=>{
     const s=`s${++n}`;
     sql.prepare(`INSERT INTO support_records(id,universe_id,recipient_participant_id,source,gross_minor,currency,state,created_at,updated_at)
       VALUES (?,?,?,'self',?,?,?,?,?)`).run(s,universe,`pp-${id}`,Math.max(amount,1),currency,state,at,at);

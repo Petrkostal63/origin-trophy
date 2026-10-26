@@ -5,6 +5,8 @@ import { authError, authResponse, authorizationResponse, guardMutation, guardRat
 import { NameReservationService } from "./name-reservation.ts";
 import { PersonProfileService, PUBLIC_NAMES_PER_DAY } from "./profile.ts";
 import { PersonPortraitService } from "./portrait.ts";
+import { PersonCheckoutService, type PersonCheckoutProvider, type PersonCheckoutRefusal } from "./checkout.ts";
+import { PERSON_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
 
 /**
  * The People name reservation endpoint. Reading needs a signed-in account;
@@ -201,3 +203,28 @@ async function decidePortrait(request:Request,context:AuthContext):Promise<Respo
   }
 }
 export const handleDecidePersonPortrait=mutationHandler(decidePortrait);
+
+/** People checkout (lib/people/checkout.ts): the same envelope as company checkout; nothing here credits anything. */
+const personCheckoutStatus:Record<PersonCheckoutRefusal,number>={invalid_request:400,terms_required:400,terms_version_stale:409,
+  not_eligible:403,amount_below_minimum:400,amount_too_large:400,too_many_attempts:429,dispute_open:409,pricing_missing:409,provider_unavailable:503};
+
+async function startPersonCheckout(request:Request,context:AuthContext,provider:PersonCheckoutProvider|null):Promise<Response> {
+  const guarded=await guardMutation(request,context);
+  if(guarded instanceof Response)return guarded;
+  context=guarded;
+  let account;
+  try { account=await new AuthorizationService(context.db).requireVerifiedAccount(request,context.now()); }
+  catch(error) { return authorizationResponse(error); }
+  const limited=await guardRate(context,"peopleCheckout",account.accountId);
+  if(limited)return limited;
+  if(!provider||provider.mode!==context.checkoutMode)return authError("checkout_unavailable",503);
+  const body=await readJsonBody(request);
+  if(!body)return authError("invalid_request",400);
+  const result=await new PersonCheckoutService(context.db,()=>crypto.randomUUID(),provider.mode).start(account.accountId,
+    {amountMinor:body.amountMinor,termsAccepted:body.termsAccepted,termsVersion:body.termsVersion},context.now(),provider);
+  if(result.status!=="rejected")return authResponse(result,result.status==="created"?201:200);
+  return authResponse({error:result.reason,...(result.reason==="terms_version_stale"?{termsVersion:PERSON_PAYMENT_TERMS_VERSION}:{})},
+    personCheckoutStatus[result.reason]);
+}
+export const handleStartPersonCheckout=(provider:PersonCheckoutProvider|null)=>
+  mutationHandler((request,context)=>startPersonCheckout(request,context,provider));

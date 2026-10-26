@@ -169,6 +169,8 @@ export const AUTH_RATE_RULES={
   peopleReview:{limit:300,windowMs:60*60*1000},
   // People portrait uploads, keyed on the account.
   peoplePortrait:{limit:10,windowMs:60*60*1000},
+  // People checkout starts, keyed on the account.
+  peopleCheckout:{limit:30,windowMs:60*60*1000},
   // Operator page: the milestone sync, keyed on the administrator.
   launchMilestones:{limit:60,windowMs:60*60*1000},
   // Anonymous bearer-token consumption uses the same budget as reset completion.

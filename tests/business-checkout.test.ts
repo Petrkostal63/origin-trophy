@@ -332,8 +332,9 @@ test("live credentials open nothing, and the provider returns to the company's o
   assert.equal(checkoutSecretFor("live",{},true,secrets),null,"production must say live in so many words");
   assert.equal(checkoutSecretFor("live",{CHECKOUT_MODE:"live"},true,{...secrets,live:null}),null,"no live key, no checkout");
   const source=readFileSync("lib/preseason/stripe-test.ts","utf8");
-  assert.match(source,/success_url:url\.origin\+"\/join\/business\?payment=processing"/);
-  assert.match(source,/cancel_url:url\.origin\+"\/join\/business\?payment=cancelled"/);
+  // A company returns to its Business page; only an individual's order (person) returns to the People page.
+  assert.match(source,/success_url:url\.origin\+\(order\.person\?"\/people\/reserve\?payment=processing":"\/join\/business\?payment=processing"\)/);
+  assert.match(source,/cancel_url:url\.origin\+\(order\.person\?"\/people\/reserve\?payment=cancelled":"\/join\/business\?payment=cancelled"\)/);
   const migration=readFileSync("drizzle/0029_payment_checkout.sql","utf8");
   assert.doesNotMatch(migration,/INSERT/i,"the migration stores no pricing: the operator's or the first order's");
 });
