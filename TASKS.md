@@ -1642,6 +1642,7 @@ model already carries both participant types and separate ranking universes.
   (branch `claude/p09-vision`). The privacy text (P0.11) must name this country
   derivation.
 - [ ] People board data path (person ranking universe) and public person profile.
+  - Required before any person name is public (founder decision 2026-10-26, from docs/MARKET_ASSESSMENT.md section 11): moderation before a name appears, 18+ (already required for reservations), verification for names of well-known people, and a daily cap on new public names if moderation cannot run every day. Market People separately (its own self-ironic hook and channels), one to two weeks after the company launch.
 - [ ] Payments for both universes with configurable minimums (with P0.5).
 - [ ] Retention mechanics from §2.7/§2.8: rank history, distance to overtake,
   overtaken/new-#1 events and notifications (with P0.4), share cards,
@@ -2704,6 +2705,14 @@ Games stay separate from sponsored support/ranking.
 
 ## Open founder/external decisions — do not hard-code
 
+- **Market assessment decisions (2026-10-26, docs/MARKET_ASSESSMENT.md):**
+  - People stays open.
+  - All 20 site languages stay, and campaigns start in EN and CS.
+  - EUR 50 stays through company #100.
+  - The home page leads with one line and then the Companies and People doors; Games stays below, marked as next.
+  - Done in PR #182: the amount needed to pass the company above is shown on the board, and sharing is offered right after payment.
+  - Seasons that reset are not adopted: they conflict with the permanent Founding entry.
+  - No dark patterns: scarcity, social proof and activity are only ever real.
 - **New copy is English only (founder decision 2026-10-26).** Text added from now on is written in English and not translated into the other 19 languages. To keep languages from mixing, new English text goes into its own block, or into surfaces that are already English (operator and review pages, founder mail). It is never inserted into the middle of a fully translated page. Translation comes later, in one pass.
 - **Pre-launch legal and VAT check (founder decision 2026-10-26, required before live payments).**
   1. An AI review agent goes through the participation terms, payment terms (PR #176), privacy, refunds, prohibited policy and `docs/VAT_AND_INVOICING.md` against Czech civil and consumer law, GDPR, the DSA and EU VAT (reverse charge, OSS, VAT ID checks, invoice contents). It returns a list of issues, and the fixes are applied.
