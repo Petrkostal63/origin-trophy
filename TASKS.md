@@ -1644,6 +1644,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] People board data path (person ranking universe) and public person profile.
   - Required before any person name is public (founder decision 2026-10-26, from docs/MARKET_ASSESSMENT.md section 11): moderation before a name appears, 18+ (already required for reservations), verification for names of well-known people, and a daily cap on new public names if moderation cannot run every day. Market People separately (its own self-ironic hook and channels), one to two weeks after the company launch.
 - [ ] Payments for both universes with configurable minimums (with P0.5).
+  - **Founder decision 2026-10-26: People entry from EUR 10** (the minimum for an individual's entry; the amount is configurable in the person universe's pricing, not hard-coded). Market it with its own self-ironic hook (docs/MARKET_ASSESSMENT.md section 11).
 - [ ] Retention mechanics from §2.7/§2.8: rank history, distance to overtake,
   overtaken/new-#1 events and notifications (with P0.4), share cards,
   profile showcase, badges.
@@ -2705,6 +2706,7 @@ Games stay separate from sponsored support/ranking.
 
 ## Open founder/external decisions — do not hard-code
 
+- **People entry price: from EUR 10 (founder decision 2026-10-26).**
 - **Market assessment decisions (2026-10-26, docs/MARKET_ASSESSMENT.md):**
   - People stays open.
   - All 20 site languages stay, and campaigns start in EN and CS.
