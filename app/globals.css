@@ -667,3 +667,8 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 
 /* A translated legal document says which version binds, above the text. */
 .legal-translation-notice { border: 1px solid rgba(214,180,106,.35); border-radius: 12px; padding: .75rem 1rem; margin: 1rem 0 1.5rem; color: #d8d4c8; }
+
+/* People board (lib/people/board.ts): rank, name, country. */
+.person-board{list-style:none;margin:1.5rem 0;padding:0;display:grid;gap:.5rem}
+.person-board li{padding:.75rem 1rem;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px}
+.person-rank{font-variant-numeric:tabular-nums;font-weight:600;margin-inline-end:.5rem}
