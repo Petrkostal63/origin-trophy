@@ -2329,6 +2329,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Accessibility basics.
   - 2026-10-26 automated check (Playwright, 15 public pages, signed out): each page has a `lang`, exactly one `h1`, no image without `alt`, no unnamed button or link, no unlabelled form field. Still open: keyboard-only and screen-reader pass, colour contrast audit.
 - [ ] Performance basics.
+  - 2026-10-26 (local build, 375 px phone): server response 20-50 ms on every page. The home page dropped from 4.5 MB to 2.8 MB: phones and data-saver connections no longer fetch the 2.1 MB 4K Earth (the globe and the intro use the 2K one; 4K only where the globe is over ~1200 device pixels wide). Still open: three.js (539 KB) loads on pages whose globe is decorative, and nobody has measured on a real device.
 - [ ] Manual desktop QA.
 - [ ] Manual mobile QA.
 - [ ] Installed PWA QA.
