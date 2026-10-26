@@ -24,7 +24,7 @@ export const dynamic="force-dynamic";
  * instead of showing a form whose every save would be refused.
  */
 export default async function BusinessApplicationPage({searchParams}:{searchParams:Promise<{payment?:string}>}) {
-  const [viewer,{f:t,locale}]=await Promise.all([readViewer(),getLanguage()]);
+  const [viewer,{f:t,t:site,locale}]=await Promise.all([readViewer(),getLanguage()]);
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
   const draft=await readDraftFor(viewer.accountId);
@@ -86,7 +86,11 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
         the test-mode checkout when the server says it may open, and plainly
         what is still missing when it may not. */}
     <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t}/>
-    {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}/>}
+    {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}
+      share={profile?.slug&&!rank.test?{path:`/companies/${encodeURIComponent(profile.slug)}`,
+        card:`/api/share/${encodeURIComponent(profile.slug)}?moment=${rank.rank===1?"leader":"founding"}`,
+        text:`${ownName} · ${site.position} #${rank.rank} · Origin Trophy`,
+        copy:{share:site.share,copy:site.copyLink,copied:site.linkCopied,newTab:site.newTab}}:null}/>}
 
     <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t}/>
 
