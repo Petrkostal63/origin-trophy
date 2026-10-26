@@ -215,7 +215,7 @@ async function startPersonCheckout(request:Request,context:AuthContext,provider:
   let account;
   try { account=await new AuthorizationService(context.db).requireVerifiedAccount(request,context.now()); }
   catch(error) { return authorizationResponse(error); }
-  const limited=await guardRate(context,"businessCheckout",account.accountId);
+  const limited=await guardRate(context,"peopleCheckout",account.accountId);
   if(limited)return limited;
   if(!provider||provider.mode!==context.checkoutMode)return authError("checkout_unavailable",503);
   const body=await readJsonBody(request);

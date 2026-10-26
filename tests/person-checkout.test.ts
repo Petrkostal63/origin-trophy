@@ -83,3 +83,22 @@ test("confirmed money puts the person on the People board; a full refund takes t
   assert.deepEqual((await personBoard(db,"test")).map(r=>r.displayName),["Name b"]);
   assert.ok(personParticipantId("a").startsWith("person-"));
 });
+
+test("review of #184: live money confirmed after an entry was withdrawn never ranks and shows as a refund owed to operators", async () => {
+  const {sql,db,person}=setup();
+  person("p");
+  const live=new PersonCheckoutService(db,()=>crypto.randomUUID(),"live");
+  const provider:PersonCheckoutProvider={mode:"live",async create(order){return {id:`cs_live_${order.id}`,url:"https://checkout.stripe.test/x"};}};
+  const started=await live.start("p",pay(3000),NOW,provider);
+  if(started.status==="rejected")throw new Error("start");
+  sql.prepare("UPDATE person_profiles SET state='rejected',approved_day=NULL WHERE account_id='p'").run();
+  const reconciler=new PaymentReconciler(db,()=>crypto.randomUUID());
+  assert.equal(await reconciler.reconcile({providerEventId:"evt-late",orderId:started.orderId,mode:"live",observedAt:NOW+5,now:NOW+5},
+    async o=>({orderId:o.id,checkoutId:`cs_live_${o.id}`,currency:"EUR",companyId:null,receivedMinor:3000,refundedMinor:0,disputes:[],paidAt:NOW+5,closed:true})),"applied");
+  assert.deepEqual(await personBoard(db,"live"),[]);
+  sql.prepare("INSERT INTO accounts(id,provider,subject,email,email_verified_at,work_email_verified_at,created_at) VALUES ('op','password','op','op@p.test',1,1,1)").run();
+  sql.prepare("INSERT INTO platform_roles(account_id,role,created_at) VALUES ('op','reviewer',1),('op','operator',1)").run();
+  const { OverviewService }=await import("../lib/admin/overview.ts");
+  const overview=await new OverviewService(db).read("op",NOW+10);
+  assert.deepEqual(overview.operations?.personMoney.map(r=>[r.displayName,r.receivedMinor,r.listed,r.refundOwed]),[["Name p",3000,false,true]]);
+});

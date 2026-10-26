@@ -16,8 +16,11 @@ import { PERSON_PAYMENT_TERMS_VERSION } from "./payment-terms.ts";
  * (lib/preseason/reconcile.ts, which is participant-based and needs no
  * company). Refused at the write: anyone whose entry is not approved and
  * public-ready, a dispute open or lost on their payments, more than
- * CHECKOUT_DAILY_LIMIT unpaid attempts in a day, an inactive pricing. An
- * unpaid checkout still open is resumed rather than repeated.
+ * CHECKOUT_DAILY_LIMIT unpaid attempts in a day, an inactive pricing (the
+ * only campaign gate: People pricing has no end date). An unpaid checkout
+ * still open is resumed rather than repeated. A payment confirmed after the
+ * entry was withdrawn still reconciles (the money is real) but never ranks;
+ * the operator overview lists it as a refund owed (review of #184).
  */
 export const PERSON_PRICING_ID="people-eur-v1";
 export const PERSON_TIER_ID="people-standard";
@@ -124,9 +127,9 @@ export class PersonCheckoutService {
     const authority=`id=? AND participant_id=? AND campaign_id='${CAMPAIGN}' AND mode=? AND kind='topup' AND expires_at>?
       AND provider_closed_at IS NULL AND NOT EXISTS (SELECT 1 FROM payment_events pe WHERE pe.order_id=payment_orders.id) AND ${ELIGIBLE}`;
     const bindings=[order.id,participant,order.mode,now,accountId];
-    const before=await this.#db.prepare(`UPDATE payment_orders SET expires_at=expires_at WHERE ${authority} RETURNING provider_checkout_id AS checkout`)
-      .bind(...bindings).first<{checkout:string|null}>();
-    if(!before)return {status:"rejected",reason:"not_eligible"};
+    const authorized=await this.#db.prepare(`UPDATE payment_orders SET expires_at=expires_at WHERE ${authority} RETURNING id`)
+      .bind(...bindings).first<{id:string}>();
+    if(!authorized)return {status:"rejected",reason:"not_eligible"};
     let session:{id:string;url:string};
     try { session=await provider.create(order); }
     catch(error) {
