@@ -7,7 +7,7 @@ original:"Verbindliche Fassung lesen",
 privacy:String.raw`
 # Datenschutzerklärung
 
-Gültig ab 19. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechische Fassung.
+Gültig ab 26. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechische Fassung.
 
 ## 1. Verantwortlicher
 
@@ -24,11 +24,13 @@ Gültig ab 19. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechisch
 | Konto und Anmeldung, E-Mail-Bestätigung, Sicherheit | E-Mail, Passwort-Hash, Bestätigungsdaten, Sicherheitsprotokolle (z. B. fehlgeschlagene Anmeldungen) | Vertragserfüllung; berechtigtes Interesse (Sicherheit) | für die Dauer des Kontos und 30 Tage nach seiner Schließung; Sicherheitsprotokolle höchstens 12 Monate |
 | Firmenantrag und Prüfung | Firmenname und -angaben, Land, Branche, offizielle Website, Name und Funktion der vertretenden Person, Domain- oder Arbeits-E-Mail-Bestätigung, freigegebenes Logo, Version der akzeptierten Bedingungen | Vertragserfüllung (vorvertragliche Schritte); berechtigtes Interesse (Echtheitsprüfung, Missbrauchsverhinderung) | während der Listung und 3 Jahre nach ihrem Ende |
 | Zahlungen | Betrag, Datum, Zahlungsstatus, Stripe-Kennungen, Preisstufe, Erstattungen und Streitfälle, Rechnungsdaten; **Kartennummern speichern wir nicht, Stripe verarbeitet sie** | Vertragserfüllung; rechtliche Pflicht (Buchhaltung, Steuern) | Steuer- und Buchhaltungsunterlagen 10 Jahre |
-| Ranking und Prüfpfad | Unterstützung, Neuberechnungen des Rankings, Entscheidungen des Betreibers | berechtigtes Interesse (Transparenz, Betrugsverhinderung); rechtliche Pflicht | solange das Board besteht und 3 Jahre danach |
+| Ranking und Prüfpfad | Unterstützung, Neuberechnungen des Rankings, Entscheidungen des Betreibers | berechtigtes Interesse (Transparenz, Betrugsverhinderung); rechtliche Pflicht | 10 Jahre nach der Zahlung, auf die sich der Eintrag bezieht |
 | Support und Erstattungen | Nachrichteninhalt, E-Mail, Angaben zur Anfrage | Vertragserfüllung; berechtigtes Interesse | 3 Jahre nach Erledigung |
 | Service-E-Mails (Bestätigung, Zahlungen, Sicherheit, Antragsstatus) | E-Mail, Nachrichteninhalt, Zustellstatus | Vertragserfüllung; berechtigtes Interesse | mit dem Konto; Zustellprotokolle höchstens 12 Monate |
+| Ranking-Hinweise an Firmenmitglieder (überholt, Top drei, Platz eins) | E-Mail, Firmenname, Position, Zustellstatus | Vertragserfüllung (Information über den bezahlten Dienst); in den Kontoeinstellungen abschaltbar | mit dem Konto; Zustelldaten höchstens 12 Monate |
+| Hinweis an die eigene Domain der Firma nach automatischer Genehmigung | Firmenname, Domain, Datum | berechtigtes Interesse (Schutz vor Identitätsmissbrauch) | mit dem Antragsdatensatz |
 | Warteliste | E-Mail, ob du Firma oder Einzelperson bist, optional Firmenname, Sprache, Zeitpunkt und Wortlaut der Einwilligung | **Einwilligung** | bis zum Widerruf der Einwilligung, höchstens 3 Jahre ab Erteilung; ein Nachweis der Abmeldung so lange wie nötig |
-| Marketing-E-Mails (z. B. Ranking-Änderungen, Neuigkeiten) | E-Mail, Einstellungen, Zeitpunkt und Wortlaut der Einwilligung, Zustellstatus | **gesonderte Einwilligung** | bis zum Widerruf der Einwilligung |
+| Marketing-E-Mails (Neuigkeiten) | E-Mail, Einstellungen, Zeitpunkt und Wortlaut der Einwilligung, Zustellstatus | **gesonderte Einwilligung** | bis zum Widerruf der Einwilligung |
 | Land des Besuchers auf der Startseite | Cloudflare leitet das Land aus der IP-Adresse ab, es wird nur zur Erstellung der Antwort genutzt; **wir speichern es nicht** | berechtigtes Interesse | nicht gespeichert |
 | Betrieb und Sicherheit der Website | IP-Adresse, Geräte- und Browserdaten, technische Protokolle | berechtigtes Interesse | höchstens 30 Tage |
 
@@ -71,7 +73,7 @@ Du hast das Recht auf **Auskunft** über deine Daten, auf **Berichtigung**, auf 
 
 5.3. Du hast das Recht, **Beschwerde bei einer Aufsichtsbehörde** einzulegen: in Tschechien beim Amt für den Schutz personenbezogener Daten (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Prag 7, www.uoou.gov.cz, oder bei der Behörde deines Wohnorts.
 
-5.4. Wir treffen keine Entscheidungen, die ausschließlich auf automatisierter Verarbeitung beruhen und rechtliche oder ähnlich erhebliche Wirkung haben. Das Ranking wird nach der veröffentlichten Regel aus bestätigten Zahlungen berechnet, nicht aus einer Bewertung deiner Person.
+5.4. Wir treffen keine Entscheidungen, die ausschließlich auf automatisierter Verarbeitung beruhen und rechtliche oder ähnlich erhebliche Wirkung haben. Das Ranking wird nach der veröffentlichten Regel aus bestätigten Zahlungen berechnet, nicht aus einer Bewertung deiner Person. Anträge können automatisch genehmigt werden, wenn alle Prüfungen eindeutig bestanden sind; eine Ablehnung entscheidet immer ein Mensch, und du kannst unter office@origintrophy.com verlangen, dass ein Mensch jede automatische Entscheidung überprüft.
 
 ## 6. Sicherheit
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Kommerzielle Offenlegung
 
-Gültig ab 15. Oktober 2026. Es gilt die tschechische Fassung; dies ist eine Übersetzung.
+Gültig ab 26. Oktober 2026. Es gilt die tschechische Fassung; dies ist eine Übersetzung.
 
 ## Was das gesponserte Board ist
 
@@ -117,17 +119,17 @@ Werbung ist von der Board-Unterstützung getrennt. Der Kauf von Werbung bewegt e
 
 ## Betreiber
 
-Origin Trophy wird betrieben von Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tschechische Republik. Kontakt: office@origintrophy.com.
+Origin Trophy wird betrieben von Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tschechische Republik. Kontakt: office@origintrophy.com. Eingetragen im tschechischen Gewerberegister.
 `,
 preseason:String.raw`
 # Regeln der Vorsaison
 
-Gültig ab 15. Oktober 2026. Es gilt die tschechische Fassung; dies ist eine Übersetzung.
+Gültig ab 26. Oktober 2026. Es gilt die tschechische Fassung; dies ist eine Übersetzung.
 
 ## Wer teilnehmen kann
 
 - Eine Firma mit bestätigter Arbeits-E-Mail, geprüften Angaben und einer zur Vertretung berechtigten Person.
-- Ein Mensch prüft und genehmigt jeden Antrag vor der Zahlung. Ohne Genehmigung ist keine Zahlung möglich.
+- Jeder Antrag wird vor der Zahlung geprüft: Er wird automatisch genehmigt, wenn alle automatischen Prüfungen eindeutig bestanden sind; andernfalls entscheidet ein Mensch. Ohne Genehmigung ist keine Zahlung möglich.
 - Nur wer zur Vertretung einer Firma berechtigt ist, darf für sie einen Antrag stellen, und ist für die übermittelten Angaben verantwortlich.
 
 ## Eintritt und Mindestbeträge
@@ -161,7 +163,7 @@ Wir können diese Regeln für künftige Zahlungen ändern und kündigen eine Än
 refunds:String.raw`
 # Erstattungen und Stornierung
 
-Gültig ab 15. Oktober 2026. Es gilt die tschechische Fassung; dies ist eine Übersetzung.
+Gültig ab 26. Oktober 2026. Es gilt die tschechische Fassung; dies ist eine Übersetzung.
 
 ## Wann Zahlungen öffnen
 
@@ -191,7 +193,7 @@ Bestreitet eine Firma eine Zahlung bei ihrer Bank, zählt die Unterstützung wei
 
 ## Kontakt
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tschechische Republik, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tschechische Republik, office@origintrophy.com. Eingetragen im tschechischen Gewerberegister.
 `,
 verification:String.raw`
 # Prüfung von Firmen
@@ -236,7 +238,7 @@ Stellen wir fest, dass Angaben unwahr sind oder jemand ohne Berechtigung einen A
 prohibited:String.raw`
 # Verbotene Branchen und Inhalte
 
-Gültig ab 25. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechische Fassung.
+Gültig ab 26. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechische Fassung.
 
 ## Unternehmen, die dem Board nicht beitreten dürfen
 
@@ -264,11 +266,12 @@ Gültig ab 25. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechisch
 
 - Wir lehnen den Antrag ab, blenden das Profil der Firma aus oder entfernen sie vom Board.
 - Hat die Firma gegen diese Regeln nicht verstoßen, erstatten wir nach den Erstattungsregeln.
+- Entfernen wir eine Firma, weil sie gegen diese Regeln verstoßen hat, endet der Dienst und ihre Zahlungen werden nicht erstattet, außer für einen noch nicht erbrachten Teil des Dienstes, wo das Gesetz eine Erstattung verlangt.
 - Bestreitet eine Firma eine Zahlung bei ihrer Bank, gilt weiter die Regel der Erstattungsregeln: Die Unterstützung zählt bis zur Entscheidung des Streits und wird entfernt, wenn die Firma gewinnt.
 
 ## So meldest du etwas
 
-Siehst du eine Firma oder einen Inhalt, die gegen diese Regeln verstoßen, schreib an office@origintrophy.com.
+Siehst du eine Firma oder einen Inhalt, die gegen diese Regeln verstoßen, schreib an office@origintrophy.com, unsere zentrale Kontaktstelle nach dem EU-Gesetz über digitale Dienste (auf Tschechisch oder Englisch). Nenne den Link zur Seite, was falsch ist und warum, sowie deinen Namen und deine E-Mail. Wir bestätigen den Eingang und entscheiden; blenden wir etwas aus oder entfernen es, nennen wir der Firma den Grund, und sie kann eine erneute Prüfung verlangen.
 `,
 },
 terms:{

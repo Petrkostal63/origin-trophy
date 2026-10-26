@@ -7,7 +7,7 @@ original:"Lire la version qui fait foi",
 privacy:String.raw`
 # Politique de confidentialité
 
-En vigueur à partir du 19 octobre 2026. Ceci est une traduction ; la version tchèque prévaut.
+En vigueur à partir du 26 octobre 2026. Ceci est une traduction ; la version tchèque prévaut.
 
 ## 1. Responsable du traitement
 
@@ -24,11 +24,13 @@ En vigueur à partir du 19 octobre 2026. Ceci est une traduction ; la version tc
 | Compte et connexion, vérification de l'e-mail, sécurité | e-mail, empreinte du mot de passe, données de vérification, journaux de sécurité (par exemple connexions échouées) | exécution du contrat ; intérêt légitime (sécurité) | pendant la vie du compte et 30 jours après sa fermeture ; journaux de sécurité 12 mois au maximum |
 | Candidature d'entreprise et vérification | nom et informations de l'entreprise, pays, secteur, site officiel, nom et fonction du représentant, vérification du domaine ou de l'e-mail professionnel, logo approuvé, version des conditions acceptées | exécution du contrat (mesures précontractuelles) ; intérêt légitime (vérification de l'authenticité, prévention des abus) | pendant l'inscription et 3 ans après sa fin |
 | Paiements | montant, date, statut du paiement, identifiants Stripe, palier de prix, remboursements et litiges, données de facturation ; **nous ne stockons pas les numéros de carte, Stripe les traite** | exécution du contrat ; obligation légale (comptabilité, fiscalité) | pièces fiscales et comptables 10 ans |
-| Classement et piste d'audit | soutien, recalculs du classement, décisions de l'opérateur | intérêt légitime (transparence, prévention de la fraude) ; obligation légale | tant que le tableau existe et 3 ans après |
+| Classement et piste d'audit | soutien, recalculs du classement, décisions de l'opérateur | intérêt légitime (transparence, prévention de la fraude) ; obligation légale | 10 ans après le paiement concerné |
 | Assistance et remboursements | contenu du message, e-mail, détails de la demande | exécution du contrat ; intérêt légitime | 3 ans après la résolution |
 | E-mails de service (vérification, paiements, sécurité, état de la candidature) | e-mail, contenu du message, statut de remise | exécution du contrat ; intérêt légitime | avec le compte ; journaux de remise 12 mois au maximum |
+| Avis de classement aux membres de l'entreprise (dépassée, top trois, première place) | e-mail, nom de l'entreprise, position, statut de remise | exécution du contrat (information sur le service payé) ; désactivable dans les paramètres du compte | avec le compte ; données de remise 12 mois au plus |
+| Avis au domaine de l'entreprise après approbation automatique | nom de l'entreprise, domaine, date | intérêt légitime (prévention de l'usurpation) | avec le dossier de candidature |
 | Liste d'attente | e-mail, si vous êtes une entreprise ou un particulier, nom d'entreprise facultatif, langue, date et texte du consentement | **consentement** | jusqu'au retrait du consentement, au maximum 3 ans après qu'il a été donné ; une trace de la désinscription aussi longtemps que nécessaire pour la prouver |
-| E-mails marketing (par exemple changements de classement, actualités) | e-mail, préférences, date et texte du consentement, statut de remise | **consentement distinct** | jusqu'au retrait du consentement |
+| E-mails marketing (actualités) | e-mail, préférences, date et texte du consentement, statut de remise | **consentement distinct** | jusqu'au retrait du consentement |
 | Pays du visiteur affiché sur la page d'accueil | Cloudflare déduit le pays de l'adresse IP et il sert uniquement à construire la réponse ; **nous ne le stockons pas** | intérêt légitime | non conservé |
 | Fonctionnement et sécurité du site | adresse IP, données de l'appareil et du navigateur, journaux techniques | intérêt légitime | 30 jours au maximum |
 
@@ -71,7 +73,7 @@ Vous avez le droit d'**accès** à vos données, de **rectification**, d'**effac
 
 5.3. Vous avez le droit d'**introduire une réclamation auprès d'une autorité de contrôle** : en République tchèque, l'Office pour la protection des données personnelles (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Prague 7, www.uoou.gov.cz, ou l'autorité de votre lieu de résidence.
 
-5.4. Nous ne prenons pas de décisions fondées exclusivement sur un traitement automatisé produisant des effets juridiques ou similaires significatifs. Le classement est calculé selon la règle publiée à partir des paiements confirmés, et non d'une évaluation de votre personne.
+5.4. Nous ne prenons pas de décisions fondées exclusivement sur un traitement automatisé produisant des effets juridiques ou similaires significatifs. Le classement est calculé selon la règle publiée à partir des paiements confirmés, et non d'une évaluation de votre personne. Les candidatures peuvent être approuvées automatiquement lorsque tous les contrôles sont clairement réussis ; un refus est toujours décidé par une personne, et vous pouvez demander à office@origintrophy.com qu'une personne réexamine toute décision automatique.
 
 ## 6. Sécurité
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Mention commerciale
 
-En vigueur à partir du 15 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
+En vigueur à partir du 26 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
 
 ## Ce qu'est le tableau sponsorisé
 
@@ -117,17 +119,17 @@ La publicité est distincte du soutien au tableau. Acheter de la publicité ne f
 
 ## Opérateur
 
-Origin Trophy est exploité par Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, République tchèque. Contact : office@origintrophy.com.
+Origin Trophy est exploité par Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, République tchèque. Contact : office@origintrophy.com. Inscrit au registre tchèque des métiers.
 `,
 preseason:String.raw`
 # Règles de la pré-saison
 
-En vigueur à partir du 15 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
+En vigueur à partir du 26 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
 
 ## Qui peut participer
 
 - Une entreprise dont l'e-mail professionnel est vérifié, les informations vérifiées et qui dispose d'une personne habilitée à la représenter.
-- Une personne examine et approuve chaque candidature avant le paiement. Sans approbation, aucun paiement n'est possible.
+- Chaque candidature est vérifiée avant le paiement : elle est approuvée automatiquement lorsque tous les contrôles automatiques sont clairement réussis ; sinon, une personne décide. Sans approbation, aucun paiement n'est possible.
 - Seule une personne habilitée à représenter une entreprise peut candidater pour elle, et elle est responsable des informations transmises.
 
 ## Entrée et montants minimaux
@@ -161,7 +163,7 @@ Nous pouvons modifier ces règles pour les paiements futurs et annoncerons un ch
 refunds:String.raw`
 # Remboursements et annulation
 
-En vigueur à partir du 15 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
+En vigueur à partir du 26 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
 
 ## Quand les paiements ouvrent
 
@@ -191,7 +193,7 @@ Si une entreprise conteste un paiement auprès de sa banque, le soutien continue
 
 ## Contact
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, République tchèque, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, République tchèque, office@origintrophy.com. Inscrit au registre tchèque des métiers.
 `,
 verification:String.raw`
 # Vérification des entreprises
@@ -236,7 +238,7 @@ Si nous constatons que des informations sont fausses ou que quelqu'un a candidat
 prohibited:String.raw`
 # Secteurs et contenus interdits
 
-En vigueur le 25 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
+En vigueur le 26 octobre 2026. La version tchèque prévaut ; ceci est une traduction.
 
 ## Entreprises qui ne peuvent pas rejoindre le classement
 
@@ -264,11 +266,12 @@ En vigueur le 25 octobre 2026. La version tchèque prévaut ; ceci est une tradu
 
 - Nous refusons la candidature, masquons le profil de l'entreprise ou la retirons du classement.
 - Si l'entreprise n'a pas enfreint ces règles, nous remboursons selon la politique de remboursement.
+- Si nous retirons une entreprise parce qu'elle a enfreint ces règles, le service prend fin et ses paiements ne sont pas remboursés, sauf pour la partie du service non encore fournie lorsque la loi exige un remboursement.
 - Si une entreprise conteste un paiement auprès de sa banque, la règle de la politique de remboursement demeure : le soutien compte jusqu'à la décision du litige et il est retiré si l'entreprise gagne.
 
 ## Comment signaler
 
-Si vous voyez une entreprise ou un contenu qui enfreint ces règles, écrivez à office@origintrophy.com.
+Si vous voyez une entreprise ou un contenu qui enfreint ces règles, écrivez à office@origintrophy.com, notre point de contact unique au titre du règlement européen sur les services numériques (en tchèque ou en anglais). Indiquez le lien de la page, ce qui ne va pas et pourquoi, ainsi que votre nom et votre e-mail. Nous accusons réception et décidons ; si nous masquons ou retirons quelque chose, nous en indiquons la raison à l'entreprise, qui peut demander un réexamen.
 `,
 },
 terms:{

@@ -7,7 +7,7 @@ original:"Bindende versie lezen",
 privacy:String.raw`
 # Privacybeleid
 
-Geldig vanaf 19 oktober 2026. Dit is een vertaling; de Tsjechische versie gaat voor.
+Geldig vanaf 26 oktober 2026. Dit is een vertaling; de Tsjechische versie gaat voor.
 
 ## 1. Verwerkingsverantwoordelijke
 
@@ -24,11 +24,13 @@ Geldig vanaf 19 oktober 2026. Dit is een vertaling; de Tsjechische versie gaat v
 | Account en inloggen, e-mailverificatie, beveiliging | e-mail, wachtwoordhash, verificatiegegevens, beveiligingslogs (bijvoorbeeld mislukte inlogpogingen) | uitvoering van de overeenkomst; gerechtvaardigd belang (beveiliging) | zolang het account bestaat en 30 dagen na sluiting; beveiligingslogs maximaal 12 maanden |
 | Bedrijfsaanvraag en beoordeling | bedrijfsnaam en -gegevens, land, sector, officiële website, naam en functie van de vertegenwoordiger, verificatie van domein of werk-e-mail, goedgekeurd logo, versie van de aanvaarde voorwaarden | uitvoering van de overeenkomst (precontractuele stappen); gerechtvaardigd belang (echtheid controleren, misbruik voorkomen) | tijdens de vermelding en 3 jaar na het einde ervan |
 | Betalingen | bedrag, datum, betaalstatus, Stripe-kenmerken, prijsniveau, terugbetalingen en geschillen, factuurgegevens; **we slaan geen kaartnummers op, Stripe verwerkt ze** | uitvoering van de overeenkomst; wettelijke verplichting (boekhouding, belastingen) | fiscale en boekhoudkundige stukken 10 jaar |
-| Rangschikking en audittrail | steun, herberekeningen van de rangschikking, beslissingen van de operator | gerechtvaardigd belang (transparantie, fraudepreventie); wettelijke verplichting | zolang het bord bestaat en 3 jaar daarna |
+| Rangschikking en audittrail | steun, herberekeningen van de rangschikking, beslissingen van de operator | gerechtvaardigd belang (transparantie, fraudepreventie); wettelijke verplichting | 10 jaar na de betaling waarop het gegeven betrekking heeft |
 | Support en terugbetalingen | inhoud van het bericht, e-mail, details van het verzoek | uitvoering van de overeenkomst; gerechtvaardigd belang | 3 jaar na afhandeling |
 | Service-e-mails (verificatie, betalingen, beveiliging, status van de aanvraag) | e-mail, inhoud van het bericht, afleverstatus | uitvoering van de overeenkomst; gerechtvaardigd belang | met het account; afleverregistraties maximaal 12 maanden |
+| Ranglijstmeldingen aan bedrijfsleden (ingehaald, top drie, eerste plaats) | e-mail, bedrijfsnaam, positie, afleverstatus | uitvoering van de overeenkomst (informatie over de betaalde dienst); uit te zetten in de accountinstellingen | met het account; afleverinformatie hoogstens 12 maanden |
+| Melding aan het eigen domein van het bedrijf na automatische goedkeuring | bedrijfsnaam, domein, datum | gerechtvaardigd belang (voorkomen van imitatie) | met het aanvraagdossier |
 | Wachtlijst | e-mail, of je een bedrijf of particulier bent, optioneel bedrijfsnaam, taal, tijdstip en tekst van de toestemming | **toestemming** | tot intrekking van de toestemming, maximaal 3 jaar na het geven ervan; een registratie van de afmelding zolang nodig om die aan te tonen |
-| Marketing-e-mails (bijvoorbeeld wijzigingen in de rangschikking, nieuws) | e-mail, voorkeuren, tijdstip en tekst van de toestemming, afleverstatus | **afzonderlijke toestemming** | tot intrekking van de toestemming |
+| Marketingmails (nieuws) | e-mail, voorkeuren, tijdstip en tekst van de toestemming, afleverstatus | **afzonderlijke toestemming** | tot intrekking van de toestemming |
 | Land van de bezoeker op de homepage | Cloudflare leidt het land af uit het IP-adres en het wordt alleen gebruikt om het antwoord op te bouwen; **we slaan het niet op** | gerechtvaardigd belang | niet bewaard |
 | Werking en beveiliging van de site | IP-adres, apparaat- en browsergegevens, technische logs | gerechtvaardigd belang | maximaal 30 dagen |
 
@@ -71,7 +73,7 @@ Je hebt recht op **inzage** in je gegevens, op **rectificatie**, op **wissing** 
 
 5.3. Je hebt het recht een **klacht in te dienen bij een toezichthoudende autoriteit**: in Tsjechië bij het Bureau voor de bescherming van persoonsgegevens (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Praag 7, www.uoou.gov.cz, of bij de autoriteit van je woonplaats.
 
-5.4. We nemen geen besluiten die uitsluitend op geautomatiseerde verwerking berusten en rechtsgevolgen of vergelijkbare aanzienlijke gevolgen hebben. De rangschikking wordt volgens de gepubliceerde regel berekend uit bevestigde betalingen, niet uit een beoordeling van jou.
+5.4. We nemen geen besluiten die uitsluitend op geautomatiseerde verwerking berusten en rechtsgevolgen of vergelijkbare aanzienlijke gevolgen hebben. De rangschikking wordt volgens de gepubliceerde regel berekend uit bevestigde betalingen, niet uit een beoordeling van jou. Aanvragen kunnen automatisch worden goedgekeurd als alle controles duidelijk slagen; een afwijzing beslist altijd een mens, en je kunt via office@origintrophy.com vragen dat een mens elke automatische beslissing herziet.
 
 ## 6. Beveiliging
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Commerciële vermelding
 
-Geldig vanaf 15 oktober 2026. De Tsjechische versie gaat voor; dit is een vertaling.
+Geldig vanaf 26 oktober 2026. De Tsjechische versie gaat voor; dit is een vertaling.
 
 ## Wat het gesponsorde bord is
 
@@ -117,17 +119,17 @@ Reclame staat los van steun op het bord. Reclame kopen verplaatst een bedrijf no
 
 ## Operator
 
-Origin Trophy wordt beheerd door Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tsjechië. Contact: office@origintrophy.com.
+Origin Trophy wordt beheerd door Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tsjechië. Contact: office@origintrophy.com. Ingeschreven in het Tsjechische handelsregister.
 `,
 preseason:String.raw`
 # Regels van het voorseizoen
 
-Geldig vanaf 15 oktober 2026. De Tsjechische versie gaat voor; dit is een vertaling.
+Geldig vanaf 26 oktober 2026. De Tsjechische versie gaat voor; dit is een vertaling.
 
 ## Wie kan meedoen
 
 - Een bedrijf met een geverifieerd werk-e-mailadres, geverifieerde gegevens en een persoon die bevoegd is het te vertegenwoordigen.
-- Een mens beoordeelt en keurt elke aanvraag goed vóór betaling. Zonder goedkeuring is betalen niet mogelijk.
+- Elke aanvraag wordt vóór betaling gecontroleerd: ze wordt automatisch goedgekeurd als alle automatische controles duidelijk slagen; anders beslist een mens. Zonder goedkeuring is betalen niet mogelijk.
 - Alleen wie bevoegd is een bedrijf te vertegenwoordigen, mag voor dat bedrijf aanvragen en is verantwoordelijk voor de ingediende gegevens.
 
 ## Deelname en minimumbedragen
@@ -161,7 +163,7 @@ We kunnen deze regels wijzigen voor toekomstige betalingen en kondigen een wijzi
 refunds:String.raw`
 # Terugbetalingen en annulering
 
-Geldig vanaf 15 oktober 2026. De Tsjechische versie gaat voor; dit is een vertaling.
+Geldig vanaf 26 oktober 2026. De Tsjechische versie gaat voor; dit is een vertaling.
 
 ## Wanneer betalingen opengaan
 
@@ -191,7 +193,7 @@ Betwist een bedrijf een betaling bij zijn bank, dan blijft de steun meetellen to
 
 ## Contact
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tsjechië, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Tsjechië, office@origintrophy.com. Ingeschreven in het Tsjechische handelsregister.
 `,
 verification:String.raw`
 # Verificatie van bedrijven
@@ -236,7 +238,7 @@ Als we ontdekken dat gegevens onjuist zijn of dat iemand zonder bevoegdheid heef
 prohibited:String.raw`
 # Verboden branches en inhoud
 
-Geldig vanaf 25 oktober 2026. De Tsjechische versie prevaleert; dit is een vertaling.
+Geldig vanaf 26 oktober 2026. De Tsjechische versie prevaleert; dit is een vertaling.
 
 ## Bedrijven die niet aan het bord mogen deelnemen
 
@@ -264,11 +266,12 @@ Geldig vanaf 25 oktober 2026. De Tsjechische versie prevaleert; dit is een verta
 
 - Wij wijzen de aanvraag af, verbergen het profiel van het bedrijf of verwijderen het van het bord.
 - Als het bedrijf deze regels niet heeft geschonden, betalen wij terug volgens het terugbetalingsbeleid.
+- Als we een bedrijf verwijderen omdat het deze regels heeft overtreden, eindigt de dienst en worden de betalingen niet terugbetaald, behalve voor het deel van de dienst dat nog niet is geleverd wanneer de wet terugbetaling vereist.
 - Als een bedrijf een betaling bij zijn bank betwist, blijft de regel uit het terugbetalingsbeleid gelden: de steun telt mee tot het geschil is beslist en wordt verwijderd als het bedrijf wint.
 
 ## Hoe meld je iets
 
-Zie je een bedrijf of inhoud die deze regels schendt, schrijf dan naar office@origintrophy.com.
+Zie je een bedrijf of inhoud die deze regels overtreedt, schrijf dan naar office@origintrophy.com, ons centrale contactpunt volgens de EU-verordening digitale diensten (in het Tsjechisch of Engels). Vermeld de link naar de pagina, wat er mis is en waarom, en je naam en e-mail. We bevestigen de ontvangst en beslissen; als we iets verbergen of verwijderen, vertellen we het bedrijf waarom en kan het om heroverweging vragen.
 `,
 },
 terms:{

@@ -2717,7 +2717,22 @@ Games stay separate from sponsored support/ranking.
 - **Pre-launch legal and VAT check (founder decision 2026-10-26, required before live payments).**
   1. An AI review agent goes through the participation terms, payment terms (PR #176), privacy, refunds, prohibited policy and `docs/VAT_AND_INVOICING.md` against Czech civil and consumer law, GDPR, the DSA and EU VAT (reverse charge, OSS, VAT ID checks, invoice contents). It returns a list of issues, and the fixes are applied.
   2. A Czech lawyer and an accountant then review the corrected texts with a short list of questions.
-  The AI review is recorded as "AI review", never as legal or tax approval. Not started yet.
+  The AI review is recorded as "AI review", never as legal or tax approval.
+  - 2026-10-26: AI review done (docs/LEGAL_VAT_AI_REVIEW.md; 6 blockers). **Founder decision the same day: no lawyer and no accountant review for now (time and cost). The texts are AI-reviewed only, not legally approved.**
+  - Fixed in PR #182 (all 20 languages, policies 2026-10-26, participation terms `business-participation-terms-2026-10-26`):
+    - B1: the rules, participation terms and privacy now say approval can be automatic, a rejection is always decided by a person, and anyone can ask for human review.
+    - B6: no refund after removal for a breach, except a part of the service not yet provided where the law requires it.
+    - Privacy:
+      - ranking notices are service mail under the contract, with opt-out, not marketing;
+      - the info@ domain notice is listed;
+      - the ranking and audit retention is a fixed 10 years.
+    - DSA: office@ is named as the single point of contact, with what a notice must contain, a confirmation of receipt, reasons given to the company, and reconsideration on request.
+    - The operator is shown as registered in the Trade Register.
+  - B3 is mitigated by design: only a member of an approved company, with a verified mailbox on its domain and its registration number, can reach checkout.
+  - Still open:
+    - B2 VAT: the founder is not a VAT payer and must decide on identified-person registration.
+    - B4 and B5: the VAT wording, the ex-VAT support definition and the language rule are in the payment terms on PR #176, not on this branch.
+    - DSA: sending a written statement of reasons when a profile is hidden is not automated yet.
 - Final OT master logo/vector.
 - Final payment-provider approval.
 - Platform payout/Connect provider approval.

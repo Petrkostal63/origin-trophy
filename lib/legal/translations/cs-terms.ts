@@ -21,8 +21,8 @@ export const CS_TERMS:CzechTerms={
         "Musíš být oprávněn/a žádost podat jménem firmy, kterou uvádí.",
         "Obojí potvrzuješ zvlášť, v prohlášení zástupce ve formuláři žádosti. Tyto podmínky to prohlášení nenahrazují a je dál povinné."]},
       {heading:"3. Kontrola a zveřejnění",points:[
-        "Kontrolor může žádost schválit, požádat o změny, nebo ji zamítnout.",
-        "Jakmile ji kontrolor schválí, a jen dokud to dovoluje stav zveřejnění, ověření a moderace firmy, smí Origin Trophy veřejně ukázat schválené údaje profilu ze žádosti: veřejný název, zemi, obor, popis a web.",
+        "Žádost může být schválena automaticky, když všechny automatické kontroly jednoznačně projdou, nebo kontrolorem, který může také požádat o změny nebo ji zamítnout. O zamítnutí vždy rozhoduje člověk.",
+        "Jakmile je schválena, a jen dokud to dovoluje stav zveřejnění, ověření a moderace firmy, smí Origin Trophy veřejně ukázat schválené údaje profilu ze žádosti: veřejný název, zemi, obor, popis a web.",
         "Před tímto schválením se ze žádosti veřejně neukazuje nic.",
         "Logo firmy sem nespadá. Zveřejní se jen na základě samostatného potvrzení, které dáváš při nahrání, a až poté, co kontrolor schválí přesně ten soubor. Tyto podmínky nedávají žádné další právo používat logo, název firmy ani žádnou známku."]},
       {heading:"4. Sponzorovaný žebříček",points:[
