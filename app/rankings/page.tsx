@@ -1,4 +1,5 @@
 import { SiteLink } from "@/components/site-link";
+import { ShareBar } from "@/components/share-bar";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { EntryTiers, FoundingHall, RankPerks } from "@/components/rankings-showcase";
 import { entryTiers, foundingHolders, foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
@@ -87,6 +88,9 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
       </form>}
       <SponsoredBoard rows={rows} state={board.state} podium={firstPage} logos={logos} ownId={ownId}
         emptyOverride={search?<p>{tools.none.replace("{q}",search)}</p>:undefined}/>
+      {/* The podium as it stands, shared by the visitor with its card; only once a company is on the board. */}
+      {board.state==="ready"&&board.rows.length>0&&<ShareBar path="/rankings" card="/api/podium-card"
+        text={`${t.board} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied,newTab:t.newTab}}/>}
       {view.pages>1&&<nav className="rank-pages" aria-label={tools.pageOf.replace("{n}",number.format(view.page)).replace("{m}",number.format(view.pages))}>
         {view.page>1?<SiteLink href={linkTo({page:view.page-1})}>← {tools.prev}</SiteLink>:<span aria-hidden="true"/>}
         <span>{tools.pageOf.replace("{n}",number.format(view.page)).replace("{m}",number.format(view.pages))}</span>

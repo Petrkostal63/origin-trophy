@@ -27,3 +27,13 @@ test("a milestone card names the founding seat or the new #1, and stays a sponso
   assert.doesNotMatch(sponsoredShareCard(row),/FOUNDING|NEW SPONSORED/,"no milestone unless the caller has one");
   assert.equal(shareMomentLabel({kind:"leader"}),"NEW SPONSORED #1");
 });
+
+test("the podium card shows only real rows, in order, as a sponsored card",async()=>{
+  const {podiumShareCard}=await import("../lib/preseason/share.ts");
+  const row=(rank:number,name:string)=>({id:name,slug:name,name,country:"DE",sector:"Tech",summary:"",website:null,verification:"verified" as const,rankingEligible:true,rank,supportMinor:1000*(5-rank),attainedAt:1});
+  assert.equal(podiumShareCard([]),null,"no board, no card");
+  const card=podiumShareCard([row(1,"Alpha"),row(2,"<Beta>"),row(3,"Gamma"),row(4,"Delta")])!;
+  assert.match(card,/#1 Alpha, #2 &lt;Beta&gt;, #3 Gamma/);
+  assert.doesNotMatch(card,/Delta/);
+  assert.match(card,/SPONSORED \/ COMMERCIAL/);
+});
