@@ -2699,6 +2699,10 @@ Games stay separate from sponsored support/ranking.
 
 ## Open founder/external decisions — do not hard-code
 
+- **Pre-launch legal and VAT check (founder decision 2026-10-26, required before live payments).**
+  1. An AI review agent goes through the participation terms, payment terms (PR #176), privacy, refunds, prohibited policy and `docs/VAT_AND_INVOICING.md` against Czech civil and consumer law, GDPR, the DSA and EU VAT (reverse charge, OSS, VAT ID checks, invoice contents). It returns a list of issues, and the fixes are applied.
+  2. A Czech lawyer and an accountant then review the corrected texts with a short list of questions.
+  The AI review is recorded as "AI review", never as legal or tax approval. Not started yet.
 - Final OT master logo/vector.
 - Final payment-provider approval.
 - Platform payout/Connect provider approval.
