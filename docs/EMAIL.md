@@ -498,3 +498,7 @@ independent review of #158.
 hides a company profile or shows it again, each verified, enabled owner and admin gets one English mail with the
 recorded reason and `support@` for reconsideration. Projected from the `company.profile_hidden` and
 `company.profile_restored` audit events.
+
+## Weekly recap (lib/email/weekly-recap.ts, migration 0044)
+
+Monday from 05:00 UTC, each verified member of a company on the live board gets one recap per ISO week: the current sponsored position and the one a week earlier (from recorded `rank_changed` events, so refunds count), and visits to its own links in the last 7 days (`outbound_clicks`). Quiet weeks (no move, no visit) are not mailed. Respects the `ranking` preference, suppressions and disabled accounts; rows older than two days are cancelled rather than sent late. English; never states an amount. Unique per (week, company, member).

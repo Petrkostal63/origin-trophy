@@ -2276,7 +2276,7 @@ model already carries both participant types and separate ranking universes.
   - The company profile shows the best position reached.
   - `/rankings` lists the latest real moves (#from → #to).
   - Two short labels were translated into all 20 languages to avoid mixing languages on translated pages.
-  - Weekly recap mail: not built yet.
+  - Weekly recap mail: built (lib/email/weekly-recap.ts, migration 0044); Monday, once per ISO week per member, quiet weeks skipped, ranking preference respected. Sitemap.xml and robots.txt from the live board; country boards have their own title and canonical address.
 - [x] Generate share card for podium composition/order change. (2026-10-26: `/api/podium-card` draws the live top three in order as a sponsored card. `/rankings` offers it to share once a company is on the board, and it returns 404 while the board is empty.)
 - [x] Generate share card for new sponsored #1. (2026-10-26: `?moment=leader` adds "SPONSORED #1" only while the company is #1 on the live board ("NEW" was dropped: review of #182, F4).)
 - [x] Generate share card for country/sector milestone when backed by real data. (2026-10-26: `/api/share/<slug>?moment=country|sector` adds "#1 IN <COUNTRY/SECTOR>" only while the company leads its country or sector on the live board. The company page picks #1 overall, then country, then sector, then founding.)

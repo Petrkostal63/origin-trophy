@@ -1223,3 +1223,20 @@ export const outboundClicks = sqliteTable("outbound_clicks", {
   companyId: text("company_id").notNull(), day: text("day").notNull(), clicks: integer("clicks").notNull().default(0),
 }, t => [primaryKey({columns:[t.companyId,t.day]}), check("outbound_clicks_day",sql`length(${t.day}) = 10`),
   check("outbound_clicks_count",sql`${t.clicks} >= 0`)]);
+
+// Weekly recap to company members (migration 0044, lib/email/weekly-recap.ts). One row per (week, company, member).
+export const weeklyRecapOutbox = sqliteTable("weekly_recap_outbox", {
+  id: text("id").primaryKey(), week: text("week").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), recipientEmail: text("recipient_email").notNull(),
+  companyName: text("company_name").notNull(), rank: integer("rank").notNull(), previousRank: integer("previous_rank"),
+  clicks: integer("clicks").notNull().default(0),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"), providerMessageId: text("provider_message_id"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("weekly_recap_member_week").on(t.week,t.companyId,t.accountId), index("weekly_recap_pending").on(t.state,t.createdAt),
+  index("weekly_recap_provider_message").on(t.providerMessageId),
+  check("weekly_recap_week",sql`length(${t.week}) = 8`),
+  check("weekly_recap_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("weekly_recap_attempts",sql`${t.attempts} >= 0`),
+  check("weekly_recap_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
