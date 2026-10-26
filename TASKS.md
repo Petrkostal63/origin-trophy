@@ -2327,6 +2327,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
 - [x] Add provider-degraded/outage handling where practical. (Verified 2026-10-26: board answers an honest 'unavailable' state; mail 503 shows 'delivery not on yet'; checkout without a provider says so; mail outboxes retry with backoff.)
 - [ ] Accessibility basics.
+  - 2026-10-26 automated check (Playwright, 15 public pages, signed out): each page has a `lang`, exactly one `h1`, no image without `alt`, no unnamed button or link, no unlabelled form field. Still open: keyboard-only and screen-reader pass, colour contrast audit.
 - [ ] Performance basics.
 - [ ] Manual desktop QA.
 - [ ] Manual mobile QA.
