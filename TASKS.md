@@ -2139,6 +2139,8 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.8 — Advertising inventory
 
+> **On hold (founder decision 2026-10-26):** advertising is part of marketing and must be thought through first. It waits for the founder's marketing plan and does not block the company launch.
+
 - [ ] Implement configurable placement definitions.
 - [ ] Implement availability/date windows.
 - [ ] Implement price/config metadata without hard-coding final packages.
