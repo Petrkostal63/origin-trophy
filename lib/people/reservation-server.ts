@@ -29,5 +29,6 @@ export async function readPersonProfileFor(accountId:string):Promise<{value:Pers
 export async function readPersonBoard():Promise<PersonRow[]|null> {
   const db=(env as {DB?:D1Database}).DB;
   if(!db)return null;
-  try { return await personBoard(db as unknown as Database,"live"); } catch { return null; }
+  try { return await personBoard(db as unknown as Database,"live"); }
+  catch { console.error("person_board_unavailable"); return null; }
 }

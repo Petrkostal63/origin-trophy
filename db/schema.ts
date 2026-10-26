@@ -426,7 +426,8 @@ export const personParticipants = sqliteTable("person_participants", {
   participantId: text("participant_id").primaryKey().references(()=>participants.id),
   ownerAccountId: text("owner_account_id").references(()=>accounts.id),
   representationState: text("representation_state").notNull().default("unverified"),
-}, t => [check("person_representation",sql`${t.representationState} IN ('unverified','self_verified','representative_verified','rejected')`)]);
+}, t => [uniqueIndex("person_participants_owner").on(t.ownerAccountId).where(sql`${t.ownerAccountId} IS NOT NULL`),
+  check("person_representation",sql`${t.representationState} IN ('unverified','self_verified','representative_verified','rejected')`)]);
 
 export const rankingUniverses = sqliteTable("ranking_universes", {
   id: text("id").primaryKey(), key: text("key").notNull(),

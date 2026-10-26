@@ -16,7 +16,7 @@ function setup() {
   }
   const db:Database={prepare,async batch<T>(s:Statement[]){const out=[];for(const x of s)out.push(await x.all<T>());return out;}};
   sql.prepare(`INSERT OR IGNORE INTO ranking_universes(id,key,participant_type,campaign_id,mode,currency,state,tie_break_rule,created_at)
-    VALUES ('people-live','people-live-eur','person','people','live','EUR','published','earliest_attainment',1)`).run();
+    VALUES ('people-live','people-live-eur','person','people-launch','live','EUR','published','earliest_attainment',1)`).run();
   let n=0;
   const person=(id:string,{state="approved",released=false,eligible=1}={})=>{
     sql.prepare(`INSERT INTO accounts(id,provider,subject,email,email_verified_at,created_at) VALUES (?,'password',?,?,1,1)`).run(id,id,`${id}@p.test`);
@@ -29,14 +29,14 @@ function setup() {
       moderation_state,ranking_eligible,created_at,updated_at) VALUES (?,'person',?,?,'CZ','music','active','published','verified','clear',?,1,1)`).run(`pp-${id}`,`pp-${id}`,id,eligible);
     sql.prepare("INSERT INTO person_participants(participant_id,owner_account_id) VALUES (?,?)").run(`pp-${id}`,id);
   };
-  const credit=(id:string,amount:number,at:number,direction="credit")=>{
+  const credit=(id:string,amount:number,at:number,direction="credit",{universe="people-live",currency="EUR",state="confirmed"}={})=>{
     const s=`s${++n}`;
     sql.prepare(`INSERT INTO support_records(id,universe_id,recipient_participant_id,source,gross_minor,currency,state,created_at,updated_at)
-      VALUES (?,'people-live',?,'self',?,'EUR','confirmed',?,?)`).run(s,`pp-${id}`,Math.max(amount,1),at,at);
+      VALUES (?,?,?,'self',?,?,?,?,?)`).run(s,universe,`pp-${id}`,Math.max(amount,1),currency,state,at,at);
     sql.prepare(`INSERT INTO commercial_ledger_entries(id,idempotency_key,support_id,participant_id,category,direction,amount_minor,currency,effective_at,created_at,metadata_json)
-      VALUES (?,?,?,?,'eligible_rank_credit',?,?,'EUR',?,?,'{}')`).run(`l${n}`,`k${n}`,s,`pp-${id}`,direction,amount,at,at);
+      VALUES (?,?,?,?,'eligible_rank_credit',?,?,?,?,?,'{}')`).run(`l${n}`,`k${n}`,s,`pp-${id}`,direction,amount,currency,at,at);
   };
-  return {db,person,credit};
+  return {sql,db,person,credit};
 }
 
 test("ranked by net eligible credit, ties to the earlier, refunds remove credit", async () => {
@@ -52,4 +52,19 @@ test("nobody is listed without approval, an active reservation and eligibility",
   for(const id of ["pending","released","ineligible","ok"])credit(id,1000,1);
   assert.deepEqual((await personBoard(db,"live")).map(r=>r.displayName),["Name ok"]);
   assert.deepEqual(await personBoard(db,"test"),[],"a live board never shows test credit");
+});
+
+test("review of #183 board: one universe and currency, published only; disputed support and a second participant per account do not count", async () => {
+  const {sql,db,person,credit}=setup();
+  sql.prepare(`INSERT INTO ranking_universes(id,key,participant_type,campaign_id,mode,currency,state,tie_break_rule,created_at)
+    VALUES ('people-usd','people-live-usd','person','people-launch','live','USD','published','earliest_attainment',1),
+           ('people-draft','people-draft-eur','person','people-rehearsal','live','EUR','draft','earliest_attainment',1)`).run();
+  person("a");person("b");person("c");
+  credit("a",1000,1);credit("a",900,2,"credit",{universe:"people-usd",currency:"USD"});
+  credit("b",1500,1);credit("b",5000,1,"credit",{state:"disputed"});
+  credit("c",50000,1,"credit",{universe:"people-draft"});
+  assert.deepEqual((await personBoard(db,"live")).map(r=>[r.displayName,r.rank]),[["Name b",1],["Name a",2]]);
+  sql.prepare("INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at) VALUES ('pp-b2','person','pp-b2','b','CZ','music','active','published','verified','clear',1,1,1)").run();
+  assert.throws(()=>sql.prepare("INSERT INTO person_participants(participant_id,owner_account_id) VALUES ('pp-b2','b')").run(),/UNIQUE/);
+  assert.ok(!("participantId" in (await personBoard(db,"live"))[0]),"no internal id leaves the server");
 });

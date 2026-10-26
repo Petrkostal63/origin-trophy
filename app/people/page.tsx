@@ -49,7 +49,7 @@ export default async function PeoplePage() {
     <section className="ranking-section" id="people-board">
       <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.peopleBoard}</h2></div></div>
       {/* Real, approved, paid entries only (lib/people/board.ts); otherwise the empty podium. */}
-      {board&&board.length>0?<ol className="person-board">{board.map(row=><li key={row.participantId}>
+      {board&&board.length>0?<ol className="person-board">{board.map(row=><li key={row.rank}>
           <span className="person-rank"><bdi>#{row.rank}</bdi></span> <bdi translate="no">{row.displayName}</bdi>
           <small> · {regionName(row.country,locale)??row.country}</small></li>)}</ol>
         :<div className="board-empty board-empty-stage">

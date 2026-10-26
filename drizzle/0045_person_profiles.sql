@@ -29,3 +29,6 @@ CREATE TABLE `person_profiles` (
 --> statement-breakpoint
 CREATE INDEX `person_profiles_queue` ON `person_profiles` (`state`,`updated_at`);--> statement-breakpoint
 CREATE INDEX `person_profiles_approved_day` ON `person_profiles` (`approved_day`);
+--> statement-breakpoint
+-- One person participant per account, so one person is one board row (review of #183, board finding 3).
+CREATE UNIQUE INDEX `person_participants_owner` ON `person_participants` (`owner_account_id`) WHERE `owner_account_id` IS NOT NULL;

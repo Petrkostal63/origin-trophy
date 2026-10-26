@@ -16,3 +16,17 @@ Initial verdict: **CHANGES REQUIRED**. Verified holds: reviewer re-check inside 
 | 9 | NIT | No rate limit / 503 on decisions | Fixed: `peopleReview` limit, try/catch. |
 | 10 | NIT | 0045 after the 0039–0044 gap | Independent: none of 0039–0044 touches `person_profiles`, reservations, accounts or platform roles. |
 | 11 | NIT | Reason shown to the applicant | Fixed: the field says so. |
+
+## Second review — People board (commit 9a191ba)
+
+Initial verdict: **REQUEST CHANGES**.
+
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| 1 | BLOCKING | Several live person universes/currencies summed into one score | Fixed: one universe (`PEOPLE_BOARD` campaign + currency), currency must match. Test. |
+| 2 | BLOCKING | Draft/hidden universe credit reached the public board | Fixed: `u.state='published'`. Test. |
+| 3 | BLOCKING | One account with two person participants listed twice | Fixed: unique index on `person_participants.owner_account_id` (0045). Test. |
+| 4 | SHOULD-FIX | Disputed/reversed support counted | Fixed: only `confirmed`/`partially_reversed` support counts. Test. |
+| 5 | SHOULD-FIX | Ledger row not matched to its support's recipient and currency | Fixed in the join. |
+| 6 | SHOULD-FIX | Participant id sent to the browser as a React key | Fixed: keyed by rank; `PersonRow` has no id. |
+| NIT | | Tie-break comment, portable HAVING, silent errors | Fixed: comment reworded, `HAVING SUM(...)`, error logged. Tests through `appendLedger`: follow-up with the People payment slice. |
