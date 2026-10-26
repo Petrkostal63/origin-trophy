@@ -2702,6 +2702,7 @@ Games stay separate from sponsored support/ranking.
 
 ## Open founder/external decisions — do not hard-code
 
+- **New copy is English only (founder decision 2026-10-26).** Text added from now on is written in English and not translated into the other 19 languages. To keep languages from mixing, new English text goes into its own block, or into surfaces that are already English (operator and review pages, founder mail). It is never inserted into the middle of a fully translated page. Translation comes later, in one pass.
 - **Pre-launch legal and VAT check (founder decision 2026-10-26, required before live payments).**
   1. An AI review agent goes through the participation terms, payment terms (PR #176), privacy, refunds, prohibited policy and `docs/VAT_AND_INVOICING.md` against Czech civil and consumer law, GDPR, the DSA and EU VAT (reverse charge, OSS, VAT ID checks, invoice contents). It returns a list of issues, and the fixes are applied.
   2. A Czech lawyer and an accountant then review the corrected texts with a short list of questions.
