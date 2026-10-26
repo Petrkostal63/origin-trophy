@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteLink } from "@/components/site-link";
 import { fallbackCopy } from "@/lib/i18n/fallback-pages";
 
 /** A page that failed to render: said plainly, in the page's language, with a retry. */
@@ -9,6 +10,6 @@ export default function ErrorPage({reset}:{error:Error;reset:()=>void}) {
   return <main className="inner-page" role="alert">
     <h1>{copy.errorTitle}</h1>
     <p>{copy.errorBody}</p>
-    <p><button type="button" className="nav-cta" onClick={reset}>{copy.retry}</button>{" "}<a className="back-link" href="/">{copy.home}</a></p>
+    <p><button type="button" className="nav-cta" onClick={reset}>{copy.retry}</button>{" "}<SiteLink className="back-link" href="/">{copy.home}</SiteLink></p>
   </main>;
 }
