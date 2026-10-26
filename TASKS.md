@@ -2062,6 +2062,13 @@ model already carries both participant types and separate ranking universes.
 > before 0031 is not blocked until its order is next reconciled. Before live
 > mode, force a reconcile (or run a one-off backfill) of every order with a lost
 > dispute so `lost_minor` is populated.
+>
+> **Resolved 2026-10-26 (no backfill needed for live):** migration 0031
+> (`aedac4b`, 2026-10-05) predates the first code that can take a live payment
+> (`72796df`, 2026-10-19, behind `CHECKOUT_MODE=live` and a live key). Every
+> live `payment_events` row is therefore written by a reconciler that already
+> sets `lost_minor`. Only test-mode rows from before 0031 can hold the default
+> 0, and test mode does not gate real re-entry.
 
 - [x] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [x] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
