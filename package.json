@@ -27,6 +27,7 @@
     "cf:verify-gate": "node --experimental-strip-types scripts/verify-access-gate.ts",
     "account:bootstrap": "node --experimental-strip-types scripts/bootstrap-operational-account.ts",
     "account:grant-role": "node --experimental-strip-types scripts/grant-platform-role.ts",
+    "company:transfer-owner": "node --experimental-strip-types scripts/transfer-company-owner.ts",
     "people:release-name": "node --experimental-strip-types scripts/release-name-reservation.ts",
     "gates": "node scripts/gates.mjs",
     "ship": "node scripts/ship.mjs"

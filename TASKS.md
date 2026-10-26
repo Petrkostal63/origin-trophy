@@ -1570,7 +1570,7 @@ operator overrides in P0.7. Do not widen this exception.
 - [x] Implement reviewer-safe change requests and resubmission.
 - [x] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
 - [x] Ensure approved Business unlocks correct payment step.
-- [ ] Add safe Business ownership/admin-transfer design for later operations.
+- [x] Add safe Business ownership/admin-transfer design for later operations. (2026-10-26, founder decision: operator transfer by audited terminal command `npm run company:transfer-owner`, unilateral, owning several companies allowed; `lib/business/ownership-transfer.ts`, docs/OPERATIONAL_ACCOUNTS.md. Self-service transfer UI later. Awaiting independent review.)
 - [x] Do not implement bespoke ID-document storage unless explicitly approved.
 - [ ] Run check/lint/build and commit.
 
@@ -2127,7 +2127,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Audit log.
 - [x] Require reason + audit event for dangerous overrides.
 - [x] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
-- [ ] Eliminate ordinary launch workflows requiring direct DB editing.
+- [x] Eliminate ordinary launch workflows requiring direct DB editing. (2026-10-26: review, re-entry, top-up caps, roles, name release, mail resend and now ownership transfer each have an audited path. Pricing and tie-break stay in code until the founder decides them.)
 - [ ] Run check/lint/build and commit.
 
 > Verified 2026-10-25: queue, decisions, verification, brand assets live at
