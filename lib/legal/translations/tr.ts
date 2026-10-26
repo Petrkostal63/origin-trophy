@@ -29,6 +29,7 @@ privacy:String.raw`
 | Hizmet e-postaları (doğrulama, ödemeler, güvenlik, başvuru durumu) | e-posta, mesaj içeriği, teslim durumu | sözleşmenin ifası; meşru menfaat | hesapla birlikte; teslim kayıtları en fazla 12 ay |
 | Şirket üyelerine sıralama bildirimleri (geçilme, ilk üç, birinci sıra) | e-posta, şirket adı, sıra, teslim durumu | sözleşmenin ifası (ücretli hizmet hakkında bilgi); hesap ayarlarından kapatılabilir | hesapla birlikte; teslim kayıtları en fazla 12 ay |
 | Otomatik onaydan sonra şirketin alan adına bildirim | şirket adı, alan adı, tarih | meşru menfaat (kimlik taklidini önleme) | başvuru kaydıyla birlikte |
+| Bireylerin kayıtları | herkese açık ad (çoğu zaman takma ad), ülke, alan, 18 yaş ve kendi adına hareket etme onayı, isteğe bağlı fotoğraf, inceleme kararları ve gerekçeleri | sözleşmenin ifası; meşru menfaat (moderasyon, kimlik taklidinin önlenmesi) | kayıt sürdükçe; inceleme kararları denetim kaydında 10 yıl |
 | Bekleme listesi | e-posta, şirket mi birey mi olduğunuz, isteğe bağlı şirket adı, dil, onayın zamanı ve metni | **açık rıza** | rıza geri alınana kadar, verildiği andan itibaren en fazla 3 yıl; abonelikten çıkış kaydı, bunu kanıtlamak için gereken süre boyunca |
 | Pazarlama e-postaları (haberler) | e-posta, tercihler, onayın zamanı ve metni, teslim durumu | **ayrı açık rıza** | rıza geri alınana kadar |
 | Ana sayfada gösterilen ziyaretçi ülkesi | Cloudflare ülkeyi IP adresinden çıkarır ve yalnızca yanıtı oluşturmak için kullanılır; **saklamayız** | meşru menfaat | saklanmaz |

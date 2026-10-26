@@ -29,6 +29,7 @@ Có hiệu lực từ ngày 26 tháng 10 năm 2026. Đây là bản dịch; bả
 | Email dịch vụ (xác minh, thanh toán, bảo mật, trạng thái đơn) | email, nội dung tin nhắn, trạng thái gửi | thực hiện hợp đồng; lợi ích chính đáng | cùng với tài khoản; hồ sơ gửi tối đa 12 tháng |
 | Thông báo xếp hạng cho thành viên doanh nghiệp (bị vượt, top ba, hạng nhất) | email, tên doanh nghiệp, vị trí, trạng thái gửi | thực hiện hợp đồng (thông tin về dịch vụ trả phí); có thể tắt trong cài đặt tài khoản | cùng tài khoản; dữ liệu gửi tối đa 12 tháng |
 | Thông báo tới tên miền của doanh nghiệp sau khi duyệt tự động | tên doanh nghiệp, tên miền, ngày | lợi ích hợp pháp (ngăn mạo danh) | cùng hồ sơ đăng ký |
+| Mục của cá nhân | tên công khai (thường là bút danh), quốc gia, lĩnh vực, xác nhận đủ 18 tuổi và tự mình tham gia, ảnh tùy chọn, quyết định duyệt và lý do | thực hiện hợp đồng; lợi ích chính đáng (kiểm duyệt, ngăn mạo danh) | trong thời gian mục còn tồn tại; quyết định duyệt trong nhật ký kiểm toán 10 năm |
 | Danh sách chờ | email, bạn là doanh nghiệp hay cá nhân, tên công ty tùy chọn, ngôn ngữ, thời điểm và nội dung đồng ý | **sự đồng ý** | cho đến khi rút lại sự đồng ý, tối đa 3 năm kể từ khi đồng ý; hồ sơ hủy đăng ký trong thời gian cần thiết để chứng minh |
 | Email tiếp thị (tin tức) | email, tùy chọn, thời điểm và nội dung đồng ý, trạng thái gửi | **sự đồng ý riêng** | cho đến khi rút lại sự đồng ý |
 | Quốc gia của khách truy cập trên trang chủ | Cloudflare suy ra quốc gia từ địa chỉ IP và chỉ dùng để tạo phản hồi; **chúng tôi không lưu** | lợi ích chính đáng | không lưu |
