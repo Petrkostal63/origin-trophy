@@ -16,7 +16,7 @@ import { MailRequestError, type MailRequestStore } from "./provider-requests.ts"
  * mails twice.
  *
  * Dedupe and rate limit: a company's member gets at most one ranking mail per
- * RANKING_MAIL_WINDOW_MS, measured on the events' own times so a catch-up run
+ * RANKING_MAIL_WINDOW_MS (a gain is only held back by an earlier gain), measured on the events' own times so a catch-up run
  * decides as the live one would. When one payment produces several events for
  * the same company (new number one is also entering the top three), the most
  * important is taken first (RANKING_MAIL_PRIORITY) and the rest are recorded as
@@ -48,6 +48,7 @@ export const RANKING_MAIL_PRIORITY:readonly (readonly [string,RankingMailPurpose
   ["participant_overtaken","ranking_overtaken"],
 ]);
 const PURPOSE=new Map(RANKING_MAIL_PRIORITY);
+const GAINS:ReadonlySet<RankingMailPurpose>=new Set(["ranking_new_number_one","ranking_entered_top_three"]);
 const PRIORITY_SQL=`CASE e.kind ${RANKING_MAIL_PRIORITY.map(([kind],i)=>`WHEN '${kind}' THEN ${i}`).join(" ")} END`;
 
 const EVENT_ID=/^[A-Za-z0-9:_-]{1,100}$/;
@@ -98,9 +99,13 @@ export async function projectRankingMail(db:Database,now:number,options:{include
     if(row.disabledAt!==null)state="cancelled";
     else if(position===null)[state,reason]=["skipped","no_position"];
     else if(Number(row.rankingOff))[state,reason]=["skipped","preference_off"];
+    // The window is per class (review of #182, F1): a gain (new #1, entered the
+    // top three) is only held back by an earlier gain, so an "overtaken" mail
+    // in the morning cannot swallow the "number one" the company paid for in
+    // the afternoon. A loss is held back by any earlier ranking mail.
     else if(await db.prepare(`SELECT 1 AS found FROM ranking_mail_outbox WHERE company_id=? AND account_id=?
-        AND state IN ('pending','delivered') AND event_at>? LIMIT 1`)
-      .bind(row.companyId,row.accountId,row.occurredAt-RANKING_MAIL_WINDOW_MS).first())
+        AND state IN ('pending','delivered') AND event_at>?${GAINS.has(purpose)?` AND purpose IN (${[...GAINS].map(()=>"?").join(",")})`:""} LIMIT 1`)
+      .bind(row.companyId,row.accountId,row.occurredAt-RANKING_MAIL_WINDOW_MS,...(GAINS.has(purpose)?[...GAINS]:[])).first())
       [state,reason]=["skipped","rate_limited"];
     const key=`ranking_mail:${row.eventId}:${row.accountId}`;
     const inserted=await db.prepare(`INSERT OR IGNORE INTO ranking_mail_outbox(id,event_id,universe_id,participant_id,

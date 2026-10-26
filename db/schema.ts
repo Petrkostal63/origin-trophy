@@ -1181,7 +1181,7 @@ export const opsAlerts = sqliteTable("ops_alerts", {
   state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
   providerMessageId: text("provider_message_id"),
   createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
-}, t => [check("ops_alerts_day",sql`length(${t.day}) = 10`),
+}, t => [check("ops_alerts_day",sql`length(${t.day}) IN (10,12)`),
   check("ops_alerts_state",sql`${t.state} IN ('pending','sent','failed')`),
   check("ops_alerts_attempts",sql`${t.attempts} >= 0`)]);
 

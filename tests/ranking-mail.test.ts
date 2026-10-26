@@ -218,3 +218,23 @@ test("a board whose rank events went unwritten is seen as behind, and catching u
   assert.equal((await pendingRankEvents(db,scope))!.events.length,0);
   sql.close();
 });
+
+test("an 'overtaken' mail does not swallow the 'number one' that follows within the window (review of #182, F1)",async()=>{
+  const {sql,db,company,order,reconcile}=setup();
+  company("acme"); company("beta");
+  const a=await order("acme",2500);
+  await reconcile("evt_a",a,paid(a,2500));
+  await projectRankingMail(db,NOW+4000,live);
+  const t1=NOW+13*HOUR;
+  const b=await order("beta",5000);
+  await reconcile("evt_b",b,paid(b,5000,t1),t1);
+  await projectRankingMail(db,t1+4000,live);
+  const t2=NOW+14*HOUR;
+  const top=await order("acme",10000,"live","topup");
+  await reconcile("evt_top",top,paid(top,10000,t2),t2);
+  await projectRankingMail(db,t2+4000,live);
+  const acme=outbox(sql).filter(row=>row.startsWith("acme "));
+  assert.ok(acme.includes("acme ranking_overtaken pending #2"),acme.join("\n"));
+  assert.ok(acme.filter(row=>row==="acme ranking_new_number_one pending #1").length===2,acme.join("\n"));
+  sql.close();
+});

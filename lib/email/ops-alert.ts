@@ -50,23 +50,43 @@ export function opsIssues(health:OpsHealth):string[] {
 export type OpsAlertSend=(message:{key:string;subject:string;text:string})=>Promise<string>;
 export type OpsAlertResult={status:"healthy"|"already_sent"|"sent"|"failed"|"gave_up"};
 
+/** Payment and ranking problems are launch-critical: one that appears after the day's alert went out gets one follow-up that day. */
+const URGENT=/payment event|rank change/;
+
 export async function runOpsAlert(db:Database,now:number,send:OpsAlertSend):Promise<OpsAlertResult> {
-  const day=new Date(now).toISOString().slice(0,10);
+  const today=new Date(now).toISOString().slice(0,10);
+  const first=await db.prepare("SELECT state,summary FROM ops_alerts WHERE day=?").bind(today).first<{state:string;summary:string}>();
+  if(first?.state==="sent") {
+    // Review of #182, F2: the first summary is frozen, so look again for an
+    // urgent signal it did not contain, and send it once as the day's follow-up.
+    const followUp=`${today}-2`;
+    const existingFollowUp=await db.prepare("SELECT 1 AS found FROM ops_alerts WHERE day=?").bind(followUp).first();
+    if(!existingFollowUp) {
+      const fresh=opsIssues(await readOpsHealth(db,now)).filter(line=>URGENT.test(line)&&!first.summary.includes(line));
+      if(!fresh.length)return {status:"already_sent"};
+    }
+    return sendFor(db,now,send,followUp,existingFollowUp?null:"follow");
+  }
+  return sendFor(db,now,send,today,null);
+}
+
+async function sendFor(db:Database,now:number,send:OpsAlertSend,day:string,mode:"follow"|null):Promise<OpsAlertResult> {
   const existing=await db.prepare("SELECT state,attempts,summary FROM ops_alerts WHERE day=?").bind(day)
     .first<{state:string;attempts:number;summary:string}>();
   if(existing?.state==="sent")return {status:"already_sent"};
   if(existing&&existing.attempts>=MAX_ALERT_ATTEMPTS)return {status:"gave_up"};
   let summary=existing?.summary;
   if(!summary) {
-    const issues=opsIssues(await readOpsHealth(db,now));
-    if(!issues.length)return {status:"healthy"};
+    const all=opsIssues(await readOpsHealth(db,now));
+    const issues=mode==="follow"?all.filter(line=>URGENT.test(line)):all;
+    if(!issues.length)return {status:mode==="follow"?"already_sent":"healthy"};
     summary=issues.join("\n");
     await db.prepare(`INSERT OR IGNORE INTO ops_alerts(day,summary,state,attempts,created_at,updated_at)
       VALUES (?,?,'pending',0,?,?)`).bind(day,summary,now,now).all();
   }
-  const text=`Origin Trophy needs attention (${day}):\n\n${summary}\n\nDetails: /review/overview\n`;
+  const text=`Origin Trophy needs attention (${day.slice(0,10)}${day.length>10?", follow-up":""}):\n\n${summary}\n\nDetails: /review/overview\n`;
   try {
-    const id=await send({key:`ops-alert:${day}`,subject:`Origin Trophy: needs attention (${day})`,text});
+    const id=await send({key:`ops-alert:${day}`,subject:`Origin Trophy: needs attention (${day.slice(0,10)}${day.length>10?", follow-up":""})`,text});
     await db.prepare("UPDATE ops_alerts SET state='sent',attempts=attempts+1,provider_message_id=?,updated_at=? WHERE day=?")
       .bind(id,now,day).all();
     return {status:"sent"};

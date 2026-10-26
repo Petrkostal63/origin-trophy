@@ -23,9 +23,9 @@ test("a milestone card names the founding seat or the new #1, and stays a sponso
   assert.match(founding,/FOUNDING COMPANY NO\. 3 OF 10/);
   assert.match(founding,/SPONSORED \/ COMMERCIAL/);
   assert.match(founding,/Not an independent quality or competitive ranking/);
-  assert.match(sponsoredShareCard(row,{kind:"leader"}),/NEW SPONSORED #1/);
-  assert.doesNotMatch(sponsoredShareCard(row),/FOUNDING|NEW SPONSORED/,"no milestone unless the caller has one");
-  assert.equal(shareMomentLabel({kind:"leader"}),"NEW SPONSORED #1");
+  assert.match(sponsoredShareCard(row,{kind:"leader"}),/SPONSORED #1/);
+  assert.doesNotMatch(sponsoredShareCard(row),/FOUNDING|SPONSORED #1/,"no milestone unless the caller has one");
+  assert.equal(shareMomentLabel({kind:"leader"}),"SPONSORED #1");
 });
 
 test("the podium card shows only real rows, in order, as a sponsored card",async()=>{

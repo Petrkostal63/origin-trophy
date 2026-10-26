@@ -88,7 +88,7 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
     <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t}/>
     {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}
       share={profile?.slug&&!rank.test?{path:`/companies/${encodeURIComponent(profile.slug)}`,
-        card:`/api/share/${encodeURIComponent(profile.slug)}?moment=${rank.rank===1?"leader":"founding"}`,
+        card:`/api/share/${encodeURIComponent(profile.slug)}?moment=auto`,
         text:`${ownName} · ${site.position} #${rank.rank} · Origin Trophy`,
         copy:{share:site.share,copy:site.copyLink,copied:site.linkCopied,newTab:site.newTab}}:null}/>}
 

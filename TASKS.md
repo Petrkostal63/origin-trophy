@@ -2270,7 +2270,7 @@ model already carries both participant types and separate ranking universes.
 
 - [x] Generate share card for new founding Business. (2026-10-26: `/api/share/<slug>?moment=founding` adds "FOUNDING COMPANY NO. n OF 10" only for a confirmed live Founding Ten seat; offered on the company page.)
 - [x] Generate share card for podium composition/order change. (2026-10-26: `/api/podium-card` draws the live top three in order as a sponsored card. `/rankings` offers it to share once a company is on the board, and it returns 404 while the board is empty.)
-- [x] Generate share card for new sponsored #1. (2026-10-26: `?moment=leader` adds "NEW SPONSORED #1" only while the company is #1 on the live board.)
+- [x] Generate share card for new sponsored #1. (2026-10-26: `?moment=leader` adds "SPONSORED #1" only while the company is #1 on the live board ("NEW" was dropped: review of #182, F4).)
 - [x] Generate share card for country/sector milestone when backed by real data. (2026-10-26: `/api/share/<slug>?moment=country|sector` adds "#1 IN <COUNTRY/SECTOR>" only while the company leads its country or sector on the live board. The company page picks #1 overall, then country, then sector, then founding.)
 - [x] Do not auto-post externally until credentials/review controls are intentionally enabled. (2026-10-26: sharing is visitor-initiated network links and the system share sheet only (lib/share.ts); nothing posts on its own.)
 - [x] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share. (2026-10-26: `/review/overview` (operator) counts accounts, confirmed, drafts, submitted, approved, checkout opened, paid, listed, topped up, rank and podium changes from stored records (live mode for money). Visit, join click and share are not counted: they would need tracking the privacy policy does not describe.)
@@ -2706,6 +2706,17 @@ Games stay separate from sponsored support/ranking.
 
 ## Open founder/external decisions — do not hard-code
 
+- **Independent review of PR #182 (2026-10-26, docs/REVIEW_PR182.md): APPROVED WITH FOLLOW-UP, no blocker or major finding.**
+  - Fixed on the branch:
+    - F1: a gain mail is no longer swallowed by an earlier loss mail.
+    - F2: one follow-up alert a day for a new payment or ranking problem.
+    - F4: "SPONSORED #1" instead of "NEW", and the card picks #1, then founding, then country, then sector.
+    - F6: the listing notice is cancelled if the approval was undone, and needs an explicit domain basis.
+  - Open:
+    - F3: ranking mail is in CS and EN only, and 18 locales get English, per the founder's English-only rule.
+    - F5: the legal changes are AI-reviewed only (founder decision); a native-speaker check of CS and DE is still advised.
+    - F7: before the first real ownership transfer, run one refused transfer against a remote D1 copy to prove it writes nothing.
+    - F8 and F9: NITs.
 - **People entry price: from EUR 10 (founder decision 2026-10-26).**
 - **Market assessment decisions (2026-10-26, docs/MARKET_ASSESSMENT.md):**
   - People stays open.

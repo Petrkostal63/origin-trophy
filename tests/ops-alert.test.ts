@@ -57,3 +57,19 @@ test("each signal has its own line",()=>{
   assert.deepEqual(opsIssues({paymentFailed:0,paymentStuck:0,rankingBehind:0,mailFailed:0,applicationsWaiting:0}),[]);
   assert.equal(opsIssues({paymentFailed:1,paymentStuck:2,rankingBehind:3,mailFailed:4,applicationsWaiting:5}).length,5);
 });
+
+test("a payment failure that starts after the day's alert gets one follow-up that day (review of #182, F2)",async()=>{
+  const sql=migrated();const db=adapter(sql);const {sent,send}=recorder();
+  // First alert of the day: one failed payment event.
+  failedEvent(sql,"evt_1",NOW-60_000);
+  assert.deepEqual(await runOpsAlert(db,NOW,send),{status:"sent"});
+  assert.deepEqual(await runOpsAlert(db,NOW+1000,send),{status:"already_sent"},"nothing new");
+  // Later the same day another fails: the count changes, one follow-up goes out.
+  failedEvent(sql,"evt_2",NOW+HOURS(3));
+  assert.deepEqual(await runOpsAlert(db,NOW+HOURS(3)+1000,send),{status:"sent"});
+  assert.match(sent[1].subject,/follow-up/);
+  failedEvent(sql,"evt_3",NOW+HOURS(5));
+  assert.deepEqual(await runOpsAlert(db,NOW+HOURS(5)+1000,send),{status:"already_sent"},"at most one follow-up a day");
+  assert.equal(sent.length,2);
+});
+function HOURS(n:number){return n*3_600_000;}

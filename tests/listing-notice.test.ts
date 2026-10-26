@@ -60,6 +60,17 @@ test("not back to the applicant's own mailbox, and suppressed addresses are canc
   assert.deepEqual(sent.map(m=>m.email),["contact@inf.test"]);
 });
 
+test("an approval undone before sending is not announced, and an approval without a recorded basis is not noticed (review of #182, F6)",async()=>{
+  const sql=migrated();const db=adapter(sql);
+  company(sql,"und",{auto:true,basis:"domain"});
+  company(sql,"nob",{auto:true});
+  assert.equal(await projectListingNotices(db,NOW),1,"no basis, no notice");
+  sql.prepare("UPDATE applications SET state='rejected' WHERE id='app-und'").run();
+  const {sent,send}=recorder();
+  assert.deepEqual(await deliverListingNotices(db,NOW+1,send),{delivered:0,failed:0,cancelled:1});
+  assert.equal(sent.length,0);
+});
+
 test("the recipient and the words",()=>{
   assert.equal(noticeRecipient("Acme.de","owner@acme.de"),"info@acme.de");
   assert.equal(noticeRecipient("acme.de","info@acme.de"),"contact@acme.de");

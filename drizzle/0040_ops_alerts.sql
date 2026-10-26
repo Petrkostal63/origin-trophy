@@ -9,7 +9,7 @@ CREATE TABLE `ops_alerts` (
 	`provider_message_id` text,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
-	CONSTRAINT "ops_alerts_day" CHECK(length(`day`) = 10),
+	CONSTRAINT "ops_alerts_day" CHECK(length(`day`) IN (10,12)),
 	CONSTRAINT "ops_alerts_state" CHECK(`state` IN ('pending','sent','failed')),
 	CONSTRAINT "ops_alerts_attempts" CHECK(`attempts` >= 0)
 );

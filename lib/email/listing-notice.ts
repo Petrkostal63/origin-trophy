@@ -36,7 +36,7 @@ export async function projectListingNotices(db:Database,now:number):Promise<numb
     FROM audit_events e JOIN applications a ON a.id=e.target_id JOIN companies c ON c.id=a.company_id
     WHERE e.action='application.transition' AND e.actor_id IS NULL AND e.created_at>=?
       AND json_extract(e.details_json,'$.to')='accepted' AND json_extract(e.details_json,'$.auto')=1
-      AND COALESCE(json_extract(e.details_json,'$.basis'),'domain')='domain'
+      AND json_extract(e.details_json,'$.basis')='domain'
       AND NOT EXISTS (SELECT 1 FROM listing_notice_outbox n WHERE n.company_id=c.id)
     ORDER BY e.created_at LIMIT 50`).bind(now-MAX_NOTICE_AGE_MS)
     .all<{applicationId:string;companyId:string;companyName:string;domain:string;at:number;applicantEmail:string|null}>()).results;
@@ -61,6 +61,10 @@ export async function deliverListingNotices(db:Database,now:number,send:ListingN
       delivery_status_at=?,updated_at=? WHERE state='pending' AND lower(recipient_email) IN
       (SELECT email FROM mail_suppressions WHERE reason IN ('bounced','suppressed')) RETURNING id`)
     .bind(now,now).all<{id:string}>()).results.length;
+  // Review of #182, F6: an approval that a reviewer has since undone is not announced.
+  const undone=(await db.prepare(`UPDATE listing_notice_outbox SET state='cancelled',updated_at=? WHERE state='pending'
+    AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.id=listing_notice_outbox.application_id AND a.state='accepted')
+    RETURNING id`).bind(now).all<{id:string}>()).results.length;
   await db.prepare("UPDATE listing_notice_outbox SET state='failed',updated_at=? WHERE state='pending' AND attempts>=?")
     .bind(now,maxAttempts).all();
   const rows=(await db.prepare(`SELECT id,recipient_email AS email,company_name AS companyName,domain FROM listing_notice_outbox
@@ -79,7 +83,7 @@ export async function deliverListingNotices(db:Database,now:number,send:ListingN
         error instanceof PermanentMailRejection?",state='failed'":""} WHERE id=? AND state='pending'`).bind(now,now,row.id).all();
     }
   }
-  return {delivered,failed,cancelled};
+  return {delivered,failed,cancelled:cancelled+undone};
 }
 
 /** The notice's words; plain and factual, with a way to have the listing removed. */

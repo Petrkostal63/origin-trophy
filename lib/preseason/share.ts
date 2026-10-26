@@ -9,7 +9,7 @@ export const xml=(value:string)=>value.replace(/[&<>"']/g,char=>({"&":"&amp;","<
  */
 export type ShareMoment={kind:"founding";ordinal:number;limit:number}|{kind:"leader"}|{kind:"country"|"sector";name:string};
 export function shareMomentLabel(moment:ShareMoment):string {
-  if(moment.kind==="leader")return "NEW SPONSORED #1";
+  if(moment.kind==="leader")return "SPONSORED #1";
   if("name" in moment)return `#1 IN ${Array.from(moment.name.toLocaleUpperCase("en")).slice(0,28).join("")}`;
   return `FOUNDING COMPANY NO. ${moment.ordinal} OF ${moment.limit}`;
 }
