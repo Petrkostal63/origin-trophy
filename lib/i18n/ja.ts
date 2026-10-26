@@ -67,6 +67,8 @@ eligibilityText: 有料参加には業務用メールの確認、企業審査、
 refundsText: この版は支払いを受け付けません。返金、キャンセル、請求、税に関する条件は決済開始前に公開します。確認済みの返金・チャージバックは該当する対象外支援を差し引き、支払いと順位の監査履歴は保持します。
 verificationText: メールボックスの管理、企業ドメインとの関係、法人情報、代表権限は別々に確認します。メール確認だけでは企業の代表権限を証明できません。確認済み掲載はプラットフォーム審査の完了を示し、品質、支払能力、競技成績の独立評価ではありません。
 position: スポンサー順位
+bestPosition: これまでの最高順位
+latestMoves: 最近の変動
 company: 企業
 support: 対象支援額
 companyCount: 企業数
@@ -144,7 +146,7 @@ foundingOpen: Founding Ten の空き枠
 heroEyebrow: 創設シーズン
 homeTitleA: 競合より先に、
 homeTitleB: あなたが見つかる。
-homeLede: 企業のスポンサー付きランキング。支援が多いほど、順位は上がる。買えるのは順位であって、品質ではない。Games は別物。決めるのは実力で、お金ではない。
+homeLede: 企業のスポンサー付きランキング。支援が多いほど、順位は上がる。買えるのは順位であって、品質ではない。
 claim: 席を確保する
 seeBoard: ランキングを見る
 foundingTitle: 最初の{limit}社は{first} EURから。次は{next}、その次は{later}。

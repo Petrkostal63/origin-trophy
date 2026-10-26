@@ -11,6 +11,9 @@ import {
   deliverPendingPaymentMail, projectPaymentMail, type PaymentMailSender,
 } from "./payment-mail.ts";
 import {
+  deliverPendingRankingMail, projectRankingMail, type RankingMailSender,
+} from "./ranking-mail.ts";
+import {
   deliverPendingWaitlistMail, projectWaitlistConfirmations, type WaitlistMailSender,
 } from "../waitlist/mail.ts";
 
@@ -84,6 +87,8 @@ export type MailServices={
   waitlistSender?:WaitlistMailSender;
   /** Payment and support mail, projected from committed payment states. Optional like the waitlist. */
   paymentSender?:PaymentMailSender;
+  /** Ranking movement mail, projected from rank events, deduped and rate limited. Optional like the waitlist. */
+  rankingSender?:RankingMailSender;
 };
 
 /** One intent, prepared by the reviewed method for its kind. Throws only for a transient failure. */
@@ -176,6 +181,22 @@ export async function drainPaymentMail(now:number,services:MailServices):Promise
     cancelled:sent.cancelled+projected.cancelled,parked:sent.parked};
 }
 
+export type RankingDrainSummary={projected:number;skipped:number;delivered:number;failed:number;cancelled:number;parked:number};
+
+/**
+ * Projects committed rank events into the ranking outbox (deduped and rate
+ * limited per company member), then sends what is due, under the same attempt
+ * cap and backoff. Test boards are projected only for a capturing sender.
+ */
+export async function drainRankingMail(now:number,services:MailServices):Promise<RankingDrainSummary|null> {
+  if(!services.rankingSender)return null;
+  const projected=await projectRankingMail(services.db,now,{includeTestMode:services.rankingSender.includeTestMode});
+  const sent=await deliverPendingRankingMail(services.db,now,services.rankingSender,
+    {retryDelaysMs:DELIVERY_RETRY_DELAYS_MS,maxAttempts:MAX_DELIVERY_ATTEMPTS});
+  return {projected:projected.projected,skipped:projected.skipped,delivered:sent.delivered,failed:sent.failed,
+    cancelled:sent.cancelled+projected.cancelled,parked:sent.parked};
+}
+
 /** The subset of a Cloudflare queue message this consumer uses. */
 export interface QueueMessageLike {
   readonly body:unknown;
@@ -190,6 +211,7 @@ export type BatchResult={
   applicationDrain:ApplicationDrainSummary|null;
   waitlistDrain?:WaitlistDrainSummary|null;
   paymentDrain?:PaymentDrainSummary|null;
+  rankingDrain?:RankingDrainSummary|null;
 };
 
 export async function handleMailBatch(messages:readonly QueueMessageLike[],now:number,
@@ -218,6 +240,9 @@ export async function handleMailBatch(messages:readonly QueueMessageLike[],now:n
   }
   if(services.paymentSender) {
     try { result.paymentDrain=await drainPaymentMail(now,services); } catch { result.paymentDrain=null; }
+  }
+  if(services.rankingSender) {
+    try { result.rankingDrain=await drainRankingMail(now,services); } catch { result.rankingDrain=null; }
   }
   return result;
 }

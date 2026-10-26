@@ -233,6 +233,16 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
 
   async function submitDraft(event:React.FormEvent) {
     event.preventDefault();
+    await persist();
+  }
+
+  /**
+   * Saves the form as it stands. Also run on its own when a field is left and
+   * when the representative statement is ticked, so "saved as you go" holds and
+   * nobody has to find the save button before they can submit. `attestedNow`
+   * carries a tick from the same event, before state has caught up.
+   */
+  async function persist(attestedNow:boolean=attested) {
     if(working)return;
     setSave({kind:"working"});
     // Every field is sent, including the empty ones. The server treats an empty
@@ -243,7 +253,7 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
     for(const field of FIELDS)fields[field.name]=TIDIED[field.name]?.(values[field.name])??values[field.name];
     // The attestation is sent as it currently stands, so unticking it withdraws
     // it. The server withdraws it by itself when the details it covered change.
-    fields.attested=attested;
+    fields.attested=attestedNow;
     const result=await apiPost<{draft:BusinessDraftView}>("/api/business/application",
       {fields,expectedRevision:draft?.revision??null});
     if(result.ok) {
@@ -254,7 +264,7 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
       // for - the server, not the person, took the statement back.
       const recorded=result.data.draft.attestedAt!=null;
       setAttested(recorded);
-      setWithdrawn(attested&&!recorded);
+      setWithdrawn(attestedNow&&!recorded);
       setSave({kind:"saved",at:clock()});
       return;
     }
@@ -381,6 +391,28 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
   }
 
   const labelOf=(name:string)=>FIELDS.find(field=>field.name===name)?.label??name;
+  // Saved values, to tell whether leaving a field changed anything worth saving.
+  const savedValues=valuesOf(draft);
+  function autosave(name:FieldName) {
+    if(!editable||working||save.kind==="conflict")return;
+    // A confirmed work-email claim is only ever changed by an explicit save:
+    // saving it resets the proof, which must not happen by tabbing past a field.
+    if(workEmailState==="verified"&&(name==="domain"||name==="workEmail"))return;
+    const tidied=TIDIED[name]?.(values[name])??values[name];
+    if(tidied!==savedValues[name])void persist();
+  }
+  const missingSteps:{target:string;label:string}[]=[
+    ...(draft===null?[{target:`app-${FIELDS[0].name}`,label:t.submitIncomplete}]
+      :draft.missingFields.map(name=>({target:`app-${name}`,label:labelOf(name)}))),
+    ...(draft?.attestedAt==null?[{target:"app-attested",label:t.submitNeedsAttestation}]:[]),
+    ...(workEmailState!=="verified"?[{target:"app-claim",label:t.submitNeedsWorkEmail}]:[]),
+    ...(!termsAccepted?[{target:"app-terms",label:t.termsRequired}]:[]),
+  ];
+  function goTo(id:string) {
+    const element=document.getElementById(id);
+    element?.scrollIntoView({behavior:"smooth",block:"center"});
+    element?.focus({preventScroll:true});
+  }
   const invalidText=(name:string)=>name==="domain"?t.fieldInvalidDomain
     :name==="website"?t.fieldInvalidWebsite:t.fieldInvalid;
 
@@ -414,16 +446,18 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
         return <label key={field.name} className={invalid?"flow-field flow-field-invalid":"flow-field"}>
           <span>{field.label}</span>
           {field.type==="textarea"
-            ?<textarea name={field.name} rows={3} value={values[field.name]} disabled={disabled}
+            ?<textarea id={`app-${field.name}`} name={field.name} rows={3} value={values[field.name]} disabled={disabled}
+              onBlur={()=>autosave(field.name)}
               aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}/>
-            :<input name={field.name} type={field.type} value={values[field.name]} disabled={disabled}
+            :<input id={`app-${field.name}`} name={field.name} type={field.type} value={values[field.name]} disabled={disabled}
               placeholder={field.placeholder||undefined}
               autoComplete={field.autoComplete} autoCapitalize="none" spellCheck={false}
               inputMode={"inputMode" in field?field.inputMode:undefined}
               aria-invalid={invalid||undefined}
               onChange={event=>set(field.name,event.target.value)}
-              onBlur={()=>{tidy(field.name);if(field.name==="registrationNumber"&&!locked)void fillFromAres(values.registrationNumber);}}/>}
+              onBlur={()=>{tidy(field.name);if(field.name==="registrationNumber"&&!locked)void fillFromAres(values.registrationNumber);
+                autosave(field.name);}}/>}
           {field.name==="registrationNumber"&&aresText&&<small role="status">{aresText}</small>}
           {locked?<small>{t.fieldLocked}</small>:field.hint&&<small>{field.hint}</small>}
           {/* A confirmed detail says so beside itself, and says what editing it
@@ -438,8 +472,9 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
           are, so changing them withdraws it server-side and the person has to
           give it again; a permanently disabled box would hide that. */}
       <label className="flow-check">
-        <input type="checkbox" checked={attested} disabled={working}
-          onChange={event=>{setAttested(event.target.checked);if(event.target.checked)setWithdrawn(false);}}/>
+        <input id="app-attested" type="checkbox" checked={attested} disabled={working}
+          onChange={event=>{const checked=event.target.checked;setAttested(checked);if(checked)setWithdrawn(false);
+            if(editable)void persist(checked);}}/>
         <span>{t.attestation}</span>
       </label>
       {withdrawn&&<p className="flow-message flow-warn" role="status">{t.attestationWithdrawn}</p>}
@@ -462,7 +497,7 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
       </button>
     </form>
 
-    <section className="flow-panel">
+    <section className="flow-panel" id="app-claim" tabIndex={-1}>
       <h2>{t.claimTitle} <span className={`state-pill ${claimPill.cls}`}>{claimPill.label}</span></h2>
       <p className="flow-note">{t.claimIntro}</p>
       {claim.kind==="sent"&&<p className="flow-message flow-success" role="status">{t.claimSent}</p>}
@@ -529,7 +564,7 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
         {" · "}{t.termsVersionLabel} {BUSINESS_PARTICIPATION_TERMS_VERSION}
       </p>
       <label className="flow-check">
-        <input type="checkbox" name="termsAccepted" checked={termsAccepted}
+        <input id="app-terms" type="checkbox" name="termsAccepted" checked={termsAccepted}
           disabled={submitting||working}
           onChange={event=>setTermsAccepted(event.target.checked)}/>
         <span lang="en">{BUSINESS_PARTICIPATION_TERMS_STATEMENT}</span>
@@ -545,9 +580,13 @@ export function BusinessApplicationForm({initialDraft,messages=flows}:
         {submitting?t.submitting:(submitted?t.resubmitCta:t.submitCta)}
       </button>
       {claimEdited&&<p className="flow-note">{t.submitNeedsReverify}</p>}
-      {!claimEdited&&draft?.readyToSubmit!==true&&<p className="flow-note">{t.submitBlocked}</p>}
-      {draft?.readyToSubmit===true&&!claimEdited&&!termsAccepted&&
-        <p className="flow-note">{t.termsRequired}</p>}
+      {/* What still stands between the person and submitting, each item one
+          click away from the place it is fixed, instead of one generic line. */}
+      {!claimEdited&&!submitting&&missingSteps.length>0&&<ul className="flow-missing">
+        {missingSteps.map(step=><li key={step.target}>
+          <button type="button" className="flow-missing-step" onClick={()=>goTo(step.target)}>{step.label}</button>
+        </li>)}
+      </ul>}
     </section>
   </>;
 }

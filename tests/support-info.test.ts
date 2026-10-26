@@ -38,7 +38,7 @@ async function load(source:string,exported="default") {
       build.onResolve({filter:/^(@\/components\/(share-card-actions|ui\/table)|\.\/podium-preview|\.\/empty-board-action)$/},()=>({path:"unused",namespace:"support-harness"}));
       build.onLoad({filter:/.*/,namespace:"support-harness"},args=>({loader:"js",contents:
         args.path.includes("preseason/runtime")?"export const publicBoard=()=>globalThis.__supportInfoHarness.board();"
-        :args.path.includes("business/server")?"export const readPublicLogoFor=id=>globalThis.__supportInfoHarness.logo(id);export const readPublicCompanyProfile=async()=>({whyHere:'',about:'',links:[],entry:null,hidden:false});export const isProfileReviewer=async()=>false;"
+        :args.path.includes("business/server")?"export const readPublicLogoFor=id=>globalThis.__supportInfoHarness.logo(id);export const readPublicCompanyProfile=async()=>({whyHere:'',about:'',links:[],entry:null,hidden:false});export const isProfileReviewer=async()=>false;export const readBestRankFor=async()=>null;"
         :args.path.includes("auth/viewer")?"export const readViewer=async()=>null;"
         :args.path.includes("i18n/server")?"export const getLanguage=()=>globalThis.__supportInfoHarness.language();"
         :args.path==="next/navigation"?'export function notFound(){throw new Error("NEXT_NOT_FOUND");}'

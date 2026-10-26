@@ -1,4 +1,5 @@
-import type { Database } from "../preseason/repository.ts";
+import { PreseasonRepository, type Database } from "../preseason/repository.ts";
+import { pendingRankEvents } from "../preseason/rank-events.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { AUTO_APPROVALS_PER_DAY } from "../business/auto-review.ts";
 import { FailedMailService, type FailedMail } from "../email/resend-failed.ts";
@@ -54,6 +55,10 @@ export type MoneyTotals={confirmedMinor:number;currency:string;
  */
 export type Operations={
   mail:{failedWeek:number;pending:number;suppressed:number};
+  /** Payment provider events: failed in the last 7 days, and still unprocessed after 15 minutes. */
+  paymentEvents:{failedWeek:number;stuck:number};
+  /** Rank events the live board owes but nobody wrote: above zero means the ranking history is stale. */
+  rankingBehind:number;
   foundingTen:{ordinal:number;companyName:string}[];
   /** Who holds a platform role, so the operator can see it without a database query. Granted only by the audited CLI. */
   roles:{email:string;roles:string[];disabled:boolean}[];
@@ -66,11 +71,23 @@ export type Operations={
    * a refund that was later reversed nets out. Largest received first.
    */
   companyMoney:{companyName:string;currency:string;receivedMinor:number;refundedMinor:number;
-    chargedBackMinor:number;rankCreditMinor:number}[];
+    chargedBackMinor:number;rankCreditMinor:number;
+    /** The company's ranking eligibility: rank credit counts on the board only while this is true. */
+    rankingEligible:boolean}[];
+  /**
+   * The Business funnel (MASTER_PLAN §19), counted from records the product
+   * already keeps - no tracking, cookies or third party. Money steps are live
+   * mode only. Visits, join clicks and shares are not counted: that would need
+   * tracking the privacy policy does not describe.
+   */
+  funnel:BusinessFunnel;
   /** Failed application mail an operator may send again (lib/email/resend-failed.ts). */
   failedMail:FailedMail[];
   audit:{action:string;at:number;byPerson:boolean}[];
 };
+
+export type BusinessFunnel={accounts:number;verified:number;drafts:number;submitted:number;approved:number;
+  checkout:number;paid:number;listed:number;toppedUp:number;rankChanges:number;podiumChanges:number};
 
 export type Overview={
   applications:ApplicationCounts;
@@ -197,8 +214,8 @@ export class OverviewService {
 
   async #operations(accountId:string,now:number):Promise<Operations> {
     const weekAgo=now-7*86_400_000;
-    const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox","payment_mail_outbox"];
-    const [mail,suppressed,founding,audit]=await Promise.all([
+    const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox","payment_mail_outbox","ranking_mail_outbox","listing_notice_outbox","moderation_notice_outbox"];
+    const [mail,suppressed,founding,audit,webhooks]=await Promise.all([
       this.#db.prepare(`SELECT SUM(failed) AS failed, SUM(pending) AS pending FROM (${outboxes.map(table=>
         `SELECT SUM(CASE WHEN state='failed' AND created_at>? THEN 1 ELSE 0 END) AS failed,
           SUM(CASE WHEN state='pending' THEN 1 ELSE 0 END) AS pending FROM ${table}`).join(" UNION ALL ")})`)
@@ -209,13 +226,19 @@ export class OverviewService {
         WHERE f.mode='live' AND f.founding_ten=1 ORDER BY f.ordinal`).all<{ordinal:number;companyName:string}>(),
       this.#db.prepare("SELECT action, created_at AS at, actor_id IS NOT NULL AS byPerson FROM audit_events ORDER BY created_at DESC, id DESC LIMIT 30")
         .all<{action:string;at:number;byPerson:number}>(),
+      this.#db.prepare(`SELECT SUM(CASE WHEN state='failed' AND received_at>? THEN 1 ELSE 0 END) AS failed,
+          SUM(CASE WHEN state='pending' AND received_at<? THEN 1 ELSE 0 END) AS stuck FROM webhook_inbox`)
+        .bind(weekAgo,now-15*60_000).first<{failed:number|null;stuck:number|null}>(),
     ]);
     return {
       mail:{failedWeek:Number(mail?.failed??0),pending:Number(mail?.pending??0),suppressed:Number(suppressed?.n??0)},
+      paymentEvents:{failedWeek:Number(webhooks?.failed??0),stuck:Number(webhooks?.stuck??0)},
+      rankingBehind:(await pendingRankEvents(this.#db,{campaignId:"preseason",mode:"live",currency:"EUR"}))?.events.length??0,
       foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
       ...await this.#rolesAndConsents(),
       companyMoney:await this.#companyMoney(),
+      funnel:await this.#funnel(),
       failedMail:await new FailedMailService(this.#db).list(accountId),
     };
   }
@@ -242,6 +265,28 @@ export class OverviewService {
     };
   }
 
+  async #funnel():Promise<BusinessFunnel> {
+    const row=await this.#db.prepare(`SELECT
+        (SELECT COUNT(*) FROM accounts) AS accounts,
+        (SELECT COUNT(*) FROM accounts WHERE email_verified_at IS NOT NULL) AS verified,
+        (SELECT COUNT(*) FROM business_application_drafts) AS drafts,
+        (SELECT COUNT(*) FROM applications WHERE state<>'draft') AS submitted,
+        (SELECT COUNT(*) FROM applications WHERE state='accepted') AS approved,
+        (SELECT COUNT(DISTINCT company_id) FROM payment_orders WHERE mode='live' AND kind='entry') AS checkout,
+        (SELECT COUNT(*) FROM founding_entries WHERE mode='live') AS paid,
+        (SELECT COUNT(DISTINCT o.company_id) FROM payment_orders o WHERE o.mode='live' AND o.kind='topup'
+          AND EXISTS (SELECT 1 FROM payment_events e WHERE e.order_id=o.id AND e.confirmed_minor>0)) AS toppedUp,
+        (SELECT COUNT(*) FROM participant_events pe JOIN ranking_universes u ON u.id=pe.universe_id
+          WHERE u.mode='live' AND pe.kind='rank_changed') AS rankChanges,
+        (SELECT COUNT(*) FROM participant_events pe JOIN ranking_universes u ON u.id=pe.universe_id
+          WHERE u.mode='live' AND pe.kind='podium_changed') AS podiumChanges`)
+      .first<Record<string,number|null>>();
+    const listed=(await new PreseasonRepository(this.#db).board({campaignId:"preseason",mode:"live",currency:"EUR"})).length;
+    const n=(key:string)=>Number(row?.[key]??0);
+    return {accounts:n("accounts"),verified:n("verified"),drafts:n("drafts"),submitted:n("submitted"),approved:n("approved"),
+      checkout:n("checkout"),paid:n("paid"),listed,toppedUp:n("toppedUp"),rankChanges:n("rankChanges"),podiumChanges:n("podiumChanges")};
+  }
+
   async #companyMoney():Promise<Operations["companyMoney"]> {
     // Each category in its natural direction: support and rank credit are
     // credits, refunds and chargebacks debits; the opposite direction undoes.
@@ -249,12 +294,14 @@ export class OverviewService {
       THEN CASE WHEN l.direction='${natural}' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END)`;
     const rows=await this.#db.prepare(`SELECT c.name AS companyName,l.currency,
         ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
-        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor
+        ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor,
+        MAX(c.ranking_eligible) AS rankingEligible
       FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
         JOIN business_participants bp ON bp.participant_id=l.participant_id JOIN companies c ON c.id=bp.company_id
       GROUP BY c.id,l.currency ORDER BY receivedMinor DESC,c.name LIMIT 50`)
       .all<Operations["companyMoney"][number]>();
     return rows.results.map(row=>({companyName:row.companyName,currency:row.currency,receivedMinor:Number(row.receivedMinor),
-      refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor)}));
+      refundedMinor:Number(row.refundedMinor),chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor:Number(row.rankCreditMinor),
+      rankingEligible:Boolean(Number(row.rankingEligible))}));
   }
 }

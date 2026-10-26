@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { SiteLink } from "@/components/site-link";
+import { ShareBar, type ShareCopy } from "@/components/share-bar";
 import type { RankView } from "@/lib/business/rank-server";
 import type { RevealCopy } from "@/lib/i18n/rank-reveal";
 
@@ -17,7 +18,9 @@ import type { RevealCopy } from "@/lib/i18n/rank-reveal";
  */
 const PARTICLES=420;
 
-export function RankReveal({companyId,companyName,rank,copy,locale}:{companyId:string;companyName:string;rank:RankView;copy:RevealCopy;locale:string}) {
+export function RankReveal({companyId,companyName,rank,copy,locale,share=null}:{companyId:string;companyName:string;rank:RankView;copy:RevealCopy;locale:string;
+  /** Offered right after the reveal, while the moment is fresh; live entries only. */
+  share?:{path:`/${string}`;card:`/${string}`;text:string;copy:ShareCopy}|null}) {
   const key=`ot-rank-reveal:${companyId}:${rank.rank}:${rank.supportMinor}`;
   const [open,setOpen]=useState(false);
   const [phase,setPhase]=useState<"gather"|"card"|"done">("gather");
@@ -105,6 +108,7 @@ export function RankReveal({companyId,companyName,rank,copy,locale}:{companyId:s
         {rank.test&&<p className="rank-reveal-test">{copy.test}</p>}
         <p className="rank-reveal-note">{copy.note}</p>
         <div className="flow-actions">
+          {share&&<ShareBar path={share.path} card={share.card} text={share.text} copy={share.copy}/>}
           <SiteLink href="/rankings" className="nav-cta">{copy.board} ↗</SiteLink>
           <button type="button" className="flow-secondary" onClick={()=>setOpen(false)}>{copy.close}</button>
         </div>

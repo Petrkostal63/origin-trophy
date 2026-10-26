@@ -19,8 +19,9 @@ export const leftToday=(left:number,t:FlowMessages=flows):string=>left<=0?t.topu
  * Rendered only for a company whose step is unlocked; before the entry is
  * confirmed it says there is nothing to add to yet.
  */
-export function TopupPanel({companyId,payment,quote,returned=null,messages=flows,czech=false}:
+export function TopupPanel({companyId,payment,quote,returned=null,messages=flows,pass=null,czech=false}:
   {companyId:string|null;payment:PaymentStepView|null;quote:TopupQuote|null;returned?:PaymentReturn;messages?:FlowMessages;
+  pass?:{rank:number;minor:number}|null;
   /** Shows the Czech payment terms (they prevail for a Czech company). */
   czech?:boolean}) {
   const t=messages;
@@ -45,7 +46,7 @@ export function TopupPanel({companyId,payment,quote,returned=null,messages=flows
     {returned==="cancelled"&&quote?.status==="quotable"&&quote.pending&&<p className="flow-message" role="status">{t.topupCancelled}</p>}
     {quote?.status==="quotable"&&!payment.roleMayPay&&<p className="flow-note">{t.topupViewerOnly}</p>}
     {quote?.status==="quotable"&&payment.roleMayPay&&!payment.checkoutAvailable&&<p className="flow-note">{t.checkoutErrorUnavailable}</p>}
-    {payable&&quote.status==="quotable"&&<TopupForm companyId={companyId} quote={quote} messages={t}
+    {payable&&quote.status==="quotable"&&<TopupForm companyId={companyId} quote={quote} messages={t} pass={pass}
       terms={{version:BUSINESS_PAYMENT_TERMS_VERSION,...paymentTermsFor(czech)}}/>}
   </section>;
 }

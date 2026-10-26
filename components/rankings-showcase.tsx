@@ -76,8 +76,10 @@ export function RankPerks({title,perks,art,tryIt}:{title:string;perks:readonly {
   </section>;
 }
 
-export function EntryTiers({tiers,copy,locale}:{
+export function EntryTiers({tiers,copy,locale,open=null}:{
   tiers:readonly EntryTier[];locale:string;
+  /** Places still open per tier (tierAvailability), shown only once payments are open. */
+  open?:readonly (number|null)[]|null;
   copy:{title:string;range:string;open:string;from:string;badge:string;note:string};
 }) {
   const number=new Intl.NumberFormat(locale);
@@ -86,12 +88,13 @@ export function EntryTiers({tiers,copy,locale}:{
   return <section className="entry-tiers" aria-labelledby="entry-tiers-title">
     <h2 id="entry-tiers-title">{copy.title}</h2>
     <ol>
-      {tiers.map(tier=><li key={tier.from} className={tier.badge?"entry-tier-founding":undefined}>
+      {tiers.map((tier,index)=><li key={tier.from} className={tier.badge?"entry-tier-founding":undefined}>
         <span className="entry-tier-range">{tier.through===null
           ?fill(copy.open,{from:number.format(tier.from)})
           :fill(copy.range,{from:number.format(tier.from),through:number.format(tier.through)})}</span>
         <strong className="entry-tier-price"><bdi>{fill(copy.from,{price:money(tier.minimumMinor)})}</bdi></strong>
         {tier.badge&&<span className="entry-tier-badge">{copy.badge}</span>}
+        {open&&typeof open[index]==="number"&&tier.through!==null&&<span className="entry-tier-left"><bdi>{number.format(open[index]!)} / {number.format(tier.through-tier.from+1)}</bdi></span>}
       </li>)}
     </ol>
     <p className="entry-tiers-note">{copy.note}</p>

@@ -153,9 +153,10 @@ test("the homepage keeps the fork for everyone who has not chosen to be here as 
   assert.ok(section.includes("{doors.businessDesc}")&&section.includes("{doors.personDesc}"));
   assert.match(section,/href="\/join"/,"the companies' way in");
   assert.match(section,/href="\/people"/,"the individuals' own board");
-  // After the hero and the Founding Ten strip that sits directly under it, and
-  // before the board.
-  assert.ok(page.indexOf('className="preseason-hero"')<page.indexOf('className="founding-offer"'));
-  assert.ok(page.indexOf('className="founding-offer"')<page.indexOf('className="world-choice"'));
-  assert.ok(page.indexOf('className="world-choice"')<page.indexOf('className="ranking-section"'));
+  // Directly under the hero's one line: the two doors come first, then the
+  // Founding Ten offer, then the board (founder decision 2026-10-26, market
+  // assessment section 11).
+  assert.ok(page.indexOf('className="preseason-hero"')<page.indexOf('className="world-choice"'));
+  assert.ok(page.indexOf('className="world-choice"')<page.indexOf('className="founding-offer"'));
+  assert.ok(page.indexOf('className="founding-offer"')<page.indexOf('className="ranking-section"'));
 });

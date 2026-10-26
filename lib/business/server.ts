@@ -1,4 +1,6 @@
 import { checkoutProvider, deploymentMode } from "./checkout-runtime.ts";
+import { publicBoard } from "../preseason/runtime.ts";
+import { outboundLast30Days } from "./outbound.ts";
 import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
@@ -131,12 +133,16 @@ export async function readPublicLogosFor(companyIds:readonly string[]):Promise<R
 }
 
 /** The company profile editor's initial state for a representative, or null. */
-export async function readCompanyProfileFor(accountId:string,companyId:string):Promise<{profile:CompanyProfile;verified:boolean;slug:string|null}|null> {
+export async function readCompanyProfileFor(accountId:string,companyId:string):Promise<{profile:CompanyProfile;verified:boolean;slug:string|null;listed:boolean}|null> {
   const config=env as {DB?:D1Database};
   if(!config.DB)return null;
   try {
     const result=await new CompanyProfileService(config.DB as unknown as Database).read(accountId,companyId);
-    return result.status==="ok"?result:null;
+    if(result.status!=="ok")return null;
+    // The public page exists only for a company on the public board; until then the profile is saved but not shown.
+    const listed=result.slug!==null&&await publicBoard()
+      .then(board=>board.state!=="unavailable"&&board.rows.some(row=>row.slug===result.slug)).catch(()=>false);
+    return {...result,listed};
   } catch { return null; }
 }
 
@@ -155,4 +161,29 @@ export async function readPublicCompanyProfile(companyId:string):Promise<PublicC
   if(!config.DB)return empty;
   try { return await new CompanyProfileService(config.DB as unknown as Database).publicProfile(companyId); }
   catch { console.error("company_profile_unavailable"); return empty; }
+}
+
+/**
+ * The best sponsored position a company has reached on the live board, from
+ * its recorded `highest_rank_reached` events (lib/preseason/rank-events.ts).
+ * Null when none is recorded or it cannot be read.
+ */
+export async function readBestRankFor(companyId:string):Promise<number|null> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return null;
+  try {
+    const row=await (config.DB as unknown as Database).prepare(`SELECT MIN(CAST(json_extract(e.payload_json,'$.rank') AS INTEGER)) AS best
+      FROM participant_events e JOIN ranking_universes u ON u.id=e.universe_id
+      JOIN business_participants bp ON bp.participant_id=e.participant_id
+      WHERE bp.company_id=? AND u.mode='live' AND e.kind='highest_rank_reached'`).bind(companyId).first<{best:number|null}>();
+    return row?.best==null?null:Number(row.best);
+  } catch { return null; }
+}
+
+/** Visits the company's public links received through its listing in the last 30 days (lib/business/outbound.ts). */
+export async function readOutboundFor(companyId:string):Promise<number|null> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return null;
+  try { return await outboundLast30Days(config.DB as unknown as Database,companyId,Date.now()); }
+  catch { return null; }
 }

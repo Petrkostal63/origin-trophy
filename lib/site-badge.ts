@@ -33,14 +33,17 @@ const escape=(text:string)=>text.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt
  * place is visibility, not an award. Self-contained SVG: no fonts or images to
  * fetch, nothing that could run.
  */
-export function siteBadge({name,rank,label,rtl=false}:{name:string;rank:number;label:string;rtl?:boolean}):string {
+export function siteBadge({name,rank,label,rtl=false,moment=null}:{name:string;rank:number;label:string;rtl?:boolean;
+  /** A true milestone, language-neutral (e.g. "FOUNDING TEN 3/10", "#1 CZ"), shown after the wordmark. */
+  moment?:string|null}):string {
+  const top=moment?`ORIGIN TROPHY · ${Array.from(moment).slice(0,32).join("")}`:"ORIGIN TROPHY";
   const company=badgeName(name);
   const place=`#${Math.trunc(rank)}`;
   const line=`${label} ${place}`;
   const height=80, mark=40, pad=14, gap=12;
   const textLeft=pad+mark+gap;
   // The name is set in bold serif, a good tenth wider than the estimate.
-  const width=Math.max(220,Math.ceil(textLeft+Math.max(textWidth(line,12),textWidth(company,15)*1.15,textWidth("ORIGIN TROPHY",10,.24))+pad+6));
+  const width=Math.max(220,Math.ceil(textLeft+Math.max(textWidth(line,12),textWidth(company,15)*1.15,textWidth(top,10,.24))+pad+6));
   const described=escape(`Origin Trophy — ${ISOLATE}${company}${POP} — ${line}`);
   // Right to left the ring stands on the right; the label then starts at its
   // right edge ("start" under direction=rtl), the Latin name ends there.
@@ -52,7 +55,7 @@ export function siteBadge({name,rank,label,rtl=false}:{name:string;rank:number;l
     +`<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="30" y1="20" x2="170" y2="180">${stops}</linearGradient></defs>`
     +`<rect x=".5" y=".5" width="${width-1}" height="${height-1}" rx="14" fill="#0b0b0e" stroke="#d2b976" stroke-opacity=".45"/>`
     +`<g transform="translate(${markX} ${(height-mark)/2}) scale(${scale})"><path d="${OT_MARK.path}" fill="url(#g)"/><circle cx="${OT_MARK.centre.cx}" cy="${OT_MARK.centre.cy}" r="${OT_MARK.centre.r}" fill="${OT_MARK.centre.fill}"/></g>`
-    +`<text x="${textX}" y="25" text-anchor="${anchor}" font-family="Georgia,'Times New Roman',serif" font-size="10" letter-spacing="2.4" fill="#e9dcbc">ORIGIN TROPHY</text>`
+    +`<text x="${textX}" y="25" text-anchor="${anchor}" font-family="Georgia,'Times New Roman',serif" font-size="10" letter-spacing="2.4" fill="#e9dcbc">${escape(top)}</text>`
     +`<text x="${textX}" y="46" text-anchor="start"${rtl?` direction="rtl"`:""} font-family="Georgia,'Times New Roman',serif" font-size="15" font-weight="700" fill="#f4f2ed">${ISOLATE}${escape(company)}${POP}</text>`
     +`<text x="${textX}" y="65" text-anchor="start"${rtl?` direction="rtl"`:""} font-family="system-ui,-apple-system,'Segoe UI',Arial,sans-serif" font-size="12" fill="#c9cbd6">${escape(label)} <tspan fill="#e2c887" font-weight="700" direction="ltr" unicode-bidi="embed">${place}</tspan></text>`
     +`</svg>`;

@@ -68,7 +68,7 @@ test("each page names itself to its own world in tabs and link previews, and sha
   assert.match(read("app/layout.tsx"),/\.\.\.sharedMetadata\(t\)/);
   assert.match(read("app/page.tsx"),/return companiesMetadata\(t\);/);
   assert.match(read("app/people/page.tsx"),/return individualsMetadata\(t\);/);
-  assert.match(read("app/rankings/page.tsx"),/return companiesMetadata\(t,t\.boardDesc\);/);
+  assert.match(read("app/rankings/page.tsx"),/const base=companiesMetadata\(t,t\.boardDesc\);/);
   assert.match(read("app/rankings/promotion/page.tsx"),/generateMetadata/);
   assert.ok(read("app/companies/[slug]/page.tsx").includes("companiesMetadata(t,`${t.position} #${company.rank} · ${t.board}`,company.name)"));
   // The board's own name says companies, not founders, in every catalogue.

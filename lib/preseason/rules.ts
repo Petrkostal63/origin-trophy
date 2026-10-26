@@ -167,3 +167,14 @@ export function provisionalRankEffect(board:BoardRow[],companyId:string,amountMi
 export function podiumChanged(before:BoardRow[],after:BoardRow[]) {
   return before.slice(0,3).map(c=>c.id).join("|")!==after.slice(0,3).map(c=>c.id).join("|");
 }
+
+/**
+ * Places still open in each bounded price tier, counted from confirmed entry
+ * ordinals only (a pending checkout takes nothing). The open-ended last tier
+ * has no count. Only ever shown once payments are open, so it is never
+ * scarcity nobody can act on.
+ */
+export function tierAvailability(tiers:readonly EntryTier[],ordinals:readonly number[]):(number|null)[] {
+  return tiers.map(tier=>tier.through===null?null
+    :Math.max(0,tier.through-tier.from+1-ordinals.filter(n=>n>=tier.from&&n<=tier.through!).length));
+}

@@ -7,12 +7,18 @@ import { SiteSky } from "@/components/site-sky";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { getLanguage } from "@/lib/i18n/server";
 import { sharedMetadata } from "@/lib/i18n/metadata";
+import { headers } from "next/headers";
 import "./globals.css";
 import "./prestige.css";
 export const dynamic="force-dynamic";
 export async function generateMetadata():Promise<Metadata> {
-  const {t}=await getLanguage();
+  const [{t},requestHeaders]=await Promise.all([getLanguage(),headers()]);
+  // Link previews need absolute image URLs on the host that served the page
+  // (production, preview or local), or the networks cannot fetch them.
+  const host=requestHeaders.get("host")??"origintrophy.com";
+  const local=/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
   return {
+    metadataBase:new URL(`${local?"http":"https"}://${host}`),
     // Shared pages name neither world; the companies' and the individuals'
     // pages each set their own (lib/i18n/metadata.ts).
     ...sharedMetadata(t),

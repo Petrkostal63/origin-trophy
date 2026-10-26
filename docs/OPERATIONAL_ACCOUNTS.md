@@ -229,3 +229,21 @@ npm run people:release-name -- --name "Jana Nová" --database origin-trophy-prev
   `name-release:<operation UUID>`, the operator, the reason, the name and the
   ordinal. With no active reservation under that name, nothing is written.
 - The holder is not notified automatically; tell them by e-mail.
+
+## Company ownership transfer
+
+Founder decision 2026-10-26: when an owner leaves or hands the company over, an
+operator transfers ownership from a terminal. There is no web surface yet.
+
+```
+npm run company:transfer-owner -- --company <slug> --from <current-owner-email> --to <new-owner-email> \
+  --previous-owner admin|remove --database <d1-name> --operator "Your name" --reason "Why"
+```
+
+Before running it, the new owner signs up, verifies their e-mail, starts a
+Business application draft and verifies a work mailbox on the company's own
+domain (they do not submit it). The command takes their company claim from that
+draft, makes them owner, and keeps the previous owner as `admin` or removes
+them. It writes everything, including a `company.owner_transferred` audit event
+with your name and reason, in one import. If `--from` is no longer the owner,
+or the new owner does not qualify, nothing is written.

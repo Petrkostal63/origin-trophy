@@ -7,7 +7,7 @@ original:"Przeczytaj wersję wiążącą",
 privacy:String.raw`
 # Polityka prywatności
 
-Obowiązuje od 19 października 2026 r. To jest tłumaczenie; rozstrzyga wersja czeska.
+Obowiązuje od 26 października 2026 r. To jest tłumaczenie; rozstrzyga wersja czeska.
 
 ## 1. Administrator
 
@@ -24,11 +24,13 @@ Obowiązuje od 19 października 2026 r. To jest tłumaczenie; rozstrzyga wersja 
 | Konto i logowanie, weryfikacja e-maila, bezpieczeństwo | e-mail, skrót hasła, dane weryfikacyjne, dzienniki bezpieczeństwa (np. nieudane logowania) | wykonanie umowy; prawnie uzasadniony interes (bezpieczeństwo) | przez czas istnienia konta i 30 dni po jego zamknięciu; dzienniki bezpieczeństwa najwyżej 12 miesięcy |
 | Wniosek firmy i weryfikacja | nazwa i dane firmy, kraj, branża, oficjalna strona, imię i funkcja przedstawiciela, weryfikacja domeny lub służbowego e-maila, zatwierdzone logo, wersja zaakceptowanych warunków | wykonanie umowy (działania przed zawarciem umowy); prawnie uzasadniony interes (weryfikacja autentyczności, zapobieganie nadużyciom) | w czasie obecności na liście i 3 lata po jej zakończeniu |
 | Płatności | kwota, data, status płatności, identyfikatory Stripe, próg cenowy, zwroty i spory, dane rozliczeniowe; **nie przechowujemy numerów kart, przetwarza je Stripe** | wykonanie umowy; obowiązek prawny (księgowość, podatki) | dokumentacja podatkowa i księgowa 10 lat |
-| Ranking i ścieżka audytu | wsparcie, przeliczenia rankingu, decyzje operatora | prawnie uzasadniony interes (przejrzystość, zapobieganie oszustwom); obowiązek prawny | dopóki istnieje tablica i 3 lata później |
+| Ranking i ścieżka audytu | wsparcie, przeliczenia rankingu, decyzje operatora | prawnie uzasadniony interes (przejrzystość, zapobieganie oszustwom); obowiązek prawny | 10 lat od płatności, której dotyczy wpis |
 | Wsparcie i zwroty | treść wiadomości, e-mail, szczegóły zgłoszenia | wykonanie umowy; prawnie uzasadniony interes | 3 lata po rozwiązaniu sprawy |
 | E-maile serwisowe (weryfikacja, płatności, bezpieczeństwo, stan wniosku) | e-mail, treść wiadomości, status doręczenia | wykonanie umowy; prawnie uzasadniony interes | razem z kontem; zapisy doręczeń najwyżej 12 miesięcy |
+| Powiadomienia o rankingu dla członków firmy (wyprzedzenie, pierwsza trójka, pierwsze miejsce) | e-mail, nazwa firmy, pozycja, status doręczenia | wykonanie umowy (informacja o płatnej usłudze); można wyłączyć w ustawieniach konta | wraz z kontem; dane doręczenia najwyżej 12 miesięcy |
+| Powiadomienie na domenę firmy po automatycznym zatwierdzeniu | nazwa firmy, domena, data | prawnie uzasadniony interes (zapobieganie podszywaniu się) | wraz z zapisem zgłoszenia |
 | Lista oczekujących | e-mail, czy jesteś firmą czy osobą prywatną, opcjonalnie nazwa firmy, język, czas i treść zgody | **zgoda** | do wycofania zgody, najwyżej 3 lata od jej wyrażenia; zapis wypisania tak długo, jak trzeba, by go wykazać |
-| E-maile marketingowe (np. zmiany w rankingu, nowości) | e-mail, preferencje, czas i treść zgody, status doręczenia | **odrębna zgoda** | do wycofania zgody |
+| E-maile marketingowe (nowości) | e-mail, preferencje, czas i treść zgody, status doręczenia | **odrębna zgoda** | do wycofania zgody |
 | Kraj odwiedzającego na stronie głównej | Cloudflare ustala kraj na podstawie adresu IP i służy on tylko do zbudowania odpowiedzi; **nie przechowujemy go** | prawnie uzasadniony interes | nie jest przechowywany |
 | Działanie i bezpieczeństwo strony | adres IP, dane urządzenia i przeglądarki, dzienniki techniczne | prawnie uzasadniony interes | najwyżej 30 dni |
 
@@ -71,7 +73,7 @@ Masz prawo **dostępu** do swoich danych, ich **sprostowania**, **usunięcia** (
 
 5.3. Masz prawo **wnieść skargę do organu nadzorczego**: w Czechach do Urzędu Ochrony Danych Osobowych (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Praga 7, www.uoou.gov.cz, albo do organu właściwego dla miejsca zamieszkania.
 
-5.4. Nie podejmujemy decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, wywołujących skutki prawne lub podobnie istotne. Ranking jest obliczany według opublikowanej zasady na podstawie potwierdzonych płatności, a nie oceny twojej osoby.
+5.4. Nie podejmujemy decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, wywołujących skutki prawne lub podobnie istotne. Ranking jest obliczany według opublikowanej zasady na podstawie potwierdzonych płatności, a nie oceny twojej osoby. Zgłoszenia mogą być zatwierdzane automatycznie, gdy wszystkie kontrole wyraźnie przejdą; o odrzuceniu zawsze decyduje człowiek, a pod adresem office@origintrophy.com możesz poprosić o rozpatrzenie każdej automatycznej decyzji przez człowieka.
 
 ## 6. Bezpieczeństwo
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Informacja handlowa
 
-Obowiązuje od 15 października 2026 r. Rozstrzyga wersja czeska; to jest tłumaczenie.
+Obowiązuje od 26 października 2026 r. Rozstrzyga wersja czeska; to jest tłumaczenie.
 
 ## Czym jest sponsorowana tablica
 
@@ -117,17 +119,17 @@ Reklama jest oddzielona od wsparcia na tablicy. Kupno reklamy nigdy nie przesuwa
 
 ## Operator
 
-Origin Trophy prowadzi Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republika Czeska. Kontakt: office@origintrophy.com.
+Origin Trophy prowadzi Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republika Czeska. Kontakt: office@origintrophy.com. Wpisany do czeskiego rejestru działalności gospodarczej.
 `,
 preseason:String.raw`
 # Zasady przedsezonu
 
-Obowiązuje od 15 października 2026 r. Rozstrzyga wersja czeska; to jest tłumaczenie.
+Obowiązuje od 26 października 2026 r. Rozstrzyga wersja czeska; to jest tłumaczenie.
 
 ## Kto może wziąć udział
 
 - Firma ze zweryfikowanym e-mailem służbowym, zweryfikowanymi danymi i osobą uprawnioną do jej reprezentowania.
-- Człowiek sprawdza i zatwierdza każdy wniosek przed płatnością. Bez zatwierdzenia płatność nie jest możliwa.
+- Każde zgłoszenie jest sprawdzane przed płatnością: zostaje zatwierdzone automatycznie, gdy wszystkie automatyczne kontrole wyraźnie przejdą; w przeciwnym razie decyduje człowiek. Bez zatwierdzenia płatność nie jest możliwa.
 - Wniosek za firmę może złożyć tylko osoba uprawniona do jej reprezentowania i odpowiada ona za przekazane dane.
 
 ## Wejście i kwoty minimalne
@@ -161,7 +163,7 @@ Możemy zmienić te zasady dla przyszłych płatności i ogłosimy zmianę z wyp
 refunds:String.raw`
 # Zwroty i anulowanie
 
-Obowiązuje od 15 października 2026 r. Rozstrzyga wersja czeska; to jest tłumaczenie.
+Obowiązuje od 26 października 2026 r. Rozstrzyga wersja czeska; to jest tłumaczenie.
 
 ## Kiedy ruszają płatności
 
@@ -191,7 +193,7 @@ Jeśli firma zakwestionuje płatność w swoim banku, wsparcie liczy się dalej,
 
 ## Kontakt
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republika Czeska, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republika Czeska, office@origintrophy.com. Wpisany do czeskiego rejestru działalności gospodarczej.
 `,
 verification:String.raw`
 # Weryfikacja firm
@@ -236,7 +238,7 @@ Jeśli ustalimy, że dane są nieprawdziwe lub że ktoś złożył wniosek bez u
 prohibited:String.raw`
 # Zakazane branże i treści
 
-Obowiązuje od 25 października 2026. Rozstrzygająca jest wersja czeska; to jest tłumaczenie.
+Obowiązuje od 26 października 2026. Rozstrzygająca jest wersja czeska; to jest tłumaczenie.
 
 ## Firmy, które nie mogą dołączyć do tablicy
 
@@ -264,11 +266,12 @@ Obowiązuje od 25 października 2026. Rozstrzygająca jest wersja czeska; to jes
 
 - Odrzucamy zgłoszenie, ukrywamy profil firmy lub usuwamy ją z tablicy.
 - Jeśli firma nie naruszyła tych zasad, zwracamy pieniądze zgodnie z polityką zwrotów.
+- Jeśli usuniemy firmę, ponieważ naruszyła te zasady, usługa się kończy, a jej płatności nie są zwracane, z wyjątkiem części usługi jeszcze niewykonanej, gdy prawo wymaga zwrotu.
 - Jeśli firma zakwestionuje płatność w swoim banku, nadal obowiązuje zasada z polityki zwrotów: wsparcie liczy się do rozstrzygnięcia sporu i jest usuwane, gdy firma wygra.
 
 ## Jak zgłosić
 
-Jeśli widzisz firmę lub treść naruszającą te zasady, napisz na office@origintrophy.com.
+Jeśli widzisz firmę lub treść naruszającą te zasady, napisz na office@origintrophy.com — to nasz pojedynczy punkt kontaktowy zgodnie z unijnym aktem o usługach cyfrowych (po czesku lub angielsku). Podaj link do strony, co jest nie tak i dlaczego oraz swoje imię i e-mail. Potwierdzamy otrzymanie i decydujemy; jeśli coś ukryjemy lub usuniemy, podajemy firmie powód, a ona może poprosić o ponowne rozpatrzenie.
 `,
 },
 terms:{

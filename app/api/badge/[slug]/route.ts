@@ -1,4 +1,5 @@
-import { publicBoard } from "@/lib/preseason/runtime";
+import { publicBoard, repository } from "@/lib/preseason/runtime";
+import { parseMoments, resolveMoment } from "@/lib/preseason/moments";
 import { siteBadge } from "@/lib/site-badge";
 import { catalogs } from "@/lib/i18n/catalogs";
 import { isLocale } from "@/lib/i18n/locales";
@@ -18,7 +19,11 @@ export async function GET(request:Request,{params}:{params:Promise<{slug:string}
   if(!company)return new Response("Company not found",{status:404,headers:{"Cache-Control":"no-store"}});
   const lang=new URL(request.url).searchParams.get("lang");
   const locale=isLocale(lang)?lang:"en";
-  return new Response(siteBadge({name:company.name,rank:company.rank,label:catalogs[locale].position,rtl:locale==="ar"}),{headers:{
+  // ?moment=auto|founding|country|sector: a true milestone, language-neutral, beside the wordmark.
+  const seat=async()=>(await repository().foundingTenHolders({campaignId:"preseason",mode:"live"})).find(row=>row.companyId===company.id)?.ordinal??null;
+  const found=await resolveMoment(board.rows,company,parseMoments(new URL(request.url).searchParams.get("moment")).filter(kind=>kind!=="leader"),seat,code=>code);
+  const moment=found?.kind==="founding"?`FOUNDING TEN ${found.ordinal}/${found.limit}`:found&&"name" in found?`#1 ${found.name.toLocaleUpperCase("en")}`:null;
+  return new Response(siteBadge({name:company.name,rank:company.rank,label:catalogs[locale].position,rtl:locale==="ar",moment}),{headers:{
     "Content-Type":"image/svg+xml; charset=utf-8",
     "Cache-Control":"public, max-age=300",
     "Content-Security-Policy":"default-src 'none'; sandbox",

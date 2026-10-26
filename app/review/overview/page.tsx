@@ -87,6 +87,7 @@ export default async function OverviewPage() {
     {operations&&<section className="overview-card">
       <h2>{t.operations}</h2>
       {rows([[t.mailFailed,operations.mail.failedWeek],[t.mailPending,operations.mail.pending],[t.mailSuppressed,operations.mail.suppressed]])}
+      {rows([[t.paymentEventsFailed,operations.paymentEvents.failedWeek],[t.paymentEventsStuck,operations.paymentEvents.stuck],[t.rankingBehind,operations.rankingBehind]])}
       <h3>{t.foundingTen}</h3>
       {operations.foundingTen.length===0?<p>{t.foundingTenEmpty}</p>:<ol className="overview-list">
         {operations.foundingTen.map(row=><li key={row.ordinal}>{number.format(row.ordinal)}. <bdi translate="no">{row.companyName}</bdi></li>)}
@@ -100,14 +101,23 @@ export default async function OverviewPage() {
       {rows([[t.newsletterGranted,operations.consents.newsletterGranted],[t.newsletterRevoked,operations.consents.newsletterRevoked],
         [t.waitlistUnsubscribed,operations.consents.waitlistUnsubscribed],[t.bounced,operations.consents.bounced],
         [t.suppressedAddr,operations.consents.suppressed],[t.complained,operations.consents.complained]])}
+      <h3>{t.funnelTitle}</h3>
+      <p className="flow-note">{t.funnelNote}</p>
+      {rows([[t.funnelAccounts,operations.funnel.accounts],[t.funnelVerified,operations.funnel.verified],
+        [t.funnelDrafts,operations.funnel.drafts],[t.funnelSubmitted,operations.funnel.submitted],
+        [t.funnelApproved,operations.funnel.approved],[t.funnelCheckout,operations.funnel.checkout],
+        [t.funnelPaid,operations.funnel.paid],[t.funnelListed,operations.funnel.listed],
+        [t.funnelToppedUp,operations.funnel.toppedUp],[t.funnelRankChanges,operations.funnel.rankChanges],
+        [t.funnelPodiumChanges,operations.funnel.podiumChanges]])}
       <h3>{t.companyMoney}</h3>
       {operations.companyMoney.length===0?<p>{t.companyMoneyEmpty}</p>:<div className="legal-table"><table>
         <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>
-          <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th></tr></thead>
+          <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th><th scope="col">{t.rankingEligible}</th></tr></thead>
         <tbody>{operations.companyMoney.map(row=><tr key={`${row.companyName}-${row.currency}`}>
           <th scope="row"><bdi translate="no">{row.companyName}</bdi></th>
           <td>{amount(row.receivedMinor,row.currency)}</td><td>{amount(row.refundedMinor,row.currency)}</td>
           <td>{amount(row.chargedBackMinor,row.currency)}</td><td>{amount(row.rankCreditMinor,row.currency)}</td>
+          <td>{row.rankingEligible?"✓":"✗"}</td>
         </tr>)}</tbody>
       </table></div>}
       <h3>{t.audit}</h3>

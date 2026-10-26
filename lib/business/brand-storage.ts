@@ -65,10 +65,12 @@ export interface BrandAssetStore {
 export const brandAssetStorageKey=(companyId:string,assetId:string):string=>
   `brand/logo/${companyId}/${assetId}`;
 
-/** Bytes as they come back from either runtime: node:sqlite hands back a view, D1 a buffer. */
+/** Bytes as they come back from either runtime: node:sqlite hands back a view, D1 an array of byte values. */
 function asBytes(value:unknown):Uint8Array|null {
   if(value instanceof Uint8Array)return value;
   if(value instanceof ArrayBuffer)return new Uint8Array(value);
+  // D1 returns a BLOB column as a plain array of byte values, not as bytes.
+  if(Array.isArray(value)&&value.every(byte=>Number.isInteger(byte)&&byte>=0&&byte<=255))return Uint8Array.from(value);
   return null;
 }
 

@@ -14,7 +14,7 @@
  * Rendered by components/legal-document.tsx, which understands the small
  * Markdown subset used here: headings, paragraphs, bold, lists and tables.
  */
-export const PRIVACY_VERSION="2026-10-14";
+export const PRIVACY_VERSION="2026-10-26";
 
 export const OPERATOR={
   name:"Petr Košťál",
@@ -26,7 +26,7 @@ export const OPERATOR={
 export const PRIVACY_CS=String.raw`
 # Zásady ochrany osobních údajů
 
-Účinné od 19. 10. 2026. Rozhodující je tato česká verze.
+Účinné od 26. 10. 2026. Rozhodující je tato česká verze.
 
 ## 1. Správce osobních údajů
 
@@ -43,11 +43,13 @@ export const PRIVACY_CS=String.raw`
 | Účet a přihlášení, ověření e-mailu, zabezpečení | e-mail, otisk (hash) hesla, údaje o ověření, bezpečnostní záznamy (např. neúspěšná přihlášení) | plnění smlouvy; oprávněný zájem (zabezpečení) | po dobu trvání účtu a 30 dnů po jeho zrušení; bezpečnostní záznamy nejvýše 12 měsíců |
 | Žádost firmy o zařazení a její posouzení | název a údaje o firmě, země, obor, oficiální web, jméno a funkce zástupce, ověření domény nebo pracovního e-mailu, schválené logo, verze přijatých podmínek | plnění smlouvy (kroky před jejím uzavřením); oprávněný zájem (ověření pravosti a ochrana před zneužitím) | po dobu zařazení a 3 roky po jeho skončení |
 | Platby | částka, datum, stav platby, identifikátory od Stripe, cenová úroveň, vrácení a spory, fakturační údaje; **číslo karty neukládáme, zpracovává je Stripe** | plnění smlouvy; právní povinnost (účetnictví, daně) | daňové a účetní doklady 10 let |
-| Pořadí a auditní stopa | podpora, přepočty pořadí, rozhodnutí operátorů | oprávněný zájem (transparentnost, ochrana před podvodem); právní povinnost | po dobu existence žebříčku a 3 roky poté |
+| Pořadí a auditní stopa | podpora, přepočty pořadí, rozhodnutí operátorů | oprávněný zájem (transparentnost, ochrana před podvodem); právní povinnost | 10 let od platby, které se záznam týká |
 | Zákaznická podpora a vrácení peněz | obsah zpráv, e-mail, údaje k žádosti | plnění smlouvy; oprávněný zájem | 3 roky po vyřízení |
 | Servisní e-maily (ověření, platby, bezpečnost, stav žádosti) | e-mail, obsah zprávy, stav doručení | plnění smlouvy; oprávněný zájem | spolu s účtem; záznamy o doručení nejvýše 12 měsíců |
+| Upozornění na změny pořadí členům firmy (předběhnutí, první trojice, první místo) | e-mail, název firmy, pozice, stav doručení | plnění smlouvy (informace o placené službě); lze vypnout v nastavení účtu | spolu s účtem; záznamy o doručení nejvýše 12 měsíců |
+| Upozornění na doménu firmy po automatickém schválení | název firmy, doména, datum | oprávněný zájem (ochrana před vydáváním se za cizí firmu) | spolu se záznamem o žádosti |
 | Čekací listina | e-mail, zda jste firma, nebo jednotlivec, nepovinný název firmy, jazyk, čas a znění souhlasu | **souhlas** | do odvolání souhlasu, nejdéle 3 roky od jeho udělení; záznam o odhlášení po dobu nutnou k jeho prokázání |
-| Marketingové e-maily (např. upozornění na změnu pořadí, novinky) | e-mail, nastavení, čas a znění souhlasu, stav doručení | **samostatný souhlas** | do odvolání souhlasu |
+| Marketingové e-maily (novinky) | e-mail, nastavení, čas a znění souhlasu, stav doručení | **samostatný souhlas** | do odvolání souhlasu |
 | Země návštěvníka pro zobrazení na úvodní straně | zemi odvodí Cloudflare z IP adresy a použije se jen k sestavení odpovědi; **neukládáme ji** | oprávněný zájem | neuchovává se |
 | Provoz a bezpečnost webu | IP adresa, údaje o zařízení a prohlížeči, technické záznamy | oprávněný zájem | nejvýše 30 dnů |
 
@@ -90,7 +92,7 @@ Máte právo na **přístup** k údajům, na **opravu**, na **výmaz** (s výjim
 
 5.3. Máte právo podat **stížnost u dozorového úřadu**: Úřad pro ochranu osobních údajů, Pplk. Sochora 27, 170 00 Praha 7, www.uoou.gov.cz.
 
-5.4. Nepoužíváme rozhodování založené výhradně na automatizovaném zpracování s právními nebo obdobně významnými účinky. Pořadí se počítá podle zveřejněného pravidla z potvrzených plateb, ne z hodnocení vaší osoby.
+5.4. Nepoužíváme rozhodování založené výhradně na automatizovaném zpracování s právními nebo obdobně významnými účinky. Pořadí se počítá podle zveřejněného pravidla z potvrzených plateb, ne z hodnocení vaší osoby. Přihlášky mohou být schváleny automaticky, když všechny kontroly jednoznačně projdou; zamítnutí vždy rozhoduje člověk a o přezkoumání jakéhokoli automatického rozhodnutí člověkem můžete požádat na office@origintrophy.com.
 
 ## 6. Zabezpečení
 
@@ -112,7 +114,7 @@ O podstatné změně vás předem informujeme na webu nebo e-mailem. Aktuální 
 export const PRIVACY_EN=String.raw`
 # Privacy Policy
 
-Effective 19 October 2026. This is a translation; the Czech version prevails.
+Effective 26 October 2026. This is a translation; the Czech version prevails.
 
 ## 1. Controller
 
@@ -129,11 +131,13 @@ Effective 19 October 2026. This is a translation; the Czech version prevails.
 | Account and sign-in, e-mail verification, security | e-mail, password hash, verification data, security logs (for example failed sign-ins) | performance of contract; legitimate interest (security) | for the life of the account and 30 days after it is closed; security logs at most 12 months |
 | Company application and review | company name and details, country, sector, official website, representative's name and role, domain or work-email verification, approved logo, version of accepted terms | performance of contract (pre-contractual steps); legitimate interest (verifying authenticity, preventing abuse) | during the listing and 3 years after it ends |
 | Payments | amount, date, payment status, Stripe identifiers, price tier, refunds and disputes, billing details; **we do not store card numbers, Stripe processes them** | performance of contract; legal obligation (accounting, tax) | tax and accounting records 10 years |
-| Ranking and audit trail | support, ranking recalculations, operator decisions | legitimate interest (transparency, fraud prevention); legal obligation | while the board exists and 3 years after |
+| Ranking and audit trail | support, ranking recalculations, operator decisions | legitimate interest (transparency, fraud prevention); legal obligation | 10 years after the payment the record relates to |
 | Support and refunds | message content, e-mail, request details | performance of contract; legitimate interest | 3 years after resolution |
 | Service e-mails (verification, payments, security, application status) | e-mail, message content, delivery status | performance of contract; legitimate interest | with the account; delivery records at most 12 months |
+| Ranking notices to company members (overtaken, top three, number one) | e-mail, company name, position, delivery status | performance of contract (information about the paid service); can be switched off in account settings | with the account; delivery records at most 12 months |
+| Notice to the company's own domain after automatic approval | company name, domain, date | legitimate interest (preventing impersonation) | with the application record |
 | Waitlist | e-mail, whether you are a company or an individual, optional company name, language, time and wording of consent | **consent** | until consent is withdrawn, at most 3 years from when it was given; a record of unsubscribing as long as needed to evidence it |
-| Marketing e-mails (for example ranking changes, news) | e-mail, preferences, time and wording of consent, delivery status | **separate consent** | until consent is withdrawn |
+| Marketing e-mails (news) | e-mail, preferences, time and wording of consent, delivery status | **separate consent** | until consent is withdrawn |
 | Visitor country shown on the home page | Cloudflare derives the country from the IP address and it is used only to build the response; **we do not store it** | legitimate interest | not retained |
 | Site operation and security | IP address, device and browser data, technical logs | legitimate interest | at most 30 days |
 
@@ -176,7 +180,7 @@ You have the right to **access** your data, to **rectification**, to **erasure**
 
 5.3. You have the right to **lodge a complaint with a supervisory authority**: in the Czech Republic, the Office for Personal Data Protection (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Prague 7, www.uoou.gov.cz, or the authority where you live.
 
-5.4. We do not make decisions based solely on automated processing with legal or similarly significant effects. The ranking is calculated by the published rule from confirmed payments, not from an assessment of you.
+5.4. We do not make decisions based solely on automated processing with legal or similarly significant effects. The ranking is calculated by the published rule from confirmed payments, not from an assessment of you. Applications may be approved automatically when all checks clearly pass; a rejection is always decided by a person, and you can ask for any automatic decision to be reviewed by a person at office@origintrophy.com.
 
 ## 6. Security
 

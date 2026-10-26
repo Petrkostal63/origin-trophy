@@ -67,6 +67,8 @@ eligibilityText: Partisipasi berbayar memerlukan email kerja terverifikasi, peni
 refundsText: Versi ini tidak menerima pembayaran. Ketentuan pengembalian, pembatalan, faktur, dan pajak akan terbit sebelum pembayaran. Pengembalian dan sanggahan yang dikonfirmasi menghapus dukungan terkait yang tidak memenuhi syarat; riwayat audit tetap disimpan.
 verificationText: Kontrol email, hubungan domain, data badan hukum, dan wewenang perwakilan merupakan pemeriksaan terpisah. Email terverifikasi saja tidak membuktikan kewenangan perusahaan. Profil terverifikasi menandakan peninjauan platform selesai, bukan penilaian independen kualitas, solvabilitas, atau kinerja kompetitif.
 position: Posisi bersponsor
+bestPosition: Posisi terbaik yang dicapai
+latestMoves: Pergerakan terbaru
 company: Perusahaan
 support: Dukungan yang memenuhi syarat
 companyCount: Perusahaan
@@ -144,7 +146,7 @@ foundingOpen: Tempat Founding Ten yang tersisa
 heroEyebrow: MUSIM PENDIRI
 homeTitleA: Terlihat lebih dulu
 homeTitleB: daripada pesaingmu.
-homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih tinggi. Posisi bisa dibeli, kualitas tidak. Games akan berbeda: kemampuan yang menentukan, bukan uang.
+homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih tinggi. Posisi bisa dibeli, kualitas tidak.
 claim: Ambil tempatmu
 seeBoard: Lihat peringkat
 foundingTitle: {limit} perusahaan pertama mulai EUR {first}. Lalu {next}, lalu {later}.

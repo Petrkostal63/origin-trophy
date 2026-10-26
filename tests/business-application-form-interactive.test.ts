@@ -147,19 +147,24 @@ test("editing a confirmed detail shuts submission until it is confirmed again",(
 });
 
 test("pasted addresses are tidied when the field is left, and sent tidied",async()=>{
-  reset([{ok:true,status:200,data:{draft:draftOf({workEmailState:"unverified",workEmailVerifiedAt:null})}}]);
+  const saved={ok:true,status:200,data:{draft:draftOf({workEmailState:"unverified",workEmailVerifiedAt:null})}} as Reply;
+  reset([saved,saved,saved]);
+  // Leaving a field also saves it; let that save finish before the next step.
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
   const draft=draftOf({workEmailState:"unverified",workEmailVerifiedAt:null,domain:null,workEmail:null,website:null,
     attestedAt:null,attestationVersion:null});
   let tree=render({initialDraft:draft});
   type(tree,"domain","  https://WWW.Acme.test/about?x=1 ");
   tree=render({initialDraft:draft});
   leave(tree,"domain");
+  await settle();
   tree=render({initialDraft:draft});
   assert.equal(named(tree,"domain").props!.value,"acme.test");
 
   type(tree,"website","acme.test/team");
   tree=render({initialDraft:draft});
   leave(tree,"website");
+  await settle();
   tree=render({initialDraft:draft});
   assert.equal(named(tree,"website").props!.value,"https://acme.test/team");
 
@@ -169,7 +174,8 @@ test("pasted addresses are tidied when the field is left, and sent tidied",async
   tree=render({initialDraft:draft});
   const form=find(tree,node=>node.type==="form"&&typeof node.props?.onSubmit==="function")!;
   await (form.props!.onSubmit as (event:{preventDefault:()=>void})=>Promise<void>)({preventDefault(){}});
-  const sent=posts.find(post=>post.path==="/api/business/application");
+  // Leaving a field saves on its own now; the explicit save is the last post.
+  const sent=posts.findLast(post=>post.path==="/api/business/application");
   assert.ok(sent);
   const fields=sent.payload.fields as Record<string,unknown>;
   assert.equal(fields.domain,"acme.test");
@@ -208,4 +214,20 @@ test("missing fields are listed by their on-screen names, in the visitor's langu
   const tree=render({initialDraft:draft,messages:cs});
   assert.ok(has(tree,`${cs.missing} ${cs.legalName}, ${cs.sector}`));
   assert.equal(has(tree,"legalName"),false,"no raw field key is shown to the person");
+});
+
+test("what still blocks submitting is listed item by item, each a jump to where it is fixed",()=>{
+  reset();
+  const draft=draftOf({workEmailState:"unverified",workEmailVerifiedAt:null,attestedAt:null,attestationVersion:null,sector:""});
+  const tree=render({initialDraft:draft});
+  const steps=find(tree,node=>node.type==="ul"&&node.props?.className==="flow-missing")!;
+  assert.ok(steps,"the list is shown");
+  const labels=text(steps);
+  for(const expected of [en.submitNeedsAttestation,en.submitNeedsWorkEmail,en.termsRequired])
+    assert.ok(labels.includes(expected),expected);
+  assert.equal(has(tree,en.submitBlocked),false,"no generic line any more");
+  reset();
+  const ready=render({initialDraft:draftOf()});
+  const left=text(find(ready,node=>node.type==="ul"&&node.props?.className==="flow-missing"));
+  assert.equal(left,en.termsRequired,"a ready application only waits for the terms");
 });

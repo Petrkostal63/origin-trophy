@@ -7,7 +7,7 @@ original:"Leggi la versione che fa fede",
 privacy:String.raw`
 # Informativa sulla privacy
 
-In vigore dal 19 ottobre 2026. Questa è una traduzione; prevale la versione ceca.
+In vigore dal 26 ottobre 2026. Questa è una traduzione; prevale la versione ceca.
 
 ## 1. Titolare del trattamento
 
@@ -24,11 +24,13 @@ In vigore dal 19 ottobre 2026. Questa è una traduzione; prevale la versione cec
 | Account e accesso, verifica dell'e-mail, sicurezza | e-mail, hash della password, dati di verifica, registri di sicurezza (ad esempio accessi falliti) | esecuzione del contratto; legittimo interesse (sicurezza) | per la durata dell'account e 30 giorni dopo la chiusura; registri di sicurezza al massimo 12 mesi |
 | Domanda dell'azienda e revisione | nome e dati dell'azienda, paese, settore, sito ufficiale, nome e ruolo del rappresentante, verifica del dominio o dell'e-mail di lavoro, logo approvato, versione delle condizioni accettate | esecuzione del contratto (misure precontrattuali); legittimo interesse (verifica dell'autenticità, prevenzione degli abusi) | per la durata dell'inserimento e 3 anni dopo la fine |
 | Pagamenti | importo, data, stato del pagamento, identificativi Stripe, fascia di prezzo, rimborsi e contestazioni, dati di fatturazione; **non conserviamo i numeri di carta, li tratta Stripe** | esecuzione del contratto; obbligo di legge (contabilità, fisco) | documenti fiscali e contabili 10 anni |
-| Classifica e traccia di audit | sostegno, ricalcoli della classifica, decisioni dell'operatore | legittimo interesse (trasparenza, prevenzione delle frodi); obbligo di legge | finché esiste la bacheca e 3 anni dopo |
+| Classifica e traccia di audit | sostegno, ricalcoli della classifica, decisioni dell'operatore | legittimo interesse (trasparenza, prevenzione delle frodi); obbligo di legge | 10 anni dopo il pagamento a cui si riferisce il dato |
 | Assistenza e rimborsi | contenuto del messaggio, e-mail, dettagli della richiesta | esecuzione del contratto; legittimo interesse | 3 anni dopo la risoluzione |
 | E-mail di servizio (verifica, pagamenti, sicurezza, stato della domanda) | e-mail, contenuto del messaggio, stato di consegna | esecuzione del contratto; legittimo interesse | con l'account; registri di consegna al massimo 12 mesi |
+| Avvisi di classifica ai membri dell'azienda (superata, prime tre, primo posto) | e-mail, nome dell'azienda, posizione, stato di consegna | esecuzione del contratto (informazioni sul servizio pagato); disattivabile nelle impostazioni | con l'account; dati di consegna al massimo 12 mesi |
+| Avviso al dominio dell'azienda dopo approvazione automatica | nome dell'azienda, dominio, data | legittimo interesse (prevenire il furto d'identità) | con la pratica della domanda |
 | Lista d'attesa | e-mail, se sei un'azienda o un privato, nome dell'azienda facoltativo, lingua, data e testo del consenso | **consenso** | fino alla revoca del consenso, al massimo 3 anni da quando è stato dato; traccia della disiscrizione per il tempo necessario a dimostrarla |
-| E-mail di marketing (ad esempio variazioni di classifica, novità) | e-mail, preferenze, data e testo del consenso, stato di consegna | **consenso separato** | fino alla revoca del consenso |
+| E-mail di marketing (novità) | e-mail, preferenze, data e testo del consenso, stato di consegna | **consenso separato** | fino alla revoca del consenso |
 | Paese del visitatore mostrato nella home page | Cloudflare ricava il paese dall'indirizzo IP e serve solo a costruire la risposta; **non lo conserviamo** | legittimo interesse | non conservato |
 | Funzionamento e sicurezza del sito | indirizzo IP, dati del dispositivo e del browser, registri tecnici | legittimo interesse | al massimo 30 giorni |
 
@@ -71,7 +73,7 @@ Hai il diritto di **accesso** ai tuoi dati, di **rettifica**, di **cancellazione
 
 5.3. Hai il diritto di **proporre reclamo a un'autorità di controllo**: nella Repubblica Ceca l'Ufficio per la protezione dei dati personali (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Praga 7, www.uoou.gov.cz, oppure l'autorità del luogo in cui vivi.
 
-5.4. Non prendiamo decisioni basate unicamente su un trattamento automatizzato con effetti giuridici o similmente significativi. La classifica è calcolata secondo la regola pubblicata a partire da pagamenti confermati, non da una valutazione su di te.
+5.4. Non prendiamo decisioni basate unicamente su un trattamento automatizzato con effetti giuridici o similmente significativi. La classifica è calcolata secondo la regola pubblicata a partire da pagamenti confermati, non da una valutazione su di te. Le domande possono essere approvate automaticamente quando tutti i controlli sono chiaramente superati; un rifiuto è sempre deciso da una persona e puoi chiedere a office@origintrophy.com che una persona riesamini qualsiasi decisione automatica.
 
 ## 6. Sicurezza
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Informativa commerciale
 
-In vigore dal 15 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
+In vigore dal 26 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
 
 ## Cos'è la bacheca sponsorizzata
 
@@ -117,17 +119,17 @@ La pubblicità è separata dal sostegno alla bacheca. Comprare pubblicità non s
 
 ## Operatore
 
-Origin Trophy è gestito da Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Repubblica Ceca. Contatto: office@origintrophy.com.
+Origin Trophy è gestito da Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Repubblica Ceca. Contatto: office@origintrophy.com. Iscritto nel registro delle imprese individuali ceco.
 `,
 preseason:String.raw`
 # Regole della pre-stagione
 
-In vigore dal 15 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
+In vigore dal 26 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
 
 ## Chi può partecipare
 
 - Un'azienda con e-mail di lavoro verificata, dati verificati e una persona autorizzata a rappresentarla.
-- Una persona esamina e approva ogni domanda prima del pagamento. Senza approvazione non è possibile pagare.
+- Ogni domanda viene verificata prima del pagamento: è approvata automaticamente quando tutti i controlli automatici sono chiaramente superati; altrimenti decide una persona. Senza approvazione non è possibile pagare.
 - Solo chi è autorizzato a rappresentare un'azienda può presentare domanda per essa, ed è responsabile dei dati inviati.
 
 ## Ingresso e importi minimi
@@ -161,7 +163,7 @@ Possiamo modificare queste regole per i pagamenti futuri e annunceremo una modif
 refunds:String.raw`
 # Rimborsi e annullamento
 
-In vigore dal 15 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
+In vigore dal 26 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
 
 ## Quando si aprono i pagamenti
 
@@ -191,7 +193,7 @@ Se un'azienda contesta un pagamento presso la propria banca, il sostegno continu
 
 ## Contatto
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Repubblica Ceca, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Repubblica Ceca, office@origintrophy.com. Iscritto nel registro delle imprese individuali ceco.
 `,
 verification:String.raw`
 # Verifica delle aziende
@@ -236,7 +238,7 @@ Se scopriamo che i dati sono falsi o che qualcuno ha presentato domanda senza av
 prohibited:String.raw`
 # Settori e contenuti vietati
 
-In vigore dal 25 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
+In vigore dal 26 ottobre 2026. Prevale la versione ceca; questa è una traduzione.
 
 ## Aziende che non possono entrare nella classifica
 
@@ -264,11 +266,12 @@ In vigore dal 25 ottobre 2026. Prevale la versione ceca; questa è una traduzion
 
 - Rifiutiamo la domanda, nascondiamo il profilo dell'azienda o la rimuoviamo dalla classifica.
 - Se l'azienda non ha violato queste regole, rimborsiamo secondo la politica di rimborso.
+- Se rimuoviamo un'azienda perché ha violato queste regole, il servizio termina e i suoi pagamenti non vengono rimborsati, salvo la parte del servizio non ancora fornita quando la legge impone un rimborso.
 - Se un'azienda contesta un pagamento alla propria banca, resta valida la regola della politica di rimborso: il sostegno conta fino alla decisione della contestazione e viene rimosso se l'azienda vince.
 
 ## Come segnalare
 
-Se vedi un'azienda o un contenuto che viola queste regole, scrivi a office@origintrophy.com.
+Se vedi un'azienda o un contenuto che viola queste regole, scrivi a office@origintrophy.com, il nostro punto di contatto unico ai sensi del Regolamento UE sui servizi digitali (in ceco o inglese). Indica il link della pagina, cosa non va e perché, e il tuo nome ed e-mail. Confermiamo la ricezione e decidiamo; se nascondiamo o rimuoviamo qualcosa, ne comunichiamo il motivo all'azienda, che può chiedere un riesame.
 `,
 },
 terms:{

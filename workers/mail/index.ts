@@ -3,12 +3,17 @@ import { AesGcmSecretProtector } from "../../lib/auth/secret-protector.ts";
 import { BusinessOnboardingService } from "../../lib/business/onboarding.ts";
 import { createApplicationMailSender } from "../../lib/email/application-mail.ts";
 import { createPaymentMailSender } from "../../lib/email/payment-mail.ts";
+import { createRankingMailSender } from "../../lib/email/ranking-mail.ts";
+import { opsAlertSender, runOpsAlert } from "../../lib/email/ops-alert.ts";
+import { deliverListingNotices, listingNoticeSender, projectListingNotices } from "../../lib/email/listing-notice.ts";
+import { deliverWeeklyRecaps, projectWeeklyRecaps, weeklyRecapSender } from "../../lib/email/weekly-recap.ts";
+import { deliverModerationNotices, moderationNoticeSender, projectModerationNotices } from "../../lib/email/moderation-notice.ts";
 import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
 import { createWaitlistMailSender } from "../../lib/waitlist/mail.ts";
 import { SqlMailRequestStore } from "../../lib/email/provider-requests.ts";
 import { readMailConfig, type MailEnvironment } from "../../lib/email/config.ts";
 import {
-  drainApplicationMail, drainAuthMail, drainPaymentMail, drainWaitlistMail, handleMailBatch, type MailServices,
+  drainApplicationMail, drainAuthMail, drainPaymentMail, drainRankingMail, drainWaitlistMail, handleMailBatch, type MailServices,
 } from "../../lib/email/mail-consumer.ts";
 import type { Database } from "../../lib/preseason/repository.ts";
 import { sweepAutoReview } from "../../lib/business/auto-review-sweep.ts";
@@ -69,6 +74,7 @@ export async function mailWorkerSetup(env:MailWorkerEnv):Promise<MailWorkerSetup
     applicationSender:createApplicationMailSender(env,{requests}),
     waitlistSender:createWaitlistMailSender(env,{requests}),
     paymentSender:createPaymentMailSender(env,{requests}),
+    rankingSender:createRankingMailSender(env,{requests}),
   }};
 }
 
@@ -135,4 +141,30 @@ async function drainMail(env:MailWorkerEnv):Promise<void> {
     const drain=await drainPaymentMail(now,setup.services);
     console.log(JSON.stringify({event:"mail.payment_drain",...drain}));
   } catch { console.error(JSON.stringify({event:"mail.payment_drain.failed"})); }
+  try {
+    const drain=await drainRankingMail(now,setup.services);
+    console.log(JSON.stringify({event:"mail.ranking_drain",...drain}));
+  } catch { console.error(JSON.stringify({event:"mail.ranking_drain.failed"})); }
+  try {
+    const db=env.DB as unknown as Database;
+    const projected=await projectListingNotices(db,now);
+    const sent=await deliverListingNotices(db,now,listingNoticeSender(env));
+    if(projected||sent.delivered||sent.failed||sent.cancelled)console.log(JSON.stringify({event:"mail.listing_notice",projected,...sent}));
+  } catch { console.error(JSON.stringify({event:"mail.listing_notice.failed"})); }
+  try {
+    const db=env.DB as unknown as Database;
+    const projected=await projectModerationNotices(db,now);
+    const sent=await deliverModerationNotices(db,now,moderationNoticeSender(env));
+    if(projected||sent.delivered||sent.failed||sent.cancelled)console.log(JSON.stringify({event:"mail.moderation_notice",projected,...sent}));
+  } catch { console.error(JSON.stringify({event:"mail.moderation_notice.failed"})); }
+  try {
+    const db=env.DB as unknown as Database;
+    const projected=await projectWeeklyRecaps(db,now);
+    const sent=await deliverWeeklyRecaps(db,now,weeklyRecapSender(env));
+    if(projected||sent.delivered||sent.failed||sent.cancelled)console.log(JSON.stringify({event:"mail.weekly_recap",projected,...sent}));
+  } catch { console.error(JSON.stringify({event:"mail.weekly_recap.failed"})); }
+  try {
+    const alert=await runOpsAlert(env.DB as unknown as Database,now,opsAlertSender(env));
+    if(alert.status!=="healthy"&&alert.status!=="already_sent")console.log(JSON.stringify({event:"ops.alert",...alert}));
+  } catch { console.error(JSON.stringify({event:"ops.alert.failed"})); }
 }

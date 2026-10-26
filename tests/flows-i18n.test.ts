@@ -191,6 +191,7 @@ const STUBS:Record<string,string>={
   "@/lib/business/server":`
     export async function readDraftFor(){ return null; }
     export async function readCompanyProfileFor(){ return null; }
+    export async function readOutboundFor(){ return null; }
     export async function readBrandAssetFor(){ return null; }
     export async function readPaymentStepFor(){ return null; }
     export async function readEntryQuoteFor(){ return null; }
@@ -297,7 +298,7 @@ test("the Czech Business application page is Czech, with format placeholders and
     "displayName","domain","domainHint","workEmail","workEmailHint","country","countryHint","sector","website",
     "websiteHint","summary","summaryHint","attestation","saveDraft","claimTitle","claimIntro","claimSend",
     "manualTitle","manualReason","submitTitle","termsTitle","termsLead","termsReadLink","submitCta",
-    "submitBlocked","brandNotYetTitle","brandNotYet","paymentTitle","paymentNotYet"] as const)
+    "submitNeedsWorkEmail","brandNotYetTitle","brandNotYet","paymentTitle","paymentNotYet"] as const)
     assert.ok(html.includes(esc(cs[key])),`Czech ${key}: ${cs[key]}`);
   for(const key of ["applicationTitle","legalName","domainHint","websiteHint","attestation","saveDraft",
     "claimTitle","manualTitle","submitTitle","submitCta","brandNotYet","paymentNotYet"] as const)

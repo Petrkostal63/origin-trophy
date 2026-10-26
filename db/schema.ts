@@ -362,6 +362,39 @@ export const paymentMailOutbox = sqliteTable("payment_mail_outbox", {
   check("payment_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`),
   check("payment_mail_outbox_locale",sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`)]);
 
+// Ranking movement mail (P0.4, migration 0039): projected from rank events in
+// `participant_events` (lib/email/ranking-mail.ts), one row per (event, member).
+// Rows not sent because of the per-company rate limit or a preference stay as
+// 'skipped' with their reason.
+export const rankingMailOutbox = sqliteTable("ranking_mail_outbox", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(), universeId: text("universe_id").notNull(),
+  participantId: text("participant_id").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), mode: text("mode").notNull(), purpose: text("purpose").notNull(),
+  recipientEmail: text("recipient_email").notNull(), companyName: text("company_name").notNull(),
+  position: integer("position"), deliveryKey: text("delivery_key").notNull(),
+  state: text("state").notNull().default("pending"), skipReason: text("skip_reason"),
+  attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
+  providerMessageId: text("provider_message_id"), templateVersion: text("template_version"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+  locale: text("locale").notNull().default("en"),
+}, t => [uniqueIndex("ranking_mail_outbox_event").on(t.eventId,t.accountId),
+  uniqueIndex("ranking_mail_outbox_delivery_key").on(t.deliveryKey),
+  index("ranking_mail_outbox_pending").on(t.state,t.createdAt),
+  index("ranking_mail_outbox_recent").on(t.companyId,t.accountId,t.eventAt),
+  index("ranking_mail_outbox_provider_message").on(t.providerMessageId),
+  check("ranking_mail_outbox_mode",sql`${t.mode} IN ('test','live')`),
+  check("ranking_mail_outbox_purpose",sql`${t.purpose} IN ('ranking_overtaken','ranking_entered_top_three','ranking_new_number_one','ranking_left_top_three')`),
+  check("ranking_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','cancelled','skipped')`),
+  check("ranking_mail_outbox_skip",sql`(${t.state} = 'skipped') = (${t.skipReason} IS NOT NULL)`),
+  check("ranking_mail_outbox_skip_reason",sql`${t.skipReason} IS NULL OR ${t.skipReason} IN ('rate_limited','preference_off','no_position')`),
+  check("ranking_mail_outbox_sendable",sql`${t.state} IN ('skipped','cancelled') OR ${t.position} IS NOT NULL`),
+  check("ranking_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("ranking_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`),
+  check("ranking_mail_outbox_locale",sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`)]);
+
 // Persistent rate-limit counters. A purely in-memory limiter would reset on
 // every isolate recycle and would not be shared between them, so it cannot
 // protect anything on a serverless edge runtime.
@@ -1141,3 +1174,69 @@ export const autoReviewRuns=sqliteTable("auto_review_runs",{
   applicationId:text("application_id").primaryKey().references(()=>applications.id),
   attempts:integer("attempts").notNull(),lastStartedAt:integer("last_started_at").notNull(),
 },t=>[check("auto_review_runs_attempts",sql`${t.attempts} BETWEEN 1 AND 10`)]);
+
+// Daily operations alert to the founder (migration 0040, lib/email/ops-alert.ts).
+export const opsAlerts = sqliteTable("ops_alerts", {
+  day: text("day").primaryKey(), summary: text("summary").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  providerMessageId: text("provider_message_id"),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [check("ops_alerts_day",sql`length(${t.day}) IN (10,12)`),
+  check("ops_alerts_state",sql`${t.state} IN ('pending','sent','failed')`),
+  check("ops_alerts_attempts",sql`${t.attempts} >= 0`)]);
+
+// Listing notice to the company's own domain after a domain-basis automatic
+// approval (migration 0041, lib/email/listing-notice.ts). One row per company.
+export const listingNoticeOutbox = sqliteTable("listing_notice_outbox", {
+  id: text("id").primaryKey(), companyId: text("company_id").notNull(), applicationId: text("application_id").notNull(),
+  recipientEmail: text("recipient_email").notNull(), companyName: text("company_name").notNull(), domain: text("domain").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"), providerMessageId: text("provider_message_id"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(), createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("listing_notice_company").on(t.companyId), index("listing_notice_pending").on(t.state,t.createdAt),
+  index("listing_notice_provider_message").on(t.providerMessageId),
+  check("listing_notice_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("listing_notice_attempts",sql`${t.attempts} >= 0`),
+  check("listing_notice_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// Statement of reasons to company members when a profile is hidden or restored
+// (migration 0042, lib/email/moderation-notice.ts). One row per (event, member).
+export const moderationNoticeOutbox = sqliteTable("moderation_notice_outbox", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), action: text("action").notNull(), recipientEmail: text("recipient_email").notNull(),
+  companyName: text("company_name").notNull(), reason: text("reason"),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"), providerMessageId: text("provider_message_id"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(), createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("moderation_notice_event").on(t.eventId,t.accountId), index("moderation_notice_pending").on(t.state,t.createdAt),
+  index("moderation_notice_provider_message").on(t.providerMessageId),
+  check("moderation_notice_action",sql`${t.action} IN ('hidden','restored')`),
+  check("moderation_notice_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("moderation_notice_attempts",sql`${t.attempts} >= 0`),
+  check("moderation_notice_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// Aggregate visits a company profile sends to the company's own links
+// (migration 0043, lib/business/outbound.ts). Counts only, per company and day.
+export const outboundClicks = sqliteTable("outbound_clicks", {
+  companyId: text("company_id").notNull(), day: text("day").notNull(), clicks: integer("clicks").notNull().default(0),
+}, t => [primaryKey({columns:[t.companyId,t.day]}), check("outbound_clicks_day",sql`length(${t.day}) = 10`),
+  check("outbound_clicks_count",sql`${t.clicks} >= 0`)]);
+
+// Weekly recap to company members (migration 0044, lib/email/weekly-recap.ts). One row per (week, company, member).
+export const weeklyRecapOutbox = sqliteTable("weekly_recap_outbox", {
+  id: text("id").primaryKey(), week: text("week").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), recipientEmail: text("recipient_email").notNull(),
+  companyName: text("company_name").notNull(), rank: integer("rank").notNull(), previousRank: integer("previous_rank"),
+  clicks: integer("clicks").notNull().default(0),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"), providerMessageId: text("provider_message_id"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("weekly_recap_member_week").on(t.week,t.companyId,t.accountId), index("weekly_recap_pending").on(t.state,t.createdAt),
+  index("weekly_recap_provider_message").on(t.providerMessageId),
+  check("weekly_recap_week",sql`length(${t.week}) = 8`),
+  check("weekly_recap_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("weekly_recap_attempts",sql`${t.attempts} >= 0`),
+  check("weekly_recap_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
