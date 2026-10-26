@@ -89,14 +89,14 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
     {/* The payment step, reported from the server's own unlock decision, with
         the test-mode checkout when the server says it may open, and plainly
         what is still missing when it may not. */}
-    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t}/>
+    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t} czech={locale==="cs"}/>
     {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}
       share={profile?.slug&&!rank.test?{path:`/companies/${encodeURIComponent(profile.slug)}`,
         card:`/api/share/${encodeURIComponent(profile.slug)}?moment=auto`,
         text:`${ownName} · ${site.position} #${rank.rank} · Origin Trophy`,
         copy:{share:site.share,copy:site.copyLink,copied:site.linkCopied,newTab:site.newTab}}:null}/>}
 
-    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t} pass={(()=>{const own=rank?.rows.find(row=>row.own);const gap=own?passGap(rank?.rows.find(row=>row.rank===own.rank-1),own):null;
+    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t} czech={locale==="cs"} pass={(()=>{const own=rank?.rows.find(row=>row.own);const gap=own?passGap(rank?.rows.find(row=>row.rank===own.rank-1),own):null;
       return own&&gap!==null?{rank:own.rank-1,minor:gap}:null;})()}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
