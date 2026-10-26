@@ -477,7 +477,7 @@ html[dir="rtl"] .share-bar-main { letter-spacing:0; }
 }
 /* Credit for the sky's imagery - present because the licence asks for it, quiet
    because it is not the point of the page. */
-footer .sky-credit { flex-basis:100%; margin:14px 0 0; font-size:.62rem; letter-spacing:.04em; color:#6d7080; }
+footer .sky-credit { flex-basis:100%; margin:14px 0 0; font-size:.62rem; letter-spacing:.04em; color:#8a8d9c; }
 footer .sky-credit a { color:inherit; text-decoration:underline; text-underline-offset:2px; }
 
 /* Taking hold of the sky (orbital-planet.tsx). A drag turns the camera round
@@ -1224,3 +1224,6 @@ body:has(.how-page) .site-header .nav-how { color:var(--gold); }
   .prestige-home .preseason-hero :is(p,small,span) { text-shadow:0 1px 2px #000,0 0 14px #000d; }
   .prestige-home .hero-note { color:#d4d5dc; }
 }
+
+/* The "try it with your name" control must show where keyboard focus is. */
+.perks-try:focus-visible { outline:2px solid #d8c27a; outline-offset:3px; }
