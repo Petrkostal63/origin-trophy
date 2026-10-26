@@ -1,5 +1,6 @@
 import { checkoutProvider, deploymentMode } from "./checkout-runtime.ts";
 import { publicBoard } from "../preseason/runtime.ts";
+import { outboundLast30Days } from "./outbound.ts";
 import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
@@ -177,4 +178,12 @@ export async function readBestRankFor(companyId:string):Promise<number|null> {
       WHERE bp.company_id=? AND u.mode='live' AND e.kind='highest_rank_reached'`).bind(companyId).first<{best:number|null}>();
     return row?.best==null?null:Number(row.best);
   } catch { return null; }
+}
+
+/** Visits the company's public links received through its listing in the last 30 days (lib/business/outbound.ts). */
+export async function readOutboundFor(companyId:string):Promise<number|null> {
+  const config=env as {DB?:D1Database};
+  if(!config.DB)return null;
+  try { return await outboundLast30Days(config.DB as unknown as Database,companyId,Date.now()); }
+  catch { return null; }
 }

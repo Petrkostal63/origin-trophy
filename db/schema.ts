@@ -1216,3 +1216,10 @@ export const moderationNoticeOutbox = sqliteTable("moderation_notice_outbox", {
   check("moderation_notice_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
   check("moderation_notice_attempts",sql`${t.attempts} >= 0`),
   check("moderation_notice_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// Aggregate visits a company profile sends to the company's own links
+// (migration 0043, lib/business/outbound.ts). Counts only, per company and day.
+export const outboundClicks = sqliteTable("outbound_clicks", {
+  companyId: text("company_id").notNull(), day: text("day").notNull(), clicks: integer("clicks").notNull().default(0),
+}, t => [primaryKey({columns:[t.companyId,t.day]}), check("outbound_clicks_day",sql`length(${t.day}) = 10`),
+  check("outbound_clicks_count",sql`${t.clicks} >= 0`)]);

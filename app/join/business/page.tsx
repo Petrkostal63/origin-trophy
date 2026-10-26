@@ -6,7 +6,7 @@ import { passGap } from "@/lib/rankings/view";
 import { revealCopy } from "@/lib/i18n/rank-reveal";
 import { RankReveal } from "@/components/rank-reveal";
 import { readViewer } from "@/lib/auth/viewer";
-import { readCompanyProfileFor } from "@/lib/business/server";
+import { readCompanyProfileFor, readOutboundFor } from "@/lib/business/server";
 import { profileCopy } from "@/lib/i18n/profile-copy";
 import { CompanyProfileEditor } from "@/components/company-profile-editor";
 import { readBrandAssetFor, readDraftFor, readEntryQuoteFor, readPaymentStepFor, readTopupQuoteFor } from "@/lib/business/server";
@@ -58,6 +58,7 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
   const ownName=rank?.rows.find(row=>row.own)?.name??null;
   // The company's own public profile, once it is approved (lib/business/profile.ts).
   const profile=draft?.companyId?await readCompanyProfileFor(viewer.accountId,draft.companyId):null;
+  const outbound=profile?.listed&&draft?.companyId?await readOutboundFor(draft.companyId):null;
 
   // A submitted application is no longer a form, so the page stops describing
   // itself as one rather than inviting somebody to come back and keep editing -
@@ -80,6 +81,8 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand} messages={t}/>
 
+    {profile?.listed&&draft?.companyId&&outbound!==null&&<p className="flow-note outbound-visits">
+      {profileCopy(locale).outboundVisits.replace("{n}",new Intl.NumberFormat(locale).format(outbound))}</p>}
     {profile&&draft?.companyId&&<CompanyProfileEditor companyId={draft.companyId} slug={profile.listed?profile.slug:null} initial={profile.profile}
       verified={profile.verified} copy={profileCopy(locale)}/>}
 

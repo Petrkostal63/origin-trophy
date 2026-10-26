@@ -43,7 +43,7 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
   const country=regionName(company.country,locale)??company.country;
   const around=surroundings(board.rows,company);
   return <main className="company-page"><SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink><div className="profile-grid"><section className="profile-main"><CompanyLogo logo={logo}/><p className="page-kicker"><bdi>{country}</bdi> · <bdi>{company.sector}</bdi></p><h1><bdi translate="no">{company.name}</bdi></h1><p className="profile-summary" dir="auto">{company.summary}</p><div className="profile-status"><span>{t.verification}</span><strong>{profile.basis==="domain"?pcopy.domainVerified:profile.basis==="register"?pcopy.registerVerified:t.verified}</strong>{profile.basis!=="review"&&<small className="profile-basis-note">{profile.basis==="domain"?pcopy.domainVerifiedNote:pcopy.registerVerifiedNote}</small>}</div>
-<CompanyProfilePublic profile={profile} copy={pcopy} locale={locale}/>
+<CompanyProfilePublic profile={profile} copy={pcopy} locale={locale} slug={company.slug}/>
       {moderator&&<>{profile.hidden&&<p className="flow-note">{pcopy.hiddenNote}</p>}
         <ProfileModeration companyId={company.id} hidden={profile.hidden} copy={pcopy.moderation}/></>}
     </section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{number.format(company.rank)}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div>{best!==null&&best<company.rank&&<div><span>{t.bestPosition}</span><b><bdi>#{number.format(best)}</bdi></b></div>}</aside></div>
