@@ -3,12 +3,15 @@ export const xml=(value:string)=>value.replace(/[&<>"']/g,char=>({"&":"&amp;","<
 /**
  * What a card celebrates beyond the position itself, only ever from real data:
  * `founding` for a company holding a confirmed live Founding Ten seat, `leader`
- * for the company at sponsored #1 right now. Callers decide eligibility from
+ * for the company at sponsored #1 right now, `country`/`sector` for the first in
+ * its country or sector. Callers decide eligibility from
  * the board; the card never claims it on its own.
  */
-export type ShareMoment={kind:"founding";ordinal:number;limit:number}|{kind:"leader"};
+export type ShareMoment={kind:"founding";ordinal:number;limit:number}|{kind:"leader"}|{kind:"country"|"sector";name:string};
 export function shareMomentLabel(moment:ShareMoment):string {
-  return moment.kind==="leader"?"NEW SPONSORED #1":`FOUNDING COMPANY NO. ${moment.ordinal} OF ${moment.limit}`;
+  if(moment.kind==="leader")return "NEW SPONSORED #1";
+  if("name" in moment)return `#1 IN ${Array.from(moment.name.toLocaleUpperCase("en")).slice(0,28).join("")}`;
+  return `FOUNDING COMPANY NO. ${moment.ordinal} OF ${moment.limit}`;
 }
 export function sponsoredShareCard(company:BoardRow,moment:ShareMoment|null=null) {
   const label=Array.from(company.name).slice(0,38).join("");

@@ -37,3 +37,10 @@ test("the podium card shows only real rows, in order, as a sponsored card",async
   assert.doesNotMatch(card,/Delta/);
   assert.match(card,/SPONSORED \/ COMMERCIAL/);
 });
+
+test("a country or sector milestone names it, upper-cased and bounded",()=>{
+  assert.equal(shareMomentLabel({kind:"country",name:"Germany"}),"#1 IN GERMANY");
+  assert.equal(shareMomentLabel({kind:"sector",name:"Manufacturing & <Industry>"}),"#1 IN MANUFACTURING & <INDUSTRY>");
+  const row={id:"x",slug:"x",name:"Acme",country:"DE",sector:"Tech",summary:"",website:null,verification:"verified" as const,rankingEligible:true,rank:4,supportMinor:2500,attainedAt:1};
+  assert.match(sponsoredShareCard(row,{kind:"sector",name:"<b>"}),/#1 IN &lt;B&gt;/,"escaped in the SVG");
+});

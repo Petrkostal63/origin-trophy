@@ -1,10 +1,13 @@
 import { publicBoard, repository } from "@/lib/preseason/runtime";
 import { sponsoredShareCard, type ShareMoment } from "@/lib/preseason/share";
+import { surroundings } from "@/lib/preseason/standings";
+import { regionName } from "@/lib/i18n/visitor-country";
 export const dynamic="force-dynamic";
 /**
- * The company's share card. `?moment=founding` and `?moment=leader` add the
+ * The company's share card. `?moment=founding|leader|country|sector` adds the
  * milestone, but only when the board backs it: a confirmed live Founding Ten
- * seat, or sponsored #1 right now. Otherwise the plain card is served.
+ * seat, sponsored #1 right now, or first in its country or sector. Otherwise the
+ * plain card is served.
  */
 export async function GET(request:Request,{params}:{params:Promise<{slug:string}>}) {
  const [{slug},board]=await Promise.all([params,publicBoard()]);
@@ -14,6 +17,9 @@ export async function GET(request:Request,{params}:{params:Promise<{slug:string}
  const asked=new URL(request.url).searchParams.get("moment");
  let moment:ShareMoment|null=null;
  if(asked==="leader"&&company.rank===1)moment={kind:"leader"};
+ const around=asked==="country"||asked==="sector"?surroundings(board.rows,company):null;
+ if(asked==="country"&&around?.countryPlace===1)moment={kind:"country",name:regionName(company.country,"en")??company.country};
+ if(asked==="sector"&&around?.sectorPlace===1)moment={kind:"sector",name:company.sector};
  if(asked==="founding") {
    try {
      const seats=await repository().foundingTenHolders({campaignId:"preseason",mode:"live"});
