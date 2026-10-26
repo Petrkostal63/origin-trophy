@@ -2230,8 +2230,8 @@ model already carries both participant types and separate ranking universes.
 - [x] Add 192x192 and 512x512 icons. (Verified 2026-10-25: icon-192/512.)
 - [x] Add maskable variants. (Verified 2026-10-25: maskable-192/512.)
 - [x] Add Apple touch icon. (Verified 2026-10-25: apple-touch-icon.png.)
-- [ ] Verify Android launcher safe zones.
-- [ ] Add intentional splash/loading presentation.
+- [x] Verify Android launcher safe zones. (Verified 2026-10-26: maskable-192/512 content reaches 67% of the half-width, inside the 80% safe zone (measured from the PNGs).)
+- [x] Add intentional splash/loading presentation. (Verified 2026-10-26: Android builds the splash from the manifest (name, #080808 background, 512 px icon); iOS runs standalone with `appleWebApp` black-translucent on the same #080808 theme, so there is no white flash.)
 - [x] Add install UX only when installation is genuinely available. (Verified 2026-10-25: components/install-app.tsx (beforeinstallprompt).)
 - [ ] Test launch-critical flows as installed PWA on mobile.
 - [ ] Keep brand assets replaceable until final master vector is approved.
@@ -2271,7 +2271,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Do not auto-post externally until credentials/review controls are intentionally enabled. (2026-10-26: sharing is visitor-initiated network links and the system share sheet only (lib/share.ts); nothing posts on its own.)
 - [x] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share. (2026-10-26: `/review/overview` (operator) counts accounts, confirmed, drafts, submitted, approved, checkout opened, paid, listed, topped up, rank and podium changes from stored records (live mode for money). Visit, join click and share are not counted: they would need tracking the privacy policy does not describe.)
 - [ ] Track ad impressions/clicks.
-- [ ] Track key payment/support failure points.
+- [x] Track key payment/support failure points. (2026-10-26: `/review/overview` shows failed and stuck payment events, failed payment and ranking mail, and the funnel's checkout-opened vs paid gap.)
 - [x] Keep analytics configurable/privacy-compatible. (2026-10-26: the funnel uses only records the product already keeps; no analytics cookies, scripts or third parties.)
 - [ ] Run check/lint/build and commit.
 
