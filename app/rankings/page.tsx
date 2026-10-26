@@ -12,15 +12,19 @@ import { cleanQuery, matchesQuery, pageOfRank, paginate, seatNames, MAX_QUERY } 
 import { experienceLabels } from "@/lib/i18n/experience";
 import { getLanguage } from "@/lib/i18n/server";
 import { catalogs } from "@/lib/i18n/catalogs";
-import { visitorCountry } from "@/lib/i18n/visitor-country";
+import { regionName, visitorCountry } from "@/lib/i18n/visitor-country";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { companiesMetadata } from "@/lib/i18n/metadata";
 import { sectorKey } from "@/lib/preseason/standings";
 export const dynamic="force-dynamic";
-export async function generateMetadata():Promise<Metadata> {
-  const {t}=await getLanguage();
-  return companiesMetadata(t,t.boardDesc);
+export async function generateMetadata({searchParams}:{searchParams:Promise<{country?:string|string[]}>}):Promise<Metadata> {
+  const [{t,locale},query]=await Promise.all([getLanguage(),searchParams]);
+  // A country's board is its own page for search engines: named, with its own canonical address.
+  const code=typeof query.country==="string"&&/^[A-Z]{2}$/.test(query.country)?query.country:null;
+  const base=companiesMetadata(t,t.boardDesc);
+  if(!code)return {...base,alternates:{canonical:"/rankings"}};
+  return {...base,title:`${base.title} · ${regionName(code,locale)??code}`,alternates:{canonical:`/rankings?country=${code}`}};
 }
 /** Query parameters may repeat; use the first value, just like URLSearchParams.get. */
 const firstQueryValue=(value:unknown):string|undefined=>typeof value==="string"?value:Array.isArray(value)&&typeof value[0]==="string"?value[0]:undefined;
