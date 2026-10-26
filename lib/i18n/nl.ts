@@ -123,6 +123,7 @@ peopleEmptyDesc: Personen hebben een eigen ranglijst, nooit gemengd met bedrijve
 peopleOpening: Profielen voor personen openen binnenkort. U kunt nu al een account aanmaken. U zult zien.
 peopleCta: Account aanmaken
 peopleDisclosure: De positie weerspiegelt bevestigde meetellende betaalde promotionele steun, niet de waarde, het talent of de populariteit van een persoon. Meer steun betekent een hogere positie. Bij gelijke bedragen telt de vroegste bevestiging van het huidige totaal, daarna het profiel-ID. Terugbetalingen en terugboekingen verwijderen niet-meetellende steun. Betaling koopt geen Games-resultaat of jaarlijkse trofee.
+peopleReport: Gebruikt iemand uw naam of doet iemand zich voor als een ander? Schrijf naar office@origintrophy.com; we controleren het en verwijderen de naam zo nodig.
 disclosureLead: Ja, hier kunt u een positie kopen. Talent niet.
 visionImagine: Stel het u voor.
 visionFree: Wereldwijd is plaats één nog vrij.

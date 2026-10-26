@@ -10,7 +10,7 @@ Initial verdict: **CHANGES REQUIRED**. Verified holds: reviewer re-check inside 
 | 3 | SHOULD-FIX | Lost decision always reported as daily cap / revision conflict | Fixed: the cause is re-read (`whyLost`). |
 | 4 | SHOULD-FIX | Decision audit guard could match another decision in the same millisecond | Fixed: `review_mutation_id` column, guard on it. |
 | 5 | SHOULD-FIX | Stored display name is a copy | Follow-up: `reservation_id` is authoritative; the public reader (person board slice) must join the active reservation. |
-| 6 | SHOULD-FIX | Test gaps | Added: disabled reviewer, own profile, rejected entry, lost-update audit, released name, resubmit race. Endpoint-layer tests: follow-up. |
+| 6 | SHOULD-FIX | Test gaps | Added: disabled reviewer, own profile, rejected entry, lost-update audit, released name, resubmit race; endpoint layer (403 for non-reviewers, cross-site submit refused) in tests/person-profile-http.test.ts. |
 | 7 | NIT | Reviewer saw their own entry | Fixed: queue excludes it. |
 | 8 | NIT | Client bundle imported the service | Fixed: `lib/people/profile-shared.ts`. |
 | 9 | NIT | No rate limit / 503 on decisions | Fixed: `peopleReview` limit, try/catch. |

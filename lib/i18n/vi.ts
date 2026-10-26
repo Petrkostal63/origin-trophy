@@ -123,6 +123,7 @@ peopleEmptyDesc: Cá nhân có bảng xếp hạng riêng, không bao giờ tr�
 peopleOpening: Hồ sơ cá nhân sẽ sớm mở. Bạn đã có thể tạo tài khoản ngay bây giờ. Rồi bạn sẽ thấy.
 peopleCta: Tạo tài khoản
 peopleDisclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp lệ đã xác nhận, không phải giá trị, tài năng hay mức độ nổi tiếng của một người. Hỗ trợ nhiều hơn có vị trí cao hơn. Nếu bằng nhau, ưu tiên thời điểm xác nhận tổng hiện tại sớm hơn, rồi ID hồ sơ. Hoàn tiền và bồi hoàn loại bỏ hỗ trợ không hợp lệ. Thanh toán không mua được kết quả Games hay cúp thường niên.
+peopleReport: Có ai đang dùng tên của bạn hoặc mạo danh người khác? Hãy viết tới office@origintrophy.com; chúng tôi sẽ kiểm tra và gỡ tên nếu cần.
 disclosureLead: Đúng vậy, ở đây bạn có thể mua một vị trí. Tài năng thì không.
 visionImagine: Hãy hình dung.
 visionFree: Vị trí số một thế giới vẫn còn trống.

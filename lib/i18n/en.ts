@@ -88,6 +88,7 @@ export const en = {
   peopleOpening: "Profiles for individuals open soon. You can create your account already.",
   peopleCta: "Create an account",
   peopleDisclosure: "Position reflects total confirmed eligible paid promotional support, not a person’s worth, talent or popularity. Higher support means a higher sponsored position. Equal totals use the earlier time the current total was confirmed, then profile ID. Refunds and chargebacks remove ineligible support. Payment cannot buy future Games results or the annual Trophy.",
+  peopleReport: "Someone using your name, or pretending to be someone else? Write to office@origintrophy.com and we will review it and remove the name if needed.",
   disclosureLead: "Yes, you can buy a position here. Not talent.",
   visionImagine: "Picture it.",
   visionFree: "World number one is still free.",

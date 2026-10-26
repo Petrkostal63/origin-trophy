@@ -123,6 +123,7 @@ peopleEmptyDesc: Bireylerin kendi sıralaması vardır ve şirketlerle asla kar�
 peopleOpening: Bireysel profiller yakında açılıyor. Hesabınızı şimdiden oluşturabilirsiniz. Göreceksiniz.
 peopleCta: Hesap oluştur
 peopleDisclosure: Konum, bir kişinin değerini, yeteneğini veya popülerliğini değil onaylanmış uygun ücretli tanıtım desteğini yansıtır. Daha fazla destek daha yüksek konum demektir. Eşitlikte mevcut toplamın daha erken onaylandığı zaman, ardından profil kimliği kullanılır. İadeler ve ters ibrazlar uygun olmayan desteği kaldırır. Ödeme Games sonuçlarını veya yıllık kupayı satın alamaz.
+peopleReport: Biri adınızı mı kullanıyor ya da başkası gibi mi davranıyor? office@origintrophy.com adresine yazın; inceleyip gerekirse adı kaldırırız.
 disclosureLead: Evet, burada bir konum satın alabilirsiniz. Yetenek değil.
 visionImagine: Hayal edin.
 visionFree: Dünyada birinci sıra hâlâ boş.

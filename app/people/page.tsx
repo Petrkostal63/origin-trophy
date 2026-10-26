@@ -57,6 +57,8 @@ export default async function PeoplePage() {
         <div className="board-empty-copy"><p className="eyebrow">{t.chapter}</p><h2>{t.peopleEmpty}</h2><p>{t.peopleEmptyDesc}</p></div>
       </div>}
       <aside className="method-note"><span>{t.sponsored}</span><p><strong className="disclosure-lead">{t.disclosureLead}</strong> {t.peopleDisclosure}</p></aside>
+      {/* How a person whose name is misused reaches us; the operator release then withdraws the entry. */}
+      {board&&board.length>0&&<p className="flow-note">{t.peopleReport}</p>}
     </section>
   </main>;
 }
