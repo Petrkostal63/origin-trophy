@@ -2313,7 +2313,7 @@ model already carries both participant types and separate ranking universes.
 > no provider, schema, design/CSS, deployment or launch-completion change.
 
 
-- [ ] Full server-side authorization review.
+- [x] Full server-side authorization review. (2026-10-26, no findings. Inventory of all 52 `app/api` routes: every write goes through `guardMutation` (same origin and CSRF). Every company, review and operator write also goes through `requireVerifiedAccount`, the company or role checks inside its service, and a rate limit. The Stripe and Resend webhooks verify their signatures, and the OAuth callback is state-bound. The `/review`, `/operator/*`, `/admin` and `/account` pages resolve the viewer on the server and refuse with 404 or a redirect. Per-company membership and role checks are covered by tests/company-roles.test.ts and platform-roles.test.ts.)
 - [x] CSRF protection where applicable. (Verified 2026-10-26: lib/auth/csrf.ts on every cookie-authenticated write; tests/auth-http*.test.ts.)
 - [x] Sensitive-write rate limits. (Verified 2026-10-26: persistent `rate_limits` counters used by 28 lib modules (sign-in, sign-up, reset, application, claim, checkout).)
 - [x] Webhook signature verification for payment/email providers. (Verified 2026-10-26: Stripe `verifyTestWebhook` (lib/preseason/stripe-test.ts, stripe-webhook.ts); Resend Svix HMAC (tests/resend-webhook.test.ts).)
