@@ -68,6 +68,7 @@ refundsText: 이 버전은 결제를 받지 않습니다. 환불, 취소, 청구
 verificationText: 이메일함 관리, 기업 도메인 관계, 법인 정보 및 대표 권한은 별도 검사입니다. 이메일 확인만으로 기업 대표 권한이 증명되지는 않습니다. 검증된 프로필은 플랫폼 심사 완료를 뜻하며 품질, 지급 능력 또는 경쟁 실적에 대한 독립 평가가 아닙니다.
 position: 후원 순위
 bestPosition: 최고 달성 순위
+latestMoves: 최근 변동
 company: 기업
 support: 적격 지원금
 companyCount: 기업 수

@@ -68,6 +68,7 @@ refundsText: 本版本不收款。退款、取消、开票及税务条款将在�
 verificationText: 邮箱控制权、企业域名关联、法人资料及代表权限分别核查。邮箱验证本身不能证明代表企业的权限。已验证资料表示平台审核已完成，不代表对质量、偿付能力或竞技表现的独立评估。
 position: 赞助位置
 bestPosition: 达到的最佳名次
+latestMoves: 最新变动
 company: 企业
 support: 合格支持
 companyCount: 企业数量

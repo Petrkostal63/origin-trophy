@@ -2,7 +2,7 @@ import { SiteLink } from "@/components/site-link";
 import { ShareBar } from "@/components/share-bar";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { EntryTiers, FoundingHall, RankPerks } from "@/components/rankings-showcase";
-import { entryTiers, foundingHolders, foundingPlaces, liveEntryOrdinals, publicBoard } from "@/lib/preseason/runtime";
+import { entryTiers, foundingHolders, foundingPlaces, liveEntryOrdinals, publicBoard, recentBoardMoves } from "@/lib/preseason/runtime";
 import { tierAvailability } from "@/lib/preseason/rules";
 import { paymentsOpen } from "@/lib/preseason/payments-open";
 import { readViewer } from "@/lib/auth/viewer";
@@ -28,6 +28,8 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
   const [board,places,holders,tiers,query,{t,locale},requestHeaders,viewer]=await Promise.all([publicBoard(),foundingPlaces(),foundingHolders(),entryTiers(),searchParams,getLanguage(),headers(),readViewer()]);
   // Open places per price tier: real counts, and only once payments are open.
   const tierOpen=tiers&&paymentsOpen?tierAvailability(tiers,await liveEntryOrdinals()):null;
+  const moves=board.state==="ready"&&board.rows.length>0
+    ?(await recentBoardMoves()).filter(move=>board.rows.some(row=>row.slug===move.slug)):[];
   const filters={country:firstQueryValue(query.country),sector:firstQueryValue(query.sector)};
   const tools=boardToolsCopy(locale);
   const number=new Intl.NumberFormat(locale);
@@ -93,6 +95,14 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
       <SponsoredBoard rows={rows} state={board.state} podium={firstPage} logos={logos} ownId={ownId}
         emptyOverride={search?<p>{tools.none.replace("{q}",search)}</p>:undefined}/>
       {/* The podium as it stands, shared by the visitor with its card; only once a company is on the board. */}
+      {/* Real moves only, from recorded rank changes; the arrows need no translation. */}
+      {moves.length>0&&<section className="board-moves" aria-labelledby="board-moves-title">
+        <h2 id="board-moves-title">{t.latestMoves}</h2>
+        <ul>{moves.map(move=><li key={`${move.slug}-${move.at}-${move.to}`}>
+          <SiteLink href={`/companies/${encodeURIComponent(move.slug)}`}><bdi translate="no">{move.name}</bdi></SiteLink>
+          <span className={move.from===null||move.to<move.from?"board-move-up":"board-move-down"}><bdi>{move.from===null?"":`#${move.from} `}→ #{move.to}</bdi></span>
+        </li>)}</ul>
+      </section>}
       {board.state==="ready"&&board.rows.length>0&&<ShareBar path="/rankings" card="/api/podium-card"
         text={`${t.board} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied,newTab:t.newTab}}/>}
       {view.pages>1&&<nav className="rank-pages" aria-label={tools.pageOf.replace("{n}",number.format(view.page)).replace("{m}",number.format(view.pages))}>

@@ -68,6 +68,7 @@ refundsText: Deze versie neemt geen betalingen aan. Voorwaarden voor terugbetali
 verificationText: Postvakcontrole, domeinkoppeling, rechtspersoongegevens en vertegenwoordigingsbevoegdheid zijn afzonderlijke controles. Alleen een geverifieerd postvak bewijst geen bevoegdheid. Een geverifieerd profiel betekent afgeronde platformcontrole, geen onafhankelijke beoordeling van kwaliteit, solvabiliteit of wedstrijdprestaties.
 position: Gesponsorde positie
 bestPosition: Beste behaalde positie
+latestMoves: Laatste bewegingen
 company: Bedrijf
 support: Meetellende steun
 companyCount: Bedrijven

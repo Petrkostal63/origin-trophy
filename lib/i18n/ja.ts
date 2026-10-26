@@ -68,6 +68,7 @@ refundsText: この版は支払いを受け付けません。返金、キャン�
 verificationText: メールボックスの管理、企業ドメインとの関係、法人情報、代表権限は別々に確認します。メール確認だけでは企業の代表権限を証明できません。確認済み掲載はプラットフォーム審査の完了を示し、品質、支払能力、競技成績の独立評価ではありません。
 position: スポンサー順位
 bestPosition: これまでの最高順位
+latestMoves: 最近の変動
 company: 企業
 support: 対象支援額
 companyCount: 企業数

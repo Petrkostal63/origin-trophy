@@ -70,3 +70,24 @@ export async function liveEntryOrdinals():Promise<number[]> {
   try { return await repository().entryOrdinals({campaignId:"preseason",mode:"live"}); }
   catch { console.error("entry_ordinals_unavailable"); return []; }
 }
+
+export type BoardMove={slug:string;name:string;from:number|null;to:number;at:number};
+/**
+ * The latest rank changes on the live board, from recorded `rank_changed`
+ * events only (lib/preseason/rank-events.ts): real moves, never invented
+ * activity. The page lists only companies still on the board.
+ */
+export async function recentBoardMoves(limit=8):Promise<BoardMove[]> {
+  try {
+    const db=(env as {DB?:D1Database}).DB as unknown as Database|undefined;
+    if(!db)return [];
+    const rows=await db.prepare(`SELECT c.slug,c.name,json_extract(e.payload_json,'$.from') AS "from",
+        json_extract(e.payload_json,'$.to') AS "to",e.occurred_at AS at
+      FROM participant_events e JOIN ranking_universes u ON u.id=e.universe_id AND u.mode='live'
+      JOIN business_participants bp ON bp.participant_id=e.participant_id JOIN companies c ON c.id=bp.company_id
+      WHERE e.kind='rank_changed' AND json_extract(e.payload_json,'$.to') IS NOT NULL
+      ORDER BY e.occurred_at DESC,e.rowid DESC LIMIT ?`).bind(Math.min(Math.max(limit,1),20))
+      .all<{slug:string;name:string;from:number|null;to:number;at:number}>();
+    return rows.results.map(row=>({slug:row.slug,name:row.name,from:row.from==null?null:Number(row.from),to:Number(row.to),at:Number(row.at)}));
+  } catch { console.error("board_moves_unavailable"); return []; }
+}

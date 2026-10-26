@@ -68,6 +68,7 @@ refundsText: Diese Version nimmt keine Zahlungen an. Erstattungs-, Stornierungs-
 verificationText: Postfachkontrolle, Domainzugehörigkeit, Rechtsträgerdaten und Vertretungsberechtigung sind separate Prüfungen. Ein verifiziertes Postfach allein belegt keine Unternehmensvollmacht. Ein verifizierter Eintrag bedeutet eine abgeschlossene Plattformprüfung, keine unabhängige Bewertung von Qualität, Zahlungsfähigkeit oder Wettbewerbsleistung.
 position: Gesponserte Position
 bestPosition: Beste erreichte Position
+latestMoves: Letzte Bewegungen
 company: Unternehmen
 support: Anrechenbare Unterstützung
 companyCount: Unternehmen

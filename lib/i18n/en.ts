@@ -41,7 +41,7 @@ export const en = {
   eligibilityText: "Paid entry requires verified work email, company review and confirmation of representative authority. Final eligibility categories and campaign dates will be published before checkout opens.",
   refundsText: "No payment is collected by this release. Refund, cancellation, invoicing and tax terms will be published before checkout opens. Confirmed refunds and chargebacks remove corresponding ineligible support; payment and ranking audit history is retained.",
   verificationText: "Mailbox control, company-domain association, legal-entity details and representative authority are separate checks. A verified mailbox alone does not prove company authority. A verified listing means platform review was completed, not an independent assessment of quality, solvency or competitive performance.",
-  position: "Sponsored position", bestPosition: "Best position reached", company: "Company", support: "Eligible support", companyCount: "Companies",
+  position: "Sponsored position", bestPosition: "Best position reached", latestMoves: "Latest moves", company: "Company", support: "Eligible support", companyCount: "Companies",
   clear: "Clear filters", filtered: "Filtered view · Positions retain their world rank",
   back: "Back", download: "Download sponsored visibility card", verified: "Verified company",
   countriesDesc: "Explore confirmed sponsored visibility by company country.", sectorsDesc: "Explore confirmed sponsored visibility by company sector.",

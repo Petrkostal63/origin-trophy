@@ -68,6 +68,7 @@ refundsText: Versi ini tidak menerima pembayaran. Ketentuan pengembalian, pembat
 verificationText: Kontrol email, hubungan domain, data badan hukum, dan wewenang perwakilan merupakan pemeriksaan terpisah. Email terverifikasi saja tidak membuktikan kewenangan perusahaan. Profil terverifikasi menandakan peninjauan platform selesai, bukan penilaian independen kualitas, solvabilitas, atau kinerja kompetitif.
 position: Posisi bersponsor
 bestPosition: Posisi terbaik yang dicapai
+latestMoves: Pergerakan terbaru
 company: Perusahaan
 support: Dukungan yang memenuhi syarat
 companyCount: Perusahaan

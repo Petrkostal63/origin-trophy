@@ -2270,6 +2270,13 @@ model already carries both participant types and separate ranking universes.
 
 - [x] Generate share card for new founding Business. (2026-10-26: `/api/share/<slug>?moment=founding` adds "FOUNDING COMPANY NO. n OF 10" only for a confirmed live Founding Ten seat; offered on the company page.)
 - [x] Link-preview images (2026-10-26, review of #182, product proposal 1): PNG Open Graph and Twitter images via `next/og` for the home page, `/rankings` (live podium, or the honest empty board) and each company page (name, sponsored position, support), all carrying the sponsored disclosure. `metadataBase` follows the serving host, so the image URLs are absolute.
+- [x] Review of #182 product proposals 2–5 (2026-10-26):
+  - The top-up offers "↑ #n +amount" first and prefills it.
+  - Price tiers show their open places once payments are open.
+  - The company profile shows the best position reached.
+  - `/rankings` lists the latest real moves (#from → #to).
+  - Two short labels were translated into all 20 languages to avoid mixing languages on translated pages.
+  - Weekly recap mail: not built yet.
 - [x] Generate share card for podium composition/order change. (2026-10-26: `/api/podium-card` draws the live top three in order as a sponsored card. `/rankings` offers it to share once a company is on the board, and it returns 404 while the board is empty.)
 - [x] Generate share card for new sponsored #1. (2026-10-26: `?moment=leader` adds "SPONSORED #1" only while the company is #1 on the live board ("NEW" was dropped: review of #182, F4).)
 - [x] Generate share card for country/sector milestone when backed by real data. (2026-10-26: `/api/share/<slug>?moment=country|sector` adds "#1 IN <COUNTRY/SECTOR>" only while the company leads its country or sector on the live board. The company page picks #1 overall, then country, then sector, then founding.)

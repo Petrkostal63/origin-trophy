@@ -68,6 +68,7 @@ refundsText: Questa versione non incassa pagamenti. Condizioni di rimborso, canc
 verificationText: Controllo della casella, legame con il dominio, dati dell’entità e autorizzazione del rappresentante sono verifiche distinte. Una casella verificata da sola non prova autorità aziendale. Un profilo verificato indica controllo della piattaforma completato, non una valutazione indipendente di qualità, solvibilità o prestazioni competitive.
 position: Posizione sponsorizzata
 bestPosition: Miglior posizione raggiunta
+latestMoves: Ultimi movimenti
 company: Azienda
 support: Sostegno ammissibile
 companyCount: Aziende

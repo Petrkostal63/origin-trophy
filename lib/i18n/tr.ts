@@ -68,6 +68,7 @@ refundsText: Bu sürüm ödeme almıyor. İade, iptal, fatura ve vergi koşullar
 verificationText: Posta kutusu kontrolü, alan adı ilişkisi, tüzel kişi bilgileri ve temsil yetkisi ayrı kontrollerdir. Doğrulanmış posta kutusu tek başına şirket yetkisini kanıtlamaz. Doğrulanmış profil platform incelemesinin tamamlandığını gösterir; kalite, ödeme gücü veya rekabet performansının bağımsız değerlendirmesi değildir.
 position: Sponsorlu konum
 bestPosition: Ulaşılan en iyi sıra
+latestMoves: Son hareketler
 company: Şirket
 support: Uygun destek
 companyCount: Şirketler

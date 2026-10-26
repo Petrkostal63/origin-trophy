@@ -68,6 +68,7 @@ refundsText: Ta wersja nie przyjmuje płatności. Warunki zwrotów, anulowania, 
 verificationText: Kontrola skrzynki, związek z domeną, dane podmiotu i uprawnienia przedstawiciela to osobne kontrole. Sama zweryfikowana skrzynka nie potwierdza prawa do reprezentacji. Zweryfikowany profil oznacza ukończenie kontroli platformy, nie niezależną ocenę jakości, wypłacalności lub wyników.
 position: Pozycja sponsorowana
 bestPosition: Najlepsza osiągnięta pozycja
+latestMoves: Ostatnie zmiany
 company: Firma
 support: Kwalifikowane wsparcie
 companyCount: Firmy

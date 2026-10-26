@@ -68,6 +68,7 @@ refundsText: Esta versão não recebe pagamentos. Condições de reembolso, canc
 verificationText: Controle do e-mail, vínculo com o domínio, dados da entidade e autorização do representante são verificações separadas. Um e-mail verificado não comprova sozinho autoridade empresarial. Um perfil verificado indica análise concluída pela plataforma, não avaliação independente de qualidade, solvência ou desempenho competitivo.
 position: Posição patrocinada
 bestPosition: Melhor posição alcançada
+latestMoves: Últimos movimentos
 company: Empresa
 support: Apoio elegível
 companyCount: Empresas
