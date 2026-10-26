@@ -459,7 +459,8 @@ export const personParticipants = sqliteTable("person_participants", {
   participantId: text("participant_id").primaryKey().references(()=>participants.id),
   ownerAccountId: text("owner_account_id").references(()=>accounts.id),
   representationState: text("representation_state").notNull().default("unverified"),
-}, t => [check("person_representation",sql`${t.representationState} IN ('unverified','self_verified','representative_verified','rejected')`)]);
+}, t => [uniqueIndex("person_participants_owner").on(t.ownerAccountId).where(sql`${t.ownerAccountId} IS NOT NULL`),
+  check("person_representation",sql`${t.representationState} IN ('unverified','self_verified','representative_verified','rejected')`)]);
 
 export const rankingUniverses = sqliteTable("ranking_universes", {
   id: text("id").primaryKey(), key: text("key").notNull(),
@@ -1144,6 +1145,34 @@ export const personNameReservations=sqliteTable("person_name_reservations",{
   check("person_name_reservations_name",sql`length(${t.displayName}) BETWEEN 2 AND 40 AND length(${t.nameKey}) BETWEEN 2 AND 40`),
   check("person_name_reservations_founding",sql`${t.foundingOrdinal} IS NULL OR ${t.foundingOrdinal} BETWEEN 1 AND 100`),
 ]);
+
+// People profiles (migration 0045, lib/people/profile.ts): one per account, public only once approved.
+export const personProfiles=sqliteTable("person_profiles",{
+  accountId:text("account_id").primaryKey().references(()=>accounts.id),
+  reservationId:text("reservation_id").notNull().references(()=>personNameReservations.id),
+  displayName:text("display_name").notNull(),country:text("country").notNull(),category:text("category").notNull(),
+  adultAttestedAt:integer("adult_attested_at").notNull(),selfAttestedAt:integer("self_attested_at").notNull(),
+  state:text("state").notNull().default("pending"),revision:integer("revision").notNull().default(1),
+  reviewReason:text("review_reason"),reviewedBy:text("reviewed_by"),reviewedAt:integer("reviewed_at"),reviewMutationId:text("review_mutation_id"),approvedDay:text("approved_day"),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[index("person_profiles_queue").on(t.state,t.updatedAt),index("person_profiles_approved_day").on(t.approvedDay),
+  check("person_profiles_state",sql`${t.state} IN ('pending','approved','rejected','verification_required')`),
+  check("person_profiles_country",sql`length(${t.country}) = 2`),
+  check("person_profiles_category",sql`${t.category} IN ('creator','sport','music','art','business','science','other')`),
+  check("person_profiles_approved",sql`${t.state} != 'approved' OR (${t.reviewedBy} IS NOT NULL AND ${t.approvedDay} IS NOT NULL)`)]);
+
+// People portraits (migration 0046, lib/people/portrait.ts): one per account, public only once approved.
+export const personPortraits=sqliteTable("person_portraits",{
+  id:text("id").primaryKey(),accountId:text("account_id").notNull().references(()=>accounts.id),
+  mimeType:text("mime_type").notNull(),width:integer("width").notNull(),height:integer("height").notNull(),
+  byteSize:integer("byte_size").notNull(),checksum:text("checksum").notNull(),bytes:blob("bytes").notNull(),
+  state:text("state").notNull().default("pending"),reviewReason:text("review_reason"),reviewedBy:text("reviewed_by"),
+  reviewedAt:integer("reviewed_at"),reviewMutationId:text("review_mutation_id"),rightsAttestedAt:integer("rights_attested_at").notNull(),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("person_portraits_account").on(t.accountId),index("person_portraits_queue").on(t.state,t.updatedAt),
+  check("person_portraits_state",sql`${t.state} IN ('pending','approved','rejected')`),
+  check("person_portraits_type",sql`${t.mimeType} IN ('image/png','image/jpeg','image/webp')`),
+  check("person_portraits_size",sql`${t.byteSize} BETWEEN 1 AND 262144 AND length(${t.bytes}) = ${t.byteSize}`)]);
 
 // Sign-in with Google and Apple (migration 0035). A provider's stable subject
 // belongs to one account; an in-flight sign-in is one single-use state row.

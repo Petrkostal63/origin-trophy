@@ -125,6 +125,7 @@ peopleEmptyDesc: Las personas tienen su propio ranking, nunca mezclado con empre
 peopleOpening: Los perfiles de personas abrirán pronto. Ya puedes crear tu cuenta. Ya verás.
 peopleCta: Crear una cuenta
 peopleDisclosure: La posición refleja el apoyo promocional pagado admisible confirmado, no el valor, el talento ni la popularidad de una persona. Más apoyo significa una posición superior. En caso de empate, cuenta la confirmación más temprana del total actual y luego el ID del perfil. Los reembolsos y contracargos retiran el apoyo no admisible. Pagar no compra resultados de Games ni el trofeo anual.
+peopleReport: ¿Alguien usa tu nombre o se hace pasar por otra persona? Escribe a office@origintrophy.com: lo revisaremos y retiraremos el nombre si es necesario.
 disclosureLead: Sí, aquí puedes comprar una posición. El talento, no.
 visionImagine: Imagínalo.
 visionFree: El primer puesto mundial sigue libre.

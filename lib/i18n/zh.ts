@@ -125,6 +125,7 @@ peopleEmptyDesc: 个人有独立榜单，从不与企业混排。目前还没有
 peopleOpening: 个人资料即将开放。你现在就可以创建账户。等着瞧。
 peopleCta: 创建账户
 peopleDisclosure: 排名反映已确认且符合条件的付费推广支持总额，而非个人的价值、才华或人气。支持越多，赞助位置越高。金额相同时，先比较达到当前总额的确认时间，再比较资料 ID。退款和拒付会扣除不符合条件的支持。付款不能购买未来 Games 的结果或年度奖杯。
+peopleReport: 有人使用你的名字或冒充他人？请写信至 office@origintrophy.com，我们会核查，必要时删除该名字。
 disclosureLead: 没错，在这里位置可以买。才华买不到。
 visionImagine: 想象一下。
 visionFree: 世界第一的位置仍然空着。

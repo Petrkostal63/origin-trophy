@@ -668,6 +668,11 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 /* A translated legal document says which version binds, above the text. */
 .legal-translation-notice { border: 1px solid rgba(214,180,106,.35); border-radius: 12px; padding: .75rem 1rem; margin: 1rem 0 1.5rem; color: #d8d4c8; }
 
+/* People board (lib/people/board.ts): rank, name, country. */
+.person-board{list-style:none;margin:1.5rem 0;padding:0;display:grid;gap:.5rem}
+.person-board li{padding:.75rem 1rem;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px}
+.person-rank{font-variant-numeric:tabular-nums;font-weight:600;margin-inline-end:.5rem}
+.person-portrait{width:40px;height:40px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:.5rem}
 /* What is still missing before an application can be submitted, each a jump to its field. */
 .flow-missing { list-style:none; margin:.75rem 0 0; padding:0; display:grid; gap:.35rem; }
 .flow-missing-step { all:unset; cursor:pointer; color:#d8c27a; font-size:.9rem; line-height:1.5; text-decoration:underline; text-underline-offset:3px; }
