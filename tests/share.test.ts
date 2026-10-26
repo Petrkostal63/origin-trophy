@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { sponsoredShareCard } from "../lib/preseason/share.ts";
+import { sponsoredShareCard, shareMomentLabel } from "../lib/preseason/share.ts";
 test("share card escapes untrusted names, discloses paid ranking and renders at social dimensions",async()=>{
  const card=sponsoredShareCard({id:"x",slug:"x",name:'<script>alert("x")</script>',country:"CZ",sector:"Tech & Industry",summary:"",website:null,verification:"verified",rankingEligible:true,rank:1,supportMinor:2500,attainedAt:1});
  assert.ok(!card.includes("<script>"));assert.ok(card.includes("&lt;script&gt;"));assert.ok(card.includes("Paid visibility."));
@@ -15,4 +15,15 @@ test("premium card keeps real rank/support, contains no remote assets and scales
  assert.doesNotMatch(card,/<image|<foreignObject|<script|href=|Genesis|#001|\$19/);
  const png=await sharp(Buffer.from(card)).resize(3840,2016).png().toBuffer();
  const metadata=await sharp(png).metadata();assert.equal(metadata.width,3840);assert.equal(metadata.height,2016);
+});
+
+test("a milestone card names the founding seat or the new #1, and stays a sponsored card",()=>{
+  const row={id:"x",slug:"x",name:"Acme",country:"CZ",sector:"Tech",summary:"",website:null,verification:"verified" as const,rankingEligible:true,rank:1,supportMinor:2500,attainedAt:1};
+  const founding=sponsoredShareCard(row,{kind:"founding",ordinal:3,limit:10});
+  assert.match(founding,/FOUNDING COMPANY NO\. 3 OF 10/);
+  assert.match(founding,/SPONSORED \/ COMMERCIAL/);
+  assert.match(founding,/Not an independent quality or competitive ranking/);
+  assert.match(sponsoredShareCard(row,{kind:"leader"}),/NEW SPONSORED #1/);
+  assert.doesNotMatch(sponsoredShareCard(row),/FOUNDING|NEW SPONSORED/,"no milestone unless the caller has one");
+  assert.equal(shareMomentLabel({kind:"leader"}),"NEW SPONSORED #1");
 });

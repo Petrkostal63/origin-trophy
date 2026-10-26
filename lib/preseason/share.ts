@@ -1,6 +1,16 @@
 import type { BoardRow } from "./rules.ts";
 export const xml=(value:string)=>value.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[char]!));
-export function sponsoredShareCard(company:BoardRow) {
+/**
+ * What a card celebrates beyond the position itself, only ever from real data:
+ * `founding` for a company holding a confirmed live Founding Ten seat, `leader`
+ * for the company at sponsored #1 right now. Callers decide eligibility from
+ * the board; the card never claims it on its own.
+ */
+export type ShareMoment={kind:"founding";ordinal:number;limit:number}|{kind:"leader"};
+export function shareMomentLabel(moment:ShareMoment):string {
+  return moment.kind==="leader"?"NEW SPONSORED #1":`FOUNDING COMPANY NO. ${moment.ordinal} OF ${moment.limit}`;
+}
+export function sponsoredShareCard(company:BoardRow,moment:ShareMoment|null=null) {
   const label=Array.from(company.name).slice(0,38).join("");
   const support=new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR"}).format(company.supportMinor/100);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${xml(company.name)} sponsored position ${company.rank}">
@@ -15,7 +25,7 @@ export function sponsoredShareCard(company:BoardRow) {
 <rect x="24" y="24" width="1152" height="582" rx="20" fill="none" stroke="#ffffff" stroke-opacity=".14"/>
 <path d="M70 116H1130M70 499H1130" stroke="#ffffff" stroke-opacity=".14"/>
 <text x="70" y="81" fill="#e5e5ed" font-family="Arial,sans-serif" font-size="20" letter-spacing="6">ORIGIN TROPHY</text>
-<text x="70" y="174" fill="#c9b985" font-family="Arial,sans-serif" font-size="13" letter-spacing="3">SPONSORED / COMMERCIAL</text>
+<text x="70" y="174" fill="#c9b985" font-family="Arial,sans-serif" font-size="13" letter-spacing="3">SPONSORED / COMMERCIAL${moment?` · ${xml(shareMomentLabel(moment))}`:""}</text>
 <text x="70" y="271" fill="#f2f2f5" font-family="Arial,sans-serif" font-size="${Array.from(label).length>24?34:48}" clip-path="url(#name)">${xml(label)}</text>
 <text x="70" y="324" fill="#a5a7b6" font-family="Arial,sans-serif" font-size="20">${xml(company.country)} / ${xml(company.sector.slice(0,36))}</text>
 <text x="70" y="408" fill="#e4d3a8" font-family="Arial,sans-serif" font-size="30">${xml(support)}</text>

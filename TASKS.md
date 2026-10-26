@@ -2264,11 +2264,11 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.12 — Share cards and analytics
 
-- [ ] Generate share card for new founding Business.
+- [x] Generate share card for new founding Business. (2026-10-26: `/api/share/<slug>?moment=founding` adds "FOUNDING COMPANY NO. n OF 10" only for a confirmed live Founding Ten seat; offered on the company page.)
 - [ ] Generate share card for podium composition/order change.
-- [ ] Generate share card for new sponsored #1.
+- [x] Generate share card for new sponsored #1. (2026-10-26: `?moment=leader` adds "NEW SPONSORED #1" only while the company is #1 on the live board.)
 - [ ] Generate share card for country/sector milestone when backed by real data.
-- [ ] Do not auto-post externally until credentials/review controls are intentionally enabled.
+- [x] Do not auto-post externally until credentials/review controls are intentionally enabled. (2026-10-26: sharing is visitor-initiated network links and the system share sheet only (lib/share.ts); nothing posts on its own.)
 - [ ] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share.
 - [ ] Track ad impressions/clicks.
 - [ ] Track key payment/support failure points.
