@@ -488,3 +488,8 @@ All of them, in the founder-only preview first:
 attention, the mail Worker sends a plain-text mail to `office@`. It covers payment events that failed (24 h) or are
 stuck (15 min), rank changes the live board owes, failed mail (24 h), and applications waiting for review for over
 48 h. Each day has one `ops_alerts` row. A failed send is retried up to 5 times.
+
+**Listing notice** (`lib/email/listing-notice.ts`, migration `0041`): after an automatic approval on the domain basis,
+the company's own domain gets one English notice (`info@`, or `contact@` when the applicant's mailbox is `info@`) that
+an application in its name was approved, with `support@` to have the company removed. The rule comes from the
+independent review of #158.

@@ -1184,3 +1184,18 @@ export const opsAlerts = sqliteTable("ops_alerts", {
 }, t => [check("ops_alerts_day",sql`length(${t.day}) = 10`),
   check("ops_alerts_state",sql`${t.state} IN ('pending','sent','failed')`),
   check("ops_alerts_attempts",sql`${t.attempts} >= 0`)]);
+
+// Listing notice to the company's own domain after a domain-basis automatic
+// approval (migration 0041, lib/email/listing-notice.ts). One row per company.
+export const listingNoticeOutbox = sqliteTable("listing_notice_outbox", {
+  id: text("id").primaryKey(), companyId: text("company_id").notNull(), applicationId: text("application_id").notNull(),
+  recipientEmail: text("recipient_email").notNull(), companyName: text("company_name").notNull(), domain: text("domain").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"), providerMessageId: text("provider_message_id"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(), createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("listing_notice_company").on(t.companyId), index("listing_notice_pending").on(t.state,t.createdAt),
+  index("listing_notice_provider_message").on(t.providerMessageId),
+  check("listing_notice_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("listing_notice_attempts",sql`${t.attempts} >= 0`),
+  check("listing_notice_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
