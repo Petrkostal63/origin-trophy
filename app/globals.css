@@ -672,3 +672,4 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 .person-board{list-style:none;margin:1.5rem 0;padding:0;display:grid;gap:.5rem}
 .person-board li{padding:.75rem 1rem;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px}
 .person-rank{font-variant-numeric:tabular-nums;font-weight:600;margin-inline-end:.5rem}
+.person-portrait{width:40px;height:40px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:.5rem}

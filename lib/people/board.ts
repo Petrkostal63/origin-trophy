@@ -18,14 +18,14 @@ import type { Database } from "../preseason/repository.ts";
  * first (the earlier final change), then the participant id. Nothing is invented: an
  * empty result is an empty board.
  */
-export type PersonRow={rank:number;displayName:string;country:string;category:string};
+export type PersonRow={rank:number;displayName:string;country:string;category:string;portraitId:string|null};
 /** The People launch board's universe. Nothing creates it yet: the individuals' payment slice must create exactly this campaign and currency, or the board stays empty. */
 export const PEOPLE_BOARD={campaignId:"people-launch",currency:"EUR"} as const;
 
 export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope:{campaignId:string;currency:string}=PEOPLE_BOARD):Promise<PersonRow[]> {
   const rows=(await db.prepare(`SELECT p.id AS participantId,r.display_name AS displayName,pp.country,pp.category,
       SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END) AS net,
-      MAX(l.effective_at) AS reachedAt
+      MAX(l.effective_at) AS reachedAt,MAX(pt.id) AS portraitId
     FROM commercial_ledger_entries l
     JOIN support_records s ON s.id=l.support_id AND s.recipient_participant_id=l.participant_id AND s.currency=l.currency
       AND s.state IN ('confirmed','partially_reversed')
@@ -37,9 +37,10 @@ export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope
     JOIN person_profiles pp ON pp.account_id=o.owner_account_id AND pp.state='approved'
     JOIN person_name_reservations r ON r.id=pp.reservation_id AND r.account_id=pp.account_id AND r.released_at IS NULL
     JOIN accounts a ON a.id=pp.account_id AND a.disabled_at IS NULL
+    LEFT JOIN person_portraits pt ON pt.account_id=pp.account_id AND pt.state='approved'
     WHERE l.category='eligible_rank_credit'
     GROUP BY p.id HAVING SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)>0
     ORDER BY net DESC,reachedAt ASC,p.id ASC LIMIT ?`).bind(mode,scope.campaignId,scope.currency,Math.min(Math.max(limit,1),500))
-    .all<{participantId:string;displayName:string;country:string;category:string}>()).results;
-  return rows.map((row,i)=>({rank:i+1,displayName:row.displayName,country:row.country,category:row.category}));
+    .all<{participantId:string;displayName:string;country:string;category:string;portraitId:string|null}>()).results;
+  return rows.map((row,i)=>({rank:i+1,displayName:row.displayName,country:row.country,category:row.category,portraitId:row.portraitId??null}));
 }

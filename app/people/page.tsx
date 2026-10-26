@@ -50,7 +50,10 @@ export default async function PeoplePage() {
       <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.peopleBoard}</h2></div></div>
       {/* Real, approved, paid entries only (lib/people/board.ts); otherwise the empty podium. */}
       {board&&board.length>0?<ol className="person-board">{board.map(row=><li key={row.rank}>
-          <span className="person-rank"><bdi>#{row.rank}</bdi></span> <bdi translate="no">{row.displayName}</bdi>
+          <span className="person-rank"><bdi>#{row.rank}</bdi></span>{" "}
+          {/* eslint-disable-next-line @next/next/no-img-element -- an approved portrait served by our own hardened route */}
+          {row.portraitId&&<img className="person-portrait" src={`/api/people/portrait/${row.portraitId}`} alt="" width={40} height={40} loading="lazy"/>}
+          <bdi translate="no">{row.displayName}</bdi>
           <small> · {regionName(row.country,locale)??row.country}</small></li>)}</ol>
         :<div className="board-empty board-empty-stage">
         <EmptyPodium locale={locale}/>

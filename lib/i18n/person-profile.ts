@@ -18,6 +18,11 @@ const en={
   reviewTitle:"People entries",reviewEmpty:"No entries are waiting.",today:"Approved today: {n} of {m}.",
   approve:"Approve",reject:"Reject",verify:"Ask for proof",reasonLabel:"Reason, shown to the person (required to reject or ask for proof)",
   decided:"Saved.",reviewFailed:"Not saved: {code}.",
+  photo:"Photo (optional)",photoHelp:"A picture of you: PNG, JPEG or WebP, up to 256 KB. A person checks it first. Nothing vulgar, offensive or of someone else.",
+  photoRights:"This is a photo of me and I may use it.",photoUpload:"Upload photo",photoUploading:"Uploading…",
+  photoStates:{pending:"Photo waiting for review.",approved:"Photo approved.",rejected:"Photo not approved."},
+  photoFailed:"The photo could not be uploaded: {code}.",photoRightsRequired:"Confirm that the photo is of you.",
+  photoReviewTitle:"People photos",photoReviewEmpty:"No photos are waiting.",
 };
 export type PersonProfileCopy=typeof en;
 const cs:PersonProfileCopy={
@@ -35,6 +40,11 @@ const cs:PersonProfileCopy={
   reviewTitle:"Zápisy jednotlivců",reviewEmpty:"Nic nečeká.",today:"Dnes schváleno: {n} z {m}.",
   approve:"Schválit",reject:"Zamítnout",verify:"Vyžádat doklad",reasonLabel:"Důvod, uvidí ho žadatel (povinný při zamítnutí nebo žádosti o doklad)",
   decided:"Uloženo.",reviewFailed:"Neuloženo: {code}.",
+  photo:"Fotka (nepovinná)",photoHelp:"Tvoje fotka: PNG, JPEG nebo WebP, do 256 kB. Nejdřív ji zkontroluje člověk. Nic vulgárního, urážlivého ani cizího.",
+  photoRights:"Je to moje fotka a smím ji použít.",photoUpload:"Nahrát fotku",photoUploading:"Nahrávám…",
+  photoStates:{pending:"Fotka čeká na kontrolu.",approved:"Fotka schválena.",rejected:"Fotka neschválena."},
+  photoFailed:"Fotku se nepodařilo nahrát: {code}.",photoRightsRequired:"Potvrď, že je to tvoje fotka.",
+  photoReviewTitle:"Fotky jednotlivců",photoReviewEmpty:"Žádné fotky nečekají.",
 };
 export function personProfileCopy(locale:string):{copy:PersonProfileCopy;lang:"en"|"cs"} {
   return locale==="cs"?{copy:cs,lang:"cs"}:{copy:en,lang:"en"};

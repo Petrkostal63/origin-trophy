@@ -8,6 +8,7 @@ import { SiteLink } from "@/components/site-link";
 import { BusinessReviewWorkspace } from "@/components/business-review-workspace";
 import { BrandAssetReview } from "@/components/brand-asset-review";
 import { PersonProfileReview } from "@/components/person-profile-review";
+import { PersonPortraitReview } from "@/components/person-portrait-review";
 export const dynamic="force-dynamic";
 export default async function ReviewPage() {
   const viewer=await readViewer();
@@ -21,5 +22,6 @@ export default async function ReviewPage() {
     <BusinessReviewWorkspace initial={queue.state==="ok"?queue.applications:null} locale={locale}/>
     <BrandAssetReview locale={locale}/>
     <PersonProfileReview locale={locale}/>
+    <PersonPortraitReview locale={locale}/>
   </main>;
 }

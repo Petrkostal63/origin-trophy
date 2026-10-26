@@ -1128,6 +1128,19 @@ export const personProfiles=sqliteTable("person_profiles",{
   check("person_profiles_category",sql`${t.category} IN ('creator','sport','music','art','business','science','other')`),
   check("person_profiles_approved",sql`${t.state} != 'approved' OR (${t.reviewedBy} IS NOT NULL AND ${t.approvedDay} IS NOT NULL)`)]);
 
+// People portraits (migration 0046, lib/people/portrait.ts): one per account, public only once approved.
+export const personPortraits=sqliteTable("person_portraits",{
+  id:text("id").primaryKey(),accountId:text("account_id").notNull().references(()=>accounts.id),
+  mimeType:text("mime_type").notNull(),width:integer("width").notNull(),height:integer("height").notNull(),
+  byteSize:integer("byte_size").notNull(),checksum:text("checksum").notNull(),bytes:blob("bytes").notNull(),
+  state:text("state").notNull().default("pending"),reviewReason:text("review_reason"),reviewedBy:text("reviewed_by"),
+  reviewedAt:integer("reviewed_at"),reviewMutationId:text("review_mutation_id"),rightsAttestedAt:integer("rights_attested_at").notNull(),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("person_portraits_account").on(t.accountId),index("person_portraits_queue").on(t.state,t.updatedAt),
+  check("person_portraits_state",sql`${t.state} IN ('pending','approved','rejected')`),
+  check("person_portraits_type",sql`${t.mimeType} IN ('image/png','image/jpeg','image/webp')`),
+  check("person_portraits_size",sql`${t.byteSize} BETWEEN 1 AND 262144 AND length(${t.bytes}) = ${t.byteSize}`)]);
+
 // Sign-in with Google and Apple (migration 0035). A provider's stable subject
 // belongs to one account; an in-flight sign-in is one single-use state row.
 export const accountIdentities=sqliteTable("account_identities",{

@@ -3,6 +3,7 @@ import type { Database } from "../preseason/repository.ts";
 import { NameReservationService, type Reservation } from "./name-reservation.ts";
 import { PersonProfileService, type PersonProfile } from "./profile.ts";
 import { personBoard, type PersonRow } from "./board.ts";
+import { PersonPortraitService, type PortraitInfo } from "./portrait.ts";
 
 const service=()=>{
   const db=(env as {DB?:D1Database}).DB;
@@ -31,4 +32,10 @@ export async function readPersonBoard():Promise<PersonRow[]|null> {
   if(!db)return null;
   try { return await personBoard(db as unknown as Database,"live"); }
   catch { console.error("person_board_unavailable"); return null; }
+}
+
+/** The viewer's own portrait record (no bytes), or null. */
+export async function readPersonPortraitFor(accountId:string):Promise<PortraitInfo|null> {
+  const db=(env as {DB?:D1Database}).DB;
+  try { return db?await new PersonPortraitService(db as unknown as Database).read(accountId):null; } catch { return null; }
 }
