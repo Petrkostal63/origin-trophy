@@ -1218,3 +1218,9 @@ body:has(.how-page) .site-header .nav-how { color:var(--gold); }
 .profile-moderation { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 0; }
 .profile-moderation input { flex:1 1 220px; min-height:40px; padding:0 12px; border:1px solid #ffffff2e; border-radius:10px; background:#0b0d14cc; color:inherit; font:inherit; }
 .overview-card { border-radius:7px; border-color:#ffffff20; }
+
+/* Phones: the planet sits behind the hero text; a soft shadow keeps it legible on the bright limb. */
+@media (max-width:720px) {
+  .prestige-home .preseason-hero :is(p,small,span) { text-shadow:0 1px 2px #000,0 0 14px #000d; }
+  .prestige-home .hero-note { color:#d4d5dc; }
+}

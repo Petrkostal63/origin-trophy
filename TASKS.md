@@ -2175,6 +2175,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Add accessibility basics to navigation/forms/buttons/contrast/focus states.
 - [ ] Add analytics events for launch-critical actions.
 - [ ] Perform full manual click-through audit on desktop and mobile.
+  - 2026-10-26, automated pass (Playwright, local build with migrations to 0039, signed out): 25 public pages crawled from `/` at 1280 and 375 px. No 4xx/5xx, no console errors, no horizontal overflow. Every visible button on `/`, `/rankings`, `/countries`, `/sectors` and `/people` reacts. The intro dialog's choices (company, individual, just peeking) close it and lead on. Fixed: on phones the hero text over the bright planet was hard to read (text shadow, lighter note). Still open: signed-in flows (join, payment step, review, operator) and a human pass on real devices.
 - [ ] Run check/lint/build and commit.
 
 > **Homepage visual pass (2026-09-23), founder-requested; no box above is
