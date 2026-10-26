@@ -279,3 +279,13 @@ test("money per company: live ledger only, net of refunds, operator only",async(
   sql.prepare("UPDATE companies SET ranking_eligible=1 WHERE id='co3'").run();
   assert.deepEqual((await service.read("operator",NOW)).operations!.companyMoney,eligible(true),"ranking eligibility is shown beside the credit");
 });
+
+test("payment events: failed in the last week and stuck past 15 minutes are counted for the operator",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  const inbox=(id:string,state:string,at:number)=>sql.prepare(`INSERT INTO webhook_inbox(provider_event_id,type,object_id,mode,payload_hash,created_at,received_at,state)
+    VALUES (?,'checkout.session.completed','o','test','h',?,?,?)`).run(id,at,at,state);
+  inbox("failed-new","failed",NOW-60_000); inbox("failed-old","failed",NOW-8*86_400_000);
+  inbox("stuck","pending",NOW-20*60_000); inbox("fresh","pending",NOW-60_000); inbox("done","processed",NOW-20*60_000);
+  const ops=(await new OverviewService(adapter(sql)).read("operator",NOW)).operations!;
+  assert.deepEqual(ops.paymentEvents,{failedWeek:1,stuck:1});
+});

@@ -54,6 +54,8 @@ export type MoneyTotals={confirmedMinor:number;currency:string;
  */
 export type Operations={
   mail:{failedWeek:number;pending:number;suppressed:number};
+  /** Payment provider events: failed in the last 7 days, and still unprocessed after 15 minutes. */
+  paymentEvents:{failedWeek:number;stuck:number};
   foundingTen:{ordinal:number;companyName:string}[];
   /** Who holds a platform role, so the operator can see it without a database query. Granted only by the audited CLI. */
   roles:{email:string;roles:string[];disabled:boolean}[];
@@ -200,7 +202,7 @@ export class OverviewService {
   async #operations(accountId:string,now:number):Promise<Operations> {
     const weekAgo=now-7*86_400_000;
     const outboxes=["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox","payment_mail_outbox","ranking_mail_outbox"];
-    const [mail,suppressed,founding,audit]=await Promise.all([
+    const [mail,suppressed,founding,audit,webhooks]=await Promise.all([
       this.#db.prepare(`SELECT SUM(failed) AS failed, SUM(pending) AS pending FROM (${outboxes.map(table=>
         `SELECT SUM(CASE WHEN state='failed' AND created_at>? THEN 1 ELSE 0 END) AS failed,
           SUM(CASE WHEN state='pending' THEN 1 ELSE 0 END) AS pending FROM ${table}`).join(" UNION ALL ")})`)
@@ -211,9 +213,13 @@ export class OverviewService {
         WHERE f.mode='live' AND f.founding_ten=1 ORDER BY f.ordinal`).all<{ordinal:number;companyName:string}>(),
       this.#db.prepare("SELECT action, created_at AS at, actor_id IS NOT NULL AS byPerson FROM audit_events ORDER BY created_at DESC, id DESC LIMIT 30")
         .all<{action:string;at:number;byPerson:number}>(),
+      this.#db.prepare(`SELECT SUM(CASE WHEN state='failed' AND received_at>? THEN 1 ELSE 0 END) AS failed,
+          SUM(CASE WHEN state='pending' AND received_at<? THEN 1 ELSE 0 END) AS stuck FROM webhook_inbox`)
+        .bind(weekAgo,now-15*60_000).first<{failed:number|null;stuck:number|null}>(),
     ]);
     return {
       mail:{failedWeek:Number(mail?.failed??0),pending:Number(mail?.pending??0),suppressed:Number(suppressed?.n??0)},
+      paymentEvents:{failedWeek:Number(webhooks?.failed??0),stuck:Number(webhooks?.stuck??0)},
       foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
       ...await this.#rolesAndConsents(),
