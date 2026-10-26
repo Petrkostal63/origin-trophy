@@ -12,7 +12,7 @@ export function BadgeOffer({slug,locale,copy}:{slug:string;locale:string;copy:{t
   const origin=useSyncExternalStore(noSubscribe,()=>location.origin,()=>"");
   const [copied,setCopied]=useState(false);
   const profile=`${origin}/companies/${encodeURIComponent(slug)}`;
-  const image=`${origin}/api/badge/${encodeURIComponent(slug)}?lang=${encodeURIComponent(locale)}`;
+  const image=`${origin}/api/badge/${encodeURIComponent(slug)}?lang=${encodeURIComponent(locale)}&moment=auto`;
   // The alternative text names the company but no rank: the code stays on the
   // company's site, and only the image itself is kept current.
   const alt=copy.alt.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");

@@ -81,3 +81,22 @@ test("only a company on the board has a badge, embeddable anywhere, current with
   for(const [locale,t] of Object.entries(catalogs))for(const key of ["badgeTitle","badgeHelp","badgeCopy","badgeCopied"] as const)assert.ok(t[key]?.trim(),`${locale}.${key}`);
   assert.doesNotMatch(catalogs.pt.badgeTitle+catalogs.pt.badgeHelp,/selo/i,"a badge, not a seal");
 });
+
+test("a milestone sits beside the wordmark, escaped and bounded; without one the badge is unchanged",async()=>{
+  const {siteBadge}=await import("../lib/site-badge.ts");
+  const plain=siteBadge({name:"Acme",rank:3,label:"Sponsored position"});
+  assert.match(plain,/>ORIGIN TROPHY</);
+  const founding=siteBadge({name:"Acme",rank:3,label:"Sponsored position",moment:"FOUNDING TEN 3/10"});
+  assert.match(founding,/ORIGIN TROPHY · FOUNDING TEN 3\/10/);
+  assert.match(siteBadge({name:"Acme",rank:3,label:"x",moment:"#1 <B>"}),/#1 &lt;B&gt;/);
+});
+
+test("the milestone is resolved from the board: founding before country, nothing when nothing is true",async()=>{
+  const {resolveMoment,parseMoments}=await import("../lib/preseason/moments.ts");
+  const row=(id:string,rank:number,country:string)=>({id,slug:id,name:id,country,sector:"Tech",summary:"",website:null,verification:"verified" as const,rankingEligible:true,rank,supportMinor:1000,attainedAt:1});
+  const rows=[row("a",1,"CZ"),row("b",2,"DE"),row("c",3,"DE")];
+  assert.deepEqual(await resolveMoment(rows,rows[1],parseMoments("auto"),async()=>4,c=>c),{kind:"founding",ordinal:4,limit:10});
+  assert.deepEqual(await resolveMoment(rows,rows[1],parseMoments("auto"),async()=>null,c=>c),{kind:"country",name:"DE"});
+  assert.equal(await resolveMoment(rows,rows[2],parseMoments("auto"),async()=>null,c=>c),null);
+  assert.deepEqual(parseMoments("nonsense"),[]);
+});
