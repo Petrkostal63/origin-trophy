@@ -1,7 +1,7 @@
 import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 import type { PaymentStepView } from "@/lib/business/payment-step";
 import type { TopupQuote } from "@/lib/business/topup";
-import { BUSINESS_PAYMENT_TERMS, BUSINESS_PAYMENT_TERMS_STATEMENT, BUSINESS_PAYMENT_TERMS_VERSION } from "@/lib/business/payment-terms";
+import { BUSINESS_PAYMENT_TERMS_VERSION, paymentTermsFor } from "@/lib/business/payment-terms";
 import { TopupForm } from "./topup-form";
 import { checkoutTime } from "./checkout-form";
 import type { PaymentReturn } from "./payment-step-panel";
@@ -19,8 +19,10 @@ export const leftToday=(left:number,t:FlowMessages=flows):string=>left<=0?t.topu
  * Rendered only for a company whose step is unlocked; before the entry is
  * confirmed it says there is nothing to add to yet.
  */
-export function TopupPanel({companyId,payment,quote,returned=null,messages=flows}:
-  {companyId:string|null;payment:PaymentStepView|null;quote:TopupQuote|null;returned?:PaymentReturn;messages?:FlowMessages}) {
+export function TopupPanel({companyId,payment,quote,returned=null,messages=flows,czech=false}:
+  {companyId:string|null;payment:PaymentStepView|null;quote:TopupQuote|null;returned?:PaymentReturn;messages?:FlowMessages;
+  /** Shows the Czech payment terms (they prevail for a Czech company). */
+  czech?:boolean}) {
   const t=messages;
   if(!companyId||!payment?.unlocked)return null;
   const payable=payment.roleMayPay&&payment.checkoutAvailable&&quote?.status==="quotable";
@@ -44,6 +46,6 @@ export function TopupPanel({companyId,payment,quote,returned=null,messages=flows
     {quote?.status==="quotable"&&!payment.roleMayPay&&<p className="flow-note">{t.topupViewerOnly}</p>}
     {quote?.status==="quotable"&&payment.roleMayPay&&!payment.checkoutAvailable&&<p className="flow-note">{t.checkoutErrorUnavailable}</p>}
     {payable&&quote.status==="quotable"&&<TopupForm companyId={companyId} quote={quote} messages={t}
-      terms={{version:BUSINESS_PAYMENT_TERMS_VERSION,statement:BUSINESS_PAYMENT_TERMS_STATEMENT,summary:BUSINESS_PAYMENT_TERMS.summary}}/>}
+      terms={{version:BUSINESS_PAYMENT_TERMS_VERSION,...paymentTermsFor(czech)}}/>}
   </section>;
 }
