@@ -229,6 +229,21 @@ projected only when `MAIL_PROVIDER=capture` (which itself only delivers to
 `.test` addresses). Delivery rules (suppression, disabled accounts, backoff,
 8-attempt cap) match application mail; `drainPaymentMail` runs with the others.
 
+**Ranking movement mail** (`lib/email/ranking-mail.ts`, migration `0039`):
+projected from rank events in `participant_events` (`new_number_one`,
+`entered_top_3`, `left_top_3`, `participant_overtaken`) into
+`ranking_mail_outbox`, one row per (event, current company member with a
+verified address); that pair is unique, so projecting twice never mails twice.
+Dedupe/rate limit: at most one ranking mail per member and company per 12 hours
+(`RANKING_MAIL_WINDOW_MS`, measured on event times); within one payment the most
+important movement wins (new #1, then top three entered, left, overtaken). The
+rest stay as `skipped` with `rate_limited`, `preference_off` (the optional
+`ranking` notification category is off) or `no_position` (left the board), so
+the outbox records why nothing was sent. Only live boards mail; test boards
+only under `MAIL_PROVIDER=capture`. Mail states company name and position,
+never an amount. Delivery also cancels rows whose member left, was disabled or
+switched ranking mail off since projection; `drainRankingMail` runs with the others.
+
 **One drain, both outboxes.** The mail Worker runs both passes after every
 queue batch and once a minute (`drainAuthMail`, `drainApplicationMail`). Account
 mail is parked, then cancelled where the address is suppressed, and only then

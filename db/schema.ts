@@ -362,6 +362,39 @@ export const paymentMailOutbox = sqliteTable("payment_mail_outbox", {
   check("payment_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`),
   check("payment_mail_outbox_locale",sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`)]);
 
+// Ranking movement mail (P0.4, migration 0039): projected from rank events in
+// `participant_events` (lib/email/ranking-mail.ts), one row per (event, member).
+// Rows not sent because of the per-company rate limit or a preference stay as
+// 'skipped' with their reason.
+export const rankingMailOutbox = sqliteTable("ranking_mail_outbox", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(), universeId: text("universe_id").notNull(),
+  participantId: text("participant_id").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), mode: text("mode").notNull(), purpose: text("purpose").notNull(),
+  recipientEmail: text("recipient_email").notNull(), companyName: text("company_name").notNull(),
+  position: integer("position"), deliveryKey: text("delivery_key").notNull(),
+  state: text("state").notNull().default("pending"), skipReason: text("skip_reason"),
+  attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"),
+  providerMessageId: text("provider_message_id"), templateVersion: text("template_version"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+  locale: text("locale").notNull().default("en"),
+}, t => [uniqueIndex("ranking_mail_outbox_event").on(t.eventId,t.accountId),
+  uniqueIndex("ranking_mail_outbox_delivery_key").on(t.deliveryKey),
+  index("ranking_mail_outbox_pending").on(t.state,t.createdAt),
+  index("ranking_mail_outbox_recent").on(t.companyId,t.accountId,t.eventAt),
+  index("ranking_mail_outbox_provider_message").on(t.providerMessageId),
+  check("ranking_mail_outbox_mode",sql`${t.mode} IN ('test','live')`),
+  check("ranking_mail_outbox_purpose",sql`${t.purpose} IN ('ranking_overtaken','ranking_entered_top_three','ranking_new_number_one','ranking_left_top_three')`),
+  check("ranking_mail_outbox_state",sql`${t.state} IN ('pending','delivered','failed','cancelled','skipped')`),
+  check("ranking_mail_outbox_skip",sql`(${t.state} = 'skipped') = (${t.skipReason} IS NOT NULL)`),
+  check("ranking_mail_outbox_skip_reason",sql`${t.skipReason} IS NULL OR ${t.skipReason} IN ('rate_limited','preference_off','no_position')`),
+  check("ranking_mail_outbox_sendable",sql`${t.state} IN ('skipped','cancelled') OR ${t.position} IS NOT NULL`),
+  check("ranking_mail_outbox_attempts",sql`${t.attempts} >= 0`),
+  check("ranking_mail_outbox_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`),
+  check("ranking_mail_outbox_locale",sql`${t.locale} IN ('en','cs','de','fr','es','pt','it','pl','uk','ru','ar','hi','bn','zh','ja','ko','id','tr','vi','nl')`)]);
+
 // Persistent rate-limit counters. A purely in-memory limiter would reset on
 // every isolate recycle and would not be shared between them, so it cannot
 // protect anything on a serverless edge runtime.

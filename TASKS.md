@@ -1724,14 +1724,14 @@ model already carries both participant types and separate ranking universes.
 - [x] Implement local/test capture mode that cannot accidentally email arbitrary real users. (Verified 2026-10-25: capture provider for .test recipients.)
 - [x] Implement HTML + plain-text templates for account/security emails. (Verified 2026-10-25: 23 templates, HTML + text.)
 - [x] Implement Business application/verification emails. (Verified 2026-10-25: application mail outbox.)
-- [ ] Implement payment/support/ranking emails.
+- [x] Implement payment/support/ranking emails. (Ranking part awaiting independent review.)
   - [x] Payment/support mail: entry confirmed, top-up confirmed, refund/chargeback, projected from committed `payment_events` into `payment_mail_outbox` (migration 0038), live orders only (test only under capture). Awaiting independent review.
-  - [ ] Ranking notifications (`ranking_overtaken` etc.) — still open.
+  - [x] Ranking notifications: `ranking_overtaken`, `ranking_entered_top_three`, `ranking_new_number_one`, `ranking_left_top_three`, projected from rank events in `participant_events` into `ranking_mail_outbox` (migration 0039), current verified company members only, live boards only (test only under capture), `ranking` preference respected. Awaiting independent review.
 - [ ] Implement support/contact confirmation email.
 - [x] Implement separate newsletter consent model and confirm/welcome templates. (Verified 2026-10-25: waitlist double opt-in confirmation (newsletter_confirmation).)
 - [x] Implement working unsubscribe/preferences path affecting marketing only. (Verified 2026-10-25: /waitlist/unsubscribe.)
 - [x] Implement provider webhook verification + delivered/bounce/complaint/suppression updates. (Verified 2026-10-25: verified Resend webhook, suppressions.)
-- [ ] Rate-limit/dedupe ranking movement notifications.
+- [x] Rate-limit/dedupe ranking movement notifications. (One row per event and member; at most one mail per member and company per 12 h, most important movement first; the rest recorded as `skipped` with a reason. Awaiting independent review.)
 - [x] Add admin visibility for delivery/failures and safe resend. (Verified 2026-10-25: /review/overview: failures, suppressions, resend (#172).)
 - [x] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag. (Verified 2026-10-25: .env.example.)
 - [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`. (Verified 2026-10-25: docs/EMAIL.md.)
