@@ -517,8 +517,9 @@ export function createSkyScene({reducedMotion,onReady}:{reducedMotion:boolean;on
     // about 17 ms, touches the main thread. Only where it can show: a globe
     // under ~1200 device pixels across (every phone) gains nothing from 4K
     // but would download 2 MB more, and never on a data-saver connection.
-    const saveData=(navigator as {connection?:{saveData?:boolean}}).connection?.saveData===true;
-    if(saveData||Math.min(innerWidth*0.94,1120)*(devicePixelRatio||1)<1200)return;
+    const saveData=(globalThis.navigator as {connection?:{saveData?:boolean}}|undefined)?.connection?.saveData===true;
+    const width=globalThis.innerWidth;
+    if(saveData||(typeof width==="number"&&Math.min(width*0.94,1120)*(globalThis.devicePixelRatio||1)<1200))return;
     void loadTexture("/sky/earth-day-4k.webp",renderer,texturing,controller.signal).then(sharp=>{
       if(disposed){sharp.dispose();return;}
       if(!lost)renderer.initTexture(sharp); earthMaterial.uniforms.dayMap.value=sharp; day.dispose(); render();
