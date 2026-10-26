@@ -1582,10 +1582,10 @@ and anyone who pays can be listed on their own world's board. P1's People
 safeguards (§2.9, §14.2, §14.3) come with it; only the timing moved. The data
 model already carries both participant types and separate ranking universes.
 
-- [ ] Entry choice after the intro: company, individual or "just looking",
+- [x] Entry choice after the intro: company, individual or "just looking", (Verified 2026-10-26: shipped: the intro dialog offers a company, an individual or just looking, and the choice is remembered (`/world/business`, `/world/person`); checked in the 2026-10-26 click-through.)
   remembered per visitor; a real dialog; no new account or right is created.
   In review (branch `claude/p0-entry-choice`).
-- [ ] People landing page `/people`: its own board shown empty and honest,
+- [x] People landing page `/people`: its own board shown empty and honest, (Verified 2026-10-26: shipped: `/people` shows its own empty board, its disclosure and name reservation; "Individuals" is in the header.)
   a People-specific disclosure (position is not a person's worth, talent or
   popularity), account creation as the one real step, "Individuals" in the
   header. In review (same branch).
@@ -1623,7 +1623,7 @@ model already carries both participant types and separate ranking universes.
   `person_profiles` kept separate from company tables (§2.1); display name,
   country, category; 18+ and self-representation attestations; moderated
   portrait on the brand-asset pattern; report/claim path for impersonation.
-- [ ] **First-visit vision (founder request, 2026-09-23):** after choosing a world,
+- [x] **First-visit vision (founder request, 2026-09-23):** after choosing a world, (Verified 2026-10-26: shipped: the vision copy (`visionImagine`, `visionFree`/`visionTaken`) runs only when the board is readable.)
   "Picture it.", and at the end one claim that is true of the real board, which
   is one world ranking: "World number one is still free." or "World number one is
   taken. For how long?"; nothing is claimed when the board is unavailable. The
