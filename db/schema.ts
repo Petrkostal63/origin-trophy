@@ -1119,7 +1119,7 @@ export const personProfiles=sqliteTable("person_profiles",{
   displayName:text("display_name").notNull(),country:text("country").notNull(),category:text("category").notNull(),
   adultAttestedAt:integer("adult_attested_at").notNull(),selfAttestedAt:integer("self_attested_at").notNull(),
   state:text("state").notNull().default("pending"),revision:integer("revision").notNull().default(1),
-  reviewReason:text("review_reason"),reviewedBy:text("reviewed_by"),reviewedAt:integer("reviewed_at"),approvedDay:text("approved_day"),
+  reviewReason:text("review_reason"),reviewedBy:text("reviewed_by"),reviewedAt:integer("reviewed_at"),reviewMutationId:text("review_mutation_id"),approvedDay:text("approved_day"),
   createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
 },t=>[index("person_profiles_queue").on(t.state,t.updatedAt),index("person_profiles_approved_day").on(t.approvedDay),
   check("person_profiles_state",sql`${t.state} IN ('pending','approved','rejected','verification_required')`),

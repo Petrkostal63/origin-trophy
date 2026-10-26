@@ -15,6 +15,7 @@ CREATE TABLE `person_profiles` (
 	`review_reason` text,
 	`reviewed_by` text,
 	`reviewed_at` integer,
+	`review_mutation_id` text,
 	`approved_day` text,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,

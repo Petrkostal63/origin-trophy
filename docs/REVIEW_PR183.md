@@ -1,0 +1,18 @@
+# Independent AI review — PR #183 (People profiles)
+
+Reviewer: fresh review agent (did not write the change), 2026-10-26. AI review, not legal approval.
+Initial verdict: **CHANGES REQUIRED**. Verified holds: reviewer re-check inside the write, origin/CSRF gate, daily cap under D1's single writer, revision race, no e-mail leaked, nothing public.
+
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| 1 | BLOCKING | A released reservation could still be approved; an approved entry kept a released name | Fixed: decision requires an active reservation (`name_released`); the release CLI sets the entry back to rejected in the same import. Tests. |
+| 2 | SHOULD-FIX | An approval racing a resubmit wrote a false "resubmitted" audit row and reported success | Fixed: upsert `RETURNING`, audit row guarded by the write's own mutation id, `approved_locked` otherwise. Test. |
+| 3 | SHOULD-FIX | Lost decision always reported as daily cap / revision conflict | Fixed: the cause is re-read (`whyLost`). |
+| 4 | SHOULD-FIX | Decision audit guard could match another decision in the same millisecond | Fixed: `review_mutation_id` column, guard on it. |
+| 5 | SHOULD-FIX | Stored display name is a copy | Follow-up: `reservation_id` is authoritative; the public reader (person board slice) must join the active reservation. |
+| 6 | SHOULD-FIX | Test gaps | Added: disabled reviewer, own profile, rejected entry, lost-update audit, released name, resubmit race. Endpoint-layer tests: follow-up. |
+| 7 | NIT | Reviewer saw their own entry | Fixed: queue excludes it. |
+| 8 | NIT | Client bundle imported the service | Fixed: `lib/people/profile-shared.ts`. |
+| 9 | NIT | No rate limit / 503 on decisions | Fixed: `peopleReview` limit, try/catch. |
+| 10 | NIT | 0045 after the 0039–0044 gap | Independent: none of 0039–0044 touches `person_profiles`, reservations, accounts or platform roles. |
+| 11 | NIT | Reason shown to the applicant | Fixed: the field says so. |

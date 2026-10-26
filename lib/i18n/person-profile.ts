@@ -16,7 +16,7 @@ const en={
     rejected:"Not approved.",verification_required:"We need proof that the name is yours. Reply to our e-mail or write to office@origintrophy.com."},
   reason:"Reason",edit:"Change and send again",
   reviewTitle:"People entries",reviewEmpty:"No entries are waiting.",today:"Approved today: {n} of {m}.",
-  approve:"Approve",reject:"Reject",verify:"Ask for proof",reasonLabel:"Reason (required to reject or ask for proof)",
+  approve:"Approve",reject:"Reject",verify:"Ask for proof",reasonLabel:"Reason, shown to the person (required to reject or ask for proof)",
   decided:"Saved.",reviewFailed:"Not saved: {code}.",
 };
 export type PersonProfileCopy=typeof en;
@@ -33,7 +33,7 @@ const cs:PersonProfileCopy={
     rejected:"Neschváleno.",verification_required:"Potřebujeme doklad, že jméno je tvoje. Odpověz na náš e-mail nebo napiš na office@origintrophy.com."},
   reason:"Důvod",edit:"Upravit a poslat znovu",
   reviewTitle:"Zápisy jednotlivců",reviewEmpty:"Nic nečeká.",today:"Dnes schváleno: {n} z {m}.",
-  approve:"Schválit",reject:"Zamítnout",verify:"Vyžádat doklad",reasonLabel:"Důvod (povinný při zamítnutí nebo žádosti o doklad)",
+  approve:"Schválit",reject:"Zamítnout",verify:"Vyžádat doklad",reasonLabel:"Důvod, uvidí ho žadatel (povinný při zamítnutí nebo žádosti o doklad)",
   decided:"Uloženo.",reviewFailed:"Neuloženo: {code}.",
 };
 export function personProfileCopy(locale:string):{copy:PersonProfileCopy;lang:"en"|"cs"} {

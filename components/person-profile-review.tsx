@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiPost } from "@/lib/client/api";
 import { personProfileCopy } from "@/lib/i18n/person-profile";
-import type { ReviewablePersonProfile } from "@/lib/people/profile";
+import type { ReviewablePersonProfile } from "@/lib/people/profile-shared";
 
 /** The reviewer's People queue on /review. The server re-checks the role, the revision and the daily cap. */
 export function PersonProfileReview({locale}:{locale:string}) {

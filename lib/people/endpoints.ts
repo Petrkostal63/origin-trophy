@@ -92,7 +92,7 @@ export async function handlePersonProfileQueue(request:Request,context:AuthConte
   catch(error) { return authorizationResponse(error); }
   if(!account)return authError("forbidden",403);
   const service=new PersonProfileService(context.db);
-  return authResponse({profiles:await service.queue(),approvedToday:await service.approvedToday(context.now()),cap:PUBLIC_NAMES_PER_DAY},200);
+  return authResponse({profiles:await service.queue(account.accountId),approvedToday:await service.approvedToday(context.now()),cap:PUBLIC_NAMES_PER_DAY},200);
 }
 
 async function decideProfile(request:Request,context:AuthContext):Promise<Response> {
@@ -103,11 +103,18 @@ async function decideProfile(request:Request,context:AuthContext):Promise<Respon
   try { account=await reviewer(request,context); }
   catch(error) { return authorizationResponse(error); }
   if(!account)return authError("forbidden",403);
+  const limited=await guardRate(context,"peopleReview",account.accountId);
+  if(limited)return limited;
   const body=await readJsonBody(request);
   if(!body)return authError("invalid_request",400);
-  const result=await new PersonProfileService(context.db).decide(account.accountId,
-    {accountId:body.accountId,revision:body.revision,decision:body.decision,reason:body.reason},context.now());
-  if(result.status==="decided")return authResponse(result,200);
-  return authError(result.reason,{forbidden:403,not_found:404,revision_conflict:409,not_reviewable:409,daily_cap:429}[result.reason as string]??400);
+  try {
+    const result=await new PersonProfileService(context.db).decide(account.accountId,
+      {accountId:body.accountId,revision:body.revision,decision:body.decision,reason:body.reason},context.now());
+    if(result.status==="decided")return authResponse(result,200);
+    return authError(result.reason,({forbidden:403,not_found:404,revision_conflict:409,not_reviewable:409,name_released:409,daily_cap:429} as Record<string,number>)[result.reason]??400);
+  } catch(error) {
+    if(error instanceof MutationPermissionError)throw error;
+    return authError("review_unavailable",503,{"Retry-After":"60"});
+  }
 }
 export const handleDecidePersonProfile=mutationHandler(decideProfile);

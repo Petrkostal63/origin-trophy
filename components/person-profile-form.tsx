@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { apiPost } from "@/lib/client/api";
 import { personProfileCopy } from "@/lib/i18n/person-profile";
 import { COUNTRY_CENTERS } from "@/lib/country-centers";
-import { PERSON_CATEGORIES, type PersonProfile } from "@/lib/people/profile";
+import { PERSON_CATEGORIES, type PersonProfile } from "@/lib/people/profile-shared";
 
 /**
  * A person's entry under their reserved name (lib/people/profile.ts). The
