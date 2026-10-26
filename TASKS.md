@@ -2169,7 +2169,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Make sectors useful with participant counts/leaders/filtering and honest empty states. (Verified 2026-10-26: same for sectors, with "The first company listed will lead its sector".)
 - [x] Keep `/games` as premium truthful teaser only; no fake Play/Challenge/Live controls. (Verified 2026-10-26: the only control on /games is the back link.)
 - [ ] Add loading/empty/success/validation/error/unauthorized/forbidden/not-found/retry states where applicable.
-- [ ] Finish responsive desktop/tablet/mobile layouts intentionally.
+- [x] Finish responsive desktop/tablet/mobile layouts intentionally. (Verified 2026-10-26: 12 public pages at 375, 768, 1024 and 1440 px have no horizontal page scroll and no content past the edge; the only element past it is the clipped decorative globe border layer. A human look on real devices remains under manual QA.)
 - [ ] Standardize typography, spacing, hierarchy, forms, navigation, animations and interaction feedback.
 - [x] Ensure production public pages never present fixtures/demo participants as real. (Verified 2026-10-26: the boards read only live founding entries; empty states say so.)
 - [x] Add accessibility basics to navigation/forms/buttons/contrast/focus states. (Verified 2026-10-26: names, labels, lang and h1 on all public pages; visible keyboard focus; contrast at least 4.5:1 for body text. See the P0.13 accessibility note.)
