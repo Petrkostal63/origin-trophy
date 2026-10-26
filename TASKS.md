@@ -1620,6 +1620,7 @@ model already carries both participant types and separate ranking universes.
   new #1), share cards, post-payment and error states, as those surfaces are
   built.
 - [ ] People profile onboarding (critical: new tables and authorization):
+  - 2026-10-26, branch `claude/people-profiles` (needs independent review): `person_profiles` (migration 0045), separate from company tables. The public name is the active reservation; country, field, 18+ and "this is me" attestations; nothing public until a reviewer approves; "ask for proof" for well-known names; at most 50 approvals per UTC day; every submit and decision in `audit_events`; the decision re-checks reviewer role, own-profile and revision inside the write. Form on `/people/reserve`, queue on `/review`. Still open: portrait, report/claim path, the person board data path, the privacy text row for profiles, and People payments (from EUR 10).
   `person_profiles` kept separate from company tables (§2.1); display name,
   country, category; 18+ and self-representation attestations; moderated
   portrait on the brand-asset pattern; report/claim path for impersonation.

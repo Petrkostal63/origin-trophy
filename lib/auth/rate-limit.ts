@@ -163,6 +163,8 @@ export const AUTH_RATE_RULES={
   // People name reservation, keyed on the account: a handful of tries to find
   // a free name, not a way to probe which names are taken.
   peopleNameReservation:{limit:20,windowMs:60*60*1000},
+  // People profile submission, keyed on the account.
+  peopleProfile:{limit:20,windowMs:60*60*1000},
   // Operator page: the milestone sync, keyed on the administrator.
   launchMilestones:{limit:60,windowMs:60*60*1000},
   // Anonymous bearer-token consumption uses the same budget as reset completion.

@@ -4,6 +4,8 @@ import { readViewer } from "@/lib/auth/viewer";
 import { readReservationFor } from "@/lib/people/reservation-server";
 import { NameReservationForm } from "@/components/name-reservation-form";
 import { SiteLink } from "@/components/site-link";
+import { PersonProfileForm } from "@/components/person-profile-form";
+import { readPersonProfileFor } from "@/lib/people/reservation-server";
 export const dynamic="force-dynamic";
 
 /**
@@ -16,6 +18,7 @@ export default async function ReserveNamePage() {
   const [{locale},viewer]=await Promise.all([getLanguage(),readViewer()]);
   const copy=reserveCopy(locale);
   const reservation=viewer?.emailVerified?await readReservationFor(viewer.accountId):null;
+  const profile=reservation&&viewer?await readPersonProfileFor(viewer.accountId):null;
   return <main className="flow-page">
     <div className="page-kicker">{copy.cta}</div>
     <h1>{copy.title}</h1>
@@ -33,6 +36,7 @@ export default async function ReserveNamePage() {
               {reservation.foundingOrdinal!==null&&<p className="reservation-badge">{fill(copy.founding,reservation.foundingOrdinal,locale)}<small>{copy.foundingNote}</small></p>}
             </div>
           :<NameReservationForm copy={copy} locale={locale}/>}
+    {reservation&&<PersonProfileForm locale={locale} initial={profile?.value??null}/>}
     <p className="flow-note"><SiteLink href="/join">{copy.notify}</SiteLink></p>
   </main>;
 }

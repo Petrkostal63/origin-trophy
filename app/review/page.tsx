@@ -7,6 +7,7 @@ import { overviewCopy } from "@/lib/i18n/overview";
 import { SiteLink } from "@/components/site-link";
 import { BusinessReviewWorkspace } from "@/components/business-review-workspace";
 import { BrandAssetReview } from "@/components/brand-asset-review";
+import { PersonProfileReview } from "@/components/person-profile-review";
 export const dynamic="force-dynamic";
 export default async function ReviewPage() {
   const viewer=await readViewer();
@@ -19,5 +20,6 @@ export default async function ReviewPage() {
     <p className="flow-intro"><SiteLink href="/review/overview">{overviewCopy(locale).title}</SiteLink></p>
     <BusinessReviewWorkspace initial={queue.state==="ok"?queue.applications:null} locale={locale}/>
     <BrandAssetReview locale={locale}/>
+    <PersonProfileReview locale={locale}/>
   </main>;
 }

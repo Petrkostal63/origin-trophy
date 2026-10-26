@@ -1112,6 +1112,21 @@ export const personNameReservations=sqliteTable("person_name_reservations",{
   check("person_name_reservations_founding",sql`${t.foundingOrdinal} IS NULL OR ${t.foundingOrdinal} BETWEEN 1 AND 100`),
 ]);
 
+// People profiles (migration 0045, lib/people/profile.ts): one per account, public only once approved.
+export const personProfiles=sqliteTable("person_profiles",{
+  accountId:text("account_id").primaryKey().references(()=>accounts.id),
+  reservationId:text("reservation_id").notNull().references(()=>personNameReservations.id),
+  displayName:text("display_name").notNull(),country:text("country").notNull(),category:text("category").notNull(),
+  adultAttestedAt:integer("adult_attested_at").notNull(),selfAttestedAt:integer("self_attested_at").notNull(),
+  state:text("state").notNull().default("pending"),revision:integer("revision").notNull().default(1),
+  reviewReason:text("review_reason"),reviewedBy:text("reviewed_by"),reviewedAt:integer("reviewed_at"),approvedDay:text("approved_day"),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[index("person_profiles_queue").on(t.state,t.updatedAt),index("person_profiles_approved_day").on(t.approvedDay),
+  check("person_profiles_state",sql`${t.state} IN ('pending','approved','rejected','verification_required')`),
+  check("person_profiles_country",sql`length(${t.country}) = 2`),
+  check("person_profiles_category",sql`${t.category} IN ('creator','sport','music','art','business','science','other')`),
+  check("person_profiles_approved",sql`${t.state} != 'approved' OR (${t.reviewedBy} IS NOT NULL AND ${t.approvedDay} IS NOT NULL)`)]);
+
 // Sign-in with Google and Apple (migration 0035). A provider's stable subject
 // belongs to one account; an in-flight sign-in is one single-use state row.
 export const accountIdentities=sqliteTable("account_identities",{
