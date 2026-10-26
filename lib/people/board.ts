@@ -19,7 +19,7 @@ import type { Database } from "../preseason/repository.ts";
  * empty result is an empty board.
  */
 export type PersonRow={rank:number;displayName:string;country:string;category:string};
-/** The People launch board's universe; payments for individuals create it (EUR, from EUR 10). */
+/** The People launch board's universe. Nothing creates it yet: the individuals' payment slice must create exactly this campaign and currency, or the board stays empty. */
 export const PEOPLE_BOARD={campaignId:"people-launch",currency:"EUR"} as const;
 
 export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope:{campaignId:string;currency:string}=PEOPLE_BOARD):Promise<PersonRow[]> {

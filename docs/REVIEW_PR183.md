@@ -30,3 +30,5 @@ Initial verdict: **REQUEST CHANGES**.
 | 5 | SHOULD-FIX | Ledger row not matched to its support's recipient and currency | Fixed in the join. |
 | 6 | SHOULD-FIX | Participant id sent to the browser as a React key | Fixed: keyed by rank; `PersonRow` has no id. |
 | NIT | | Tie-break comment, portable HAVING, silent errors | Fixed: comment reworded, `HAVING SUM(...)`, error logged. Tests through `appendLedger`: follow-up with the People payment slice. |
+
+Re-review of cec2648: **APPROVED** (no blocking findings; findings 1-6 verified fixed; the new unique index is safe because nothing inserts person participants yet). Should-fix: the board.ts comment no longer claims payments create the universe; TASKS records that the payment slice must create `people-launch`/EUR.
