@@ -2157,14 +2157,14 @@ model already carries both participant types and separate ranking universes.
 
 - [x] Audit every button, CTA, link, clickable card, icon action, form submit, menu item, footer link, share control and install control. (Verified 2026-10-26: automated crawl of 25 public pages at desktop and phone width, every visible button clicked, plus the signed-in applicant/reviewer/operator path; see the click-through note under P0.9.)
 - [x] Remove/repair every dead launch-critical control. (Verified 2026-10-26: no 4xx/5xx or dead control found; the profile link that 404'd before listing and the logo 503 were fixed.)
-- [ ] Make non-interactive elements visually non-interactive.
+- [x] Make non-interactive elements visually non-interactive. (Verified 2026-10-26: no element outside a link, button, label or form control shows a pointer cursor on 9 public pages (Playwright scan).)
 - [x] Clearly label future People/Games functionality rather than pretending it works. (Verified 2026-10-26: /games says "in development; no matches or results are live"; /people says payments open soon and only reserves names.)
 - [ ] Deepen homepage into a real Business launch entry point with working join, podium, ranking, profile, country/sector, legal/help/contact links.
 - [x] Explain pricing/ranking/support logic and sponsored disclosure clearly on public surfaces. (Verified 2026-10-26: board pages carry the SPONSORED / COMMERCIAL block with the ordering, tie and refund rule, linked to the commercial disclosure.)
 - [ ] Keep information architecture compatible with future `/business/...` and `/people/...` without premature route migration.
 - [x] Make `/rankings/promotion` complete and functional. (Verified 2026-10-26: renders the live board, Founding Ten seats and the honest empty chapter.)
 - [x] Make `/rankings` truthful until official Games ranking exists. (Verified 2026-10-26: "We invent no one, and no order"; lists only approved, paid companies.)
-- [ ] Make business profiles useful, including verification/ranking/support/share context.
+- [x] Make business profiles useful, including verification/ranking/support/share context. (Verified 2026-10-26: the company page shows the verification basis, sponsored position, support, country/sector/neighbour standing, profile and links, a share card (with founding/#1 moments) and the website badge.)
 - [x] Make countries useful with participant counts/leaders/filtering and honest empty states. (Verified 2026-10-26: standings with count and leader per country (lib/preseason/standings.ts), filter links to /rankings?country=, honest "No country is on the board yet".)
 - [x] Make sectors useful with participant counts/leaders/filtering and honest empty states. (Verified 2026-10-26: same for sectors, with "The first company listed will lead its sector".)
 - [x] Keep `/games` as premium truthful teaser only; no fake Play/Challenge/Live controls. (Verified 2026-10-26: the only control on /games is the back link.)
