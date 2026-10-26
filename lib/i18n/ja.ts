@@ -144,7 +144,7 @@ foundingOpen: Founding Ten の空き枠
 heroEyebrow: 創設シーズン
 homeTitleA: 競合より先に、
 homeTitleB: あなたが見つかる。
-homeLede: 企業のスポンサー付きランキング。支援が多いほど、順位は上がる。買えるのは順位であって、品質ではない。Games は別物。決めるのは実力で、お金ではない。
+homeLede: 企業のスポンサー付きランキング。支援が多いほど、順位は上がる。買えるのは順位であって、品質ではない。
 claim: 席を確保する
 seeBoard: ランキングを見る
 foundingTitle: 最初の{limit}社は{first} EURから。次は{next}、その次は{later}。

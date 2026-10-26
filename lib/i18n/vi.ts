@@ -144,7 +144,7 @@ foundingOpen: Suất Founding Ten còn trống
 heroEyebrow: MÙA SÁNG LẬP
 homeTitleA: Để bạn được thấy
 homeTitleB: trước đối thủ.
-homeLede: Bảng xếp hạng doanh nghiệp có tài trợ: hỗ trợ nhiều hơn, vị trí cao hơn. Vị trí mua được, chất lượng thì không. Games sẽ khác: kỹ năng quyết định, không bao giờ là tiền.
+homeLede: Bảng xếp hạng doanh nghiệp có tài trợ: hỗ trợ nhiều hơn, vị trí cao hơn. Vị trí mua được, chất lượng thì không.
 claim: Nhận chỗ của bạn
 seeBoard: Xem bảng xếp hạng
 foundingTitle: {limit} doanh nghiệp đầu tiên từ {first} EUR. Sau đó {next}, rồi {later}.

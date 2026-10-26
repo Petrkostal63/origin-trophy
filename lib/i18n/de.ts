@@ -144,7 +144,7 @@ foundingOpen: Freie Founding-Ten-Plätze
 heroEyebrow: GRÜNDUNGSSAISON
 homeTitleA: Werden Sie gesehen,
 homeTitleB: bevor es die Konkurrenz wird.
-homeLede: Eine gesponserte Rangliste für Unternehmen: mehr Unterstützung, höherer Platz. Den Platz können Sie kaufen, Qualität nicht. Die Games werden anders: Können entscheidet, nie Geld.
+homeLede: Eine gesponserte Rangliste für Unternehmen: mehr Unterstützung, höherer Platz. Den Platz können Sie kaufen, Qualität nicht.
 claim: Sichern Sie sich Ihren Platz
 seeBoard: Rangliste ansehen
 foundingTitle: Die ersten {limit} Unternehmen ab {first} EUR. Dann {next}, dann {later}.

@@ -144,7 +144,7 @@ foundingOpen: Plazas Founding Ten libres
 heroEyebrow: TEMPORADA FUNDACIONAL
 homeTitleA: Que te vean
 homeTitleB: antes que a la competencia.
-homeLede: Un ranking patrocinado de empresas: más apoyo, mejor posición. La posición se compra, la calidad no. Los Games serán distintos: decide la habilidad, nunca el dinero.
+homeLede: Un ranking patrocinado de empresas: más apoyo, mejor posición. La posición se compra, la calidad no.
 claim: Reclamar tu puesto
 seeBoard: Ver el ranking
 foundingTitle: Las primeras {limit} empresas desde {first} EUR. Luego {next}, luego {later}.

@@ -144,7 +144,7 @@ foundingOpen: Founding Ten 剩余名额
 heroEyebrow: 创始赛季
 homeTitleA: 让人先看到你，
 homeTitleB: 而不是你的对手。
-homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。位置可以买到，品质买不到。Games 会不同：靠能力决定，绝不靠金钱。
+homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。位置可以买到，品质买不到。
 claim: 获得你的位置
 seeBoard: 查看榜单
 foundingTitle: 首批 {limit} 家企业 {first} EUR 起。之后 {next}，再之后 {later}。

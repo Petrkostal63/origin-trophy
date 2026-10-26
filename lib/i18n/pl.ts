@@ -144,7 +144,7 @@ foundingOpen: Wolne miejsca Founding Ten
 heroEyebrow: SEZON ZAŁOŻYCIELSKI
 homeTitleA: Niech Cię zobaczą
 homeTitleB: przed konkurencją.
-homeLede: Sponsorowany ranking firm: większe wsparcie, wyższa pozycja. Pozycję można kupić, jakości nie. Games będą inne: o wyniku zdecydują umiejętności, nigdy pieniądze.
+homeLede: Sponsorowany ranking firm: większe wsparcie, wyższa pozycja. Pozycję można kupić, jakości nie.
 claim: Zajmij swoje miejsce
 seeBoard: Zobacz ranking
 foundingTitle: Pierwsze {limit} firm od {first} EUR. Potem {next}, potem {later}.

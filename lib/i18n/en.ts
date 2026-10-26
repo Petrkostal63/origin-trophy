@@ -109,7 +109,7 @@ export const en = {
   heroEyebrow: "FOUNDING SEASON",
   homeTitleA: "This place is",
   homeTitleB: "given out only once.",
-  homeLede: "A sponsored company board: more support, higher position. You can buy position, not quality. Games will be different: skill decides, never money.",
+  homeLede: "A sponsored company board: more support, higher position. You can buy position, not quality.",
   claim: "Claim your place",
   seeBoard: "See the board",
   foundingTitle: "The first {limit} companies from EUR {first}. Then {next}, then {later}.",

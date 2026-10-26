@@ -144,7 +144,7 @@ foundingOpen: أماكن Founding Ten المتاحة
 heroEyebrow: موسم التأسيس
 homeTitleA: ليراك الناس
 homeTitleB: قبل منافسيك.
-homeLede: ترتيب مموَّل للشركات: دعم أكبر، مركز أعلى. المركز يُشترى، أما الجودة فلا. ستكون Games مختلفة: القدرة هي التي تحسم، وليس المال.
+homeLede: ترتيب مموَّل للشركات: دعم أكبر، مركز أعلى. المركز يُشترى، أما الجودة فلا.
 claim: احجز مكانك
 seeBoard: عرض الترتيب
 foundingTitle: أول {limit} شركات من {first} EUR. ثم {next}، ثم {later}.

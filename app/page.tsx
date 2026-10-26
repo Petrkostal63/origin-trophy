@@ -80,6 +80,18 @@ export default async function Home() {
       </div>
       <div className="hero-bottom"><SiteLink href="/story" className="hero-motto">{t.ambition}</SiteLink></div>
     </section>
+    {/* The fork the arrival's question offers, kept on the page for everyone
+        who said "just looking" or never saw it: the companies' way in and the individuals' own board, in the
+        question's own words. A visitor who chose to be here as a company is
+        not asked again - this page is theirs. */}
+    {world!=="business"&&<section className="world-choice" aria-labelledby="world-choice-title">
+      <h2 id="world-choice-title">{t.chooseTitle}</h2>
+      <div className="world-doors">
+        {/* The doors remember the choice exactly as the question does. */}
+        <WorldDoor world="business" href="/join" className="world-door world-door-business" glow><strong>{t.chooseBusiness}</strong><span>{doors.businessDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
+        <WorldDoor world="person" href="/people" className="world-door world-door-person" glow><strong>{t.choosePerson}</strong><span>{doors.personDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
+      </div>
+    </section>}
     <section className="founding-offer" aria-labelledby="founding-offer-title" data-glow>
       <div className="founding-seal" aria-hidden="true"><span>O / T</span><strong>10</strong><small>FOUNDING TEN</small></div>
       <div className="founding-offer-copy"><p className="eyebrow">{t.chapter}</p><h2 id="founding-offer-title">{foundingTitle(places,t,locale)}</h2>
@@ -101,18 +113,6 @@ export default async function Home() {
     <section className="waitlist-section" aria-labelledby="home-waitlist-title">
       <WaitlistForm copy={waitlistCopy(t)} locale={locale} idPrefix="home-waitlist"/>
     </section>
-    {/* The fork the arrival's question offers, kept on the page for everyone
-        who said "just looking" or never saw it: the companies' way in and the individuals' own board, in the
-        question's own words. A visitor who chose to be here as a company is
-        not asked again - this page is theirs. */}
-    {world!=="business"&&<section className="world-choice" aria-labelledby="world-choice-title">
-      <h2 id="world-choice-title">{t.chooseTitle}</h2>
-      <div className="world-doors">
-        {/* The doors remember the choice exactly as the question does. */}
-        <WorldDoor world="business" href="/join" className="world-door world-door-business" glow><strong>{t.chooseBusiness}</strong><span>{doors.businessDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
-        <WorldDoor world="person" href="/people" className="world-door world-door-person" glow><strong>{t.choosePerson}</strong><span>{doors.personDesc}</span><i aria-hidden="true">↗</i></WorldDoor>
-      </div>
-    </section>}
     <section className="ranking-section" id="founding-board">
       <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>
       <SponsoredBoard rows={board.rows.slice(0,10)} state={board.state} podium/><SponsoredDisclosure/>

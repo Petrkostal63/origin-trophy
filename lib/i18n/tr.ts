@@ -144,7 +144,7 @@ foundingOpen: Boş Founding Ten yerleri
 heroEyebrow: KURUCU SEZON
 homeTitleA: Rakiplerinden önce
 homeTitleB: seni görsünler.
-homeLede: Şirketler için sponsorlu bir sıralama: daha çok destek, daha yüksek konum. Konumu satın alabilirsin, kaliteyi alamazsın. Games farklı olacak: beceri belirler, asla para.
+homeLede: Şirketler için sponsorlu bir sıralama: daha çok destek, daha yüksek konum. Konumu satın alabilirsin, kaliteyi alamazsın.
 claim: Yerini al
 seeBoard: Sıralamaya bak
 foundingTitle: İlk {limit} şirket için {first} EUR’dan. Sonra {next}, sonra {later}.

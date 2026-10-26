@@ -144,7 +144,7 @@ foundingOpen: Tempat Founding Ten yang tersisa
 heroEyebrow: MUSIM PENDIRI
 homeTitleA: Terlihat lebih dulu
 homeTitleB: daripada pesaingmu.
-homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih tinggi. Posisi bisa dibeli, kualitas tidak. Games akan berbeda: kemampuan yang menentukan, bukan uang.
+homeLede: Peringkat perusahaan bersponsor: dukungan lebih besar, posisi lebih tinggi. Posisi bisa dibeli, kualitas tidak.
 claim: Ambil tempatmu
 seeBoard: Lihat peringkat
 foundingTitle: {limit} perusahaan pertama mulai EUR {first}. Lalu {next}, lalu {later}.

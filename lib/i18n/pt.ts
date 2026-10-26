@@ -144,7 +144,7 @@ foundingOpen: Vagas Founding Ten livres
 heroEyebrow: ÉPOCA FUNDADORA
 homeTitleA: Que te vejam
 homeTitleB: antes da concorrência.
-homeLede: Um ranking patrocinado de empresas: mais apoio, melhor posição. A posição compra-se, a qualidade não. Os Games serão diferentes: decide a competência, nunca o dinheiro.
+homeLede: Um ranking patrocinado de empresas: mais apoio, melhor posição. A posição compra-se, a qualidade não.
 claim: Garantir o teu lugar
 seeBoard: Ver o ranking
 foundingTitle: As primeiras {limit} empresas a partir de {first} EUR. Depois {next}, depois {later}.
