@@ -29,6 +29,7 @@ Gültig ab 26. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechisch
 | Service-E-Mails (Bestätigung, Zahlungen, Sicherheit, Antragsstatus) | E-Mail, Nachrichteninhalt, Zustellstatus | Vertragserfüllung; berechtigtes Interesse | mit dem Konto; Zustellprotokolle höchstens 12 Monate |
 | Ranking-Hinweise an Firmenmitglieder (überholt, Top drei, Platz eins) | E-Mail, Firmenname, Position, Zustellstatus | Vertragserfüllung (Information über den bezahlten Dienst); in den Kontoeinstellungen abschaltbar | mit dem Konto; Zustelldaten höchstens 12 Monate |
 | Hinweis an die eigene Domain der Firma nach automatischer Genehmigung | Firmenname, Domain, Datum | berechtigtes Interesse (Schutz vor Identitätsmissbrauch) | mit dem Antragsdatensatz |
+| Einträge von Einzelpersonen in der Rangliste | öffentlicher Name (oft ein Pseudonym), Land, Bereich, Bestätigung von 18+ und des Handelns für sich selbst, optionales Foto mit Bestätigung des Nutzungsrechts und seinen technischen Daten (Typ, Größe, Prüfsumme), deine Einreichungen und Prüfentscheidungen mit Gründen | Vertragserfüllung; berechtigtes Interesse (Moderation, Schutz vor Identitätsmissbrauch) | mit dem Konto; ein Foto bis zu seinem Ersetzen oder der Schließung des Kontos; Einreichungen und Prüfentscheidungen im Prüfpfad 10 Jahre ab der Entscheidung |
 | Warteliste | E-Mail, ob du Firma oder Einzelperson bist, optional Firmenname, Sprache, Zeitpunkt und Wortlaut der Einwilligung | **Einwilligung** | bis zum Widerruf der Einwilligung, höchstens 3 Jahre ab Erteilung; ein Nachweis der Abmeldung so lange wie nötig |
 | Marketing-E-Mails (Neuigkeiten) | E-Mail, Einstellungen, Zeitpunkt und Wortlaut der Einwilligung, Zustellstatus | **gesonderte Einwilligung** | bis zum Widerruf der Einwilligung |
 | Land des Besuchers auf der Startseite | Cloudflare leitet das Land aus der IP-Adresse ab, es wird nur zur Erstellung der Antwort genutzt; **wir speichern es nicht** | berechtigtes Interesse | nicht gespeichert |
@@ -36,7 +37,7 @@ Gültig ab 26. Oktober 2026. Dies ist eine Übersetzung; es gilt die tschechisch
 
 2.2. Die Marketing-Einwilligung ist **getrennt** vom Konto und von Servicenachrichten und keine Bedingung für die Nutzung des Dienstes. Service-, Sicherheits- und Zahlungsnachrichten sind für den Betrieb nötig und werden durch die Abmeldung vom Marketing nicht abgeschaltet.
 
-2.3. Firmenangaben oder der öffentliche Name einer Einzelperson werden nach den Board-Regeln öffentlich gezeigt (Name, freigegebenes Logo, Land, Branche, gesponserte Position und Unterstützung). Anmelde- und Zahlungsdaten werden nie öffentlich gezeigt. Bei Einzelpersonen wird nie die echte Identität gezeigt, nur der gewählte öffentliche Name.
+2.3. Firmenangaben oder der öffentliche Name einer Einzelperson werden nach den Board-Regeln öffentlich gezeigt (Name, freigegebenes Logo, Land, Branche, gesponserte Position und Unterstützung). Anmelde- und Zahlungsdaten werden nie öffentlich gezeigt. Bei Einzelpersonen wird nie die echte Identität gezeigt, nur der gewählte öffentliche Name. Bei Einzelpersonen wird auch ein genehmigtes Foto angezeigt, falls eines hinzugefügt wurde; jeder Name und jedes Foto wird vor der Anzeige von einem Menschen geprüft.
 
 2.4. Bitte gib in Formulare keine besonderen Kategorien von Daten (z. B. zur Gesundheit) oder nicht benötigte Daten ein.
 

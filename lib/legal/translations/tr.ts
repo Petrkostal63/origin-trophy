@@ -29,6 +29,7 @@ privacy:String.raw`
 | Hizmet e-postaları (doğrulama, ödemeler, güvenlik, başvuru durumu) | e-posta, mesaj içeriği, teslim durumu | sözleşmenin ifası; meşru menfaat | hesapla birlikte; teslim kayıtları en fazla 12 ay |
 | Şirket üyelerine sıralama bildirimleri (geçilme, ilk üç, birinci sıra) | e-posta, şirket adı, sıra, teslim durumu | sözleşmenin ifası (ücretli hizmet hakkında bilgi); hesap ayarlarından kapatılabilir | hesapla birlikte; teslim kayıtları en fazla 12 ay |
 | Otomatik onaydan sonra şirketin alan adına bildirim | şirket adı, alan adı, tarih | meşru menfaat (kimlik taklidini önleme) | başvuru kaydıyla birlikte |
+| Sıralamadaki bireylerin kayıtları | herkese açık ad (çoğu zaman takma ad), ülke, alan, 18 yaş ve kendi adına hareket etme onayı, kullanma hakkı onayıyla isteğe bağlı fotoğraf ve teknik bilgileri (tür, boyut, sağlama toplamı), gönderimleriniz ve gerekçeli inceleme kararları | sözleşmenin ifası; meşru menfaat (moderasyon, kimlik taklidinin önlenmesi) | hesapla birlikte; fotoğraf değiştirilene veya hesap kapatılana kadar; gönderimler ve inceleme kararları denetim kaydında karardan itibaren 10 yıl |
 | Bekleme listesi | e-posta, şirket mi birey mi olduğunuz, isteğe bağlı şirket adı, dil, onayın zamanı ve metni | **açık rıza** | rıza geri alınana kadar, verildiği andan itibaren en fazla 3 yıl; abonelikten çıkış kaydı, bunu kanıtlamak için gereken süre boyunca |
 | Pazarlama e-postaları (haberler) | e-posta, tercihler, onayın zamanı ve metni, teslim durumu | **ayrı açık rıza** | rıza geri alınana kadar |
 | Ana sayfada gösterilen ziyaretçi ülkesi | Cloudflare ülkeyi IP adresinden çıkarır ve yalnızca yanıtı oluşturmak için kullanılır; **saklamayız** | meşru menfaat | saklanmaz |
@@ -36,7 +37,7 @@ privacy:String.raw`
 
 2.2. Pazarlama rızası hesaptan ve hizmet mesajlarından **ayrıdır** ve hizmeti kullanmanın şartı değildir. Hizmet, güvenlik ve ödeme mesajları işleyiş için gereklidir ve pazarlamadan çıkmakla kapanmaz.
 
-2.3. Şirket bilgileri veya bir bireyin herkese açık adı, pano kurallarına göre herkese açık gösterilir (ad, onaylı logo, ülke, sektör, sponsorlu konum ve destek). Giriş ve ödeme bilgileri asla herkese açık gösterilmez. Bireylerin gerçek kimliği asla gösterilmez, yalnızca seçilen herkese açık ad gösterilir.
+2.3. Şirket bilgileri veya bir bireyin herkese açık adı, pano kurallarına göre herkese açık gösterilir (ad, onaylı logo, ülke, sektör, sponsorlu konum ve destek). Giriş ve ödeme bilgileri asla herkese açık gösterilmez. Bireylerin gerçek kimliği asla gösterilmez, yalnızca seçilen herkese açık ad gösterilir. Bir bireyin eklediyse onaylı fotoğrafı da gösterilir; her ad ve fotoğraf gösterilmeden önce bir insan tarafından kontrol edilir.
 
 2.4. Lütfen formlara özel nitelikli veriler (örneğin sağlıkla ilgili) veya gerekmeyen veriler girmeyin.
 

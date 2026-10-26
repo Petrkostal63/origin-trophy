@@ -48,6 +48,7 @@ export const PRIVACY_CS=String.raw`
 | Servisní e-maily (ověření, platby, bezpečnost, stav žádosti) | e-mail, obsah zprávy, stav doručení | plnění smlouvy; oprávněný zájem | spolu s účtem; záznamy o doručení nejvýše 12 měsíců |
 | Upozornění na změny pořadí členům firmy (předběhnutí, první trojice, první místo) | e-mail, název firmy, pozice, stav doručení | plnění smlouvy (informace o placené službě); lze vypnout v nastavení účtu | spolu s účtem; záznamy o doručení nejvýše 12 měsíců |
 | Upozornění na doménu firmy po automatickém schválení | název firmy, doména, datum | oprávněný zájem (ochrana před vydáváním se za cizí firmu) | spolu se záznamem o žádosti |
+| Zápisy jednotlivců v žebříčku | veřejné jméno (často pseudonym), země, obor, potvrzení věku 18+ a jednání za sebe, nepovinná fotka s potvrzením práva ji použít a její technické údaje (typ, velikost, kontrolní součet), tvá odeslání a rozhodnutí revizora s důvody | plnění smlouvy; oprávněný zájem (moderace, ochrana před vydáváním se za jiného) | s účtem; fotka do nahrazení nebo zrušení účtu; odeslání a rozhodnutí revize v auditní stopě 10 let od rozhodnutí |
 | Čekací listina | e-mail, zda jste firma, nebo jednotlivec, nepovinný název firmy, jazyk, čas a znění souhlasu | **souhlas** | do odvolání souhlasu, nejdéle 3 roky od jeho udělení; záznam o odhlášení po dobu nutnou k jeho prokázání |
 | Marketingové e-maily (novinky) | e-mail, nastavení, čas a znění souhlasu, stav doručení | **samostatný souhlas** | do odvolání souhlasu |
 | Země návštěvníka pro zobrazení na úvodní straně | zemi odvodí Cloudflare z IP adresy a použije se jen k sestavení odpovědi; **neukládáme ji** | oprávněný zájem | neuchovává se |
@@ -55,7 +56,7 @@ export const PRIVACY_CS=String.raw`
 
 2.2. Marketingový souhlas je **oddělený** od účtu i od servisních zpráv a není podmínkou využívání služby. Servisní, bezpečnostní a platební zprávy jsou nutné pro provoz a odhlášením z marketingu se nevypínají.
 
-2.3. Veřejně se zobrazují údaje o firmě nebo veřejné jméno jednotlivce podle pravidel žebříčku (název, schválené logo, země, obor, sponzorované pořadí a podpora). Přihlašovací ani platební údaje veřejně nezobrazujeme. U jednotlivců se nikdy nezobrazuje skutečná totožnost, jen zvolené veřejné jméno.
+2.3. Veřejně se zobrazují údaje o firmě nebo veřejné jméno jednotlivce podle pravidel žebříčku (název, schválené logo, země, obor, sponzorované pořadí a podpora). Přihlašovací ani platební údaje veřejně nezobrazujeme. U jednotlivců se nikdy nezobrazuje skutečná totožnost, jen zvolené veřejné jméno. U jednotlivce se zobrazuje i schválená fotka, pokud ji přidal; každé jméno a fotku před zveřejněním zkontroluje člověk.
 
 2.4. Do formulářů prosím nevkládejte zvláštní kategorie údajů (např. o zdraví) ani údaje, které nejsou potřeba.
 
@@ -136,6 +137,7 @@ Effective 26 October 2026. This is a translation; the Czech version prevails.
 | Service e-mails (verification, payments, security, application status) | e-mail, message content, delivery status | performance of contract; legitimate interest | with the account; delivery records at most 12 months |
 | Ranking notices to company members (overtaken, top three, number one) | e-mail, company name, position, delivery status | performance of contract (information about the paid service); can be switched off in account settings | with the account; delivery records at most 12 months |
 | Notice to the company's own domain after automatic approval | company name, domain, date | legitimate interest (preventing impersonation) | with the application record |
+| Individuals' entries on the People board | public name (often a pseudonym), country, field, confirmation of age 18+ and of acting for yourself, optional photo with confirmation that you may use it and its technical details (type, size, checksum), your submissions and reviewer decisions with their reasons | performance of contract; legitimate interest (moderation, preventing impersonation) | with the account; a photo until it is replaced or the account is closed; submissions and review decisions in the audit trail 10 years from the decision |
 | Waitlist | e-mail, whether you are a company or an individual, optional company name, language, time and wording of consent | **consent** | until consent is withdrawn, at most 3 years from when it was given; a record of unsubscribing as long as needed to evidence it |
 | Marketing e-mails (news) | e-mail, preferences, time and wording of consent, delivery status | **separate consent** | until consent is withdrawn |
 | Visitor country shown on the home page | Cloudflare derives the country from the IP address and it is used only to build the response; **we do not store it** | legitimate interest | not retained |
@@ -143,7 +145,7 @@ Effective 26 October 2026. This is a translation; the Czech version prevails.
 
 2.2. Marketing consent is **separate** from the account and from service messages and is not a condition of using the service. Service, security and payment messages are needed to operate and are not switched off by unsubscribing from marketing.
 
-2.3. Company details, or an individual's public name, are shown publicly under the board rules (name, approved logo, country, sector, sponsored position and support). Sign-in and payment details are never shown publicly. For individuals, the real identity is never shown, only the chosen public name.
+2.3. Company details, or an individual's public name, are shown publicly under the board rules (name, approved logo, country, sector, sponsored position and support). Sign-in and payment details are never shown publicly. For individuals, the real identity is never shown, only the chosen public name. An individual's approved photo is shown too, if they added one; a person checks every name and photo before it is shown.
 
 2.4. Please do not enter special categories of data (for example about health) or data that is not needed into forms.
 

@@ -29,6 +29,7 @@ Obowiązuje od 26 października 2026 r. To jest tłumaczenie; rozstrzyga wersja 
 | E-maile serwisowe (weryfikacja, płatności, bezpieczeństwo, stan wniosku) | e-mail, treść wiadomości, status doręczenia | wykonanie umowy; prawnie uzasadniony interes | razem z kontem; zapisy doręczeń najwyżej 12 miesięcy |
 | Powiadomienia o rankingu dla członków firmy (wyprzedzenie, pierwsza trójka, pierwsze miejsce) | e-mail, nazwa firmy, pozycja, status doręczenia | wykonanie umowy (informacja o płatnej usłudze); można wyłączyć w ustawieniach konta | wraz z kontem; dane doręczenia najwyżej 12 miesięcy |
 | Powiadomienie na domenę firmy po automatycznym zatwierdzeniu | nazwa firmy, domena, data | prawnie uzasadniony interes (zapobieganie podszywaniu się) | wraz z zapisem zgłoszenia |
+| Wpisy osób w rankingu | nazwa publiczna (często pseudonim), kraj, dziedzina, potwierdzenie wieku 18+ i działania we własnym imieniu, opcjonalne zdjęcie z potwierdzeniem prawa do użycia i jego dane techniczne (typ, rozmiar, suma kontrolna), Twoje zgłoszenia i decyzje weryfikacji z uzasadnieniem | wykonanie umowy; prawnie uzasadniony interes (moderacja, zapobieganie podszywaniu się) | wraz z kontem; zdjęcie do czasu zastąpienia lub zamknięcia konta; zgłoszenia i decyzje weryfikacji w ścieżce audytu 10 lat od decyzji |
 | Lista oczekujących | e-mail, czy jesteś firmą czy osobą prywatną, opcjonalnie nazwa firmy, język, czas i treść zgody | **zgoda** | do wycofania zgody, najwyżej 3 lata od jej wyrażenia; zapis wypisania tak długo, jak trzeba, by go wykazać |
 | E-maile marketingowe (nowości) | e-mail, preferencje, czas i treść zgody, status doręczenia | **odrębna zgoda** | do wycofania zgody |
 | Kraj odwiedzającego na stronie głównej | Cloudflare ustala kraj na podstawie adresu IP i służy on tylko do zbudowania odpowiedzi; **nie przechowujemy go** | prawnie uzasadniony interes | nie jest przechowywany |
@@ -36,7 +37,7 @@ Obowiązuje od 26 października 2026 r. To jest tłumaczenie; rozstrzyga wersja 
 
 2.2. Zgoda marketingowa jest **odrębna** od konta i wiadomości serwisowych i nie jest warunkiem korzystania z usługi. Wiadomości serwisowe, dotyczące bezpieczeństwa i płatności są potrzebne do działania i nie wyłącza ich wypisanie się z marketingu.
 
-2.3. Dane firmy albo publiczna nazwa osoby prywatnej są pokazywane publicznie zgodnie z zasadami tablicy (nazwa, zatwierdzone logo, kraj, branża, pozycja sponsorowana i wsparcie). Dane logowania i płatności nigdy nie są pokazywane publicznie. W przypadku osób prywatnych nigdy nie pokazujemy prawdziwej tożsamości, tylko wybraną nazwę publiczną.
+2.3. Dane firmy albo publiczna nazwa osoby prywatnej są pokazywane publicznie zgodnie z zasadami tablicy (nazwa, zatwierdzone logo, kraj, branża, pozycja sponsorowana i wsparcie). Dane logowania i płatności nigdy nie są pokazywane publicznie. W przypadku osób prywatnych nigdy nie pokazujemy prawdziwej tożsamości, tylko wybraną nazwę publiczną. W przypadku osoby wyświetlane jest też zatwierdzone zdjęcie, jeśli je dodała; każdą nazwę i zdjęcie przed pokazaniem sprawdza człowiek.
 
 2.4. Prosimy nie wpisywać do formularzy szczególnych kategorii danych (np. o zdrowiu) ani danych zbędnych.
 

@@ -29,6 +29,7 @@ Geldig vanaf 26 oktober 2026. Dit is een vertaling; de Tsjechische versie gaat v
 | Service-e-mails (verificatie, betalingen, beveiliging, status van de aanvraag) | e-mail, inhoud van het bericht, afleverstatus | uitvoering van de overeenkomst; gerechtvaardigd belang | met het account; afleverregistraties maximaal 12 maanden |
 | Ranglijstmeldingen aan bedrijfsleden (ingehaald, top drie, eerste plaats) | e-mail, bedrijfsnaam, positie, afleverstatus | uitvoering van de overeenkomst (informatie over de betaalde dienst); uit te zetten in de accountinstellingen | met het account; afleverinformatie hoogstens 12 maanden |
 | Melding aan het eigen domein van het bedrijf na automatische goedkeuring | bedrijfsnaam, domein, datum | gerechtvaardigd belang (voorkomen van imitatie) | met het aanvraagdossier |
+| Vermeldingen van personen in de ranglijst | openbare naam (vaak een pseudoniem), land, vakgebied, bevestiging van 18+ en van handelen voor jezelf, optionele foto met bevestiging van het gebruiksrecht en de technische gegevens (type, grootte, controlesom), je inzendingen en beoordelingsbesluiten met redenen | uitvoering van de overeenkomst; gerechtvaardigd belang (moderatie, voorkomen van identiteitsmisbruik) | met het account; een foto tot vervanging of sluiting van het account; inzendingen en beoordelingsbesluiten in het auditspoor 10 jaar na het besluit |
 | Wachtlijst | e-mail, of je een bedrijf of particulier bent, optioneel bedrijfsnaam, taal, tijdstip en tekst van de toestemming | **toestemming** | tot intrekking van de toestemming, maximaal 3 jaar na het geven ervan; een registratie van de afmelding zolang nodig om die aan te tonen |
 | Marketingmails (nieuws) | e-mail, voorkeuren, tijdstip en tekst van de toestemming, afleverstatus | **afzonderlijke toestemming** | tot intrekking van de toestemming |
 | Land van de bezoeker op de homepage | Cloudflare leidt het land af uit het IP-adres en het wordt alleen gebruikt om het antwoord op te bouwen; **we slaan het niet op** | gerechtvaardigd belang | niet bewaard |
@@ -36,7 +37,7 @@ Geldig vanaf 26 oktober 2026. Dit is een vertaling; de Tsjechische versie gaat v
 
 2.2. Toestemming voor marketing staat **los** van het account en van servicemeldingen en is geen voorwaarde om de dienst te gebruiken. Service-, beveiligings- en betaalberichten zijn nodig voor de werking en worden niet uitgeschakeld door je af te melden voor marketing.
 
-2.3. Bedrijfsgegevens, of de openbare naam van een particulier, worden openbaar getoond volgens de regels van het bord (naam, goedgekeurd logo, land, sector, gesponsorde positie en steun). Inlog- en betaalgegevens worden nooit openbaar getoond. Bij particulieren wordt nooit de echte identiteit getoond, alleen de gekozen openbare naam.
+2.3. Bedrijfsgegevens, of de openbare naam van een particulier, worden openbaar getoond volgens de regels van het bord (naam, goedgekeurd logo, land, sector, gesponsorde positie en steun). Inlog- en betaalgegevens worden nooit openbaar getoond. Bij particulieren wordt nooit de echte identiteit getoond, alleen de gekozen openbare naam. Van een persoon wordt ook een goedgekeurde foto getoond, als die is toegevoegd; een mens controleert elke naam en foto voordat die wordt getoond.
 
 2.4. Vul in formulieren geen bijzondere categorieën gegevens in (bijvoorbeeld over gezondheid) of gegevens die niet nodig zijn.
 
