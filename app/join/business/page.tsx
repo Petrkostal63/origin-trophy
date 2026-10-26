@@ -85,10 +85,10 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
     {/* The payment step, reported from the server's own unlock decision, with
         the test-mode checkout when the server says it may open, and plainly
         what is still missing when it may not. */}
-    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t}/>
+    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t} czech={locale==="cs"}/>
     {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}/>}
 
-    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t}/>
+    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t} czech={locale==="cs"}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
   </main>;
