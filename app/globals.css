@@ -673,3 +673,6 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 .flow-missing-step { all:unset; cursor:pointer; color:#d8c27a; font-size:.9rem; line-height:1.5; text-decoration:underline; text-underline-offset:3px; }
 .flow-missing-step::before { content:"→ "; text-decoration:none; }
 .flow-missing-step:focus-visible { outline:2px solid currentColor; outline-offset:2px; border-radius:2px; }
+
+/* Under each support amount: what it takes to pass the company one place up. */
+.rank-gap { display:block; margin-top:.2rem; color:#c9b985; font-size:.75rem; font-variant-numeric:tabular-nums; }

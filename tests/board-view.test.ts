@@ -61,3 +61,11 @@ test("the board page searches, pages, marks the own row and shows approved logos
   assert.match(board,/data-own=\{c\.id===ownId\?"":undefined\}/);
   assert.match(board,/<BoardLogo logo=\{logos\[c\.id\]\}/);
 });
+
+test("the amount to pass the company above is one cent over the difference, and only for the next rank",async()=>{
+  const {passGap}=await import("../lib/rankings/view.ts");
+  assert.equal(passGap({rank:1,supportMinor:5000},{rank:2,supportMinor:2500}),2501);
+  assert.equal(passGap({rank:1,supportMinor:2500},{rank:2,supportMinor:2500}),1,"a tie is lost to the earlier total, so one cent more");
+  assert.equal(passGap(null,{rank:1,supportMinor:9000}),null,"#1 has nobody to pass");
+  assert.equal(passGap({rank:3,supportMinor:9000},{rank:5,supportMinor:100}),null,"not across a gap in the shown rows");
+});
