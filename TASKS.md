@@ -1727,7 +1727,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Implement payment/support/ranking emails. (Ranking part awaiting independent review.)
   - [x] Payment/support mail: entry confirmed, top-up confirmed, refund/chargeback, projected from committed `payment_events` into `payment_mail_outbox` (migration 0038), live orders only (test only under capture). Awaiting independent review.
   - [x] Ranking notifications: `ranking_overtaken`, `ranking_entered_top_three`, `ranking_new_number_one`, `ranking_left_top_three`, projected from rank events in `participant_events` into `ranking_mail_outbox` (migration 0039), current verified company members only, live boards only (test only under capture), `ranking` preference respected. Awaiting independent review.
-- [ ] Implement support/contact confirmation email.
+- [x] Implement support/contact confirmation email. (Founder decision 2026-10-26: no contact form at launch; people write to office@origintrophy.com, linked in the footer on every page and on /how-it-works. A support chatbot comes later; the `support_request_received` template stays unused until then.)
 - [x] Implement separate newsletter consent model and confirm/welcome templates. (Verified 2026-10-25: waitlist double opt-in confirmation (newsletter_confirmation).)
 - [x] Implement working unsubscribe/preferences path affecting marketing only. (Verified 2026-10-25: /waitlist/unsubscribe.)
 - [x] Implement provider webhook verification + delivered/bounce/complaint/suppression updates. (Verified 2026-10-25: verified Resend webhook, suppressions.)
@@ -2247,7 +2247,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Complete Business Pre-season Rules page with exact paid-ranking rule. (Verified 2026-10-25: /policies/preseason.)
 - [x] Complete Refund/Cancellation page placeholder based on current configuration and later review. (Verified 2026-10-25: /policies/refunds.)
 - [x] Complete Verification explanation page. (Verified 2026-10-25: /policies/verification.)
-- [ ] Complete Contact/Support flow + confirmation.
+- [x] Complete Contact/Support flow + confirmation. (Founder decision 2026-10-26: contact by mail to office@origintrophy.com, footer link on every page; chatbot later. The support@ alias is not created yet.)
 - [x] Add cookie/analytics disclosure where required. (Verified 2026-10-25: privacy policy §7; no analytics cookies.)
 - [x] Add prohibited Business/category policy placeholder for final review. Published as the fifth policy `/policies/prohibited` (Czech + English in `lib/legal/policies.ts`, translated in all 18 `lib/legal/translations/*.ts`, linked in the footer in all 20 languages). Factual placeholder only: no legal approval is claimed, and counsel still has to finalize the category list (see the open "Finalize prohibited content/category policy" item).
 - [x] State that sponsored rank is not an independent quality assessment or official Games result. (Verified 2026-10-25: commercial disclosure, How it works.)
