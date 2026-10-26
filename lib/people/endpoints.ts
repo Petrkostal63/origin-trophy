@@ -136,7 +136,8 @@ async function uploadPortrait(request:Request,context:AuthContext):Promise<Respo
   const limited=await guardRate(context,"peoplePortrait",account.accountId);
   if(limited)return limited;
   const body=await readJsonBody(request,MAX_PORTRAIT_BODY_BYTES);
-  if(!body)return authError("too_large",413);
+  if(!body)return Number(request.headers.get("content-length")??"0")>MAX_PORTRAIT_BODY_BYTES
+    ?authError("too_large",413):authError("invalid_request",400);
   try {
     const result=await new PersonPortraitService(context.db).upload(account.accountId,{image:body.image,rights:body.rights},context.now());
     if(result.status==="uploaded")return authResponse(result,200);
@@ -161,7 +162,8 @@ export async function handlePersonPortraitContent(request:Request,context:AuthCo
   const headers:Record<string,string>={"Content-Type":content.mimeType,"Content-Length":String(content.byteSize),
     "Content-Disposition":"inline","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; sandbox",
     "Referrer-Policy":"no-referrer","ETag":etag,
-    "Cache-Control":content.publiclyVisible?"public, max-age=300, stale-while-revalidate=60":"no-store, private"};
+    // Revalidated on every view (review of 8a932a9): a withdrawn entry's photo must not linger in a shared cache.
+    "Cache-Control":content.publiclyVisible?"no-cache":"no-store, private"};
   if(request.headers.get("if-none-match")===etag)return new Response(null,{status:304,headers});
   const body=content.bytes.buffer.slice(content.bytes.byteOffset,content.bytes.byteOffset+content.bytes.byteLength) as ArrayBuffer;
   return new Response(body,{status:200,headers});

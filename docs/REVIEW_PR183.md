@@ -32,3 +32,13 @@ Initial verdict: **REQUEST CHANGES**.
 | NIT | | Tie-break comment, portable HAVING, silent errors | Fixed: comment reworded, `HAVING SUM(...)`, error logged. Tests through `appendLedger`: follow-up with the People payment slice. |
 
 Re-review of cec2648: **APPROVED** (no blocking findings; findings 1-6 verified fixed; the new unique index is safe because nothing inserts person participants yet). Should-fix: the board.ts comment no longer claims payments create the universe; TASKS records that the payment slice must create `people-launch`/EUR.
+
+## Third review — People portraits (commit 8a932a9)
+
+Verdict: **APPROVE** (no blocking findings). Verified: no pending/rejected/replaced photo leaks (same 404 for unknown and hidden ids), an approval of an old id cannot land on a replacement, byte-sniffed PNG/JPEG/WebP only with sandboxed headers, reviewer checked inside the write, upload and audit in one batch.
+
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| 1 | SHOULD-FIX | Public photos cached for ~6 minutes in shared caches after an entry is withdrawn | Fixed: `Cache-Control: no-cache` with ETag, so every view is re-authorized. |
+| 2 | NIT | Every bad upload body reported as 413 | Fixed: 400 `invalid_request` unless the declared size is over the limit. |
+| 3 | NIT | Bodies without Content-Length are read before the cap (shared `readJsonBody`) | Accepted: the cap still applies and uploads are limited to 10 an hour. |
