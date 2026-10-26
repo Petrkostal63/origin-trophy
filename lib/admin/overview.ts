@@ -1,4 +1,4 @@
-import type { Database } from "../preseason/repository.ts";
+import { PreseasonRepository, type Database } from "../preseason/repository.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { AUTO_APPROVALS_PER_DAY } from "../business/auto-review.ts";
 import { FailedMailService, type FailedMail } from "../email/resend-failed.ts";
@@ -71,10 +71,20 @@ export type Operations={
     chargedBackMinor:number;rankCreditMinor:number;
     /** The company's ranking eligibility: rank credit counts on the board only while this is true. */
     rankingEligible:boolean}[];
+  /**
+   * The Business funnel (MASTER_PLAN §19), counted from records the product
+   * already keeps - no tracking, cookies or third party. Money steps are live
+   * mode only. Visits, join clicks and shares are not counted: that would need
+   * tracking the privacy policy does not describe.
+   */
+  funnel:BusinessFunnel;
   /** Failed application mail an operator may send again (lib/email/resend-failed.ts). */
   failedMail:FailedMail[];
   audit:{action:string;at:number;byPerson:boolean}[];
 };
+
+export type BusinessFunnel={accounts:number;verified:number;drafts:number;submitted:number;approved:number;
+  checkout:number;paid:number;listed:number;toppedUp:number;rankChanges:number;podiumChanges:number};
 
 export type Overview={
   applications:ApplicationCounts;
@@ -224,6 +234,7 @@ export class OverviewService {
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
       ...await this.#rolesAndConsents(),
       companyMoney:await this.#companyMoney(),
+      funnel:await this.#funnel(),
       failedMail:await new FailedMailService(this.#db).list(accountId),
     };
   }
@@ -248,6 +259,28 @@ export class OverviewService {
       consents:{newsletterGranted:n("newsletterGranted"),newsletterRevoked:n("newsletterRevoked"),
         waitlistUnsubscribed:n("waitlistUnsubscribed"),bounced:n("bounced"),suppressed:n("suppressed"),complained:n("complained")},
     };
+  }
+
+  async #funnel():Promise<BusinessFunnel> {
+    const row=await this.#db.prepare(`SELECT
+        (SELECT COUNT(*) FROM accounts) AS accounts,
+        (SELECT COUNT(*) FROM accounts WHERE email_verified_at IS NOT NULL) AS verified,
+        (SELECT COUNT(*) FROM business_application_drafts) AS drafts,
+        (SELECT COUNT(*) FROM applications WHERE state<>'draft') AS submitted,
+        (SELECT COUNT(*) FROM applications WHERE state='accepted') AS approved,
+        (SELECT COUNT(DISTINCT company_id) FROM payment_orders WHERE mode='live' AND kind='entry') AS checkout,
+        (SELECT COUNT(*) FROM founding_entries WHERE mode='live') AS paid,
+        (SELECT COUNT(DISTINCT o.company_id) FROM payment_orders o WHERE o.mode='live' AND o.kind='topup'
+          AND EXISTS (SELECT 1 FROM payment_events e WHERE e.order_id=o.id AND e.confirmed_minor>0)) AS toppedUp,
+        (SELECT COUNT(*) FROM participant_events pe JOIN ranking_universes u ON u.id=pe.universe_id
+          WHERE u.mode='live' AND pe.kind='rank_changed') AS rankChanges,
+        (SELECT COUNT(*) FROM participant_events pe JOIN ranking_universes u ON u.id=pe.universe_id
+          WHERE u.mode='live' AND pe.kind='podium_changed') AS podiumChanges`)
+      .first<Record<string,number|null>>();
+    const listed=(await new PreseasonRepository(this.#db).board({campaignId:"preseason",mode:"live",currency:"EUR"})).length;
+    const n=(key:string)=>Number(row?.[key]??0);
+    return {accounts:n("accounts"),verified:n("verified"),drafts:n("drafts"),submitted:n("submitted"),approved:n("approved"),
+      checkout:n("checkout"),paid:n("paid"),listed,toppedUp:n("toppedUp"),rankChanges:n("rankChanges"),podiumChanges:n("podiumChanges")};
   }
 
   async #companyMoney():Promise<Operations["companyMoney"]> {

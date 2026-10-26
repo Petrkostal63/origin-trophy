@@ -289,3 +289,16 @@ test("payment events: failed in the last week and stuck past 15 minutes are coun
   const ops=(await new OverviewService(adapter(sql)).read("operator",NOW)).operations!;
   assert.deepEqual(ops.paymentEvents,{failedWeek:1,stuck:1});
 });
+
+test("the Business funnel is counted from stored records, money steps in live mode only",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  const funnel=(await new OverviewService(adapter(sql)).read("operator",NOW)).operations!.funnel;
+  const applications=sql.prepare("SELECT state FROM applications").all().map(row=>String(row.state));
+  assert.equal(funnel.accounts,4);
+  assert.equal(funnel.verified,4);
+  assert.equal(funnel.submitted,applications.filter(state=>state!=="draft").length);
+  assert.equal(funnel.approved,applications.filter(state=>state==="accepted").length);
+  assert.deepEqual([funnel.checkout,funnel.paid,funnel.listed,funnel.toppedUp,funnel.rankChanges,funnel.podiumChanges],[0,0,0,0,0,0],
+    "nothing is counted as paid or listed without live records");
+  assert.equal((await new OverviewService(adapter(sql)).read("reviewer",NOW)).operations,null,"operator only");
+});

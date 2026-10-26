@@ -101,6 +101,14 @@ export default async function OverviewPage() {
       {rows([[t.newsletterGranted,operations.consents.newsletterGranted],[t.newsletterRevoked,operations.consents.newsletterRevoked],
         [t.waitlistUnsubscribed,operations.consents.waitlistUnsubscribed],[t.bounced,operations.consents.bounced],
         [t.suppressedAddr,operations.consents.suppressed],[t.complained,operations.consents.complained]])}
+      <h3>{t.funnelTitle}</h3>
+      <p className="flow-note">{t.funnelNote}</p>
+      {rows([[t.funnelAccounts,operations.funnel.accounts],[t.funnelVerified,operations.funnel.verified],
+        [t.funnelDrafts,operations.funnel.drafts],[t.funnelSubmitted,operations.funnel.submitted],
+        [t.funnelApproved,operations.funnel.approved],[t.funnelCheckout,operations.funnel.checkout],
+        [t.funnelPaid,operations.funnel.paid],[t.funnelListed,operations.funnel.listed],
+        [t.funnelToppedUp,operations.funnel.toppedUp],[t.funnelRankChanges,operations.funnel.rankChanges],
+        [t.funnelPodiumChanges,operations.funnel.podiumChanges]])}
       <h3>{t.companyMoney}</h3>
       {operations.companyMoney.length===0?<p>{t.companyMoneyEmpty}</p>:<div className="legal-table"><table>
         <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>

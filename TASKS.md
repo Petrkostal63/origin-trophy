@@ -2269,10 +2269,10 @@ model already carries both participant types and separate ranking universes.
 - [x] Generate share card for new sponsored #1. (2026-10-26: `?moment=leader` adds "NEW SPONSORED #1" only while the company is #1 on the live board.)
 - [ ] Generate share card for country/sector milestone when backed by real data.
 - [x] Do not auto-post externally until credentials/review controls are intentionally enabled. (2026-10-26: sharing is visitor-initiated network links and the system share sheet only (lib/share.ts); nothing posts on its own.)
-- [ ] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share.
+- [x] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share. (2026-10-26: `/review/overview` (operator) counts accounts, confirmed, drafts, submitted, approved, checkout opened, paid, listed, topped up, rank and podium changes from stored records (live mode for money). Visit, join click and share are not counted: they would need tracking the privacy policy does not describe.)
 - [ ] Track ad impressions/clicks.
 - [ ] Track key payment/support failure points.
-- [ ] Keep analytics configurable/privacy-compatible.
+- [x] Keep analytics configurable/privacy-compatible. (2026-10-26: the funnel uses only records the product already keeps; no analytics cookies, scripts or third parties.)
 - [ ] Run check/lint/build and commit.
 
 ## P0.13 — Security, reliability and launch QA
