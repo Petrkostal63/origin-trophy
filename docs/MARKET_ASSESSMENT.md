@@ -85,11 +85,11 @@ Most revenue on pay-to-rank boards comes from a handful of competitors fighting 
 
 | Rank | Change | Impact | Effort |
 |---|---|---|---|
-| 1 | Cut the homepage to one sentence and the board. Move People, Games and Trophy below the fold. | High | Low |
+| 1 | One sentence per world: the homepage offers two clear doors (Companies / People), each with its own one-line hook and board. Games and Trophy sit below the fold as "later" (revised, see section 11). | High | Low |
 | 2 | Add live #1 drama: "EUR X to take #1" shown on the board, and an email to the current #1 when it is overtaken. | High | Low–Med |
 | 3 | Make the share card and post the default after payment, with prefilled X and LinkedIn text. | High | Low |
-| 4 | Launch Business only, in EN plus CS. Keep the other 18 locales live but do not market them. | Med | Low |
-| 5 | Defer People. It adds identity and abuse risk for little early revenue. | Med (risk reduction) | Low |
+| 4 | Keep all 20 locales live; focus paid and outreach campaigns on EN and CS (revised, see section 11). | Med | Low |
+| 5 | Keep People open, but as a separate, adults-only event with its own launch moment and verification for famous names (revised, see section 11). | Med | Low–Med |
 | 6 | Give buyers real traffic: a click-out count on profiles and a "featured this week" slot. | Med | Med |
 | 7 | Add seasons that reset, so there is a reason to pay again. | Med | Med |
 
@@ -98,7 +98,7 @@ Most revenue on pay-to-rank boards comes from a handful of competitors fighting 
 The EUR 25/50/100 entry ladder works as a hook. It is not a revenue model. The money is in uncapped top-ups at the top of the board. Recommendations:
 
 - Keep EUR 25 for the Founding Ten.
-- Consider holding EUR 50 until #50, not #100, because a 90-company tier weakens urgency. This would reverse your 2026-10-05 decision, so treat it as a question to test, not a rule.
+- Keep EUR 50 through #100 (revised, see section 11). Create urgency with a truthful live counter instead.
 - Show the amount needed to take each top-10 position.
 - Decide VAT before launch. B2C VAT in the EU (OSS) changes your net revenue.
 - Do not discount. Cheapness is not the obstacle; awareness is.
@@ -121,3 +121,33 @@ The EUR 25/50/100 entry ladder works as a hook. It is not a revenue model. The m
 5. What is the minimum revenue that justifies continuing after 3 months?
 6. Has Czech counsel reviewed the "world ranking" and "Trophy" wording, and have you settled VAT?
 7. What will you do if one company takes #1 with a large payment and no one challenges it?
+
+## 11. Founder challenges and response (2026-10-26)
+
+### 1. Keep People open at launch: partly conceded
+
+Name reservation is live, so closing People now would mean taking something back from users who already reserved a name. That is worse than never offering it. People also reaches the audience that drove outbid.lol, which was individuals buying a spot for fun ([Macau Business PR](https://macaubusiness.com/120000-and-one-million-visitors-in-48-hours-for-solo-founders-side-project-outbid-lol/)). Companies at EUR 25 do not reach that audience. Keep People open.
+
+I still defend the underlying risk: individuals bring impersonation, harassment, offensive names and possible minors. One viral abusive entry can become the press story about the whole site. To make People add rather than dilute:
+
+- **Treat it as its own event.** Launch Companies first, then People one or two weeks later, so there are two news moments instead of one muddled one.
+- **Give it its own hook.** "Put your name on the world board from EUR 10. Yes, you can buy it. No, it doesn't mean you're better." Sell it as fun and self-irony, never as status or worth. The plan already requires this framing.
+- **Run separate campaigns.** People goes to X, TikTok, Reddit and friends groups. Companies goes to LinkedIn and founder communities. Never ask a company to "also join People" in the same message.
+- **Build in a gift mechanic early.** "Put your friend on the board" is the natural viral loop. Hold it until third-party support is legally cleared, but plan the messaging now.
+- **Set hard launch conditions.** Moderate every name before it appears publicly. Enforce 18+. Verify famous names. Have a fast takedown path. If you cannot moderate daily, cap new public People entries per day.
+
+### 2. All 20 languages live: conceded
+
+The locales are already built, and keeping them costs little. My actual point was campaign focus, and you agree with that. The remaining condition is that the legal terms and the "sponsored, not quality" disclosure must be accurate in every language, because a mistranslated disclosure is a consumer-law risk. Have the CS, DE and one other high-traffic locale checked by a native speaker before launch.
+
+### 3. One-sentence pitch, Games and Trophy below the fold: defended, revised
+
+I defend the core point. Every comparable that spread was explainable in one sentence: "a million pixels for $1 each" ([Wikipedia](https://en.wikipedia.org/wiki/The_Million_Dollar_Homepage)), or "pay to be #1" for outbid.lol. A visitor arriving from a share card decides in seconds. If the top of the page explains pre-season, Founding Board, People, Games and Trophy, a large share of visitors will leave without understanding what to buy **(estimate)**.
+
+Games and Trophy do not exist yet. Putting them at the top promises things you cannot show, and the plan itself forbids fake Join or Play actions. The "results cannot be bought" contrast is a strong line, but it belongs further down the page.
+
+Revised recommendation: the homepage gives one line and two doors, Companies and People, each with its live board. Games and Trophy appear below the fold as clearly labelled "coming later". This keeps People prominent, which is your goal, while keeping the joke readable.
+
+### 4. EUR 50 through #50 instead of #100: conceded
+
+Changing it would need a new pricing version, new legal terms in 20 languages, and would reverse a recorded decision, all to fix a weakness that is only theoretical before anyone has paid. The real risk with the 11–100 tier is weak urgency, and a truthful live counter ("63 Early Founder spots left") solves that at no cost. Revisit pricing only with data, for example if the 11–100 tier sells slower than about 10 companies a month **(estimate)**. Any change would be a new version for future buyers only.
