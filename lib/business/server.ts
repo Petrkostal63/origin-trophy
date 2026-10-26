@@ -1,4 +1,5 @@
 import { checkoutProvider, deploymentMode } from "./checkout-runtime.ts";
+import { publicBoard } from "../preseason/runtime.ts";
 import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { BusinessOnboardingService, type BusinessDraftView } from "./onboarding.ts";
@@ -131,12 +132,16 @@ export async function readPublicLogosFor(companyIds:readonly string[]):Promise<R
 }
 
 /** The company profile editor's initial state for a representative, or null. */
-export async function readCompanyProfileFor(accountId:string,companyId:string):Promise<{profile:CompanyProfile;verified:boolean;slug:string|null}|null> {
+export async function readCompanyProfileFor(accountId:string,companyId:string):Promise<{profile:CompanyProfile;verified:boolean;slug:string|null;listed:boolean}|null> {
   const config=env as {DB?:D1Database};
   if(!config.DB)return null;
   try {
     const result=await new CompanyProfileService(config.DB as unknown as Database).read(accountId,companyId);
-    return result.status==="ok"?result:null;
+    if(result.status!=="ok")return null;
+    // The public page exists only for a company on the public board; until then the profile is saved but not shown.
+    const listed=result.slug!==null&&await publicBoard()
+      .then(board=>board.state!=="unavailable"&&board.rows.some(row=>row.slug===result.slug)).catch(()=>false);
+    return {...result,listed};
   } catch { return null; }
 }
 

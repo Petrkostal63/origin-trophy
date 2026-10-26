@@ -1734,7 +1734,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Rate-limit/dedupe ranking movement notifications. (One row per event and member; at most one mail per member and company per 12 h, most important movement first; the rest recorded as `skipped` with a reason. Awaiting independent review.)
 - [x] Add admin visibility for delivery/failures and safe resend. (Verified 2026-10-25: /review/overview: failures, suppressions, resend (#172).)
 - [x] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag. (Verified 2026-10-25: .env.example.)
-- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`. (Verified 2026-10-25: docs/EMAIL.md.)
+- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved 2026-09-24, created and tested 2026-09-25); optional non-public `admin@`. (Verified 2026-10-25: docs/EMAIL.md.)
 - [x] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate. (Verified 2026-10-25: live since #140.)
 - [ ] Run check/lint/build and commit.
 
@@ -2175,7 +2175,7 @@ model already carries both participant types and separate ranking universes.
 - [ ] Add accessibility basics to navigation/forms/buttons/contrast/focus states.
 - [ ] Add analytics events for launch-critical actions.
 - [ ] Perform full manual click-through audit on desktop and mobile.
-  - 2026-10-26, automated pass (Playwright, local build with migrations to 0039, signed out): 25 public pages crawled from `/` at 1280 and 375 px. No 4xx/5xx, no console errors, no horizontal overflow. Every visible button on `/`, `/rankings`, `/countries`, `/sectors` and `/people` reacts. The intro dialog's choices (company, individual, just peeking) close it and lead on. Fixed: on phones the hero text over the bright planet was hard to read (text shadow, lighter note). Still open: signed-in flows (join, payment step, review, operator) and a human pass on real devices.
+  - 2026-10-26, automated pass (Playwright, local build with migrations to 0039, signed out): 25 public pages crawled from `/` at 1280 and 375 px. No 4xx/5xx, no console errors, no horizontal overflow. Every visible button on `/`, `/rankings`, `/countries`, `/sectors` and `/people` reacts. The intro dialog's choices (company, individual, just peeking) close it and lead on. Fixed: on phones the hero text over the bright planet was hard to read (text shadow, lighter note). Signed-in pass the same day (`npm run dev`, capture mail): sign-up, verification mail, sign-in, application draft, work-mailbox mail and confirmation, submission, application-received mail, reviewer start/approve, owner logo upload, profile save, reviewer logo approval and `/review/overview` all work. Two bugs were found and fixed. (1) Every stored logo answered 503, because D1 returns a BLOB as an array of byte values and `DatabaseBrandAssetStore` refused that shape. (2) The profile editor said "your profile is live" and linked to a public page that 404s until the company is on the board; it now says the profile goes public then and shows the link only once listed. Not testable locally: the checkout itself (needs a Stripe test key). Still open: a human pass on real devices.
 - [ ] Run check/lint/build and commit.
 
 > **Homepage visual pass (2026-09-23), founder-requested; no box above is
@@ -2255,7 +2255,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Complete Business Pre-season Rules page with exact paid-ranking rule. (Verified 2026-10-25: /policies/preseason.)
 - [x] Complete Refund/Cancellation page placeholder based on current configuration and later review. (Verified 2026-10-25: /policies/refunds.)
 - [x] Complete Verification explanation page. (Verified 2026-10-25: /policies/verification.)
-- [x] Complete Contact/Support flow + confirmation. (Founder decision 2026-10-26: contact by mail to office@origintrophy.com, footer link on every page; chatbot later. The support@ alias is not created yet.)
+- [x] Complete Contact/Support flow + confirmation. (Founder decision 2026-10-26: contact by mail to office@origintrophy.com, footer link on every page; chatbot later. All four aliases, support@ included, exist since 2026-09-25 (docs/EMAIL.md).)
 - [x] Add cookie/analytics disclosure where required. (Verified 2026-10-25: privacy policy §7; no analytics cookies.)
 - [x] Add prohibited Business/category policy placeholder for final review. Published as the fifth policy `/policies/prohibited` (Czech + English in `lib/legal/policies.ts`, translated in all 18 `lib/legal/translations/*.ts`, linked in the footer in all 20 languages). Factual placeholder only: no legal approval is claimed, and counsel still has to finalize the category list (see the open "Finalize prohibited content/category policy" item).
 - [x] State that sponsored rank is not an independent quality assessment or official Games result. (Verified 2026-10-25: commercial disclosure, How it works.)

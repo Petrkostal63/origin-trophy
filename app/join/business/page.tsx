@@ -79,7 +79,7 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand} messages={t}/>
 
-    {profile&&draft?.companyId&&<CompanyProfileEditor companyId={draft.companyId} slug={profile.slug} initial={profile.profile}
+    {profile&&draft?.companyId&&<CompanyProfileEditor companyId={draft.companyId} slug={profile.listed?profile.slug:null} initial={profile.profile}
       verified={profile.verified} copy={profileCopy(locale)}/>}
 
     {/* The payment step, reported from the server's own unlock decision, with
