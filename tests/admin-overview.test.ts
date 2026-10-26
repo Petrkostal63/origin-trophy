@@ -302,3 +302,9 @@ test("the Business funnel is counted from stored records, money steps in live mo
     "nothing is counted as paid or listed without live records");
   assert.equal((await new OverviewService(adapter(sql)).read("reviewer",NOW)).operations,null,"operator only");
 });
+
+test("a live board whose rank events were never written is reported as behind",async()=>{
+  const sql=migratedDatabase();seed(sql);
+  const service=new OverviewService(adapter(sql));
+  assert.equal((await service.read("operator",NOW)).operations!.rankingBehind,0,"an empty board owes nothing");
+});

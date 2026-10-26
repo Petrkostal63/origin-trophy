@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { BusinessCheckoutService, type CheckoutProvider } from "../lib/business/checkout.ts";
 import { BUSINESS_PAYMENT_TERMS_VERSION } from "../lib/business/payment-terms.ts";
 import { PaymentReconciler, type ProviderPayment, type ReconcileOrder } from "../lib/preseason/reconcile.ts";
-import { recordRankEvents } from "../lib/preseason/rank-events.ts";
+import { pendingRankEvents, recordRankEvents } from "../lib/preseason/rank-events.ts";
 import type { Database, Statement } from "../lib/preseason/repository.ts";
 import {
   createRankingMailSender, deliverPendingRankingMail, projectRankingMail, rankingPosition, RANKING_MAIL_WINDOW_MS,
@@ -202,5 +202,19 @@ test("the capturing sender renders the ranking template with company and positio
   assert.match(captured[0].text,/#1/);
   assert.doesNotMatch(captured[0].text,/€/);
   assert.match(captured[0].text,/http:\/\/localhost:3000\/rankings/);
+  sql.close();
+});
+
+test("a board whose rank events went unwritten is seen as behind, and catching up clears it",async()=>{
+  const {sql,db,company,order,reconcile}=setup();
+  company("acme");
+  const a=await order("acme",2500);
+  await reconcile("evt_a",a,paid(a,2500));
+  const scope={campaignId:"preseason",mode:"live" as const,currency:"EUR"};
+  assert.equal((await pendingRankEvents(db,scope))!.events.length,0);
+  sql.prepare("DELETE FROM participant_events WHERE kind IN ('rank_changed','highest_rank_reached')").run();
+  assert.ok((await pendingRankEvents(db,scope))!.events.length>0,"lost events are visible");
+  await recordRankEvents(db,a,"evt_catch_up",NOW+9000);
+  assert.equal((await pendingRankEvents(db,scope))!.events.length,0);
   sql.close();
 });

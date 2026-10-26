@@ -87,7 +87,7 @@ export default async function OverviewPage() {
     {operations&&<section className="overview-card">
       <h2>{t.operations}</h2>
       {rows([[t.mailFailed,operations.mail.failedWeek],[t.mailPending,operations.mail.pending],[t.mailSuppressed,operations.mail.suppressed]])}
-      {rows([[t.paymentEventsFailed,operations.paymentEvents.failedWeek],[t.paymentEventsStuck,operations.paymentEvents.stuck]])}
+      {rows([[t.paymentEventsFailed,operations.paymentEvents.failedWeek],[t.paymentEventsStuck,operations.paymentEvents.stuck],[t.rankingBehind,operations.rankingBehind]])}
       <h3>{t.foundingTen}</h3>
       {operations.foundingTen.length===0?<p>{t.foundingTenEmpty}</p>:<ol className="overview-list">
         {operations.foundingTen.map(row=><li key={row.ordinal}>{number.format(row.ordinal)}. <bdi translate="no">{row.companyName}</bdi></li>)}

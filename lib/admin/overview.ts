@@ -1,4 +1,5 @@
 import { PreseasonRepository, type Database } from "../preseason/repository.ts";
+import { pendingRankEvents } from "../preseason/rank-events.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
 import { AUTO_APPROVALS_PER_DAY } from "../business/auto-review.ts";
 import { FailedMailService, type FailedMail } from "../email/resend-failed.ts";
@@ -56,6 +57,8 @@ export type Operations={
   mail:{failedWeek:number;pending:number;suppressed:number};
   /** Payment provider events: failed in the last 7 days, and still unprocessed after 15 minutes. */
   paymentEvents:{failedWeek:number;stuck:number};
+  /** Rank events the live board owes but nobody wrote: above zero means the ranking history is stale. */
+  rankingBehind:number;
   foundingTen:{ordinal:number;companyName:string}[];
   /** Who holds a platform role, so the operator can see it without a database query. Granted only by the audited CLI. */
   roles:{email:string;roles:string[];disabled:boolean}[];
@@ -230,6 +233,7 @@ export class OverviewService {
     return {
       mail:{failedWeek:Number(mail?.failed??0),pending:Number(mail?.pending??0),suppressed:Number(suppressed?.n??0)},
       paymentEvents:{failedWeek:Number(webhooks?.failed??0),stuck:Number(webhooks?.stuck??0)},
+      rankingBehind:(await pendingRankEvents(this.#db,{campaignId:"preseason",mode:"live",currency:"EUR"}))?.events.length??0,
       foundingTen:founding.results.map(row=>({ordinal:Number(row.ordinal),companyName:row.companyName})),
       audit:audit.results.map(row=>({action:row.action,at:Number(row.at),byPerson:Boolean(row.byPerson)})),
       ...await this.#rolesAndConsents(),

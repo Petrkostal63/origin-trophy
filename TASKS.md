@@ -2323,7 +2323,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Add database backup/restore plan. (2026-10-25: D1 Time Travel, 30 days; restore point printed before every migration by the workflow and by `npm run ship -- --migrate`; `docs/INCIDENT_RESPONSE.md` §3, `docs/DEPLOYMENT.md`. No scheduled off-site export yet.)
 - [x] Add rollback/recovery plan. (2026-10-25: `docs/INCIDENT_RESPONSE.md` §2-5.)
 - [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
-  - 2026-10-26: `/review/overview` (operator) now shows failed payment events (7 days) and events unprocessed after 15 minutes, beside failed/pending mail and the application backlog that were already there. Still open: stale-ranking detection and an alert that reaches the founder without opening the page.
+  - 2026-10-26: `/review/overview` (operator) now shows failed payment events (7 days) and events unprocessed after 15 minutes, beside failed/pending mail and the application backlog that were already there. Stale ranking is also shown since the same day: rank changes the live board owes but were never written (`pendingRankEvents`), which should be 0. Still open: an alert that reaches the founder without opening the page.
 - [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
 - [x] Add provider-degraded/outage handling where practical. (Verified 2026-10-26: board answers an honest 'unavailable' state; mail 503 shows 'delivery not on yet'; checkout without a provider says so; mail outboxes retry with backoff.)
 - [ ] Accessibility basics.

@@ -60,9 +60,28 @@ export async function recordRankEvents(db:Database,orderId:string,causeId:string
   const order=await db.prepare("SELECT campaign_id AS campaignId, mode, currency FROM payment_orders WHERE id=?")
     .bind(orderId).first<{campaignId:string;mode:"test"|"live";currency:string}>();
   if(!order)return 0;
+  const pending=await pendingRankEvents(db,order);
+  if(!pending)return 0;
+  const {universe,events}=pending;
+  if(!events.length)return 0;
+  await db.batch(events.map(event=>db.prepare(`INSERT OR IGNORE INTO participant_events
+    (id, participant_id, universe_id, kind, deduplication_key, payload_json, occurred_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(crypto.randomUUID(),event.participantId,universe.id,event.kind,`${event.kind}:${event.participantId}:${causeId}${event.kind==="participant_overtaken"?`:${String(event.payload.by)}`:""}`,
+      JSON.stringify(event.payload),now,now)));
+  return events.length;
+}
+
+/**
+ * The rank events the board owes for one scope: what the recorded ranks lack
+ * against the current board. Empty when the recorded events are up to date;
+ * non-empty means a payment moved the board and its events were not written
+ * (the operator overview reports that as a stale ranking).
+ */
+export async function pendingRankEvents(db:Database,order:{campaignId:string;mode:"test"|"live";currency:string}):
+  Promise<{universe:{id:string};events:RankEvent[]}|null> {
   const universe=await db.prepare(`SELECT id FROM ranking_universes WHERE participant_type='business' AND campaign_id=? AND mode=? AND currency=?`)
     .bind(order.campaignId,order.mode,order.currency).first<{id:string}>();
-  if(!universe)return 0;
+  if(!universe)return null;
   const board=await new PreseasonRepository(db).board(order);
   // A company's participant, from its orders in this campaign: the board is by company, the events by participant.
   const links=(await db.prepare(`SELECT DISTINCT company_id AS companyId, participant_id AS participantId FROM payment_orders
@@ -82,11 +101,5 @@ export async function recordRankEvents(db:Database,orderId:string,causeId:string
     else if(typeof payload.rank==="number")state.best=state.best===null?payload.rank:Math.min(state.best,payload.rank);
     previous.set(row.participantId,state);
   }
-  const events=rankEvents(previous,current);
-  if(!events.length)return 0;
-  await db.batch(events.map(event=>db.prepare(`INSERT OR IGNORE INTO participant_events
-    (id, participant_id, universe_id, kind, deduplication_key, payload_json, occurred_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(crypto.randomUUID(),event.participantId,universe.id,event.kind,`${event.kind}:${event.participantId}:${causeId}${event.kind==="participant_overtaken"?`:${String(event.payload.by)}`:""}`,
-      JSON.stringify(event.payload),now,now)));
-  return events.length;
+  return {universe,events:rankEvents(previous,current)};
 }
