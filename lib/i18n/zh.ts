@@ -67,6 +67,8 @@ eligibilityText: 付费参与需要通过工作邮箱验证、企业审核及代
 refundsText: 本版本不收款。退款、取消、开票及税务条款将在付款开放前公布。已确认的退款和拒付会扣除相应的不合格支持；付款和排名审计历史会保留。
 verificationText: 邮箱控制权、企业域名关联、法人资料及代表权限分别核查。邮箱验证本身不能证明代表企业的权限。已验证资料表示平台审核已完成，不代表对质量、偿付能力或竞技表现的独立评估。
 position: 赞助位置
+bestPosition: 达到的最佳名次
+latestMoves: 最新变动
 company: 企业
 support: 合格支持
 companyCount: 企业数量
@@ -145,7 +147,7 @@ foundingOpen: Founding Ten 剩余名额
 heroEyebrow: 创始赛季
 homeTitleA: 让人先看到你，
 homeTitleB: 而不是你的对手。
-homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。位置可以买到，品质买不到。Games 会不同：靠能力决定，绝不靠金钱。
+homeLede: 一个由赞助驱动的企业榜单：支持越多，位置越高。位置可以买到，品质买不到。
 claim: 获得你的位置
 seeBoard: 查看榜单
 foundingTitle: 首批 {limit} 家企业 {first} EUR 起。之后 {next}，再之后 {later}。

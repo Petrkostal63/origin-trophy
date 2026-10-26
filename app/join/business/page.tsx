@@ -2,10 +2,11 @@ import { SiteLink } from "@/components/site-link";
 import { redirect } from "next/navigation";
 import { getLanguage } from "@/lib/i18n/server";
 import { readRankFor } from "@/lib/business/rank-server";
+import { passGap } from "@/lib/rankings/view";
 import { revealCopy } from "@/lib/i18n/rank-reveal";
 import { RankReveal } from "@/components/rank-reveal";
 import { readViewer } from "@/lib/auth/viewer";
-import { readCompanyProfileFor } from "@/lib/business/server";
+import { readCompanyProfileFor, readOutboundFor } from "@/lib/business/server";
 import { profileCopy } from "@/lib/i18n/profile-copy";
 import { CompanyProfileEditor } from "@/components/company-profile-editor";
 import { readBrandAssetFor, readDraftFor, readEntryQuoteFor, readPaymentStepFor, readTopupQuoteFor } from "@/lib/business/server";
@@ -24,7 +25,7 @@ export const dynamic="force-dynamic";
  * instead of showing a form whose every save would be refused.
  */
 export default async function BusinessApplicationPage({searchParams}:{searchParams:Promise<{payment?:string}>}) {
-  const [viewer,{f:t,locale}]=await Promise.all([readViewer(),getLanguage()]);
+  const [viewer,{f:t,t:site,locale}]=await Promise.all([readViewer(),getLanguage()]);
   if(!viewer)redirect("/sign-in");
   if(!viewer.emailVerified)redirect("/account");
   const draft=await readDraftFor(viewer.accountId);
@@ -57,6 +58,7 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
   const ownName=rank?.rows.find(row=>row.own)?.name??null;
   // The company's own public profile, once it is approved (lib/business/profile.ts).
   const profile=draft?.companyId?await readCompanyProfileFor(viewer.accountId,draft.companyId):null;
+  const outbound=profile?.listed&&draft?.companyId?await readOutboundFor(draft.companyId):null;
 
   // A submitted application is no longer a form, so the page stops describing
   // itself as one rather than inviting somebody to come back and keep editing -
@@ -79,16 +81,23 @@ export default async function BusinessApplicationPage({searchParams}:{searchPara
 
     <BrandAssetPanel companyId={draft?.companyId??null} initial={brand} messages={t}/>
 
-    {profile&&draft?.companyId&&<CompanyProfileEditor companyId={draft.companyId} slug={profile.slug} initial={profile.profile}
+    {profile?.listed&&draft?.companyId&&outbound!==null&&<p className="flow-note outbound-visits">
+      {profileCopy(locale).outboundVisits.replace("{n}",new Intl.NumberFormat(locale).format(outbound))}</p>}
+    {profile&&draft?.companyId&&<CompanyProfileEditor companyId={draft.companyId} slug={profile.listed?profile.slug:null} initial={profile.profile}
       verified={profile.verified} copy={profileCopy(locale)}/>}
 
     {/* The payment step, reported from the server's own unlock decision, with
         the test-mode checkout when the server says it may open, and plainly
         what is still missing when it may not. */}
-    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t}/>
-    {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}/>}
+    <PaymentStepPanel companyId={draft?.companyId??null} payment={payment} quote={quote} returned={returned} messages={t} czech={locale==="cs"}/>
+    {rank&&ownName&&draft?.companyId&&<RankReveal companyId={draft.companyId} companyName={ownName} rank={rank} copy={revealCopy(locale)} locale={locale}
+      share={profile?.slug&&!rank.test?{path:`/companies/${encodeURIComponent(profile.slug)}`,
+        card:`/api/share/${encodeURIComponent(profile.slug)}?moment=auto`,
+        text:`${ownName} · ${site.position} #${rank.rank} · Origin Trophy`,
+        copy:{share:site.share,copy:site.copyLink,copied:site.linkCopied,newTab:site.newTab}}:null}/>}
 
-    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t}/>
+    <TopupPanel companyId={draft?.companyId??null} payment={payment} quote={topup} returned={returned} messages={t} czech={locale==="cs"} pass={(()=>{const own=rank?.rows.find(row=>row.own);const gap=own?passGap(rank?.rows.find(row=>row.rank===own.rank-1),own):null;
+      return own&&gap!==null?{rank:own.rank-1,minor:gap}:null;})()}/>
 
     <p className="flow-note"><SiteLink href="/join">{t.joinTitleNew}</SiteLink></p>
   </main>;

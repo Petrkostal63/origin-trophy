@@ -67,6 +67,8 @@ eligibilityText: Ücretli giriş için doğrulanmış iş e-postası, şirket in
 refundsText: Bu sürüm ödeme almıyor. İade, iptal, fatura ve vergi koşulları ödemelerden önce yayımlanacak. Onaylanmış iadeler ve ters ibrazlar ilgili uygunsuz desteği kaldırır; ödeme ve sıralama denetim geçmişi korunur.
 verificationText: Posta kutusu kontrolü, alan adı ilişkisi, tüzel kişi bilgileri ve temsil yetkisi ayrı kontrollerdir. Doğrulanmış posta kutusu tek başına şirket yetkisini kanıtlamaz. Doğrulanmış profil platform incelemesinin tamamlandığını gösterir; kalite, ödeme gücü veya rekabet performansının bağımsız değerlendirmesi değildir.
 position: Sponsorlu konum
+bestPosition: Ulaşılan en iyi sıra
+latestMoves: Son hareketler
 company: Şirket
 support: Uygun destek
 companyCount: Şirketler
@@ -145,7 +147,7 @@ foundingOpen: Boş Founding Ten yerleri
 heroEyebrow: KURUCU SEZON
 homeTitleA: Rakiplerinden önce
 homeTitleB: seni görsünler.
-homeLede: Şirketler için sponsorlu bir sıralama: daha çok destek, daha yüksek konum. Konumu satın alabilirsin, kaliteyi alamazsın. Games farklı olacak: beceri belirler, asla para.
+homeLede: Şirketler için sponsorlu bir sıralama: daha çok destek, daha yüksek konum. Konumu satın alabilirsin, kaliteyi alamazsın.
 claim: Yerini al
 seeBoard: Sıralamaya bak
 foundingTitle: İlk {limit} şirket için {first} EUR’dan. Sonra {next}, sonra {later}.

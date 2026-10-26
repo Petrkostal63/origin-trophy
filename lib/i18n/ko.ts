@@ -67,6 +67,8 @@ eligibilityText: 유료 참여에는 검증된 업무 이메일, 기업 심사 �
 refundsText: 이 버전은 결제를 받지 않습니다. 환불, 취소, 청구 및 세금 조건은 결제 시작 전에 공개됩니다. 확인된 환불과 지불 거절은 해당 부적격 지원금을 차감하며 결제와 순위 감사 기록은 보존됩니다.
 verificationText: 이메일함 관리, 기업 도메인 관계, 법인 정보 및 대표 권한은 별도 검사입니다. 이메일 확인만으로 기업 대표 권한이 증명되지는 않습니다. 검증된 프로필은 플랫폼 심사 완료를 뜻하며 품질, 지급 능력 또는 경쟁 실적에 대한 독립 평가가 아닙니다.
 position: 후원 순위
+bestPosition: 최고 달성 순위
+latestMoves: 최근 변동
 company: 기업
 support: 적격 지원금
 companyCount: 기업 수
@@ -145,7 +147,7 @@ foundingOpen: 남은 Founding Ten 자리
 heroEyebrow: 창립 시즌
 homeTitleA: 경쟁사보다 먼저
 homeTitleB: 눈에 띄세요.
-homeLede: 기업을 위한 후원 순위입니다. 후원이 많을수록 순위가 높아집니다. 순위는 살 수 있지만 품질은 살 수 없습니다. Games는 다릅니다. 실력이 결정하며, 돈은 결정하지 않습니다.
+homeLede: 기업을 위한 후원 순위입니다. 후원이 많을수록 순위가 높아집니다. 순위는 살 수 있지만 품질은 살 수 없습니다.
 claim: 자리 확보하기
 seeBoard: 순위 보기
 foundingTitle: 첫 {limit}개 기업은 {first} EUR부터. 이후 {next}, 그다음 {later}.

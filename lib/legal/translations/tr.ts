@@ -7,7 +7,7 @@ original:"Bağlayıcı sürümü oku",
 privacy:String.raw`
 # Gizlilik Politikası
 
-19 Ekim 2026'dan itibaren geçerlidir. Bu bir çeviridir; Çekçe sürüm esas alınır.
+26 Ekim 2026'dan itibaren geçerlidir. Bu bir çeviridir; Çekçe sürüm esas alınır.
 
 ## 1. Veri sorumlusu
 
@@ -24,11 +24,13 @@ privacy:String.raw`
 | Hesap ve giriş, e-posta doğrulama, güvenlik | e-posta, şifre özeti, doğrulama verileri, güvenlik kayıtları (örneğin başarısız girişler) | sözleşmenin ifası; meşru menfaat (güvenlik) | hesap var olduğu sürece ve kapatıldıktan sonra 30 gün; güvenlik kayıtları en fazla 12 ay |
 | Şirket başvurusu ve inceleme | şirket adı ve bilgileri, ülke, sektör, resmi web sitesi, temsilcinin adı ve görevi, alan adı veya iş e-postası doğrulaması, onaylı logo, kabul edilen koşulların sürümü | sözleşmenin ifası (sözleşme öncesi adımlar); meşru menfaat (gerçekliği doğrulama, kötüye kullanımı önleme) | listelendiği süre boyunca ve bitiminden sonra 3 yıl |
 | Ödemeler | tutar, tarih, ödeme durumu, Stripe tanımlayıcıları, fiyat kademesi, iadeler ve itirazlar, fatura bilgileri; **kart numaralarını saklamayız, onları Stripe işler** | sözleşmenin ifası; yasal yükümlülük (muhasebe, vergi) | vergi ve muhasebe kayıtları 10 yıl |
-| Sıralama ve denetim izi | destek, sıralamanın yeniden hesaplanması, operatör kararları | meşru menfaat (şeffaflık, dolandırıcılığın önlenmesi); yasal yükümlülük | pano var olduğu sürece ve sonrasında 3 yıl |
+| Sıralama ve denetim izi | destek, sıralamanın yeniden hesaplanması, operatör kararları | meşru menfaat (şeffaflık, dolandırıcılığın önlenmesi); yasal yükümlülük | ilgili ödemeden sonra 10 yıl |
 | Destek ve iadeler | mesaj içeriği, e-posta, talep ayrıntıları | sözleşmenin ifası; meşru menfaat | çözüldükten sonra 3 yıl |
 | Hizmet e-postaları (doğrulama, ödemeler, güvenlik, başvuru durumu) | e-posta, mesaj içeriği, teslim durumu | sözleşmenin ifası; meşru menfaat | hesapla birlikte; teslim kayıtları en fazla 12 ay |
+| Şirket üyelerine sıralama bildirimleri (geçilme, ilk üç, birinci sıra) | e-posta, şirket adı, sıra, teslim durumu | sözleşmenin ifası (ücretli hizmet hakkında bilgi); hesap ayarlarından kapatılabilir | hesapla birlikte; teslim kayıtları en fazla 12 ay |
+| Otomatik onaydan sonra şirketin alan adına bildirim | şirket adı, alan adı, tarih | meşru menfaat (kimlik taklidini önleme) | başvuru kaydıyla birlikte |
 | Bekleme listesi | e-posta, şirket mi birey mi olduğunuz, isteğe bağlı şirket adı, dil, onayın zamanı ve metni | **açık rıza** | rıza geri alınana kadar, verildiği andan itibaren en fazla 3 yıl; abonelikten çıkış kaydı, bunu kanıtlamak için gereken süre boyunca |
-| Pazarlama e-postaları (örneğin sıralama değişiklikleri, haberler) | e-posta, tercihler, onayın zamanı ve metni, teslim durumu | **ayrı açık rıza** | rıza geri alınana kadar |
+| Pazarlama e-postaları (haberler) | e-posta, tercihler, onayın zamanı ve metni, teslim durumu | **ayrı açık rıza** | rıza geri alınana kadar |
 | Ana sayfada gösterilen ziyaretçi ülkesi | Cloudflare ülkeyi IP adresinden çıkarır ve yalnızca yanıtı oluşturmak için kullanılır; **saklamayız** | meşru menfaat | saklanmaz |
 | Sitenin işleyişi ve güvenliği | IP adresi, cihaz ve tarayıcı verileri, teknik kayıtlar | meşru menfaat | en fazla 30 gün |
 
@@ -71,7 +73,7 @@ Verilerinize **erişim**, **düzeltme**, **silme** (saklamamız gereken veriler 
 
 5.3. **Bir denetim makamına şikâyette bulunma** hakkınız vardır: Çek Cumhuriyeti'nde Kişisel Verileri Koruma Ofisi (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Prag 7, www.uoou.gov.cz, ya da yaşadığınız yerin makamı.
 
-5.4. Hukuki veya benzer şekilde önemli sonuçlar doğuran, yalnızca otomatik işlemeye dayalı kararlar almayız. Sıralama, onaylanmış ödemelerden yayımlanmış kurala göre hesaplanır, sizinle ilgili bir değerlendirmeden değil.
+5.4. Hukuki veya benzer şekilde önemli sonuçlar doğuran, yalnızca otomatik işlemeye dayalı kararlar almayız. Sıralama, onaylanmış ödemelerden yayımlanmış kurala göre hesaplanır, sizinle ilgili bir değerlendirmeden değil. Tüm kontrollerden açıkça geçildiğinde başvurular otomatik onaylanabilir; ret kararını her zaman bir kişi verir ve office@origintrophy.com adresinden herhangi bir otomatik kararın bir kişi tarafından incelenmesini isteyebilirsiniz.
 
 ## 6. Güvenlik
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Ticari açıklama
 
-15 Ekim 2026'dan itibaren geçerlidir. Çekçe sürüm esas alınır; bu bir çeviridir.
+26 Ekim 2026'dan itibaren geçerlidir. Çekçe sürüm esas alınır; bu bir çeviridir.
 
 ## Sponsorlu pano nedir
 
@@ -117,17 +119,17 @@ Reklam, pano desteğinden ayrıdır. Reklam satın almak bir şirketi panoda asl
 
 ## Operatör
 
-Origin Trophy'yi Petr Košťál işletir, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Çek Cumhuriyeti. İletişim: office@origintrophy.com.
+Origin Trophy'yi Petr Košťál işletir, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Çek Cumhuriyeti. İletişim: office@origintrophy.com. Çek Ticaret Sicili'ne kayıtlı.
 `,
 preseason:String.raw`
 # Ön sezon kuralları
 
-15 Ekim 2026'dan itibaren geçerlidir. Çekçe sürüm esas alınır; bu bir çeviridir.
+26 Ekim 2026'dan itibaren geçerlidir. Çekçe sürüm esas alınır; bu bir çeviridir.
 
 ## Kimler katılabilir
 
 - İş e-postası doğrulanmış, bilgileri doğrulanmış ve onu temsil etmeye yetkili bir kişisi olan bir şirket.
-- Bir insan her başvuruyu ödemeden önce inceler ve onaylar. Onay olmadan ödeme yapılamaz.
+- Her başvuru ödemeden önce kontrol edilir: tüm otomatik kontrollerden açıkça geçtiğinde otomatik onaylanır; aksi halde bir kişi karar verir. Onay olmadan ödeme yapılamaz.
 - Bir şirket adına yalnızca onu temsil etmeye yetkili biri başvurabilir ve gönderdiği bilgilerden sorumludur.
 
 ## Giriş ve asgari tutarlar
@@ -161,7 +163,7 @@ Bu kuralları gelecekteki ödemeler için değiştirebiliriz ve bir değişikli�
 refunds:String.raw`
 # İadeler ve iptal
 
-15 Ekim 2026'dan itibaren geçerlidir. Çekçe sürüm esas alınır; bu bir çeviridir.
+26 Ekim 2026'dan itibaren geçerlidir. Çekçe sürüm esas alınır; bu bir çeviridir.
 
 ## Ödemeler ne zaman açılır
 
@@ -191,7 +193,7 @@ Bir şirket bankası nezdinde bir ödemeye itiraz ederse, itiraz karara bağlana
 
 ## İletişim
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Çek Cumhuriyeti, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Çek Cumhuriyeti, office@origintrophy.com. Çek Ticaret Sicili'ne kayıtlı.
 `,
 verification:String.raw`
 # Şirket doğrulaması
@@ -236,7 +238,7 @@ Bilgilerin doğru olmadığını veya birinin yetkisi olmadan başvurduğunu tes
 prohibited:String.raw`
 # Yasaklı sektörler ve içerik
 
-25 Ekim 2026 tarihinden itibaren geçerlidir. Çekçe sürüm esastır; bu bir çeviridir.
+26 Ekim 2026 tarihinden itibaren geçerlidir. Çekçe sürüm esastır; bu bir çeviridir.
 
 ## Panoya katılamayacak şirketler
 
@@ -264,11 +266,12 @@ prohibited:String.raw`
 
 - Başvuruyu reddederiz, şirketin profilini gizleriz veya şirketi panodan kaldırırız.
 - Şirket bu kuralları ihlal etmediyse iade politikasına göre ödemeyi iade ederiz.
+- Bir şirketi bu kuralları ihlal ettiği için kaldırırsak hizmet sona erer ve ödemeleri iade edilmez; yasanın iade gerektirdiği, henüz sağlanmamış hizmet kısmı hariç.
 - Şirket bir ödemeye bankasında itiraz ederse iade politikasındaki kural geçerli kalır: destek, itiraz sonuçlanana kadar sayılır ve şirket kazanırsa kaldırılır.
 
 ## Nasıl bildirilir
 
-Bu kuralları ihlal eden bir şirket veya içerik görürseniz office@origintrophy.com adresine yazın.
+Bu kuralları ihlal eden bir şirket veya içerik görürseniz, AB Dijital Hizmetler Yasası kapsamındaki tek temas noktamız office@origintrophy.com adresine yazın (Çekçe veya İngilizce). Sayfa bağlantısını, neyin neden yanlış olduğunu ve adınızı ile e-postanızı belirtin. Alındığını onaylar ve karar veririz; bir şeyi gizler veya kaldırırsak şirkete nedenini bildiririz ve şirket yeniden değerlendirme isteyebilir.
 `,
 },
 terms:{

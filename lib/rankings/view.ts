@@ -57,3 +57,13 @@ export function seatNames(holders:readonly {ordinal:number;companyId:string}[],
     return row?{name:row.name,slug:row.slug}:null;
   });
 }
+
+/**
+ * What a company must add to pass the one directly above it: equal totals keep
+ * the earlier one ahead, so one minor unit more than the difference. Null for
+ * #1, or when the row above is not the next rank (a page boundary or a filter).
+ */
+export function passGap(above:{rank:number;supportMinor:number}|null|undefined,row:{rank:number;supportMinor:number}):number|null {
+  if(!above||above.rank!==row.rank-1)return null;
+  return Math.max(1,above.supportMinor-row.supportMinor+1);
+}

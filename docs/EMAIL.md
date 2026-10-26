@@ -229,6 +229,21 @@ projected only when `MAIL_PROVIDER=capture` (which itself only delivers to
 `.test` addresses). Delivery rules (suppression, disabled accounts, backoff,
 8-attempt cap) match application mail; `drainPaymentMail` runs with the others.
 
+**Ranking movement mail** (`lib/email/ranking-mail.ts`, migration `0039`):
+projected from rank events in `participant_events` (`new_number_one`,
+`entered_top_3`, `left_top_3`, `participant_overtaken`) into
+`ranking_mail_outbox`, one row per (event, current company member with a
+verified address); that pair is unique, so projecting twice never mails twice.
+Dedupe/rate limit: at most one ranking mail per member and company per 12 hours
+(`RANKING_MAIL_WINDOW_MS`, measured on event times); within one payment the most
+important movement wins (new #1, then top three entered, left, overtaken). The
+rest stay as `skipped` with `rate_limited`, `preference_off` (the optional
+`ranking` notification category is off) or `no_position` (left the board), so
+the outbox records why nothing was sent. Only live boards mail; test boards
+only under `MAIL_PROVIDER=capture`. Mail states company name and position,
+never an amount. Delivery also cancels rows whose member left, was disabled or
+switched ranking mail off since projection; `drainRankingMail` runs with the others.
+
 **One drain, both outboxes.** The mail Worker runs both passes after every
 queue batch and once a minute (`drainAuthMail`, `drainApplicationMail`). Account
 mail is parked, then cancelled where the address is suppressed, and only then
@@ -468,3 +483,22 @@ All of them, in the founder-only preview first:
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the
    Access gate still stops anonymous visitors.
+
+**Operations alert** (`lib/email/ops-alert.ts`, migration `0040`): once per UTC day, only when something needs
+attention, the mail Worker sends a plain-text mail to `office@`. It covers payment events that failed (24 h) or are
+stuck (15 min), rank changes the live board owes, failed mail (24 h), and applications waiting for review for over
+48 h. Each day has one `ops_alerts` row. A failed send is retried up to 5 times.
+
+**Listing notice** (`lib/email/listing-notice.ts`, migration `0041`): after an automatic approval on the domain basis,
+the company's own domain gets one English notice (`info@`, or `contact@` when the applicant's mailbox is `info@`) that
+an application in its name was approved, with `support@` to have the company removed. The rule comes from the
+independent review of #158.
+
+**Moderation notice** (`lib/email/moderation-notice.ts`, migration `0042`): EU DSA statement of reasons. When a reviewer
+hides a company profile or shows it again, each verified, enabled owner and admin gets one English mail with the
+recorded reason and `support@` for reconsideration. Projected from the `company.profile_hidden` and
+`company.profile_restored` audit events.
+
+## Weekly recap (lib/email/weekly-recap.ts, migration 0044)
+
+Monday from 05:00 UTC, each verified member of a company on the live board gets one recap per ISO week: the current sponsored position and the one a week earlier (from recorded `rank_changed` events, so refunds count), and visits to its own links in the last 7 days (`outbound_clicks`). Quiet weeks (no move, no visit) are not mailed. Respects the `ranking` preference, suppressions and disabled accounts; rows older than two days are cancelled rather than sent late. English; never states an amount. Unique per (week, company, member).

@@ -67,6 +67,8 @@ eligibilityText: Bezahlter Eintritt erfordert verifizierte Geschäfts-E-Mail, Un
 refundsText: Diese Version nimmt keine Zahlungen an. Erstattungs-, Stornierungs-, Rechnungs- und Steuerbedingungen erscheinen vor Zahlungsöffnung. Bestätigte Erstattungen und Rückbuchungen entfernen entsprechende nicht anrechenbare Unterstützung; Zahlungs- und Ranglistenprüfverläufe bleiben erhalten.
 verificationText: Postfachkontrolle, Domainzugehörigkeit, Rechtsträgerdaten und Vertretungsberechtigung sind separate Prüfungen. Ein verifiziertes Postfach allein belegt keine Unternehmensvollmacht. Ein verifizierter Eintrag bedeutet eine abgeschlossene Plattformprüfung, keine unabhängige Bewertung von Qualität, Zahlungsfähigkeit oder Wettbewerbsleistung.
 position: Gesponserte Position
+bestPosition: Beste erreichte Position
+latestMoves: Letzte Bewegungen
 company: Unternehmen
 support: Anrechenbare Unterstützung
 companyCount: Unternehmen
@@ -145,7 +147,7 @@ foundingOpen: Freie Founding-Ten-Plätze
 heroEyebrow: GRÜNDUNGSSAISON
 homeTitleA: Werden Sie gesehen,
 homeTitleB: bevor es die Konkurrenz wird.
-homeLede: Eine gesponserte Rangliste für Unternehmen: mehr Unterstützung, höherer Platz. Den Platz können Sie kaufen, Qualität nicht. Die Games werden anders: Können entscheidet, nie Geld.
+homeLede: Eine gesponserte Rangliste für Unternehmen: mehr Unterstützung, höherer Platz. Den Platz können Sie kaufen, Qualität nicht.
 claim: Sichern Sie sich Ihren Platz
 seeBoard: Rangliste ansehen
 foundingTitle: Die ersten {limit} Unternehmen ab {first} EUR. Dann {next}, dann {later}.

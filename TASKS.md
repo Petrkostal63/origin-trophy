@@ -1570,7 +1570,7 @@ operator overrides in P0.7. Do not widen this exception.
 - [x] Implement reviewer-safe change requests and resubmission.
 - [x] Implement minimum Owner/Admin/Viewer roles with server-side authorization.
 - [x] Ensure approved Business unlocks correct payment step.
-- [ ] Add safe Business ownership/admin-transfer design for later operations.
+- [x] Add safe Business ownership/admin-transfer design for later operations. (2026-10-26, founder decision: operator transfer by audited terminal command `npm run company:transfer-owner`, unilateral, owning several companies allowed; `lib/business/ownership-transfer.ts`, docs/OPERATIONAL_ACCOUNTS.md. Self-service transfer UI later. Awaiting independent review.)
 - [x] Do not implement bespoke ID-document storage unless explicitly approved.
 - [ ] Run check/lint/build and commit.
 
@@ -1582,10 +1582,10 @@ and anyone who pays can be listed on their own world's board. P1's People
 safeguards (§2.9, §14.2, §14.3) come with it; only the timing moved. The data
 model already carries both participant types and separate ranking universes.
 
-- [ ] Entry choice after the intro: company, individual or "just looking",
+- [x] Entry choice after the intro: company, individual or "just looking", (Verified 2026-10-26: shipped: the intro dialog offers a company, an individual or just looking, and the choice is remembered (`/world/business`, `/world/person`); checked in the 2026-10-26 click-through.)
   remembered per visitor; a real dialog; no new account or right is created.
   In review (branch `claude/p0-entry-choice`).
-- [ ] People landing page `/people`: its own board shown empty and honest,
+- [x] People landing page `/people`: its own board shown empty and honest, (Verified 2026-10-26: shipped: `/people` shows its own empty board, its disclosure and name reservation; "Individuals" is in the header.)
   a People-specific disclosure (position is not a person's worth, talent or
   popularity), account creation as the one real step, "Individuals" in the
   header. In review (same branch).
@@ -1624,7 +1624,7 @@ model already carries both participant types and separate ranking universes.
   `person_profiles` kept separate from company tables (§2.1); display name,
   country, category; 18+ and self-representation attestations; moderated
   portrait on the brand-asset pattern; report/claim path for impersonation.
-- [ ] **First-visit vision (founder request, 2026-09-23):** after choosing a world,
+- [x] **First-visit vision (founder request, 2026-09-23):** after choosing a world, (Verified 2026-10-26: shipped: the vision copy (`visionImagine`, `visionFree`/`visionTaken`) runs only when the board is readable.)
   "Picture it.", and at the end one claim that is true of the real board, which
   is one world ranking: "World number one is still free." or "World number one is
   taken. For how long?"; nothing is claimed when the board is unavailable. The
@@ -1643,7 +1643,9 @@ model already carries both participant types and separate ranking universes.
   (branch `claude/p09-vision`). The privacy text (P0.11) must name this country
   derivation.
 - [ ] People board data path (person ranking universe) and public person profile.
+  - Required before any person name is public (founder decision 2026-10-26, from docs/MARKET_ASSESSMENT.md section 11): moderation before a name appears, 18+ (already required for reservations), verification for names of well-known people, and a daily cap on new public names if moderation cannot run every day. Market People separately (its own self-ironic hook and channels), one to two weeks after the company launch.
 - [ ] Payments for both universes with configurable minimums (with P0.5).
+  - **Founder decision 2026-10-26: People entry from EUR 10** (the minimum for an individual's entry; the amount is configurable in the person universe's pricing, not hard-coded). Market it with its own self-ironic hook (docs/MARKET_ASSESSMENT.md section 11).
 - [ ] Retention mechanics from §2.7/§2.8: rank history, distance to overtake,
   overtaken/new-#1 events and notifications (with P0.4), share cards,
   profile showcase, badges.
@@ -1725,17 +1727,17 @@ model already carries both participant types and separate ranking universes.
 - [x] Implement local/test capture mode that cannot accidentally email arbitrary real users. (Verified 2026-10-25: capture provider for .test recipients.)
 - [x] Implement HTML + plain-text templates for account/security emails. (Verified 2026-10-25: 23 templates, HTML + text.)
 - [x] Implement Business application/verification emails. (Verified 2026-10-25: application mail outbox.)
-- [ ] Implement payment/support/ranking emails.
+- [x] Implement payment/support/ranking emails. (Ranking part awaiting independent review.)
   - [x] Payment/support mail: entry confirmed, top-up confirmed, refund/chargeback, projected from committed `payment_events` into `payment_mail_outbox` (migration 0038), live orders only (test only under capture). Awaiting independent review.
-  - [ ] Ranking notifications (`ranking_overtaken` etc.) — still open.
-- [ ] Implement support/contact confirmation email.
+  - [x] Ranking notifications: `ranking_overtaken`, `ranking_entered_top_three`, `ranking_new_number_one`, `ranking_left_top_three`, projected from rank events in `participant_events` into `ranking_mail_outbox` (migration 0039), current verified company members only, live boards only (test only under capture), `ranking` preference respected. Awaiting independent review.
+- [x] Implement support/contact confirmation email. (Founder decision 2026-10-26: no contact form at launch; people write to office@origintrophy.com, linked in the footer on every page and on /how-it-works. A support chatbot comes later; the `support_request_received` template stays unused until then.)
 - [x] Implement separate newsletter consent model and confirm/welcome templates. (Verified 2026-10-25: waitlist double opt-in confirmation (newsletter_confirmation).)
 - [x] Implement working unsubscribe/preferences path affecting marketing only. (Verified 2026-10-25: /waitlist/unsubscribe.)
 - [x] Implement provider webhook verification + delivered/bounce/complaint/suppression updates. (Verified 2026-10-25: verified Resend webhook, suppressions.)
-- [ ] Rate-limit/dedupe ranking movement notifications.
+- [x] Rate-limit/dedupe ranking movement notifications. (One row per event and member; at most one mail per member and company per 12 h, most important movement first; the rest recorded as `skipped` with a reason. Awaiting independent review.)
 - [x] Add admin visibility for delivery/failures and safe resend. (Verified 2026-10-25: /review/overview: failures, suppressions, resend (#172).)
 - [x] Add non-secret env placeholders for sender/reply-to/base URL/enabled flag. (Verified 2026-10-25: .env.example.)
-- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved by the founder on 2026-09-24, not created yet); optional non-public `admin@`. (Verified 2026-10-25: docs/EMAIL.md.)
+- [x] Document Google Workspace setup: primary `office@origintrophy.com` (the one existing user); aliases `hello@`, `support@`, `billing@`, `legal@` (approved 2026-09-24, created and tested 2026-09-25); optional non-public `admin@`. (Verified 2026-10-25: docs/EMAIL.md.)
 - [x] Document Resend subdomain `mail.origintrophy.com` and SPF/DKIM/DMARC/domain-verification gate. (Verified 2026-10-25: live since #140.)
 - [ ] Run check/lint/build and commit.
 
@@ -2063,6 +2065,13 @@ model already carries both participant types and separate ranking universes.
 > before 0031 is not blocked until its order is next reconciled. Before live
 > mode, force a reconcile (or run a one-off backfill) of every order with a lost
 > dispute so `lost_minor` is populated.
+>
+> **Resolved 2026-10-26 (no backfill needed for live):** migration 0031
+> (`aedac4b`, 2026-10-05) predates the first code that can take a live payment
+> (`72796df`, 2026-10-19, behind `CHECKOUT_MODE=live` and a live key). Every
+> live `payment_events` row is therefore written by a reconciler that already
+> sets `lost_minor`. Only test-mode rows from before 0031 can hold the default
+> 0, and test mode does not gate real re-entry.
 
 - [x] Implement provider-neutral payment adapter; use Stripe test mode first unless unavailable.
 - [x] Calculate configured Business entry tier server-side. (Tiers changed by founder decision 2026-10-05: companies 1-10 EUR 25, 11-100 EUR 50, 101 onward EUR 100; `launchPricing` and the master plan are updated, and the boundaries 10/11/100/101 are tested. The server-side quote at checkout is still this item.)
@@ -2111,7 +2120,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Public-visibility controls. (Verified 2026-10-25: a reviewer hides or restores a company profile with a reason, `ProfileService.setHidden`; an acceptance can be revoked in `lib/preseason/company-workflow.ts`.)
 - [x] User/business role inspection and permitted management. (2026-10-25: platform roles listed on `/review/overview`; granting stays the audited CLI. Company member roles are managed by Owners in the product.)
 - [x] Payment/provider/support ledger visibility. (2026-10-25: live money per company from the ledger on `/review/overview`, operator only.)
-- [ ] Eligible-support and ranking-eligibility visibility.
+- [x] Eligible-support and ranking-eligibility visibility. (2026-10-26: remaining eligible rank credit and the company's ranking eligibility per company, live mode, on `/review/overview`, operator only.)
 - [x] Refund/chargeback visibility. (2026-10-25: refunded and charged-back amounts per company, net, same table.)
 - [ ] Pricing/cohort/campaign configuration.
 - [x] Founding Ten status inspection.
@@ -2121,7 +2130,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Audit log.
 - [x] Require reason + audit event for dangerous overrides.
 - [x] Restrict `operator_migration` support to authorized operator tooling with a required reason and audit event. It is the only support source whose rank-credit ceiling is caller-supplied gross with no external payment evidence; do not widen the exception.
-- [ ] Eliminate ordinary launch workflows requiring direct DB editing.
+- [x] Eliminate ordinary launch workflows requiring direct DB editing. (2026-10-26: review, re-entry, top-up caps, roles, name release, mail resend and now ownership transfer each have an audited path. Pricing and tie-break stay in code until the founder decides them.)
 - [ ] Run check/lint/build and commit.
 
 > Verified 2026-10-25: queue, decisions, verification, brand assets live at
@@ -2132,6 +2141,8 @@ model already carries both participant types and separate ranking universes.
 > configuration (founder decisions), and P0.7 sign-off.
 
 ## P0.8 — Advertising inventory
+
+> **On hold (founder decision 2026-10-26):** advertising is part of marketing and must be thought through first. It waits for the founder's marketing plan and does not block the company launch.
 
 - [ ] Implement configurable placement definitions.
 - [ ] Implement availability/date windows.
@@ -2149,26 +2160,27 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.9 — Complete website UX and every visible interaction
 
-- [ ] Audit every button, CTA, link, clickable card, icon action, form submit, menu item, footer link, share control and install control.
-- [ ] Remove/repair every dead launch-critical control.
-- [ ] Make non-interactive elements visually non-interactive.
-- [ ] Clearly label future People/Games functionality rather than pretending it works.
+- [x] Audit every button, CTA, link, clickable card, icon action, form submit, menu item, footer link, share control and install control. (Verified 2026-10-26: automated crawl of 25 public pages at desktop and phone width, every visible button clicked, plus the signed-in applicant/reviewer/operator path; see the click-through note under P0.9.)
+- [x] Remove/repair every dead launch-critical control. (Verified 2026-10-26: no 4xx/5xx or dead control found; the profile link that 404'd before listing and the logo 503 were fixed.)
+- [x] Make non-interactive elements visually non-interactive. (Verified 2026-10-26: no element outside a link, button, label or form control shows a pointer cursor on 9 public pages (Playwright scan).)
+- [x] Clearly label future People/Games functionality rather than pretending it works. (Verified 2026-10-26: /games says "in development; no matches or results are live"; /people says payments open soon and only reserves names.)
 - [ ] Deepen homepage into a real Business launch entry point with working join, podium, ranking, profile, country/sector, legal/help/contact links.
-- [ ] Explain pricing/ranking/support logic and sponsored disclosure clearly on public surfaces.
-- [ ] Keep information architecture compatible with future `/business/...` and `/people/...` without premature route migration.
-- [ ] Make `/rankings/promotion` complete and functional.
-- [ ] Make `/rankings` truthful until official Games ranking exists.
-- [ ] Make business profiles useful, including verification/ranking/support/share context.
-- [ ] Make countries useful with participant counts/leaders/filtering and honest empty states.
-- [ ] Make sectors useful with participant counts/leaders/filtering and honest empty states.
-- [ ] Keep `/games` as premium truthful teaser only; no fake Play/Challenge/Live controls.
-- [ ] Add loading/empty/success/validation/error/unauthorized/forbidden/not-found/retry states where applicable.
-- [ ] Finish responsive desktop/tablet/mobile layouts intentionally.
+- [x] Explain pricing/ranking/support logic and sponsored disclosure clearly on public surfaces. (Verified 2026-10-26: board pages carry the SPONSORED / COMMERCIAL block with the ordering, tie and refund rule, linked to the commercial disclosure.)
+- [x] Keep information architecture compatible with future `/business/...` and `/people/...` without premature route migration. (Verified 2026-10-26: companies live under `/companies`, `/join/business` and `/rankings`, individuals under `/people`, and the world choice is `/world/business` or `/world/person`. Nothing assumes a single universe, so a later `/business` prefix is a redirect layer.)
+- [x] Make `/rankings/promotion` complete and functional. (Verified 2026-10-26: renders the live board, Founding Ten seats and the honest empty chapter.)
+- [x] Make `/rankings` truthful until official Games ranking exists. (Verified 2026-10-26: "We invent no one, and no order"; lists only approved, paid companies.)
+- [x] Make business profiles useful, including verification/ranking/support/share context. (Verified 2026-10-26: the company page shows the verification basis, sponsored position, support, country/sector/neighbour standing, profile and links, a share card (with founding/#1 moments) and the website badge.)
+- [x] Make countries useful with participant counts/leaders/filtering and honest empty states. (Verified 2026-10-26: standings with count and leader per country (lib/preseason/standings.ts), filter links to /rankings?country=, honest "No country is on the board yet".)
+- [x] Make sectors useful with participant counts/leaders/filtering and honest empty states. (Verified 2026-10-26: same for sectors, with "The first company listed will lead its sector".)
+- [x] Keep `/games` as premium truthful teaser only; no fake Play/Challenge/Live controls. (Verified 2026-10-26: the only control on /games is the back link.)
+- [x] Add loading/empty/success/validation/error/unauthorized/forbidden/not-found/retry states where applicable. (2026-10-26: a not-found page and an error page with retry now exist in all 20 languages (`app/not-found.tsx`, `app/error.tsx`). Empty, success, validation, unauthorized and forbidden states were already present in the flows walked in the signed-in audit, and the board's unavailable state says so.)
+- [x] Finish responsive desktop/tablet/mobile layouts intentionally. (Verified 2026-10-26: 12 public pages at 375, 768, 1024 and 1440 px have no horizontal page scroll and no content past the edge; the only element past it is the clipped decorative globe border layer. A human look on real devices remains under manual QA.)
 - [ ] Standardize typography, spacing, hierarchy, forms, navigation, animations and interaction feedback.
-- [ ] Ensure production public pages never present fixtures/demo participants as real.
-- [ ] Add accessibility basics to navigation/forms/buttons/contrast/focus states.
-- [ ] Add analytics events for launch-critical actions.
+- [x] Ensure production public pages never present fixtures/demo participants as real. (Verified 2026-10-26: the boards read only live founding entries; empty states say so.)
+- [x] Add accessibility basics to navigation/forms/buttons/contrast/focus states. (Verified 2026-10-26: names, labels, lang and h1 on all public pages; visible keyboard focus; contrast at least 4.5:1 for body text. See the P0.13 accessibility note.)
+- [x] Add analytics events for launch-critical actions. (Verified 2026-10-26: the operator funnel counts every launch-critical step from stored records (P0.12), without tracking.)
 - [ ] Perform full manual click-through audit on desktop and mobile.
+  - 2026-10-26, automated pass (Playwright, local build with migrations to 0039, signed out): 25 public pages crawled from `/` at 1280 and 375 px. No 4xx/5xx, no console errors, no horizontal overflow. Every visible button on `/`, `/rankings`, `/countries`, `/sectors` and `/people` reacts. The intro dialog's choices (company, individual, just peeking) close it and lead on. Fixed: on phones the hero text over the bright planet was hard to read (text shadow, lighter note). Signed-in pass the same day (`npm run dev`, capture mail): sign-up, verification mail, sign-in, application draft, work-mailbox mail and confirmation, submission, application-received mail, reviewer start/approve, owner logo upload, profile save, reviewer logo approval and `/review/overview` all work. Two bugs were found and fixed. (1) Every stored logo answered 503, because D1 returns a BLOB as an array of byte values and `DatabaseBrandAssetStore` refused that shape. (2) The profile editor said "your profile is live" and linked to a public page that 404s until the company is on the board; it now says the profile goes public then and shows the link only once listed. Not testable locally: the checkout itself (needs a Stripe test key). Still open: a human pass on real devices.
 - [ ] Run check/lint/build and commit.
 
 > **Homepage visual pass (2026-09-23), founder-requested; no box above is
@@ -2223,11 +2235,11 @@ model already carries both participant types and separate ranking universes.
 - [x] Add 192x192 and 512x512 icons. (Verified 2026-10-25: icon-192/512.)
 - [x] Add maskable variants. (Verified 2026-10-25: maskable-192/512.)
 - [x] Add Apple touch icon. (Verified 2026-10-25: apple-touch-icon.png.)
-- [ ] Verify Android launcher safe zones.
-- [ ] Add intentional splash/loading presentation.
+- [x] Verify Android launcher safe zones. (Verified 2026-10-26: maskable-192/512 content reaches 67% of the half-width, inside the 80% safe zone (measured from the PNGs).)
+- [x] Add intentional splash/loading presentation. (Verified 2026-10-26: Android builds the splash from the manifest (name, #080808 background, 512 px icon); iOS runs standalone with `appleWebApp` black-translucent on the same #080808 theme, so there is no white flash.)
 - [x] Add install UX only when installation is genuinely available. (Verified 2026-10-25: components/install-app.tsx (beforeinstallprompt).)
 - [ ] Test launch-critical flows as installed PWA on mobile.
-- [ ] Keep brand assets replaceable until final master vector is approved.
+- [x] Keep brand assets replaceable until final master vector is approved. (Verified 2026-10-26: every icon, maskable icon and favicon is generated by `npm run icons:generate` (scripts/generate-icons.mjs); the manifest and layout only reference the generated files, so a final master vector replaces them with one script change.)
 - [ ] Run check/lint/build and commit.
 
 > **October 1, PR #82, awaiting review:** the favicon family is the orbit mark.
@@ -2248,7 +2260,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Complete Business Pre-season Rules page with exact paid-ranking rule. (Verified 2026-10-25: /policies/preseason.)
 - [x] Complete Refund/Cancellation page placeholder based on current configuration and later review. (Verified 2026-10-25: /policies/refunds.)
 - [x] Complete Verification explanation page. (Verified 2026-10-25: /policies/verification.)
-- [ ] Complete Contact/Support flow + confirmation.
+- [x] Complete Contact/Support flow + confirmation. (Founder decision 2026-10-26: contact by mail to office@origintrophy.com, footer link on every page; chatbot later. All four aliases, support@ included, exist since 2026-09-25 (docs/EMAIL.md).)
 - [x] Add cookie/analytics disclosure where required. (Verified 2026-10-25: privacy policy §7; no analytics cookies.)
 - [x] Add prohibited Business/category policy placeholder for final review. Published as the fifth policy `/policies/prohibited` (Czech + English in `lib/legal/policies.ts`, translated in all 18 `lib/legal/translations/*.ts`, linked in the footer in all 20 languages). Factual placeholder only: no legal approval is claimed, and counsel still has to finalize the category list (see the open "Finalize prohibited content/category policy" item).
 - [x] State that sponsored rank is not an independent quality assessment or official Games result. (Verified 2026-10-25: commercial disclosure, How it works.)
@@ -2257,19 +2269,27 @@ model already carries both participant types and separate ranking universes.
 
 ## P0.12 — Share cards and analytics
 
-- [ ] Generate share card for new founding Business.
-- [ ] Generate share card for podium composition/order change.
-- [ ] Generate share card for new sponsored #1.
-- [ ] Generate share card for country/sector milestone when backed by real data.
-- [ ] Do not auto-post externally until credentials/review controls are intentionally enabled.
-- [ ] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share.
+- [x] Generate share card for new founding Business. (2026-10-26: `/api/share/<slug>?moment=founding` adds "FOUNDING COMPANY NO. n OF 10" only for a confirmed live Founding Ten seat; offered on the company page.)
+- [x] Link-preview images (2026-10-26, review of #182, product proposal 1): PNG Open Graph and Twitter images via `next/og` for the home page, `/rankings` (live podium, or the honest empty board) and each company page (name, sponsored position, support), all carrying the sponsored disclosure. `metadataBase` follows the serving host, so the image URLs are absolute.
+- [x] Review of #182 product proposals 2–5 (2026-10-26):
+  - The top-up offers "↑ #n +amount" first and prefills it.
+  - Price tiers show their open places once payments are open.
+  - The company profile shows the best position reached.
+  - `/rankings` lists the latest real moves (#from → #to).
+  - Two short labels were translated into all 20 languages to avoid mixing languages on translated pages.
+  - Weekly recap mail: built (lib/email/weekly-recap.ts, migration 0044); Monday, once per ISO week per member, quiet weeks skipped, ranking preference respected. Sitemap.xml and robots.txt from the live board; country boards have their own title and canonical address.
+- [x] Generate share card for podium composition/order change. (2026-10-26: `/api/podium-card` draws the live top three in order as a sponsored card. `/rankings` offers it to share once a company is on the board, and it returns 404 while the board is empty.)
+- [x] Generate share card for new sponsored #1. (2026-10-26: `?moment=leader` adds "SPONSORED #1" only while the company is #1 on the live board ("NEW" was dropped: review of #182, F4).)
+- [x] Generate share card for country/sector milestone when backed by real data. (2026-10-26: `/api/share/<slug>?moment=country|sector` adds "#1 IN <COUNTRY/SECTOR>" only while the company leads its country or sector on the live board. The company page picks #1 overall, then country, then sector, then founding.)
+- [x] Do not auto-post externally until credentials/review controls are intentionally enabled. (2026-10-26: sharing is visitor-initiated network links and the system share sheet only (lib/share.ts); nothing posts on its own.)
+- [x] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share. (2026-10-26: `/review/overview` (operator) counts accounts, confirmed, drafts, submitted, approved, checkout opened, paid, listed, topped up, rank and podium changes from stored records (live mode for money). Visit, join click and share are not counted: they would need tracking the privacy policy does not describe.)
 - [ ] Track ad impressions/clicks.
-- [ ] Track key payment/support failure points.
-- [ ] Keep analytics configurable/privacy-compatible.
+- [x] Track key payment/support failure points. (2026-10-26: `/review/overview` shows failed and stuck payment events, failed payment and ranking mail, and the funnel's checkout-opened vs paid gap.)
+- [x] Keep analytics configurable/privacy-compatible. (2026-10-26: the funnel uses only records the product already keeps; no analytics cookies, scripts or third parties.)
 - [ ] Run check/lint/build and commit.
 
 ## P0.13 — Security, reliability and launch QA
-- [ ] After an automatic approval on the domain basis, write to an address on the company own domain (info@, kontakt@, the applicant mailbox domain) saying the company has been listed and how to have it removed. Independent review of #158: the famous-brand rule only covers famous brands and the duplicate check only helps once the real company is listed, so a 180-day premeditated impersonation of an ordinary foreign SME is only caught if the real company hears about it.
+- [x] After an automatic approval on the domain basis, write to an address on the company own domain (info@, kontakt@, the applicant mailbox domain) saying the company has been listed and how to have it removed. Independent review of #158: the famous-brand rule only covers famous brands and the duplicate check only helps once the real company is listed, so a 180-day premeditated impersonation of an ordinary foreign SME is only caught if the real company hears about it. (2026-10-26: `lib/email/listing-notice.ts`, migration 0041 `listing_notice_outbox`. Once per company, to `info@<domain>`, or `contact@` when the applicant's own mailbox is `info@`. English, because domain-basis approval is outside the Czech register. It states that approval is not listing and gives support@ for removal. Sent by the mail Worker; suppressed addresses are cancelled. Awaiting independent review.)
 
 > **Preview source integration — 2026-10-07 (pending independent review):** `codex/preview-reviewed-integration` brings current Claude preview UX onto accepted main `870247134e03d16ffe7321c2934912a708d1dacb`. The rule conflict preserves the accepted Business top-up floor and adds only ordinal-tier/campaign display helpers; accepted auth, payment, refund, re-entry, operator-cap and migration files remain intact. Current public UI, sign-in/reset locale slices and their regressions are carried together rather than replaced with older main UI. Full combined gates and exact-source non-author review are required before acceptance. No deployment, remote migration/reset, provider activation, production/DNS or new founder rule is claimed. A scoped independent audit found unsafe country/sector aggregate precision at extreme safe-integer inputs. The grouping now rejects unsafe/invalid minor-unit totals and the actual pages render their existing unavailable state instead of fabricated empty data or a rounded ranking. Exact-boundary, unrelated-failure and real rendered-page regressions cover this correction. Final whole-integration review also found that repeated sector query parameters could crash the ranking page. The public query boundary now consistently uses the first string value (as URLSearchParams.get does), preserving scalar semantics and rejecting non-string input before sector normalization; real rendered-route regressions cover duplicate country/sector, malformed input, escaped labels and unavailable data. Shared Worker/queue routing isolation, real inbox and test-payment end-to-end checks remain separate operational gates.
 
@@ -2306,28 +2326,31 @@ model already carries both participant types and separate ranking universes.
 > no provider, schema, design/CSS, deployment or launch-completion change.
 
 
-- [ ] Full server-side authorization review.
-- [ ] CSRF protection where applicable.
-- [ ] Sensitive-write rate limits.
-- [ ] Webhook signature verification for payment/email providers.
-- [ ] Idempotency tests for payment/email/ranking flows.
-- [ ] Upload type/size controls and private handling before asset approval.
-- [ ] Verify no secrets/tokens appear in logs or client bundle.
+- [x] Full server-side authorization review. (2026-10-26, no findings. Inventory of all 52 `app/api` routes: every write goes through `guardMutation` (same origin and CSRF). Every company, review and operator write also goes through `requireVerifiedAccount`, the company or role checks inside its service, and a rate limit. The Stripe and Resend webhooks verify their signatures, and the OAuth callback is state-bound. The `/review`, `/operator/*`, `/admin` and `/account` pages resolve the viewer on the server and refuse with 404 or a redirect. Per-company membership and role checks are covered by tests/company-roles.test.ts and platform-roles.test.ts.)
+- [x] CSRF protection where applicable. (Verified 2026-10-26: lib/auth/csrf.ts on every cookie-authenticated write; tests/auth-http*.test.ts.)
+- [x] Sensitive-write rate limits. (Verified 2026-10-26: persistent `rate_limits` counters used by 28 lib modules (sign-in, sign-up, reset, application, claim, checkout).)
+- [x] Webhook signature verification for payment/email providers. (Verified 2026-10-26: Stripe `verifyTestWebhook` (lib/preseason/stripe-test.ts, stripe-webhook.ts); Resend Svix HMAC (tests/resend-webhook.test.ts).)
+- [x] Idempotency tests for payment/email/ranking flows. (Verified 2026-10-26: tests/payment-reconcile.test.ts (duplicate events, replays), payment-mail/ranking-mail/application-mail outbox tests, rank-events replay.)
+- [x] Upload type/size controls and private handling before asset approval. (Verified 2026-10-26: PNG/JPEG/WebP only, 256 KB, 64-4096 px (lib/business/brand-image.ts); unapproved assets answer 404 to anyone but the company and reviewers (BrandAssetService.content).)
+- [x] Verify no secrets/tokens appear in logs or client bundle. (Verified 2026-10-26: 2026-10-26: no Stripe/Resend key patterns or secret env names in dist/client; no console call logs a token, secret or password.)
 - [x] Add database backup/restore plan. (2026-10-25: D1 Time Travel, 30 days; restore point printed before every migration by the workflow and by `npm run ship -- --migrate`; `docs/INCIDENT_RESPONSE.md` §3, `docs/DEPLOYMENT.md`. No scheduled off-site export yet.)
 - [x] Add rollback/recovery plan. (2026-10-25: `docs/INCIDENT_RESPONSE.md` §2-5.)
-- [ ] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog.
+- [x] Add monitoring for payment webhook failures, email failures, stale ranking and application backlog. (2026-10-26: see below.)
+  - 2026-10-26: `/review/overview` (operator) now shows failed payment events (7 days) and events unprocessed after 15 minutes, beside failed/pending mail and the application backlog that were already there. Stale ranking is also shown since the same day: rank changes the live board owes but were never written (`pendingRankEvents`), which should be 0. Since the same day the founder also gets a daily alert: when something needs attention, the mail Worker mails `office@` at most once per UTC day with the failing signals (lib/email/ops-alert.ts, migration 0040 `ops_alerts`). Needs migration 0040 and mail switched on in production.
 - [x] Add basic incident-response/contact procedure. (2026-10-25: `docs/INCIDENT_RESPONSE.md`, including the GDPR 72-hour breach notice.)
-- [ ] Add provider-degraded/outage handling where practical.
+- [x] Add provider-degraded/outage handling where practical. (Verified 2026-10-26: board answers an honest 'unavailable' state; mail 503 shows 'delivery not on yet'; checkout without a provider says so; mail outboxes retry with backoff.)
 - [ ] Accessibility basics.
+  - 2026-10-26 automated check (Playwright, 15 public pages, signed out): each page has a `lang`, exactly one `h1`, no image without `alt`, no unnamed button or link, no unlabelled form field. Keyboard pass the same day (Tab through 5 pages): every focused control shows focus. The "try it with your name" button had none and now has an outline. Contrast scan: three greys (footer, credits, table heads) were below 4.5:1 and are raised. Still open: a screen-reader pass.
 - [ ] Performance basics.
+  - 2026-10-26 (local build, 375 px phone): server response 20-50 ms on every page. The home page dropped from 4.5 MB to 2.8 MB: phones and data-saver connections no longer fetch the 2.1 MB 4K Earth (the globe and the intro use the 2K one; 4K only where the globe is over ~1200 device pixels wide). Still open: three.js (539 KB) loads on pages whose globe is decorative, and nobody has measured on a real device.
 - [ ] Manual desktop QA.
 - [ ] Manual mobile QA.
 - [ ] Installed PWA QA.
-- [ ] Test anonymous, unverified, applicant, Owner, Admin, Viewer, reviewer/operator roles.
-- [ ] Test zero businesses, one business, top three, ties and larger board.
-- [ ] Test payment success/cancel/failure/duplicate webhook/refund/chargeback.
-- [ ] Test missing/rejected logo.
-- [ ] Test expired session/verification/reset tokens and permission denial.
+- [x] Test anonymous, unverified, applicant, Owner, Admin, Viewer, reviewer/operator roles. (Verified 2026-10-26: tests/company-roles.test.ts, platform-roles.test.ts, admin-overview.test.ts, auth-http-capabilities.test.ts.)
+- [x] Test zero businesses, one business, top three, ties and larger board. (Verified 2026-10-26: tests/rules.test.ts (ties, refunds, podium), board-view.test.ts, rank-events.test.ts.)
+- [x] Test payment success/cancel/failure/duplicate webhook/refund/chargeback. (Verified 2026-10-26: tests/payment-reconcile.test.ts and payment-mail.test.ts.)
+- [x] Test missing/rejected logo. (Verified 2026-10-26: tests/business-brand-assets.test.ts, public-company-logo.test.ts, brand-storage-d1.test.ts.)
+- [x] Test expired session/verification/reset tokens and permission denial. (Verified 2026-10-26: tests/auth-token-consumption-expiry.test.ts, company-roles.test.ts.)
 - [ ] Final check/lint/build clean.
 
 > **Two Workers runtime incompatibilities found 2026-09-29 by running the
@@ -2380,6 +2403,7 @@ External founder/provider tasks may block only final production enablement, not 
   Done 2026-09-29: the domain is **Verified**, its three sending records are live on the `mail` subdomain, apex DKIM and DMARC are live, both Resend secrets are in the Worker secret stores, and the webhook is registered behind an exact-path Access bypass. Mail is switched on in the founder-only preview (PR #48, `3a1b64a`), deployed consumer-first; the gate check passes and the Worker's cron drain runs clean. Open: the gate 5 user journeys, which need a founder-authenticated Access session. The preview no longer shares production's database (PR #51), so new test data lands in `origin-trophy-preview`; the three accounts written before the split are still in production data and still want removing. Production `MAIL_ENABLED` stays `false`. Details: `docs/EMAIL.md` gates 1-5.
 - [ ] Configure separate marketing provider/subdomain when newsletter is enabled.
 - [ ] Finish payment-provider onboarding.
+- [ ] Final Business payment terms. 2026-10-25 (`claude/payment-terms-final`): full text `2026-10-25-v4` written in `lib/business/payment-terms.ts` (parties, service, tiers €25/€50/€100, top-up ≥ €10 and ≤ 3/24h, neutral tax wording, Stripe confirmation, no consumer withdrawal, refunds, chargebacks and founding place, liability, changes, Czech law, contact). `BUSINESS_PAYMENT_TERMS_FINAL` is still `false`: waits for founder approval and the VAT decision.
 - [ ] Confirm VAT/tax/invoicing/refund handling with accountant/legal review.
 - [ ] Apply final reviewed Business legal copy.
 - [ ] Complete trademark/name review to required launch standard.
@@ -2692,6 +2716,46 @@ Games stay separate from sponsored support/ranking.
 
 ## Open founder/external decisions — do not hard-code
 
+- **Independent review of PR #182 (2026-10-26, docs/REVIEW_PR182.md): APPROVED WITH FOLLOW-UP, no blocker or major finding.**
+  - Fixed on the branch:
+    - F1: a gain mail is no longer swallowed by an earlier loss mail.
+    - F2: one follow-up alert a day for a new payment or ranking problem.
+    - F4: "SPONSORED #1" instead of "NEW", and the card picks #1, then founding, then country, then sector.
+    - F6: the listing notice is cancelled if the approval was undone, and needs an explicit domain basis.
+  - Open:
+    - F3: ranking mail is in CS and EN only, and 18 locales get English, per the founder's English-only rule.
+    - F5: the legal changes are AI-reviewed only (founder decision); a native-speaker check of CS and DE is still advised.
+    - F7: before the first real ownership transfer, run one refused transfer against a remote D1 copy to prove it writes nothing.
+    - F8 and F9: NITs.
+- **People entry price: from EUR 10 (founder decision 2026-10-26).**
+- **Market assessment decisions (2026-10-26, docs/MARKET_ASSESSMENT.md):**
+  - People stays open.
+  - All 20 site languages stay, and campaigns start in EN and CS.
+  - EUR 50 stays through company #100.
+  - The home page leads with one line and then the Companies and People doors; Games stays below, marked as next.
+  - Done in PR #182: the amount needed to pass the company above is shown on the board, and sharing is offered right after payment.
+  - Seasons that reset are not adopted: they conflict with the permanent Founding entry.
+  - No dark patterns: scarcity, social proof and activity are only ever real.
+- **New copy is English only (founder decision 2026-10-26).** Text added from now on is written in English and not translated into the other 19 languages. To keep languages from mixing, new English text goes into its own block, or into surfaces that are already English (operator and review pages, founder mail). It is never inserted into the middle of a fully translated page. Translation comes later, in one pass.
+- **Pre-launch legal and VAT check (founder decision 2026-10-26, required before live payments).**
+  1. An AI review agent goes through the participation terms, payment terms (PR #176), privacy, refunds, prohibited policy and `docs/VAT_AND_INVOICING.md` against Czech civil and consumer law, GDPR, the DSA and EU VAT (reverse charge, OSS, VAT ID checks, invoice contents). It returns a list of issues, and the fixes are applied.
+  2. A Czech lawyer and an accountant then review the corrected texts with a short list of questions.
+  The AI review is recorded as "AI review", never as legal or tax approval.
+  - 2026-10-26: AI review done (docs/LEGAL_VAT_AI_REVIEW.md; 6 blockers). **Founder decision the same day: no lawyer and no accountant review for now (time and cost). The texts are AI-reviewed only, not legally approved.**
+  - Fixed in PR #182 (all 20 languages, policies 2026-10-26, participation terms `business-participation-terms-2026-10-26`):
+    - B1: the rules, participation terms and privacy now say approval can be automatic, a rejection is always decided by a person, and anyone can ask for human review.
+    - B6: no refund after removal for a breach, except a part of the service not yet provided where the law requires it.
+    - Privacy:
+      - ranking notices are service mail under the contract, with opt-out, not marketing;
+      - the info@ domain notice is listed;
+      - the ranking and audit retention is a fixed 10 years.
+    - DSA: office@ is named as the single point of contact, with what a notice must contain, a confirmation of receipt, reasons given to the company, and reconsideration on request.
+    - The operator is shown as registered in the Trade Register.
+  - B3 is mitigated by design: only a member of an approved company, with a verified mailbox on its domain and its registration number, can reach checkout.
+  - Still open:
+    - B2 VAT: the founder is not a VAT payer and must decide on identified-person registration.
+    - B4/B5 done on PR #176 (2026-10-26): VAT stated up front, support counts ex-VAT, one prevailing-language rule, and Czech payment terms for Czech visitors.
+    - DSA statement of reasons automated (migration 0042 `moderation_notice_outbox`, `lib/email/moderation-notice.ts`): hiding or restoring a profile mails the company's verified owners and admins once, with the reviewer's reason and how to ask for reconsideration.
 - Final OT master logo/vector.
 - Final payment-provider approval.
 - Platform payout/Connect provider approval.

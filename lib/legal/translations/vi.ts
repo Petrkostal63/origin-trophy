@@ -7,7 +7,7 @@ original:"Đọc bản có giá trị ràng buộc",
 privacy:String.raw`
 # Chính sách quyền riêng tư
 
-Có hiệu lực từ ngày 19 tháng 10 năm 2026. Đây là bản dịch; bản tiếng Séc được ưu tiên.
+Có hiệu lực từ ngày 26 tháng 10 năm 2026. Đây là bản dịch; bản tiếng Séc được ưu tiên.
 
 ## 1. Bên kiểm soát dữ liệu
 
@@ -24,11 +24,13 @@ Có hiệu lực từ ngày 19 tháng 10 năm 2026. Đây là bản dịch; bả
 | Tài khoản và đăng nhập, xác minh email, bảo mật | email, mã băm mật khẩu, dữ liệu xác minh, nhật ký bảo mật (ví dụ đăng nhập thất bại) | thực hiện hợp đồng; lợi ích chính đáng (bảo mật) | trong suốt thời gian tồn tại tài khoản và 30 ngày sau khi đóng; nhật ký bảo mật tối đa 12 tháng |
 | Đơn của doanh nghiệp và duyệt | tên và thông tin công ty, quốc gia, ngành, trang web chính thức, tên và chức vụ người đại diện, xác minh tên miền hoặc email công việc, logo đã duyệt, phiên bản điều khoản đã chấp nhận | thực hiện hợp đồng (bước trước hợp đồng); lợi ích chính đáng (xác minh tính xác thực, ngăn lạm dụng) | trong thời gian được niêm yết và 3 năm sau khi kết thúc |
 | Thanh toán | số tiền, ngày, trạng thái thanh toán, mã định danh Stripe, mức giá, hoàn tiền và tranh chấp, thông tin hóa đơn; **chúng tôi không lưu số thẻ, Stripe xử lý chúng** | thực hiện hợp đồng; nghĩa vụ pháp lý (kế toán, thuế) | hồ sơ thuế và kế toán 10 năm |
-| Xếp hạng và nhật ký kiểm tra | hỗ trợ, tính lại xếp hạng, quyết định của người vận hành | lợi ích chính đáng (minh bạch, chống gian lận); nghĩa vụ pháp lý | khi bảng còn tồn tại và 3 năm sau |
+| Xếp hạng và nhật ký kiểm tra | hỗ trợ, tính lại xếp hạng, quyết định của người vận hành | lợi ích chính đáng (minh bạch, chống gian lận); nghĩa vụ pháp lý | 10 năm sau khoản thanh toán liên quan |
 | Hỗ trợ và hoàn tiền | nội dung tin nhắn, email, chi tiết yêu cầu | thực hiện hợp đồng; lợi ích chính đáng | 3 năm sau khi giải quyết |
 | Email dịch vụ (xác minh, thanh toán, bảo mật, trạng thái đơn) | email, nội dung tin nhắn, trạng thái gửi | thực hiện hợp đồng; lợi ích chính đáng | cùng với tài khoản; hồ sơ gửi tối đa 12 tháng |
+| Thông báo xếp hạng cho thành viên doanh nghiệp (bị vượt, top ba, hạng nhất) | email, tên doanh nghiệp, vị trí, trạng thái gửi | thực hiện hợp đồng (thông tin về dịch vụ trả phí); có thể tắt trong cài đặt tài khoản | cùng tài khoản; dữ liệu gửi tối đa 12 tháng |
+| Thông báo tới tên miền của doanh nghiệp sau khi duyệt tự động | tên doanh nghiệp, tên miền, ngày | lợi ích hợp pháp (ngăn mạo danh) | cùng hồ sơ đăng ký |
 | Danh sách chờ | email, bạn là doanh nghiệp hay cá nhân, tên công ty tùy chọn, ngôn ngữ, thời điểm và nội dung đồng ý | **sự đồng ý** | cho đến khi rút lại sự đồng ý, tối đa 3 năm kể từ khi đồng ý; hồ sơ hủy đăng ký trong thời gian cần thiết để chứng minh |
-| Email tiếp thị (ví dụ thay đổi xếp hạng, tin tức) | email, tùy chọn, thời điểm và nội dung đồng ý, trạng thái gửi | **sự đồng ý riêng** | cho đến khi rút lại sự đồng ý |
+| Email tiếp thị (tin tức) | email, tùy chọn, thời điểm và nội dung đồng ý, trạng thái gửi | **sự đồng ý riêng** | cho đến khi rút lại sự đồng ý |
 | Quốc gia của khách truy cập trên trang chủ | Cloudflare suy ra quốc gia từ địa chỉ IP và chỉ dùng để tạo phản hồi; **chúng tôi không lưu** | lợi ích chính đáng | không lưu |
 | Vận hành và bảo mật trang web | địa chỉ IP, dữ liệu thiết bị và trình duyệt, nhật ký kỹ thuật | lợi ích chính đáng | tối đa 30 ngày |
 
@@ -71,7 +73,7 @@ Bạn có quyền **truy cập** dữ liệu của mình, **chỉnh sửa**, **x
 
 5.3. Bạn có quyền **khiếu nại với cơ quan giám sát**: tại Cộng hòa Séc là Văn phòng Bảo vệ Dữ liệu Cá nhân (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Praha 7, www.uoou.gov.cz, hoặc cơ quan nơi bạn sinh sống.
 
-5.4. Chúng tôi không đưa ra quyết định chỉ dựa trên xử lý tự động có hệ quả pháp lý hoặc tương tự đáng kể. Xếp hạng được tính theo quy tắc đã công bố từ các khoản thanh toán đã xác nhận, không phải từ việc đánh giá bạn.
+5.4. Chúng tôi không đưa ra quyết định chỉ dựa trên xử lý tự động có hệ quả pháp lý hoặc tương tự đáng kể. Xếp hạng được tính theo quy tắc đã công bố từ các khoản thanh toán đã xác nhận, không phải từ việc đánh giá bạn. Hồ sơ có thể được duyệt tự động khi mọi kiểm tra đều đạt rõ ràng; việc từ chối luôn do con người quyết định, và bạn có thể yêu cầu qua office@origintrophy.com để con người xem xét lại bất kỳ quyết định tự động nào.
 
 ## 6. Bảo mật
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Công bố thương mại
 
-Có hiệu lực từ ngày 15 tháng 10 năm 2026. Bản tiếng Séc được ưu tiên; đây là bản dịch.
+Có hiệu lực từ ngày 26 tháng 10 năm 2026. Bản tiếng Séc được ưu tiên; đây là bản dịch.
 
 ## Bảng được tài trợ là gì
 
@@ -117,17 +119,17 @@ Quảng cáo tách biệt với hỗ trợ trên bảng. Mua quảng cáo không
 
 ## Người vận hành
 
-Origin Trophy do Petr Košťál vận hành, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Cộng hòa Séc. Liên hệ: office@origintrophy.com.
+Origin Trophy do Petr Košťál vận hành, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Cộng hòa Séc. Liên hệ: office@origintrophy.com. Đã đăng ký tại Sổ đăng ký kinh doanh Séc.
 `,
 preseason:String.raw`
 # Quy tắc tiền mùa giải
 
-Có hiệu lực từ ngày 15 tháng 10 năm 2026. Bản tiếng Séc được ưu tiên; đây là bản dịch.
+Có hiệu lực từ ngày 26 tháng 10 năm 2026. Bản tiếng Séc được ưu tiên; đây là bản dịch.
 
 ## Ai có thể tham gia
 
 - Công ty có email công việc đã xác minh, thông tin đã xác minh và có người được quyền đại diện.
-- Một người duyệt và phê duyệt từng đơn trước khi thanh toán. Không có phê duyệt thì không thể thanh toán.
+- Mỗi hồ sơ được kiểm tra trước khi thanh toán: được duyệt tự động khi mọi kiểm tra tự động đều đạt rõ ràng; nếu không, một người sẽ quyết định. Không được duyệt thì không thể thanh toán.
 - Chỉ người được quyền đại diện cho công ty mới được nộp đơn cho công ty đó, và người đó chịu trách nhiệm về thông tin đã gửi.
 
 ## Tham gia và mức tối thiểu
@@ -161,7 +163,7 @@ Chúng tôi có thể thay đổi các quy tắc này cho các khoản thanh to�
 refunds:String.raw`
 # Hoàn tiền và hủy
 
-Có hiệu lực từ ngày 15 tháng 10 năm 2026. Bản tiếng Séc được ưu tiên; đây là bản dịch.
+Có hiệu lực từ ngày 26 tháng 10 năm 2026. Bản tiếng Séc được ưu tiên; đây là bản dịch.
 
 ## Khi nào mở thanh toán
 
@@ -191,7 +193,7 @@ Nếu công ty tranh chấp một khoản thanh toán với ngân hàng, hỗ tr
 
 ## Liên hệ
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Cộng hòa Séc, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Cộng hòa Séc, office@origintrophy.com. Đã đăng ký tại Sổ đăng ký kinh doanh Séc.
 `,
 verification:String.raw`
 # Xác minh doanh nghiệp
@@ -236,7 +238,7 @@ Nếu phát hiện thông tin không đúng sự thật hoặc ai đó nộp đ�
 prohibited:String.raw`
 # Ngành nghề và nội dung bị cấm
 
-Có hiệu lực từ ngày 25 tháng 10 năm 2026. Bản tiếng Séc có giá trị ưu tiên; đây là bản dịch.
+Có hiệu lực từ ngày 26 tháng 10 năm 2026. Bản tiếng Séc có giá trị ưu tiên; đây là bản dịch.
 
 ## Các công ty không được tham gia bảng xếp hạng
 
@@ -264,11 +266,12 @@ Có hiệu lực từ ngày 25 tháng 10 năm 2026. Bản tiếng Séc có giá 
 
 - Chúng tôi từ chối hồ sơ, ẩn hồ sơ công ty hoặc gỡ công ty khỏi bảng.
 - Nếu công ty không vi phạm các quy tắc này, chúng tôi hoàn tiền theo chính sách hoàn tiền.
+- Nếu chúng tôi gỡ một doanh nghiệp vì vi phạm các quy tắc này, dịch vụ chấm dứt và các khoản thanh toán không được hoàn lại, trừ phần dịch vụ chưa cung cấp khi luật yêu cầu hoàn tiền.
 - Nếu công ty khiếu nại khoản thanh toán với ngân hàng, quy tắc trong chính sách hoàn tiền vẫn áp dụng: khoản hỗ trợ được tính cho đến khi tranh chấp được quyết định và bị gỡ nếu công ty thắng.
 
 ## Cách báo cáo
 
-Nếu bạn thấy công ty hoặc nội dung vi phạm các quy tắc này, hãy viết tới office@origintrophy.com.
+Nếu bạn thấy doanh nghiệp hoặc nội dung vi phạm các quy tắc này, hãy viết tới office@origintrophy.com, đầu mối liên hệ duy nhất của chúng tôi theo Đạo luật Dịch vụ Kỹ thuật số của EU (bằng tiếng Séc hoặc tiếng Anh). Ghi rõ liên kết trang, điều gì sai và vì sao, cùng tên và email của bạn. Chúng tôi xác nhận đã nhận và quyết định; nếu ẩn hoặc gỡ nội dung, chúng tôi báo lý do cho doanh nghiệp và doanh nghiệp có thể yêu cầu xem xét lại.
 `,
 },
 terms:{

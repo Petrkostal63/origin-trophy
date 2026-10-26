@@ -59,11 +59,14 @@ const place=(rank:number|null,t:FlowMessages)=>rank===null?t.topupNoPosition:`#$
  * minimum, who may pay and the daily limit are all the server's, and only an
  * address it returns is followed.
  */
-export function TopupForm({companyId,quote,terms,messages=flows}:{companyId:string;quote:Quotable;
-  terms:{version:string;statement:string;summary:readonly string[]};messages?:FlowMessages}) {
+export function TopupForm({companyId,quote,terms,messages=flows,pass=null}:{companyId:string;quote:Quotable;
+  terms:{version:string;statement:string;summary:readonly string[]};messages?:FlowMessages;
+  /** What it takes to pass the company one place up (lib/rankings/view.ts passGap): offered first and prefilled. */
+  pass?:{rank:number;minor:number}|null}) {
   const t=messages;
   const [current,setCurrent]=useState(quote);
-  const [amount,setAmount]=useState(String(topupPresets(quote.minimumMinor).initialMinor/100));
+  const passMinor=pass?Math.max(pass.minor,quote.minimumMinor):null;
+  const [amount,setAmount]=useState(String((passMinor??topupPresets(quote.minimumMinor).initialMinor)/100));
   const [accepted,setAccepted]=useState(false);
   const [working,setWorking]=useState(false);
   const [error,setError]=useState<string|null>(null);
@@ -120,8 +123,12 @@ export function TopupForm({companyId,quote,terms,messages=flows}:{companyId:stri
     {resume
       ?<p className="flow-note" role="status">{t.topupResume} {checkoutTime(current.pending!.expiresAt)}: <strong>{formatEuro(current.pending!.amountMinor)}</strong></p>
       :<>
-      {presets.length>0&&<fieldset className="topup-presets">
+      {(presets.length>0||passMinor!==null)&&<fieldset className="topup-presets">
         <legend>{t.topupPresetsLabel}</legend>
+        {pass&&passMinor!==null&&<button type="button" className={`topup-preset topup-preset-pass${passMinor===minor?" topup-preset-selected":""}`}
+          aria-pressed={passMinor===minor} onClick={()=>setAmount(String(passMinor/100))}>
+          <strong><bdi>↑ #{pass.rank}</bdi></strong><small><bdi>+{formatEuro(passMinor)}</bdi></small>
+        </button>}
         {presets.map(preset=><button type="button" key={preset}
           className={`topup-preset${preset===suggested?" topup-preset-suggested":""}${preset===minor?" topup-preset-selected":""}`}
           data-suggested={preset===suggested?"true":undefined} aria-pressed={preset===minor}

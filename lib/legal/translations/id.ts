@@ -7,7 +7,7 @@ original:"Baca versi yang mengikat",
 privacy:String.raw`
 # Kebijakan Privasi
 
-Berlaku sejak 19 Oktober 2026. Ini adalah terjemahan; versi bahasa Ceko yang berlaku.
+Berlaku sejak 26 Oktober 2026. Ini adalah terjemahan; versi bahasa Ceko yang berlaku.
 
 ## 1. Pengendali data
 
@@ -24,11 +24,13 @@ Berlaku sejak 19 Oktober 2026. Ini adalah terjemahan; versi bahasa Ceko yang ber
 | Akun dan masuk, verifikasi email, keamanan | email, hash kata sandi, data verifikasi, log keamanan (misalnya upaya masuk yang gagal) | pelaksanaan kontrak; kepentingan sah (keamanan) | selama akun ada dan 30 hari setelah ditutup; log keamanan maksimal 12 bulan |
 | Pengajuan perusahaan dan tinjauan | nama dan data perusahaan, negara, sektor, situs web resmi, nama dan jabatan perwakilan, verifikasi domain atau email kerja, logo yang disetujui, versi ketentuan yang diterima | pelaksanaan kontrak (langkah prakontrak); kepentingan sah (memverifikasi keaslian, mencegah penyalahgunaan) | selama tercantum dan 3 tahun setelah berakhir |
 | Pembayaran | jumlah, tanggal, status pembayaran, pengenal Stripe, tingkat harga, pengembalian dana dan sengketa, data penagihan; **kami tidak menyimpan nomor kartu, Stripe yang memprosesnya** | pelaksanaan kontrak; kewajiban hukum (akuntansi, pajak) | catatan pajak dan akuntansi 10 tahun |
-| Peringkat dan jejak audit | dukungan, perhitungan ulang peringkat, keputusan operator | kepentingan sah (transparansi, pencegahan penipuan); kewajiban hukum | selama papan ada dan 3 tahun setelahnya |
+| Peringkat dan jejak audit | dukungan, perhitungan ulang peringkat, keputusan operator | kepentingan sah (transparansi, pencegahan penipuan); kewajiban hukum | 10 tahun setelah pembayaran yang terkait |
 | Dukungan dan pengembalian dana | isi pesan, email, rincian permintaan | pelaksanaan kontrak; kepentingan sah | 3 tahun setelah selesai |
 | Email layanan (verifikasi, pembayaran, keamanan, status pengajuan) | email, isi pesan, status pengiriman | pelaksanaan kontrak; kepentingan sah | bersama akun; catatan pengiriman maksimal 12 bulan |
+| Pemberitahuan peringkat untuk anggota perusahaan (terlampaui, tiga besar, peringkat pertama) | email, nama perusahaan, posisi, status pengiriman | pelaksanaan kontrak (informasi tentang layanan berbayar); dapat dimatikan di pengaturan akun | bersama akun; catatan pengiriman paling lama 12 bulan |
+| Pemberitahuan ke domain perusahaan setelah persetujuan otomatis | nama perusahaan, domain, tanggal | kepentingan sah (mencegah peniruan) | bersama catatan pengajuan |
 | Daftar tunggu | email, apakah Anda perusahaan atau perorangan, nama perusahaan opsional, bahasa, waktu dan teks persetujuan | **persetujuan** | sampai persetujuan ditarik, maksimal 3 tahun sejak diberikan; catatan berhenti berlangganan selama diperlukan untuk membuktikannya |
-| Email pemasaran (misalnya perubahan peringkat, berita) | email, preferensi, waktu dan teks persetujuan, status pengiriman | **persetujuan terpisah** | sampai persetujuan ditarik |
+| Email pemasaran (berita) | email, preferensi, waktu dan teks persetujuan, status pengiriman | **persetujuan terpisah** | sampai persetujuan ditarik |
 | Negara pengunjung di beranda | Cloudflare menentukan negara dari alamat IP dan hanya dipakai untuk menyusun respons; **kami tidak menyimpannya** | kepentingan sah | tidak disimpan |
 | Operasional dan keamanan situs | alamat IP, data perangkat dan peramban, log teknis | kepentingan sah | maksimal 30 hari |
 
@@ -71,7 +73,7 @@ Anda berhak untuk **mengakses** data Anda, **memperbaiki**, **menghapus** (kecua
 
 5.3. Anda berhak **mengajukan pengaduan kepada otoritas pengawas**: di Republik Ceko, Kantor Pelindungan Data Pribadi (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Praha 7, www.uoou.gov.cz, atau otoritas di tempat tinggal Anda.
 
-5.4. Kami tidak membuat keputusan yang semata-mata didasarkan pada pemrosesan otomatis dengan akibat hukum atau akibat signifikan serupa. Peringkat dihitung dengan aturan yang dipublikasikan dari pembayaran yang dikonfirmasi, bukan dari penilaian tentang Anda.
+5.4. Kami tidak membuat keputusan yang semata-mata didasarkan pada pemrosesan otomatis dengan akibat hukum atau akibat signifikan serupa. Peringkat dihitung dengan aturan yang dipublikasikan dari pembayaran yang dikonfirmasi, bukan dari penilaian tentang Anda. Pengajuan dapat disetujui otomatis bila semua pemeriksaan lolos dengan jelas; penolakan selalu diputuskan oleh manusia, dan Anda dapat meminta di office@origintrophy.com agar manusia meninjau keputusan otomatis apa pun.
 
 ## 6. Keamanan
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Pengungkapan komersial
 
-Berlaku sejak 15 Oktober 2026. Versi bahasa Ceko yang berlaku; ini adalah terjemahan.
+Berlaku sejak 26 Oktober 2026. Versi bahasa Ceko yang berlaku; ini adalah terjemahan.
 
 ## Apa itu papan bersponsor
 
@@ -117,17 +119,17 @@ Iklan terpisah dari dukungan papan. Membeli iklan tidak pernah memindahkan perus
 
 ## Operator
 
-Origin Trophy dioperasikan oleh Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republik Ceko. Kontak: office@origintrophy.com.
+Origin Trophy dioperasikan oleh Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republik Ceko. Kontak: office@origintrophy.com. Terdaftar di Daftar Usaha Ceko.
 `,
 preseason:String.raw`
 # Aturan pramusim
 
-Berlaku sejak 15 Oktober 2026. Versi bahasa Ceko yang berlaku; ini adalah terjemahan.
+Berlaku sejak 26 Oktober 2026. Versi bahasa Ceko yang berlaku; ini adalah terjemahan.
 
 ## Siapa yang dapat ikut
 
 - Perusahaan dengan email kerja terverifikasi, data terverifikasi, dan orang yang berwenang mewakilinya.
-- Seorang manusia meninjau dan menyetujui setiap pengajuan sebelum pembayaran. Tanpa persetujuan, pembayaran tidak dapat dilakukan.
+- Setiap pengajuan diperiksa sebelum pembayaran: disetujui otomatis jika semua pemeriksaan otomatis lolos dengan jelas; jika tidak, seseorang yang memutuskan. Tanpa persetujuan, pembayaran tidak dapat dilakukan.
 - Hanya orang yang berwenang mewakili perusahaan yang boleh mengajukan untuknya, dan ia bertanggung jawab atas data yang dikirim.
 
 ## Masuk dan jumlah minimum
@@ -161,7 +163,7 @@ Kami dapat mengubah aturan ini untuk pembayaran mendatang dan akan mengumumkan p
 refunds:String.raw`
 # Pengembalian dana dan pembatalan
 
-Berlaku sejak 15 Oktober 2026. Versi bahasa Ceko yang berlaku; ini adalah terjemahan.
+Berlaku sejak 26 Oktober 2026. Versi bahasa Ceko yang berlaku; ini adalah terjemahan.
 
 ## Kapan pembayaran dibuka
 
@@ -191,7 +193,7 @@ Jika sebuah perusahaan menyengketakan pembayaran di banknya, dukungan tetap dihi
 
 ## Kontak
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republik Ceko, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, Republik Ceko, office@origintrophy.com. Terdaftar di Daftar Usaha Ceko.
 `,
 verification:String.raw`
 # Verifikasi perusahaan
@@ -236,7 +238,7 @@ Jika kami menemukan bahwa data tidak benar atau seseorang mengajukan tanpa hak, 
 prohibited:String.raw`
 # Bidang usaha dan konten yang dilarang
 
-Berlaku mulai 25 Oktober 2026. Versi Ceko yang berlaku; ini adalah terjemahan.
+Berlaku mulai 26 Oktober 2026. Versi Ceko yang berlaku; ini adalah terjemahan.
 
 ## Perusahaan yang tidak boleh bergabung di papan
 
@@ -264,11 +266,12 @@ Berlaku mulai 25 Oktober 2026. Versi Ceko yang berlaku; ini adalah terjemahan.
 
 - Kami menolak pendaftaran, menyembunyikan profil perusahaan, atau menghapusnya dari papan.
 - Jika perusahaan tidak melanggar aturan ini, kami mengembalikan dana sesuai kebijakan pengembalian dana.
+- Jika kami menghapus perusahaan karena melanggar aturan ini, layanan berakhir dan pembayarannya tidak dikembalikan, kecuali bagian layanan yang belum diberikan jika hukum mewajibkan pengembalian.
 - Jika perusahaan menyengketakan pembayaran ke banknya, aturan kebijakan pengembalian dana tetap berlaku: dukungan dihitung sampai sengketa diputuskan dan dihapus jika perusahaan menang.
 
 ## Cara melapor
 
-Jika Anda melihat perusahaan atau konten yang melanggar aturan ini, tulis ke office@origintrophy.com.
+Jika Anda melihat perusahaan atau konten yang melanggar aturan ini, tulis ke office@origintrophy.com, titik kontak tunggal kami menurut Undang-Undang Layanan Digital UE (dalam bahasa Ceko atau Inggris). Sertakan tautan halaman, apa yang salah dan mengapa, serta nama dan email Anda. Kami mengonfirmasi penerimaan dan memutuskan; jika kami menyembunyikan atau menghapus sesuatu, kami memberi tahu perusahaan alasannya dan perusahaan dapat meminta peninjauan ulang.
 `,
 },
 terms:{

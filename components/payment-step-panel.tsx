@@ -1,7 +1,7 @@
 import { flows, type FlowMessages } from "@/lib/i18n/flows-en";
 import type { PaymentStepBlocker, PaymentPlatformGap, PaymentStepView } from "@/lib/business/payment-step";
 import type { EntryQuote } from "@/lib/business/checkout";
-import { BUSINESS_PAYMENT_TERMS, BUSINESS_PAYMENT_TERMS_STATEMENT, BUSINESS_PAYMENT_TERMS_VERSION } from "@/lib/business/payment-terms";
+import { BUSINESS_PAYMENT_TERMS_VERSION, paymentTermsFor } from "@/lib/business/payment-terms";
 import { CheckoutForm, checkoutTime } from "./checkout-form";
 
 /**
@@ -80,8 +80,10 @@ export function paymentPanelState(companyId:string|null,payment:PaymentStepView|
   return {kind:"resolved",payment};
 }
 
-export function PaymentStepPanel({companyId,payment,quote=null,returned=null,messages=flows}:
-  {companyId:string|null;payment:PaymentStepView|null;quote?:EntryQuote|null;returned?:PaymentReturn;messages?:FlowMessages}) {
+export function PaymentStepPanel({companyId,payment,quote=null,returned=null,messages=flows,czech=false}:
+  {companyId:string|null;payment:PaymentStepView|null;quote?:EntryQuote|null;returned?:PaymentReturn;messages?:FlowMessages;
+  /** Shows the Czech payment terms (they prevail for a Czech company). */
+  czech?:boolean}) {
   const t=messages;
   const state=paymentPanelState(companyId,payment);
 
@@ -120,7 +122,7 @@ export function PaymentStepPanel({companyId,payment,quote=null,returned=null,mes
     {unlocked&&quote?.status==="campaign_closed"&&<p className="flow-note">{t.checkoutClosed}</p>}
     {unlocked&&quote?.status==="pricing_missing"&&<p className="flow-note">{t.checkoutPricingMissing}</p>}
     {payable&&companyId&&quote?.status==="quotable"&&<CheckoutForm companyId={companyId} quote={quote} messages={t}
-      terms={{version:BUSINESS_PAYMENT_TERMS_VERSION,statement:BUSINESS_PAYMENT_TERMS_STATEMENT,summary:BUSINESS_PAYMENT_TERMS.summary}}/>}
+      terms={{version:BUSINESS_PAYMENT_TERMS_VERSION,...paymentTermsFor(czech)}}/>}
 
     {!unlocked&&<>
       <h3 className="flow-subhead">{t.paymentLockedWhy}</h3>

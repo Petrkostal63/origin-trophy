@@ -32,6 +32,12 @@ export class PreseasonRepository {
    * entries flagged founding_ten, and nothing else - not pending orders, not
    * later entries. What the homepage's "places open" counts down from.
    */
+  /** The entry ordinals confirmed in a campaign: what each price tier counts its taken places from. */
+  async entryOrdinals(scope:{campaignId:string;mode:"test"|"live"}):Promise<number[]> {
+    const rows=await this.db.prepare("SELECT ordinal FROM founding_entries WHERE campaign_id = ? AND mode = ?")
+      .bind(scope.campaignId,scope.mode).all<{ordinal:number}>();
+    return rows.results.map(row=>Number(row.ordinal));
+  }
   async foundingTenTaken(scope:{campaignId:string;mode:"test"|"live"}):Promise<number> {
     const row=await this.db.prepare("SELECT COUNT(*) AS taken FROM founding_entries WHERE campaign_id = ? AND mode = ? AND founding_ten = 1")
       .bind(scope.campaignId,scope.mode).first<{taken:number}>();

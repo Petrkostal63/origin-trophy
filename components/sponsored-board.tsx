@@ -1,6 +1,7 @@
 import { supportInfoCopy } from "@/lib/i18n/support-info";
 import { experienceLabels } from "@/lib/i18n/experience";
 import { SiteLink } from "@/components/site-link";
+import { passGap } from "@/lib/rankings/view";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import type { BoardRow } from "@/lib/preseason/rules";
 import type { ReactNode } from "react";
@@ -45,6 +46,7 @@ export async function SponsoredBoard({rows,state,podium=false,logos={},ownId=nul
     :<div className="board-empty">{emptyText}{join}</div>;
   return <>
     {podium&&<div className="podium-grid">{rows.slice(0,3).map(c=><article className="podium-card" data-rank={c.rank} data-sonic="glass" data-glow key={c.id}><BoardLogo logo={logos[c.id]} className="podium-logo"/><p className="eyebrow">{t.position}</p><span className="podium-rank"><bdi>{new Intl.NumberFormat(locale,{minimumIntegerDigits:2}).format(c.rank)}</bdi></span><h2><SiteLink href={`/companies/${encodeURIComponent(c.slug)}`}><bdi translate="no">{c.name}</bdi></SiteLink></h2><p><bdi>{c.country} · {c.sector}</bdi></p><strong><bdi>{euro(c.supportMinor,locale)}</bdi></strong><p>{t.support}</p></article>)}</div>}
-    <div className="table-shell"><Table><TableHeader><TableRow><TableHead>{t.position}</TableHead><TableHead>{t.company}</TableHead><TableHead>{t.countries} / {t.sectors}</TableHead><TableHead>{t.support}</TableHead></TableRow></TableHeader><TableBody>{rows.map(c=><TableRow key={c.id} id={`rank-${c.rank}`} data-own={c.id===ownId?"":undefined} data-sonic={c.rank<=3?"glass":undefined}><TableCell><bdi>#{c.rank}</bdi></TableCell><TableCell><SiteLink className="company-link" href={`/companies/${encodeURIComponent(c.slug)}`}><BoardLogo logo={logos[c.id]} className="board-logo"/><bdi translate="no">{c.name}</bdi></SiteLink></TableCell><TableCell><bdi>{c.country} / {c.sector}</bdi></TableCell><TableCell><bdi>{euro(c.supportMinor,locale)}</bdi></TableCell></TableRow>)}</TableBody></Table></div>
+    <div className="table-shell"><Table><TableHeader><TableRow><TableHead>{t.position}</TableHead><TableHead>{t.company}</TableHead><TableHead>{t.countries} / {t.sectors}</TableHead><TableHead>{t.support}</TableHead></TableRow></TableHeader><TableBody>{rows.map((c,i)=><TableRow key={c.id} id={`rank-${c.rank}`} data-own={c.id===ownId?"":undefined} data-sonic={c.rank<=3?"glass":undefined}><TableCell><bdi>#{c.rank}</bdi></TableCell><TableCell><SiteLink className="company-link" href={`/companies/${encodeURIComponent(c.slug)}`}><BoardLogo logo={logos[c.id]} className="board-logo"/><bdi translate="no">{c.name}</bdi></SiteLink></TableCell><TableCell><bdi>{c.country} / {c.sector}</bdi></TableCell><TableCell><bdi>{euro(c.supportMinor,locale)}</bdi>{(()=>{const gap=passGap(rows[i-1],c);
+      return gap===null?null:<small className="rank-gap"><bdi>↑ #{c.rank-1} · +{euro(gap,locale)}</bdi></small>;})()}</TableCell></TableRow>)}</TableBody></Table></div>
   </>;
 }

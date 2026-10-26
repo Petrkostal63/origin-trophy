@@ -13,7 +13,7 @@
  * duplicate payments is the founder's decision of 2026-10-15; no lawyer
  * reviewed these texts and the pages say nothing about legal approval.
  */
-export const POLICIES_VERSION="2026-10-25";
+export const POLICIES_VERSION="2026-10-26";
 export type PolicySlug="commercial"|"preseason"|"refunds"|"verification"|"prohibited";
 
 const CS:Record<PolicySlug,string>={
@@ -44,7 +44,7 @@ Reklama je od podpory žebříčku oddělená. Nákup reklamy firmou na žebří
 
 ## Provozovatel
 
-Origin Trophy provozuje Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov. Kontakt: office@origintrophy.com.
+Origin Trophy provozuje Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov. Kontakt: office@origintrophy.com. Zapsán v živnostenském rejstříku.
 `,
 preseason:String.raw`
 # Pravidla předsezóny
@@ -54,7 +54,7 @@ preseason:String.raw`
 ## Kdo se může zúčastnit
 
 - Firma s ověřeným pracovním e-mailem, ověřenými údaji a osobou oprávněnou ji zastupovat.
-- Každou přihlášku před platbou zkontroluje a schválí člověk. Bez schválení zaplatit nelze.
+- Každou přihlášku před platbou zkontrolujeme: schválí se automaticky, když všechny automatické kontroly jednoznačně projdou, jinak rozhodne člověk. Bez schválení zaplatit nelze.
 - Přihlásit firmu může jen ten, kdo ji smí zastupovat. Za pravdivost údajů odpovídá ten, kdo je odeslal.
 
 ## Vstup a minimální částky
@@ -118,7 +118,7 @@ Pokud firma platbu reklamuje u své banky, podpora z ní se do rozhodnutí dál 
 
 ## Kontakt
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, office@origintrophy.com. Zapsán v živnostenském rejstříku.
 `,
 verification:String.raw`
 # Ověřování firem
@@ -191,11 +191,12 @@ prohibited:String.raw`
 
 - Přihlášku odmítneme, profil firmy skryjeme nebo firmu z žebříčku odstraníme.
 - Pokud firma tato pravidla neporušila, peníze vrátíme podle pravidel vrácení plateb.
+- Pokud firmu odstraníme, protože tato pravidla porušila, služba končí a platby se nevracejí, kromě části služby, která ještě nebyla poskytnuta, pokud vrácení vyžaduje zákon.
 - Pokud firma platbu zpochybní u banky, platí dál pravidlo z vrácení plateb: podpora se počítá do rozhodnutí sporu a při výhře firmy se odečte.
 
 ## Jak to nahlásit
 
-Pokud vidíš firmu nebo obsah, který tato pravidla porušuje, napiš na office@origintrophy.com.
+Pokud vidíš firmu nebo obsah, který tato pravidla porušuje, napiš na office@origintrophy.com, naše jediné kontaktní místo podle evropského nařízení o digitálních službách (česky nebo anglicky). Uveď odkaz na stránku, co je špatně a proč, a své jméno a e-mail. Přijetí potvrdíme a rozhodneme; pokud něco skryjeme nebo odstraníme, sdělíme firmě důvod a ona může požádat o přezkoumání.
 `,
 };
 
@@ -203,7 +204,7 @@ const EN:Record<PolicySlug,string>={
 commercial:String.raw`
 # Commercial disclosure
 
-Effective 15 October 2026. The Czech version prevails; this is a translation.
+Effective 26 October 2026. The Czech version prevails; this is a translation.
 
 ## What the sponsored board is
 
@@ -227,17 +228,17 @@ Advertising is separate from board support. Buying advertising never moves a com
 
 ## Operator
 
-Origin Trophy is operated by Petr Košťál, company ID 09724184, Kněžská 28, 580 01 Šlapanov, Czech Republic. Contact: office@origintrophy.com.
+Origin Trophy is operated by Petr Košťál, company ID 09724184, Kněžská 28, 580 01 Šlapanov, Czech Republic. Contact: office@origintrophy.com. Registered in the Czech Trade Register.
 `,
 preseason:String.raw`
 # Pre-season rules
 
-Effective 15 October 2026. The Czech version prevails; this is a translation.
+Effective 26 October 2026. The Czech version prevails; this is a translation.
 
 ## Who can take part
 
 - A company with a verified work email, verified details and a person entitled to represent it.
-- A person reviews and approves every application before payment. Without approval, no payment is possible.
+- Every application is checked before payment: it is approved automatically when all automatic checks clearly pass; otherwise a person decides. Without approval, no payment is possible.
 - Only someone entitled to represent a company may apply for it, and they are responsible for the details they submit.
 
 ## Entry and minimum amounts
@@ -271,7 +272,7 @@ We may change these rules for future payments and will announce a change on the 
 refunds:String.raw`
 # Refunds and cancellation
 
-Effective 15 October 2026. The Czech version prevails; this is a translation.
+Effective 26 October 2026. The Czech version prevails; this is a translation.
 
 ## When payments open
 
@@ -301,7 +302,7 @@ If a company disputes a payment with its bank, the support keeps counting until 
 
 ## Contact
 
-Petr Košťál, company ID 09724184, Kněžská 28, 580 01 Šlapanov, Czech Republic, office@origintrophy.com.
+Petr Košťál, company ID 09724184, Kněžská 28, 580 01 Šlapanov, Czech Republic, office@origintrophy.com. Registered in the Czech Trade Register.
 `,
 verification:String.raw`
 # Company verification
@@ -346,7 +347,7 @@ If we find that details are untrue or that someone applied without the right to,
 prohibited:String.raw`
 # Prohibited businesses and content
 
-Effective 25 October 2026. The Czech version prevails; this is a translation.
+Effective 26 October 2026. The Czech version prevails; this is a translation.
 
 ## Businesses that may not join the board
 
@@ -374,11 +375,12 @@ Effective 25 October 2026. The Czech version prevails; this is a translation.
 
 - We reject the application, hide the company's profile or remove the company from the board.
 - Where the company did not breach these rules, we refund according to the refund policy.
+- If we remove a company because it breached these rules, the service ends and its payments are not refunded, except for any part of the service not yet provided where the law requires a refund.
 - If a company disputes a payment with its bank, the rule in the refund policy still applies: the support counts until the dispute is decided and is removed if the company wins.
 
 ## How to report
 
-If you see a company or content that breaks these rules, write to office@origintrophy.com.
+If you see a company or content that breaks these rules, write to office@origintrophy.com, our single point of contact under the EU Digital Services Act (in Czech or English). Include the page link, what is wrong and why, and your name and e-mail. We confirm receipt and decide; if we hide or remove anything, we tell the company why and it can ask us to reconsider.
 `,
 };
 

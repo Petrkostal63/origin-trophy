@@ -67,6 +67,8 @@ eligibilityText: L’entrée payante exige un e-mail professionnel vérifié, un
 refundsText: Cette version ne collecte aucun paiement. Les conditions de remboursement, d’annulation, de facturation et de fiscalité seront publiées avant les paiements. Les remboursements et rétrofacturations confirmés retirent le soutien inadmissible correspondant ; l’historique d’audit est conservé.
 verificationText: Le contrôle de la boîte mail, le lien au domaine, les données de l’entité et le mandat sont des vérifications distinctes. Une boîte vérifiée ne prouve pas à elle seule le mandat. Une fiche vérifiée signifie que l’examen de la plateforme est terminé, pas une évaluation indépendante de la qualité, de la solvabilité ou des performances.
 position: Position sponsorisée
+bestPosition: Meilleure position atteinte
+latestMoves: Derniers mouvements
 company: Entreprise
 support: Soutien admissible
 companyCount: Entreprises
@@ -145,7 +147,7 @@ foundingOpen: Places Founding Ten libres
 heroEyebrow: SAISON FONDATRICE
 homeTitleA: Faites-vous remarquer
 homeTitleB: avant la concurrence.
-homeLede: Un classement sponsorisé d’entreprises : plus de soutien, meilleure position. La position s’achète, pas la qualité. Les Games seront différents : le talent décide, jamais l’argent.
+homeLede: Un classement sponsorisé d’entreprises : plus de soutien, meilleure position. La position s’achète, pas la qualité.
 claim: Réserver votre place
 seeBoard: Voir le classement
 foundingTitle: Les {limit} premières entreprises dès {first} EUR. Puis {next}, puis {later}.

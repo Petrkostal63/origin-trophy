@@ -7,7 +7,7 @@ original:"Ler a versão vinculativa",
 privacy:String.raw`
 # Política de privacidade
 
-Em vigor a partir de 19 de outubro de 2026. Esta é uma tradução; prevalece a versão checa.
+Em vigor a partir de 26 de outubro de 2026. Esta é uma tradução; prevalece a versão checa.
 
 ## 1. Responsável pelo tratamento
 
@@ -24,11 +24,13 @@ Em vigor a partir de 19 de outubro de 2026. Esta é uma tradução; prevalece a 
 | Conta e início de sessão, verificação do e-mail, segurança | e-mail, hash da palavra-passe, dados de verificação, registos de segurança (por exemplo inícios de sessão falhados) | execução do contrato; interesse legítimo (segurança) | durante a vida da conta e 30 dias após o seu encerramento; registos de segurança no máximo 12 meses |
 | Candidatura da empresa e revisão | nome e dados da empresa, país, setor, site oficial, nome e cargo do representante, verificação do domínio ou do e-mail profissional, logótipo aprovado, versão das condições aceites | execução do contrato (diligências pré-contratuais); interesse legítimo (verificar a autenticidade, prevenir abusos) | durante a listagem e 3 anos após o seu fim |
 | Pagamentos | montante, data, estado do pagamento, identificadores Stripe, escalão de preço, reembolsos e litígios, dados de faturação; **não guardamos números de cartão, é a Stripe que os trata** | execução do contrato; obrigação legal (contabilidade, fiscalidade) | registos fiscais e contabilísticos 10 anos |
-| Classificação e registo de auditoria | apoio, recálculos da classificação, decisões do operador | interesse legítimo (transparência, prevenção de fraude); obrigação legal | enquanto o quadro existir e 3 anos depois |
+| Classificação e registo de auditoria | apoio, recálculos da classificação, decisões do operador | interesse legítimo (transparência, prevenção de fraude); obrigação legal | 10 anos após o pagamento a que o registo se refere |
 | Apoio e reembolsos | conteúdo da mensagem, e-mail, detalhes do pedido | execução do contrato; interesse legítimo | 3 anos após a resolução |
 | E-mails de serviço (verificação, pagamentos, segurança, estado da candidatura) | e-mail, conteúdo da mensagem, estado de entrega | execução do contrato; interesse legítimo | com a conta; registos de entrega no máximo 12 meses |
+| Avisos de classificação a membros da empresa (ultrapassada, top três, primeiro lugar) | e-mail, nome da empresa, posição, estado de entrega | execução do contrato (informação sobre o serviço pago); pode ser desativado na conta | com a conta; registos de entrega no máximo 12 meses |
+| Aviso ao domínio da empresa após aprovação automática | nome da empresa, domínio, data | interesse legítimo (evitar usurpação de identidade) | com o registo da candidatura |
 | Lista de espera | e-mail, se é empresa ou particular, nome da empresa opcional, idioma, data e texto do consentimento | **consentimento** | até à retirada do consentimento, no máximo 3 anos desde que foi dado; registo do cancelamento o tempo necessário para o comprovar |
-| E-mails de marketing (por exemplo mudanças na classificação, novidades) | e-mail, preferências, data e texto do consentimento, estado de entrega | **consentimento separado** | até à retirada do consentimento |
+| E-mails de marketing (novidades) | e-mail, preferências, data e texto do consentimento, estado de entrega | **consentimento separado** | até à retirada do consentimento |
 | País do visitante mostrado na página inicial | a Cloudflare deduz o país a partir do endereço IP e é usado apenas para construir a resposta; **não o guardamos** | interesse legítimo | não conservado |
 | Funcionamento e segurança do site | endereço IP, dados do dispositivo e do navegador, registos técnicos | interesse legítimo | no máximo 30 dias |
 
@@ -71,7 +73,7 @@ Tem direito de **acesso** aos seus dados, de **retificação**, de **apagamento*
 
 5.3. Tem o direito de **apresentar reclamação a uma autoridade de controlo**: na República Checa, o Gabinete de Proteção de Dados Pessoais (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170 00 Praga 7, www.uoou.gov.cz, ou a autoridade do seu local de residência.
 
-5.4. Não tomamos decisões baseadas exclusivamente em tratamento automatizado com efeitos jurídicos ou igualmente significativos. A classificação é calculada pela regra publicada a partir de pagamentos confirmados, não de uma avaliação sobre si.
+5.4. Não tomamos decisões baseadas exclusivamente em tratamento automatizado com efeitos jurídicos ou igualmente significativos. A classificação é calculada pela regra publicada a partir de pagamentos confirmados, não de uma avaliação sobre si. As candidaturas podem ser aprovadas automaticamente quando todas as verificações passam claramente; uma recusa é sempre decidida por uma pessoa, e pode pedir em office@origintrophy.com que uma pessoa reveja qualquer decisão automática.
 
 ## 6. Segurança
 
@@ -93,7 +95,7 @@ policies:{
 commercial:String.raw`
 # Aviso comercial
 
-Em vigor a partir de 15 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
+Em vigor a partir de 26 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
 
 ## O que é o quadro patrocinado
 
@@ -117,17 +119,17 @@ A publicidade é separada do apoio ao quadro. Comprar publicidade nunca move uma
 
 ## Operador
 
-O Origin Trophy é operado por Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, República Checa. Contacto: office@origintrophy.com.
+O Origin Trophy é operado por Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, República Checa. Contacto: office@origintrophy.com. Registado no Registo Comercial checo.
 `,
 preseason:String.raw`
 # Regras da pré-temporada
 
-Em vigor a partir de 15 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
+Em vigor a partir de 26 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
 
 ## Quem pode participar
 
 - Uma empresa com e-mail profissional verificado, dados verificados e uma pessoa com poderes para a representar.
-- Uma pessoa revê e aprova cada candidatura antes do pagamento. Sem aprovação, não é possível pagar.
+- Cada candidatura é verificada antes do pagamento: é aprovada automaticamente quando todas as verificações automáticas passam claramente; caso contrário, decide uma pessoa. Sem aprovação, não é possível pagar.
 - Só quem tem poderes para representar uma empresa pode candidatá-la, e é responsável pelos dados que envia.
 
 ## Entrada e montantes mínimos
@@ -161,7 +163,7 @@ Podemos alterar estas regras para pagamentos futuros e anunciaremos uma alteraç
 refunds:String.raw`
 # Reembolsos e cancelamento
 
-Em vigor a partir de 15 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
+Em vigor a partir de 26 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
 
 ## Quando abrem os pagamentos
 
@@ -191,7 +193,7 @@ Se uma empresa contestar um pagamento junto do seu banco, o apoio continua a con
 
 ## Contacto
 
-Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, República Checa, office@origintrophy.com.
+Petr Košťál, IČO 09724184, Kněžská 28, 580 01 Šlapanov, República Checa, office@origintrophy.com. Registado no Registo Comercial checo.
 `,
 verification:String.raw`
 # Verificação de empresas
@@ -236,7 +238,7 @@ Se verificarmos que os dados são falsos ou que alguém se candidatou sem ter di
 prohibited:String.raw`
 # Setores e conteúdos proibidos
 
-Em vigor desde 25 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
+Em vigor desde 26 de outubro de 2026. Prevalece a versão checa; esta é uma tradução.
 
 ## Empresas que não podem entrar no quadro
 
@@ -264,11 +266,12 @@ Em vigor desde 25 de outubro de 2026. Prevalece a versão checa; esta é uma tra
 
 - Recusamos o pedido, ocultamos o perfil da empresa ou a retiramos do quadro.
 - Se a empresa não violou estas regras, reembolsamos conforme a política de reembolso.
+- Se removermos uma empresa por ter violado estas regras, o serviço termina e os seus pagamentos não são reembolsados, exceto a parte do serviço ainda não prestada quando a lei exigir reembolso.
 - Se uma empresa contestar um pagamento junto ao banco, a regra da política de reembolso continua: o apoio conta até a disputa ser decidida e é retirado se a empresa ganhar.
 
 ## Como denunciar
 
-Se vir uma empresa ou conteúdo que viole estas regras, escreva para office@origintrophy.com.
+Se vir uma empresa ou conteúdo que viole estas regras, escreva para office@origintrophy.com, o nosso ponto de contacto único nos termos do Regulamento dos Serviços Digitais da UE (em checo ou inglês). Indique a ligação da página, o que está errado e porquê, e o seu nome e e-mail. Confirmamos a receção e decidimos; se ocultarmos ou removermos algo, informamos a empresa do motivo e ela pode pedir uma reapreciação.
 `,
 },
 terms:{

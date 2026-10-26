@@ -56,7 +56,7 @@ export function CompanyProfileEditor({companyId,slug,initial,verified,copy}:{com
           onClick={()=>setRows(current=>[...current,{network:"linkedin",url:""}])}>{copy.addLink}</button>}
       </fieldset>
       {state.kind==="error"&&<p className="flow-message flow-error" role="alert">{state.message}</p>}
-      {state.kind==="saved"&&<p className="flow-message flow-success" role="status">{copy.saved}</p>}
+      {state.kind==="saved"&&<p className="flow-message flow-success" role="status">{slug?copy.saved:copy.savedPending}</p>}
       <div className="flow-actions">
         <button type="submit" className="flow-primary" disabled={saving}>{saving?copy.saving:copy.save}</button>
         {slug&&<SiteLink href={`/companies/${encodeURIComponent(slug)}`}>{copy.view} ↗</SiteLink>}

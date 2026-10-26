@@ -67,6 +67,8 @@ eligibilityText: L’ingresso a pagamento richiede e-mail professionale verifica
 refundsText: Questa versione non incassa pagamenti. Condizioni di rimborso, cancellazione, fatturazione e imposte saranno pubblicate prima dei pagamenti. Rimborsi e storni confermati rimuovono il sostegno non ammissibile corrispondente; lo storico di controllo viene conservato.
 verificationText: Controllo della casella, legame con il dominio, dati dell’entità e autorizzazione del rappresentante sono verifiche distinte. Una casella verificata da sola non prova autorità aziendale. Un profilo verificato indica controllo della piattaforma completato, non una valutazione indipendente di qualità, solvibilità o prestazioni competitive.
 position: Posizione sponsorizzata
+bestPosition: Miglior posizione raggiunta
+latestMoves: Ultimi movimenti
 company: Azienda
 support: Sostegno ammissibile
 companyCount: Aziende
@@ -145,7 +147,7 @@ foundingOpen: Posti Founding Ten liberi
 heroEyebrow: STAGIONE FONDATRICE
 homeTitleA: Fatti vedere
 homeTitleB: prima della concorrenza.
-homeLede: Una classifica sponsorizzata di aziende: più sostegno, posizione più alta. La posizione si compra, la qualità no. I Games saranno diversi: decide il talento, mai il denaro.
+homeLede: Una classifica sponsorizzata di aziende: più sostegno, posizione più alta. La posizione si compra, la qualità no.
 claim: Ottieni il tuo posto
 seeBoard: Vedi la classifica
 foundingTitle: Le prime {limit} aziende da {first} EUR. Poi {next}, poi {later}.

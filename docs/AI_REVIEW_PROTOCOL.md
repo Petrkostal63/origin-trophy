@@ -68,6 +68,10 @@ Questions for reviewer/founder:
 Suggested next safe task while review is pending:
 ```
 
+## Automatic independent review (founder decision 2026-10-26)
+
+For every PR opened, the implementing agent starts an independent review agent itself, without waiting to be asked: a fresh agent that did not write the change, given the diff and these invariants, reports BLOCKING / SHOULD-FIX / NIT findings and a verdict. The report is saved as `docs/REVIEW_PR<n>.md` on the PR's branch, BLOCKING and SHOULD-FIX findings are fixed on the same PR, and the outcome is summarised on the PR. This is an AI review: it never counts as legal approval, and the founder still merges.
+
 ## Independent reviewer workflow
 
 The reviewer must inspect the actual GitHub diff and not rely only on Claude's summary.

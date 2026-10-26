@@ -4,7 +4,7 @@ import { ShareCardActions } from "@/components/share-card-actions";
 import { SiteLink } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { publicBoard } from "@/lib/preseason/runtime";
-import { isProfileReviewer, readPublicCompanyProfile, readPublicLogoFor } from "@/lib/business/server";
+import { isProfileReviewer, readBestRankFor, readPublicCompanyProfile, readPublicLogoFor } from "@/lib/business/server";
 import { readViewer } from "@/lib/auth/viewer";
 import { ProfileModeration } from "@/components/profile-moderation";
 import { CompanyProfilePublic } from "@/components/company-profile-public";
@@ -36,17 +36,17 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
   // company that was picked. The read returns an approved asset whose bytes the
   // service has just verified, or nothing - so no pending, rejected,
   // superseded, legacy or unreadable asset can reach this markup.
-  const [logo,profile,viewer]=await Promise.all([readPublicLogoFor(company.id),readPublicCompanyProfile(company.id),readViewer()]);
+  const [logo,profile,viewer,best]=await Promise.all([readPublicLogoFor(company.id),readPublicCompanyProfile(company.id),readViewer(),readBestRankFor(company.id)]);
   const moderator=viewer?await isProfileReviewer(viewer.accountId):false;
   const pcopy=profileCopy(locale);
   const number=new Intl.NumberFormat(locale);
   const country=regionName(company.country,locale)??company.country;
   const around=surroundings(board.rows,company);
   return <main className="company-page"><SiteLink className="back-link" href="/rankings">{t.back} · {t.rankings}</SiteLink><div className="profile-grid"><section className="profile-main"><CompanyLogo logo={logo}/><p className="page-kicker"><bdi>{country}</bdi> · <bdi>{company.sector}</bdi></p><h1><bdi translate="no">{company.name}</bdi></h1><p className="profile-summary" dir="auto">{company.summary}</p><div className="profile-status"><span>{t.verification}</span><strong>{profile.basis==="domain"?pcopy.domainVerified:profile.basis==="register"?pcopy.registerVerified:t.verified}</strong>{profile.basis!=="review"&&<small className="profile-basis-note">{profile.basis==="domain"?pcopy.domainVerifiedNote:pcopy.registerVerifiedNote}</small>}</div>
-<CompanyProfilePublic profile={profile} copy={pcopy} locale={locale}/>
+<CompanyProfilePublic profile={profile} copy={pcopy} locale={locale} slug={company.slug}/>
       {moderator&&<>{profile.hidden&&<p className="flow-note">{pcopy.hiddenNote}</p>}
         <ProfileModeration companyId={company.id} hidden={profile.hidden} copy={pcopy.moderation}/></>}
-    </section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{number.format(company.rank)}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div></aside></div>
+    </section><aside className="profile-score"><span>{t.position}</span><strong><bdi>#{number.format(company.rank)}</bdi></strong><div><span>{t.support}</span><b><bdi>{euro(company.supportMinor,locale)}</bdi></b></div>{best!==null&&best<company.rank&&<div><span>{t.bestPosition}</span><b><bdi>#{number.format(best)}</bdi></b></div>}</aside></div>
     {/* Where the company stands around itself - in its country, in its sector,
         between its neighbours on the board - all from the same confirmed rows. */}
     <ul className="profile-standing">
@@ -57,7 +57,7 @@ export default async function CompanyPage({params}:{params:Promise<{slug:string}
     </ul>
     <p><SiteLink className="nav-cta" href={companySupportPath(company.slug)}>{supportInfoCopy(locale).action}</SiteLink></p>{/* Shared by the visitor, with the card image where the device allows it;
         the text says what the place is: a sponsored position. */}
-    <ShareBar path={`/companies/${encodeURIComponent(company.slug)}`} card={`/api/share/${encodeURIComponent(company.slug)}`} text={`${company.name} · ${t.position} #${company.rank} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied,newTab:t.newTab}}/>
+    <ShareBar path={`/companies/${encodeURIComponent(company.slug)}`} card={`/api/share/${encodeURIComponent(company.slug)}?moment=auto`} text={`${company.name} · ${t.position} #${company.rank} · Origin Trophy`} copy={{share:t.share,copy:t.copyLink,copied:t.linkCopied,newTab:t.newTab}}/>
     {/* The company's badge for its own website: its sponsored position, kept current. */}
     <BadgeOffer slug={company.slug} locale={locale} copy={{title:t.badgeTitle,help:t.badgeHelp,copy:t.badgeCopy,copied:t.badgeCopied,alt:`Origin Trophy — ${badgeName(company.name)} — ${t.position}`}}/>
     <ShareCardActions slug={company.slug} download={t.download} unavailable={t.unavailable} retry={t.retry}/><SponsoredDisclosure/></main>;

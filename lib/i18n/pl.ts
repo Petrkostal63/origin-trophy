@@ -67,6 +67,8 @@ eligibilityText: Płatny udział wymaga zweryfikowanego służbowego e-maila, ko
 refundsText: Ta wersja nie przyjmuje płatności. Warunki zwrotów, anulowania, faktur i podatków opublikujemy przed płatnościami. Potwierdzone zwroty i obciążenia zwrotne usuwają odpowiednie niekwalifikowane wsparcie; historia audytowa pozostaje.
 verificationText: Kontrola skrzynki, związek z domeną, dane podmiotu i uprawnienia przedstawiciela to osobne kontrole. Sama zweryfikowana skrzynka nie potwierdza prawa do reprezentacji. Zweryfikowany profil oznacza ukończenie kontroli platformy, nie niezależną ocenę jakości, wypłacalności lub wyników.
 position: Pozycja sponsorowana
+bestPosition: Najlepsza osiągnięta pozycja
+latestMoves: Ostatnie zmiany
 company: Firma
 support: Kwalifikowane wsparcie
 companyCount: Firmy
@@ -145,7 +147,7 @@ foundingOpen: Wolne miejsca Founding Ten
 heroEyebrow: SEZON ZAŁOŻYCIELSKI
 homeTitleA: Niech Cię zobaczą
 homeTitleB: przed konkurencją.
-homeLede: Sponsorowany ranking firm: większe wsparcie, wyższa pozycja. Pozycję można kupić, jakości nie. Games będą inne: o wyniku zdecydują umiejętności, nigdy pieniądze.
+homeLede: Sponsorowany ranking firm: większe wsparcie, wyższa pozycja. Pozycję można kupić, jakości nie.
 claim: Zajmij swoje miejsce
 seeBoard: Zobacz ranking
 foundingTitle: Pierwsze {limit} firm od {first} EUR. Potem {next}, potem {later}.

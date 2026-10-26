@@ -112,7 +112,7 @@ const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 export function createCinematic({tall,light}:{
   /** A portrait screen: the Earth sits low, under the copy. */
   tall:boolean;
-  /** A small or weak device: fewer stars, lower resolution. */
+  /** A small or weak device: fewer stars, lower resolution, the 2K Earth instead of 4K. */
   light:boolean;
 }):Cinematic {
   const canvas=document.createElement("canvas");
@@ -195,7 +195,7 @@ export function createCinematic({tall,light}:{
   const moon=new THREE.Mesh(keep(new THREE.SphereGeometry(0.27,96,48)),moonMaterial);
   moon.position.set(-5.2,2.1,-16); moon.visible=false; scene.add(moon);
 
-  const ready=Promise.all([load("/sky/earth-day-4k.webp"),load("/sky/earth-night-4k.webp"),load("/sky/moon-1k.webp")]).then(([day,night,moonMap])=>{
+  const ready=Promise.all([load(light?"/brand/earth-blue-marble.webp":"/sky/earth-day-4k.webp"),load("/sky/earth-night-4k.webp"),load("/sky/moon-1k.webp")]).then(([day,night,moonMap])=>{
     earthUniforms.uDay.value=day; earthUniforms.uNight.value=night; moonMaterial.map=moonMap; moonMaterial.needsUpdate=true;
     earth.visible=halo.visible=moon.visible=true;
   });
