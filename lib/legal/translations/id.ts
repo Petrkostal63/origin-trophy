@@ -29,7 +29,7 @@ Berlaku sejak 26 Oktober 2026. Ini adalah terjemahan; versi bahasa Ceko yang ber
 | Email layanan (verifikasi, pembayaran, keamanan, status pengajuan) | email, isi pesan, status pengiriman | pelaksanaan kontrak; kepentingan sah | bersama akun; catatan pengiriman maksimal 12 bulan |
 | Pemberitahuan peringkat untuk anggota perusahaan (terlampaui, tiga besar, peringkat pertama) | email, nama perusahaan, posisi, status pengiriman | pelaksanaan kontrak (informasi tentang layanan berbayar); dapat dimatikan di pengaturan akun | bersama akun; catatan pengiriman paling lama 12 bulan |
 | Pemberitahuan ke domain perusahaan setelah persetujuan otomatis | nama perusahaan, domain, tanggal | kepentingan sah (mencegah peniruan) | bersama catatan pengajuan |
-| Entri perorangan | nama publik (sering nama samaran), negara, bidang, konfirmasi usia 18+ dan bertindak untuk diri sendiri, foto opsional, keputusan peninjauan beserta alasannya | pelaksanaan kontrak; kepentingan sah (moderasi, mencegah peniruan identitas) | selama entri ada; keputusan peninjauan dalam jejak audit 10 tahun |
+| Entri perorangan di peringkat | nama publik (sering nama samaran), negara, bidang, konfirmasi usia 18+ dan bertindak untuk diri sendiri, foto opsional dengan konfirmasi hak menggunakannya dan data teknisnya (jenis, ukuran, checksum), kiriman Anda dan keputusan peninjauan beserta alasannya | pelaksanaan kontrak; kepentingan sah (moderasi, mencegah peniruan identitas) | bersama akun; foto hingga diganti atau akun ditutup; kiriman dan keputusan peninjauan dalam jejak audit 10 tahun sejak keputusan |
 | Daftar tunggu | email, apakah Anda perusahaan atau perorangan, nama perusahaan opsional, bahasa, waktu dan teks persetujuan | **persetujuan** | sampai persetujuan ditarik, maksimal 3 tahun sejak diberikan; catatan berhenti berlangganan selama diperlukan untuk membuktikannya |
 | Email pemasaran (berita) | email, preferensi, waktu dan teks persetujuan, status pengiriman | **persetujuan terpisah** | sampai persetujuan ditarik |
 | Negara pengunjung di beranda | Cloudflare menentukan negara dari alamat IP dan hanya dipakai untuk menyusun respons; **kami tidak menyimpannya** | kepentingan sah | tidak disimpan |
@@ -37,7 +37,7 @@ Berlaku sejak 26 Oktober 2026. Ini adalah terjemahan; versi bahasa Ceko yang ber
 
 2.2. Persetujuan pemasaran **terpisah** dari akun dan pesan layanan dan bukan syarat untuk menggunakan layanan. Pesan layanan, keamanan, dan pembayaran diperlukan untuk operasional dan tidak dimatikan dengan berhenti berlangganan pemasaran.
 
-2.3. Data perusahaan, atau nama publik perorangan, ditampilkan secara publik sesuai aturan papan (nama, logo yang disetujui, negara, sektor, posisi bersponsor, dan dukungan). Data masuk dan pembayaran tidak pernah ditampilkan secara publik. Untuk perorangan, identitas asli tidak pernah ditampilkan, hanya nama publik yang dipilih.
+2.3. Data perusahaan, atau nama publik perorangan, ditampilkan secara publik sesuai aturan papan (nama, logo yang disetujui, negara, sektor, posisi bersponsor, dan dukungan). Data masuk dan pembayaran tidak pernah ditampilkan secara publik. Untuk perorangan, identitas asli tidak pernah ditampilkan, hanya nama publik yang dipilih. Untuk perorangan, foto yang disetujui juga ditampilkan bila ditambahkan; setiap nama dan foto diperiksa manusia sebelum ditampilkan.
 
 2.4. Mohon jangan memasukkan kategori data khusus (misalnya tentang kesehatan) atau data yang tidak diperlukan ke dalam formulir.
 

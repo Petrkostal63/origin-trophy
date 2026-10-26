@@ -29,7 +29,7 @@ Có hiệu lực từ ngày 26 tháng 10 năm 2026. Đây là bản dịch; bả
 | Email dịch vụ (xác minh, thanh toán, bảo mật, trạng thái đơn) | email, nội dung tin nhắn, trạng thái gửi | thực hiện hợp đồng; lợi ích chính đáng | cùng với tài khoản; hồ sơ gửi tối đa 12 tháng |
 | Thông báo xếp hạng cho thành viên doanh nghiệp (bị vượt, top ba, hạng nhất) | email, tên doanh nghiệp, vị trí, trạng thái gửi | thực hiện hợp đồng (thông tin về dịch vụ trả phí); có thể tắt trong cài đặt tài khoản | cùng tài khoản; dữ liệu gửi tối đa 12 tháng |
 | Thông báo tới tên miền của doanh nghiệp sau khi duyệt tự động | tên doanh nghiệp, tên miền, ngày | lợi ích hợp pháp (ngăn mạo danh) | cùng hồ sơ đăng ký |
-| Mục của cá nhân | tên công khai (thường là bút danh), quốc gia, lĩnh vực, xác nhận đủ 18 tuổi và tự mình tham gia, ảnh tùy chọn, quyết định duyệt và lý do | thực hiện hợp đồng; lợi ích chính đáng (kiểm duyệt, ngăn mạo danh) | trong thời gian mục còn tồn tại; quyết định duyệt trong nhật ký kiểm toán 10 năm |
+| Mục của cá nhân trên bảng xếp hạng | tên công khai (thường là bút danh), quốc gia, lĩnh vực, xác nhận đủ 18 tuổi và tự mình tham gia, ảnh tùy chọn kèm xác nhận quyền sử dụng và dữ liệu kỹ thuật (loại, kích thước, mã kiểm tra), nội dung bạn gửi và quyết định duyệt kèm lý do | thực hiện hợp đồng; lợi ích chính đáng (kiểm duyệt, ngăn mạo danh) | cùng với tài khoản; ảnh đến khi được thay hoặc tài khoản bị đóng; nội dung gửi và quyết định duyệt trong nhật ký kiểm toán 10 năm kể từ quyết định |
 | Danh sách chờ | email, bạn là doanh nghiệp hay cá nhân, tên công ty tùy chọn, ngôn ngữ, thời điểm và nội dung đồng ý | **sự đồng ý** | cho đến khi rút lại sự đồng ý, tối đa 3 năm kể từ khi đồng ý; hồ sơ hủy đăng ký trong thời gian cần thiết để chứng minh |
 | Email tiếp thị (tin tức) | email, tùy chọn, thời điểm và nội dung đồng ý, trạng thái gửi | **sự đồng ý riêng** | cho đến khi rút lại sự đồng ý |
 | Quốc gia của khách truy cập trên trang chủ | Cloudflare suy ra quốc gia từ địa chỉ IP và chỉ dùng để tạo phản hồi; **chúng tôi không lưu** | lợi ích chính đáng | không lưu |
@@ -37,7 +37,7 @@ Có hiệu lực từ ngày 26 tháng 10 năm 2026. Đây là bản dịch; bả
 
 2.2. Sự đồng ý tiếp thị **tách biệt** với tài khoản và tin nhắn dịch vụ và không phải điều kiện để sử dụng dịch vụ. Tin nhắn dịch vụ, bảo mật và thanh toán là cần thiết cho vận hành và không bị tắt khi hủy đăng ký tiếp thị.
 
-2.3. Thông tin công ty, hoặc tên công khai của cá nhân, được hiển thị công khai theo quy tắc của bảng (tên, logo đã duyệt, quốc gia, ngành, vị trí được tài trợ và hỗ trợ). Thông tin đăng nhập và thanh toán không bao giờ hiển thị công khai. Với cá nhân, danh tính thật không bao giờ được hiển thị, chỉ có tên công khai đã chọn.
+2.3. Thông tin công ty, hoặc tên công khai của cá nhân, được hiển thị công khai theo quy tắc của bảng (tên, logo đã duyệt, quốc gia, ngành, vị trí được tài trợ và hỗ trợ). Thông tin đăng nhập và thanh toán không bao giờ hiển thị công khai. Với cá nhân, danh tính thật không bao giờ được hiển thị, chỉ có tên công khai đã chọn. Với cá nhân, ảnh đã duyệt cũng được hiển thị nếu có; mỗi tên và ảnh đều được một người kiểm tra trước khi hiển thị.
 
 2.4. Vui lòng không nhập vào biểu mẫu các loại dữ liệu đặc biệt (ví dụ về sức khỏe) hoặc dữ liệu không cần thiết.
 
