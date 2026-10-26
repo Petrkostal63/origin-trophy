@@ -6,6 +6,8 @@ import { NameReservationForm } from "@/components/name-reservation-form";
 import { SiteLink } from "@/components/site-link";
 import { PersonProfileForm } from "@/components/person-profile-form";
 import { PersonPortraitUpload } from "@/components/person-portrait-upload";
+import { PersonCheckoutForm } from "@/components/person-checkout-form";
+import { PERSON_PAYMENT_TERMS_FINAL, PERSON_PAYMENT_TERMS_VERSION, personPaymentTermsFor } from "@/lib/people/payment-terms";
 import { readPersonPortraitFor, readPersonProfileFor } from "@/lib/people/reservation-server";
 export const dynamic="force-dynamic";
 
@@ -15,8 +17,9 @@ export const dynamic="force-dynamic";
  * Unverified: a pointer to the confirmation mail. Reserved: the name and, for
  * the first 100, the Founding Member number. Otherwise: the form.
  */
-export default async function ReserveNamePage() {
-  const [{locale},viewer]=await Promise.all([getLanguage(),readViewer()]);
+export default async function ReserveNamePage({searchParams}:{searchParams:Promise<{payment?:string|string[]}>}) {
+  const [{locale},viewer,query]=await Promise.all([getLanguage(),readViewer(),searchParams]);
+  const returned=query.payment==="processing"||query.payment==="cancelled"?query.payment:null;
   const copy=reserveCopy(locale);
   const reservation=viewer?.emailVerified?await readReservationFor(viewer.accountId):null;
   const profile=reservation&&viewer?await readPersonProfileFor(viewer.accountId):null;
@@ -40,6 +43,8 @@ export default async function ReserveNamePage() {
           :<NameReservationForm copy={copy} locale={locale}/>}
     {reservation&&<PersonProfileForm locale={locale} initial={profile?.value??null}/>}
     {profile?.value&&<PersonPortraitUpload locale={locale} initial={portrait}/>}
+    {profile?.value?.state==="approved"&&<PersonCheckoutForm locale={locale} returned={returned}
+      terms={{version:PERSON_PAYMENT_TERMS_VERSION,final:PERSON_PAYMENT_TERMS_FINAL,...personPaymentTermsFor(locale==="cs")}}/>}
     <p className="flow-note"><SiteLink href="/join">{copy.notify}</SiteLink></p>
   </main>;
 }

@@ -58,7 +58,12 @@ export const INVOICE_FOOTER=
   "Neplátce DPH v ČR. Odběratel z jiného členského státu EU: daň odvede zákazník (čl. 196 směrnice 2006/112/ES). "+
   "Not registered for VAT in Czechia. EU business customers: reverse charge, VAT to be accounted for by the recipient (Art. 196, Directive 2006/112/EC).";
 
-export async function createTestCheckout(secret:string,order:{id:string;companyId:string;amountMinor:number;currency:"EUR";pricingVersionId:string;pricingTierId:string;kind:"entry"|"topup";expiresAt:number;mode?:CheckoutMode},origin:string) {
+/** An individual's receipt: a consumer, so no reverse-charge wording. */
+export const PERSON_INVOICE_FOOTER="Neplátce DPH v ČR. Not registered for VAT in Czechia.";
+
+export async function createTestCheckout(secret:string,order:{id:string;companyId:string|null;amountMinor:number;currency:"EUR";pricingVersionId:string;pricingTierId:string;kind:"entry"|"topup";expiresAt:number;mode?:CheckoutMode;
+  /** An individual's order (lib/people/checkout.ts): no company, a consumer receipt, back to the People page. */
+  person?:boolean},origin:string) {
   if(!Number.isSafeInteger(order.amountMinor)||order.amountMinor<=0)throw new Error("Invalid checkout amount");
   const url=new URL(origin);
   if(url.protocol!=="https:"||url.username||url.password||url.pathname!=="/")throw new Error("Configured HTTPS origin required");
@@ -67,22 +72,25 @@ export async function createTestCheckout(secret:string,order:{id:string;companyI
   const session=await stripe.checkout.sessions.create({
     mode:"payment",client_reference_id:order.id,payment_method_types:["card"],
     line_items:[{quantity:1,price_data:{currency:"eur",unit_amount:order.amountMinor,
-      product_data:{name:order.kind==="entry"?"Origin Trophy pre-season support":"Origin Trophy support top-up",
+      product_data:{name:order.person?"Origin Trophy People - sponsored position":order.kind==="entry"?"Origin Trophy pre-season support":"Origin Trophy support top-up",
         description:"Sponsored visibility only. Higher eligible support gives a higher sponsored position. No Games result or Trophy is purchased."}}}],
-    metadata:{order_id:order.id,company_id:order.companyId,pricing_version:order.pricingVersionId,pricing_tier:order.pricingTierId},
+    // An individual's order names no company, so reconciliation compares null with null.
+    metadata:{order_id:order.id,...(order.companyId?{company_id:order.companyId}:{}),pricing_version:order.pricingVersionId,pricing_tier:order.pricingTierId},
     payment_intent_data:{metadata:{order_id:order.id}},
     // A business pays: its address and, where its country has one, its VAT ID,
     // saved to a Customer so Stripe checks an EU VAT ID against VIES. The paid
-    // invoice is e-mailed with the VAT note above.
-    billing_address_collection:"required",
+    // invoice is e-mailed with the VAT note above. An individual is a consumer:
+    // no tax ID, the address only where Stripe needs it, the same receipt.
+    billing_address_collection:order.person?"auto":"required",
     customer_creation:"always",
-    tax_id_collection:{enabled:true},
+    ...(order.person?{}:{tax_id_collection:{enabled:true}}),
     invoice_creation:{enabled:true,invoice_data:{
-      description:order.kind==="entry"?"Origin Trophy - sponsored position, pre-season entry":"Origin Trophy - sponsored position, support top-up",
-      footer:INVOICE_FOOTER,metadata:{order_id:order.id,mode}}},
-    // The company's own Business page. Coming back here confirms nothing: only the
+      description:order.person?"Origin Trophy - People sponsored position":order.kind==="entry"?"Origin Trophy - sponsored position, pre-season entry":"Origin Trophy - sponsored position, support top-up",
+      footer:order.person?PERSON_INVOICE_FOOTER:INVOICE_FOOTER,metadata:{order_id:order.id,mode}}},
+    // The payer's own page. Coming back here confirms nothing: only the
     // verified webhook does (P0.5 reconciliation).
-    success_url:url.origin+"/join/business?payment=processing",cancel_url:url.origin+"/join/business?payment=cancelled",
+    success_url:url.origin+(order.person?"/people/reserve?payment=processing":"/join/business?payment=processing"),
+    cancel_url:url.origin+(order.person?"/people/reserve?payment=cancelled":"/join/business?payment=cancelled"),
     expires_at:Math.floor(order.expiresAt/1000),
   // One session per order and hold: a retry for the same hold returns the same
   // session; a hold extended after a failed attempt asks anew.
