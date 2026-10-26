@@ -6,6 +6,7 @@ import { createPaymentMailSender } from "../../lib/email/payment-mail.ts";
 import { createRankingMailSender } from "../../lib/email/ranking-mail.ts";
 import { opsAlertSender, runOpsAlert } from "../../lib/email/ops-alert.ts";
 import { deliverListingNotices, listingNoticeSender, projectListingNotices } from "../../lib/email/listing-notice.ts";
+import { deliverModerationNotices, moderationNoticeSender, projectModerationNotices } from "../../lib/email/moderation-notice.ts";
 import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
 import { createWaitlistMailSender } from "../../lib/waitlist/mail.ts";
 import { SqlMailRequestStore } from "../../lib/email/provider-requests.ts";
@@ -149,6 +150,12 @@ async function drainMail(env:MailWorkerEnv):Promise<void> {
     const sent=await deliverListingNotices(db,now,listingNoticeSender(env));
     if(projected||sent.delivered||sent.failed||sent.cancelled)console.log(JSON.stringify({event:"mail.listing_notice",projected,...sent}));
   } catch { console.error(JSON.stringify({event:"mail.listing_notice.failed"})); }
+  try {
+    const db=env.DB as unknown as Database;
+    const projected=await projectModerationNotices(db,now);
+    const sent=await deliverModerationNotices(db,now,moderationNoticeSender(env));
+    if(projected||sent.delivered||sent.failed||sent.cancelled)console.log(JSON.stringify({event:"mail.moderation_notice",projected,...sent}));
+  } catch { console.error(JSON.stringify({event:"mail.moderation_notice.failed"})); }
   try {
     const alert=await runOpsAlert(env.DB as unknown as Database,now,opsAlertSender(env));
     if(alert.status!=="healthy"&&alert.status!=="already_sent")console.log(JSON.stringify({event:"ops.alert",...alert}));

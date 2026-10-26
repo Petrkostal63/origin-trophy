@@ -2731,8 +2731,8 @@ Games stay separate from sponsored support/ranking.
   - B3 is mitigated by design: only a member of an approved company, with a verified mailbox on its domain and its registration number, can reach checkout.
   - Still open:
     - B2 VAT: the founder is not a VAT payer and must decide on identified-person registration.
-    - B4 and B5: the VAT wording, the ex-VAT support definition and the language rule are in the payment terms on PR #176, not on this branch.
-    - DSA: sending a written statement of reasons when a profile is hidden is not automated yet.
+    - B4/B5 done on PR #176 (2026-10-26): VAT stated up front, support counts ex-VAT, one prevailing-language rule, and Czech payment terms for Czech visitors.
+    - DSA statement of reasons automated (migration 0042 `moderation_notice_outbox`, `lib/email/moderation-notice.ts`): hiding or restoring a profile mails the company's verified owners and admins once, with the reviewer's reason and how to ask for reconsideration.
 - Final OT master logo/vector.
 - Final payment-provider approval.
 - Platform payout/Connect provider approval.

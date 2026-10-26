@@ -107,7 +107,7 @@ export type RecordOutcome={status:"recorded";matched:boolean}|{status:"duplicate
  * The outboxes whose rows carry a provider message id: account mail, since
  * slice 5 application mail, and the launch waitlist confirmation. Fixed names, never input.
  */
-export const MAIL_OUTBOXES=Object.freeze(["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox","payment_mail_outbox","ranking_mail_outbox","listing_notice_outbox"] as const);
+export const MAIL_OUTBOXES=Object.freeze(["auth_mail_outbox","application_mail_outbox","waitlist_mail_outbox","payment_mail_outbox","ranking_mail_outbox","listing_notice_outbox","moderation_notice_outbox"] as const);
 
 async function known(db:Database,eventId:string):Promise<boolean> {
   return Boolean(await db.prepare("SELECT 1 AS found FROM mail_webhook_events WHERE id=?").bind(eventId).first());

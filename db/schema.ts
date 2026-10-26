@@ -1199,3 +1199,20 @@ export const listingNoticeOutbox = sqliteTable("listing_notice_outbox", {
   check("listing_notice_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
   check("listing_notice_attempts",sql`${t.attempts} >= 0`),
   check("listing_notice_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);
+
+// Statement of reasons to company members when a profile is hidden or restored
+// (migration 0042, lib/email/moderation-notice.ts). One row per (event, member).
+export const moderationNoticeOutbox = sqliteTable("moderation_notice_outbox", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(), companyId: text("company_id").notNull(),
+  accountId: text("account_id").notNull(), action: text("action").notNull(), recipientEmail: text("recipient_email").notNull(),
+  companyName: text("company_name").notNull(), reason: text("reason"),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  lastErrorAt: integer("last_error_at"), deliveredAt: integer("delivered_at"), providerMessageId: text("provider_message_id"),
+  deliveryStatus: text("delivery_status"), deliveryStatusAt: integer("delivery_status_at"),
+  eventAt: integer("event_at").notNull(), createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("moderation_notice_event").on(t.eventId,t.accountId), index("moderation_notice_pending").on(t.state,t.createdAt),
+  index("moderation_notice_provider_message").on(t.providerMessageId),
+  check("moderation_notice_action",sql`${t.action} IN ('hidden','restored')`),
+  check("moderation_notice_state",sql`${t.state} IN ('pending','delivered','failed','cancelled')`),
+  check("moderation_notice_attempts",sql`${t.attempts} >= 0`),
+  check("moderation_notice_delivered",sql`${t.state} != 'delivered' OR ${t.deliveredAt} IS NOT NULL`)]);

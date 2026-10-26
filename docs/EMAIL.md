@@ -493,3 +493,8 @@ stuck (15 min), rank changes the live board owes, failed mail (24 h), and applic
 the company's own domain gets one English notice (`info@`, or `contact@` when the applicant's mailbox is `info@`) that
 an application in its name was approved, with `support@` to have the company removed. The rule comes from the
 independent review of #158.
+
+**Moderation notice** (`lib/email/moderation-notice.ts`, migration `0042`): EU DSA statement of reasons. When a reviewer
+hides a company profile or shows it again, each verified, enabled owner and admin gets one English mail with the
+recorded reason and `support@` for reconsideration. Projected from the `company.profile_hidden` and
+`company.profile_restored` audit events.
