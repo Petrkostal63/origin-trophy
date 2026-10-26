@@ -2,7 +2,9 @@ import { SiteLink } from "@/components/site-link";
 import { ShareBar } from "@/components/share-bar";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
 import { EntryTiers, FoundingHall, RankPerks } from "@/components/rankings-showcase";
-import { entryTiers, foundingHolders, foundingPlaces, publicBoard } from "@/lib/preseason/runtime";
+import { entryTiers, foundingHolders, foundingPlaces, liveEntryOrdinals, publicBoard } from "@/lib/preseason/runtime";
+import { tierAvailability } from "@/lib/preseason/rules";
+import { paymentsOpen } from "@/lib/preseason/payments-open";
 import { readViewer } from "@/lib/auth/viewer";
 import { readDraftFor, readPublicLogosFor } from "@/lib/business/server";
 import { boardToolsCopy } from "@/lib/i18n/board-tools";
@@ -24,6 +26,8 @@ export async function generateMetadata():Promise<Metadata> {
 const firstQueryValue=(value:unknown):string|undefined=>typeof value==="string"?value:Array.isArray(value)&&typeof value[0]==="string"?value[0]:undefined;
 export default async function RankingsPage({searchParams}:{searchParams:Promise<{country?:string|string[];sector?:string|string[];q?:string|string[];page?:string|string[]}>}) {
   const [board,places,holders,tiers,query,{t,locale},requestHeaders,viewer]=await Promise.all([publicBoard(),foundingPlaces(),foundingHolders(),entryTiers(),searchParams,getLanguage(),headers(),readViewer()]);
+  // Open places per price tier: real counts, and only once payments are open.
+  const tierOpen=tiers&&paymentsOpen?tierAvailability(tiers,await liveEntryOrdinals()):null;
   const filters={country:firstQueryValue(query.country),sector:firstQueryValue(query.sector)};
   const tools=boardToolsCopy(locale);
   const number=new Intl.NumberFormat(locale);
@@ -101,7 +105,7 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
       {title:t.perk1,text:t.perk1Desc},{title:t.perk2,text:t.perk2Desc},{title:t.perk3,text:t.perk3Desc},
       {title:t.perk4,text:t.perk4Desc},{title:t.perk5,text:t.perk5Desc},{title:t.perk6,text:t.perk6Desc},
     ]} art={art} tryIt={field?{label:t.previewTryIt,shown:t.previewShownHere}:undefined}/>
-    {tiers&&<EntryTiers tiers={tiers} locale={locale} copy={{title:t.tiersTitle,range:t.tierRange,open:t.tierOpen,
+    {tiers&&<EntryTiers tiers={tiers} locale={locale} open={tierOpen} copy={{title:t.tiersTitle,range:t.tierRange,open:t.tierOpen,
       from:t.tierFrom,badge:t.tierBadge,note:t.tierNote}}/>}
     <section className="entry-section rank-steps" aria-labelledby="rank-steps-title">
       <div className="entry-heading">

@@ -64,3 +64,9 @@ export async function foundingHolders():Promise<{ordinal:number;companyId:string
   try { return await repository().foundingTenHolders({campaignId:"preseason",mode:"live"}); }
   catch { console.error("founding_holders_unavailable"); return []; }
 }
+
+/** Confirmed live entry ordinals, for the price tiers' open places; empty when they cannot be read. */
+export async function liveEntryOrdinals():Promise<number[]> {
+  try { return await repository().entryOrdinals({campaignId:"preseason",mode:"live"}); }
+  catch { console.error("entry_ordinals_unavailable"); return []; }
+}

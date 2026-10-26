@@ -206,3 +206,11 @@ test("a viewer may inspect company data but never write it, and a stranger reads
   assert.throws(()=>authorizeCompany(identity,viewer,"a",false,null));
   assert.throws(()=>authorizeCompany(identity,viewer,"a",false,{...claim,companyId:"b"}));
 });
+
+test("open places per price tier count confirmed ordinals only; the last tier is open-ended",async()=>{
+  const {tierAvailability}=await import("../lib/preseason/rules.ts");
+  const tiers=[{from:1,through:10,minimumMinor:2500,badge:true},{from:11,through:100,minimumMinor:5000,badge:false},{from:101,through:null,minimumMinor:10000,badge:false}];
+  assert.deepEqual(tierAvailability(tiers,[]),[10,90,null]);
+  assert.deepEqual(tierAvailability(tiers,[1,2,3,11,12,150]),[7,88,null]);
+  assert.deepEqual(tierAvailability(tiers,Array.from({length:12},(_,i)=>i+1)),[0,88,null],"never below zero");
+});

@@ -680,3 +680,6 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 /* The top-up that takes the place above: offered first, in the brand's gold. */
 .topup-preset-pass { border-color:#d8c27a; }
 .topup-preset-pass strong { color:#e4d3a8; }
+
+/* Places still open in a price tier, once payments are open: "87 / 90". */
+.entry-tier-left { color:#c9b985; font-size:.8rem; font-variant-numeric:tabular-nums; }
