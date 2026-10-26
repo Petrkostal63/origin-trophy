@@ -1174,3 +1174,13 @@ export const autoReviewRuns=sqliteTable("auto_review_runs",{
   applicationId:text("application_id").primaryKey().references(()=>applications.id),
   attempts:integer("attempts").notNull(),lastStartedAt:integer("last_started_at").notNull(),
 },t=>[check("auto_review_runs_attempts",sql`${t.attempts} BETWEEN 1 AND 10`)]);
+
+// Daily operations alert to the founder (migration 0040, lib/email/ops-alert.ts).
+export const opsAlerts = sqliteTable("ops_alerts", {
+  day: text("day").primaryKey(), summary: text("summary").notNull(),
+  state: text("state").notNull().default("pending"), attempts: integer("attempts").notNull().default(0),
+  providerMessageId: text("provider_message_id"),
+  createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [check("ops_alerts_day",sql`length(${t.day}) = 10`),
+  check("ops_alerts_state",sql`${t.state} IN ('pending','sent','failed')`),
+  check("ops_alerts_attempts",sql`${t.attempts} >= 0`)]);

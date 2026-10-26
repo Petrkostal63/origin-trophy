@@ -483,3 +483,8 @@ All of them, in the founder-only preview first:
    password reset, including a same-request retry; Business work email →
    verify; a bounce or failed delivery; a safe resend from the outbox; the
    Access gate still stops anonymous visitors.
+
+**Operations alert** (`lib/email/ops-alert.ts`, migration `0040`): once per UTC day, only when something needs
+attention, the mail Worker sends a plain-text mail to `office@`. It covers payment events that failed (24 h) or are
+stuck (15 min), rank changes the live board owes, failed mail (24 h), and applications waiting for review for over
+48 h. Each day has one `ops_alerts` row. A failed send is retried up to 5 times.

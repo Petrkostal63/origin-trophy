@@ -4,6 +4,7 @@ import { BusinessOnboardingService } from "../../lib/business/onboarding.ts";
 import { createApplicationMailSender } from "../../lib/email/application-mail.ts";
 import { createPaymentMailSender } from "../../lib/email/payment-mail.ts";
 import { createRankingMailSender } from "../../lib/email/ranking-mail.ts";
+import { opsAlertSender, runOpsAlert } from "../../lib/email/ops-alert.ts";
 import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
 import { createWaitlistMailSender } from "../../lib/waitlist/mail.ts";
 import { SqlMailRequestStore } from "../../lib/email/provider-requests.ts";
@@ -141,4 +142,8 @@ async function drainMail(env:MailWorkerEnv):Promise<void> {
     const drain=await drainRankingMail(now,setup.services);
     console.log(JSON.stringify({event:"mail.ranking_drain",...drain}));
   } catch { console.error(JSON.stringify({event:"mail.ranking_drain.failed"})); }
+  try {
+    const alert=await runOpsAlert(env.DB as unknown as Database,now,opsAlertSender(env));
+    if(alert.status!=="healthy"&&alert.status!=="already_sent")console.log(JSON.stringify({event:"ops.alert",...alert}));
+  } catch { console.error(JSON.stringify({event:"ops.alert.failed"})); }
 }
