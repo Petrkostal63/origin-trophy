@@ -125,7 +125,7 @@ export default async function OverviewPage() {
         <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>
           <th scope="col">{t.chargedBack}</th><th scope="col">{t.rankCredit}</th><th scope="col">{t.listedLabel}</th></tr></thead>
         <tbody>{operations.personMoney.map((row,index)=><tr key={`${index}-${row.currency}`}>
-          <th scope="row"><bdi translate="no">{row.displayName}</bdi>{row.refundOwed&&<><br/><strong>{t.refundOwed}</strong></>}</th>
+          <th scope="row"><bdi translate="no">{row.displayName}</bdi>{row.refundOwed&&<><br/><strong>{t.refundOwed}</strong>{row.reason&&<><br/><small><bdi>{row.reason}</bdi></small></>}</>}</th>
           <td>{amount(row.receivedMinor,row.currency)}</td><td>{amount(row.refundedMinor,row.currency)}</td>
           <td>{amount(row.chargedBackMinor,row.currency)}</td><td>{amount(row.rankCreditMinor,row.currency)}</td>
           <td>{row.listed?"✓":"✗"}</td>

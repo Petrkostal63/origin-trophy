@@ -31,8 +31,11 @@ function setup() {
     const s=`s${++n}`;
     sql.prepare(`INSERT INTO support_records(id,universe_id,recipient_participant_id,source,gross_minor,currency,state,created_at,updated_at)
       VALUES (?,?,?,'self',?,?,?,?,?)`).run(s,universe,`pp-${id}`,Math.max(amount,1),currency,state,at,at);
-    sql.prepare(`INSERT INTO commercial_ledger_entries(id,idempotency_key,support_id,participant_id,category,direction,amount_minor,currency,effective_at,created_at,metadata_json)
-      VALUES (?,?,?,?,'eligible_rank_credit',?,?,?,?,?,'{}')`).run(`l${n}`,`k${n}`,s,`pp-${id}`,direction,amount,currency,at,at);
+    sql.prepare(`INSERT INTO payment_orders(id,participant_id,company_id,campaign_id,mode,kind,amount_minor,support_minor,currency,
+      pricing_version_id,pricing_tier_id,created_at,expires_at) VALUES (?,?,NULL,'people-launch','live','topup',?,?,?,'people-eur-v1','people-standard',?,?)`)
+      .run(`o${n}`,`pp-${id}`,Math.max(amount,1),Math.max(amount,1),currency,at,at+1);
+    sql.prepare(`INSERT INTO commercial_ledger_entries(id,idempotency_key,support_id,order_id,participant_id,category,direction,amount_minor,currency,effective_at,created_at,metadata_json)
+      VALUES (?,?,?,?,?,'eligible_rank_credit',?,?,?,?,?,'{}')`).run(`l${n}`,`k${n}`,s,`o${n}`,`pp-${id}`,direction,amount,currency,at,at);
   };
   return {sql,db,person,credit};
 }
@@ -65,4 +68,16 @@ test("review of #183 board: one universe and currency, published only; disputed 
   sql.prepare("INSERT INTO participants(id,type,slug,display_name,country,category,lifecycle_state,publication_state,verification_state,moderation_state,ranking_eligible,created_at,updated_at) VALUES ('pp-b2','person','pp-b2','b','CZ','music','active','published','verified','clear',1,1,1)").run();
   assert.throws(()=>sql.prepare("INSERT INTO person_participants(participant_id,owner_account_id) VALUES ('pp-b2','b')").run(),/UNIQUE/);
   assert.ok(!("participantId" in (await personBoard(db,"live"))[0]),"no internal id leaves the server");
+});
+
+test("founder decision 2026-10-27: support paid under a released name never ranks under the next name", async () => {
+  const {sql,db,person,credit}=setup();
+  person("a");person("b");
+  credit("a",5000,10);credit("b",1000,10);
+  sql.prepare("UPDATE person_name_reservations SET released_at=20 WHERE account_id='a'").run();
+  sql.prepare("INSERT INTO person_name_reservations(id,account_id,display_name,name_key,adult_attested_at,created_at) VALUES ('r-a2','a','Second a','seconda',30,30)").run();
+  sql.prepare("UPDATE person_profiles SET reservation_id='r-a2',display_name='Second a' WHERE account_id='a'").run();
+  assert.deepEqual((await personBoard(db,"live")).map(r=>r.displayName),["Name b"],"the old 5000 stays with the old name");
+  credit("a",500,40);
+  assert.deepEqual((await personBoard(db,"live")).map(r=>[r.displayName,r.rank]),[["Name b",1],["Second a",2]]);
 });
