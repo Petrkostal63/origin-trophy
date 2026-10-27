@@ -7,10 +7,12 @@ import { personProfileCopy } from "@/lib/i18n/person-profile";
  * Paying for a People entry (lib/people/checkout.ts). The server decides the
  * minimum, eligibility and limits; the browser only goes to Stripe's page.
  */
-export function PersonCheckoutForm({locale,terms,returned}:{locale:string;
+export function PersonCheckoutForm({locale,terms,returned,standing=null}:{locale:string;standing?:{rank:number;passMinor:number|null}|null;
   terms:{version:string;final:boolean;statement:string;summary:readonly string[]};returned:"processing"|"cancelled"|null}) {
   const {copy,lang}=personProfileCopy(locale);
-  const [euros,setEuros]=useState("10");
+  // Prefilled with what passes the person above, never below the EUR 10 minimum.
+  const [euros,setEuros]=useState(String(Math.max(10,standing?.passMinor?Math.ceil(standing.passMinor/100):10)));
+  const money=new Intl.NumberFormat(locale,{style:"currency",currency:"EUR"});
   const [accepted,setAccepted]=useState(false);
   const [working,setWorking]=useState(false);
   const [error,setError]=useState<string|null>(null);
@@ -30,6 +32,8 @@ export function PersonCheckoutForm({locale,terms,returned}:{locale:string;
     <h2 id="person-pay-title">{copy.payTitle}</h2>
     {returned==="processing"&&<p className="flow-message flow-success" role="status">{copy.payProcessing}</p>}
     {returned==="cancelled"&&<p className="flow-message" role="status">{copy.payCancelled}</p>}
+    {standing&&<p className="rank-own" role="status">{standing.rank===1?copy.standingTop:copy.standing.replace("{n}",String(standing.rank))}{" "}
+      {standing.passMinor===null?"":copy.standingPass.replace("{x}",money.format(standing.passMinor/100)).replace("{m}",String(standing.rank-1))}</p>}
     <p className="flow-intro">{copy.payLead}</p>
     <form className="flow-form" onSubmit={pay} noValidate>
       <label className="flow-field"><span>{copy.payAmount}</span>

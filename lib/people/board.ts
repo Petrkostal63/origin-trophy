@@ -21,11 +21,34 @@ import type { Database } from "../preseason/repository.ts";
  * empty result is an empty board.
  */
 export type PersonRow={rank:number;displayName:string;country:string;category:string;portraitId:string|null};
+/** A row with its support total and owner: server-side only, for the owner's own standing (never rendered for others). */
+type RankedRow=PersonRow&{netMinor:number;accountId:string};
 /** The People launch board's universe. Nothing creates it yet: the individuals' payment slice must create exactly this campaign and currency, or the board stays empty. */
 export const PEOPLE_BOARD={campaignId:"people-launch",currency:"EUR"} as const;
 
 export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope:{campaignId:string;currency:string}=PEOPLE_BOARD):Promise<PersonRow[]> {
-  const rows=(await db.prepare(`SELECT p.id AS participantId,r.display_name AS displayName,pp.country,pp.category,
+  return (await rankedPeople(db,mode,limit,scope)).map(row=>({rank:row.rank,displayName:row.displayName,country:row.country,
+    category:row.category,portraitId:row.portraitId}));
+}
+
+/**
+ * The owner's own place and an amount that passes the person above, from the
+ * same ranking as the public board. The amount is rounded up to whole tens of
+ * euros and is never below the EUR 10 minimum, so it is enough, it is payable,
+ * and it does not reveal the neighbour's exact total (review of #190). Null
+ * when the person is not among the first 500.
+ */
+export async function personStanding(db:Database,accountId:string,mode:"test"|"live"):Promise<{rank:number;passMinor:number|null}|null> {
+  const rows=await rankedPeople(db,mode,500,PEOPLE_BOARD);
+  const own=rows.find(row=>row.accountId===accountId);
+  if(!own)return null;
+  const above=rows.find(row=>row.rank===own.rank-1);
+  const exact=above?above.netMinor-own.netMinor+1:null;
+  return {rank:own.rank,passMinor:exact===null?null:Math.max(1000,Math.ceil(exact/1000)*1000)};
+}
+
+async function rankedPeople(db:Database,mode:"test"|"live",limit:number,scope:{campaignId:string;currency:string}):Promise<RankedRow[]> {
+  const rows=(await db.prepare(`SELECT p.id AS participantId,pp.account_id AS accountId,r.display_name AS displayName,pp.country,pp.category,
       SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END) AS net,
       MAX(l.effective_at) AS reachedAt,MAX(pt.id) AS portraitId
     FROM commercial_ledger_entries l
@@ -46,6 +69,7 @@ export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope
     WHERE l.category='eligible_rank_credit'
     GROUP BY p.id HAVING SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)>0
     ORDER BY net DESC,reachedAt ASC,p.id ASC LIMIT ?`).bind(mode,scope.campaignId,scope.currency,Math.min(Math.max(limit,1),500))
-    .all<{participantId:string;displayName:string;country:string;category:string;portraitId:string|null}>()).results;
-  return rows.map((row,i)=>({rank:i+1,displayName:row.displayName,country:row.country,category:row.category,portraitId:row.portraitId??null}));
+    .all<{participantId:string;accountId:string;displayName:string;country:string;category:string;portraitId:string|null;net:number}>()).results;
+  return rows.map((row,i)=>({rank:i+1,displayName:row.displayName,country:row.country,category:row.category,portraitId:row.portraitId??null,
+    netMinor:Number(row.net),accountId:row.accountId}));
 }
