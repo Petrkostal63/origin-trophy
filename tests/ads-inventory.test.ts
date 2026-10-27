@@ -65,3 +65,16 @@ test("ads are counted on their own and never change the sponsored board", async 
   assert.equal(await board(),before);
   assert.equal(sql.prepare("SELECT count(*) AS n FROM commercial_ledger_entries").get()?.n,0);
 });
+
+test("review of #188: two placements on one surface never show two ads at once; a click stops working with the ad", async () => {
+  const {sql,db}=setup();
+  tx(sql,placementSql({id:"home-a",name:"A",surface:"home",priceMinor:1,startsAt:T0,endsAt:T0+30*DAY,disclosure:"Advertisement"},T0,audit(1)));
+  tx(sql,placementSql({id:"home-b",name:"B",surface:"home",priceMinor:1,startsAt:T0,endsAt:T0+30*DAY,disclosure:"Advertisement"},T0,audit(2)));
+  tx(sql,campaignSql({id:"one",placementId:"home-a",companySlug:"acme",headline:"A",destination:"https://acme.example/",startsAt:T0,endsAt:T0+5*DAY},T0,audit(3)));
+  tx(sql,campaignSql({id:"two",placementId:"home-b",companySlug:"acme",headline:"B",destination:"https://acme.example/",startsAt:T0,endsAt:T0+5*DAY},T0,audit(4)));
+  tx(sql,decideCampaignSql("one","approve","ok",T0,audit(5)));
+  assert.throws(()=>tx(sql,decideCampaignSql("two","approve","ok",T0,audit(6))),/NOT NULL/);
+  assert.equal(await liveDestination(db,"one",T0+DAY),"https://acme.example/");
+  sql.prepare("UPDATE brand_assets SET state='superseded'").run();
+  assert.equal(await liveDestination(db,"one",T0+DAY),null);
+});

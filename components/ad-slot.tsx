@@ -9,9 +9,10 @@ import { brandAssetContentPath } from "@/lib/business/brand-assets";
 export async function AdSlot({surface,label}:{surface:string;label:string}) {
   const ad=await readAdFor(surface);
   if(!ad)return null;
-  return <aside className="ad-slot" aria-label={label}>
-    <span className="ad-label">{label}</span>
-    <a href={`/ad/${encodeURIComponent(ad.campaignId)}`} rel="sponsored noopener" target="_blank">
+  const id=`ad-label-${surface}`;
+  return <aside className="ad-slot" aria-labelledby={id}>
+    <span className="ad-label" id={id}>{label}</span>
+    <a href={`/ad/${encodeURIComponent(ad.campaignId)}`} rel="sponsored noopener noreferrer" target="_blank">
       {/* eslint-disable-next-line @next/next/no-img-element -- an approved logo from the hardened content route */}
       <img src={brandAssetContentPath(ad.assetId)} alt="" width={40} height={40} loading="lazy"/>
       <span><bdi translate="no">{ad.companyName}</bdi> · <bdi>{ad.headline}</bdi></span>
