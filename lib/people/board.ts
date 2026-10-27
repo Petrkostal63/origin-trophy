@@ -40,6 +40,7 @@ export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope
     JOIN person_name_reservations r ON r.id=pp.reservation_id AND r.account_id=pp.account_id AND r.released_at IS NULL
     JOIN accounts a ON a.id=pp.account_id AND a.disabled_at IS NULL
     -- Only money paid under the name shown now: support never follows a released name to the next one (founder decision 2026-10-27).
+    -- Rank credit is always written for one order (lib/preseason/reconcile.ts); a row without one would not rank.
     JOIN payment_orders po ON po.id=l.order_id AND po.created_at>=r.created_at
     LEFT JOIN person_portraits pt ON pt.account_id=pp.account_id AND pt.state='approved'
     WHERE l.category='eligible_rank_credit'

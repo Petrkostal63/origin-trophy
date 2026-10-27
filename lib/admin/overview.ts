@@ -83,7 +83,9 @@ export type Operations={
    * decision 2026-10-27, lib/people/payment-terms.ts).
    */
   personMoney:{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;
-    rankCreditMinor:number;listed:boolean;refundOwed:boolean}[];
+    rankCreditMinor:number;listed:boolean;refundOwed:boolean;
+    /** Why the entry was last rejected or released, so the operator can tell a deliberate breach (no refund) from any other case. */
+    reason:string|null}[];
   /**
    * The Business funnel (MASTER_PLAN §19), counted from records the product
    * already keeps - no tracking, cookies or third party. Money steps are live
@@ -322,9 +324,10 @@ export class OverviewService {
     const rows=await this.#db.prepare(`SELECT COALESCE(r.display_name,p.display_name) AS displayName,l.currency,
         ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
         ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor,
-        cur.since IS NOT NULL AS listed,
+        cur.since IS NOT NULL AS listed,MAX(pr.review_reason) AS reason,
         SUM(CASE WHEN l.category='eligible_rank_credit' AND (cur.since IS NULL OR o.created_at<cur.since)
           THEN CASE WHEN l.direction='credit' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END) AS staleCreditMinor
+      -- person_profiles.account_id is the primary key, so cur and pr add at most one row per ledger row.
       FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
         JOIN participants p ON p.id=l.participant_id AND p.type='person'
         JOIN person_participants o2 ON o2.participant_id=p.id
@@ -335,11 +338,11 @@ export class OverviewService {
         LEFT JOIN person_profiles pr ON pr.account_id=o2.owner_account_id
         LEFT JOIN person_name_reservations r ON r.id=pr.reservation_id
       GROUP BY p.id,l.currency ORDER BY receivedMinor DESC LIMIT 50`)
-      .all<{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;rankCreditMinor:number;listed:number;staleCreditMinor:number}>();
+      .all<{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;rankCreditMinor:number;listed:number;staleCreditMinor:number;reason:string|null}>();
     return rows.results.map(row=>{
       const listed=Boolean(Number(row.listed)),rankCreditMinor=Number(row.rankCreditMinor);
       return {displayName:row.displayName,currency:row.currency,receivedMinor:Number(row.receivedMinor),refundedMinor:Number(row.refundedMinor),
-        chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor,listed,refundOwed:Number(row.staleCreditMinor)>0};
+        chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor,listed,refundOwed:Number(row.staleCreditMinor)>0,reason:row.reason??null};
     });
   }
 }
