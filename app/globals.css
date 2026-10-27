@@ -695,3 +695,9 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 .board-moves li { display:flex; justify-content:space-between; gap:1rem; font-size:.95rem; }
 .board-move-up { color:#c9b985; font-variant-numeric:tabular-nums; }
 .board-move-down { color:#8c8b86; font-variant-numeric:tabular-nums; }
+
+/* Ad slot (components/ad-slot.tsx): always labelled, never mistaken for the board. */
+.ad-slot{margin:1.5rem auto;max-width:48rem;padding:.75rem 1rem;border:1px dashed var(--line,rgba(255,255,255,.25));border-radius:12px;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.ad-label{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.ad-slot a{display:flex;gap:.6rem;align-items:center;color:inherit;text-decoration:none}
+.ad-slot img{width:40px;height:40px;object-fit:contain;border-radius:8px}

@@ -35,6 +35,7 @@ emptyDesc: Zodra de eerste bedrijven zijn goedgekeurd en betaald hebben, ziet u 
 unavailable: Momenteel niet beschikbaar
 retry: Probeer het over enkele ogenblikken opnieuw.
 sponsored: GESPONSORD / COMMERCIEEL
+adLabel: Advertentie
 disclosure: De positie weerspiegelt bevestigde meetellende betaalde promotionele steun, niet bedrijfskwaliteit. Meer steun betekent een hogere positie. Bij gelijke bedragen telt de vroegste bevestiging van het huidige totaal, daarna het bedrijfs-ID. Terugbetalingen en terugboekingen verwijderen niet-meetellende steun. Betaling koopt geen Games-resultaat of jaarlijkse trofee.
 next: HET VOLGENDE HOOFDSTUK · IN ONTWIKKELING
 gamesTitle: Intelligentie. Strategie. Vaardigheid.

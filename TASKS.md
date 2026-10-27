@@ -2146,18 +2146,18 @@ model already carries both participant types and separate ranking universes.
 
 > **On hold (founder decision 2026-10-26):** advertising is part of marketing and must be thought through first. It waits for the founder's marketing plan and does not block the company launch.
 
-- [ ] Implement configurable placement definitions.
-- [ ] Implement availability/date windows.
-- [ ] Implement price/config metadata without hard-coding final packages.
-- [ ] Implement campaign/participant assignment where relevant.
-- [ ] Implement creative approval.
-- [ ] Implement destination URL validation.
-- [ ] Implement disclosure label.
-- [ ] Implement start/end scheduling.
-- [ ] Implement impression/click tracking.
-- [ ] Associate commercial/payment reference where applicable.
-- [ ] Prevent expired/unapproved campaigns from rendering.
-- [ ] Prove ad spend does not silently change sponsored rank.
+- [x] Implement configurable placement definitions. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement availability/date windows. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement price/config metadata without hard-coding final packages. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement campaign/participant assignment where relevant. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement creative approval. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement destination URL validation. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement disclosure label. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement start/end scheduling. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement impression/click tracking. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Associate commercial/payment reference where applicable. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Prevent expired/unapproved campaigns from rendering. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Prove ad spend does not silently change sponsored rank. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
 - [ ] Run check/lint/build and commit.
 
 ## P0.9 — Complete website UX and every visible interaction
@@ -2285,7 +2285,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Generate share card for country/sector milestone when backed by real data. (2026-10-26: `/api/share/<slug>?moment=country|sector` adds "#1 IN <COUNTRY/SECTOR>" only while the company leads its country or sector on the live board. The company page picks #1 overall, then country, then sector, then founding.)
 - [x] Do not auto-post externally until credentials/review controls are intentionally enabled. (2026-10-26: sharing is visitor-initiated network links and the system share sheet only (lib/share.ts); nothing posts on its own.)
 - [x] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share. (2026-10-26: `/review/overview` (operator) counts accounts, confirmed, drafts, submitted, approved, checkout opened, paid, listed, topped up, rank and podium changes from stored records (live mode for money). Visit, join click and share are not counted: they would need tracking the privacy policy does not describe.)
-- [ ] Track ad impressions/clicks.
+- [x] Track ad impressions/clicks. (2026-10-27: daily totals in `ad_stats`, bots excluded.)
 - [x] Track key payment/support failure points. (2026-10-26: `/review/overview` shows failed and stuck payment events, failed payment and ranking mail, and the funnel's checkout-opened vs paid gap.)
 - [x] Keep analytics configurable/privacy-compatible. (2026-10-26: the funnel uses only records the product already keeps; no analytics cookies, scripts or third parties.)
 - [ ] Run check/lint/build and commit.
