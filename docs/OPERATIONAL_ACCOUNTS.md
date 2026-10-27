@@ -247,3 +247,11 @@ draft, makes them owner, and keeps the previous owner as `admin` or removes
 them. It writes everything, including a `company.owner_transferred` audit event
 with your name and reason, in one import. If `--from` is no longer the owner,
 or the new owner does not qualify, nothing is written.
+
+## Changing prices (`npm run pricing:activate`)
+
+Prices live in `pricing_versions`, one active version per campaign. Only the company campaign `preseason` can be repriced this way: People checkout still charges its fixed list `people-eur-v1` (from EUR 10), so changing it needs a code change. To change them without a code release, write the new price list as JSON (same shape as `launchPricing` in `lib/preseason/rules.ts`, with a new `id`) and run:
+
+    npm run pricing:activate -- --file prices.json --database origin-trophy --operator "Petr" --reason "Why"
+
+It prints the tiers, asks for confirmation and, in one atomic import, deactivates the current version, activates the new one and writes a `pricing.activated` audit row. A version id can be used only once; no tier may be below EUR 10. Orders already placed keep their version. Update the public price text (payment terms, rules page) in the same change if the visible prices move.

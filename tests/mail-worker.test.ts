@@ -137,7 +137,9 @@ test("the minute-by-minute drain is quiet while mail is switched off, and report
   const logged:string[]=[];
   t.mock.method(console,"error",(line:string)=>{ logged.push(line); });
   const controller={} as ScheduledController;
-  await worker.scheduled(controller,environment({},{MAIL_ENABLED:"false"}));
+  // A database with nothing due: the account-erasure pass (lib/auth/erasure.ts) runs whether or not mail is on, and finds nothing.
+  const empty={prepare(){const statement={bind(){return statement;},async all(){return {results:[]};},async first(){return null;}};return statement;},async batch(){return [];}};
+  await worker.scheduled(controller,environment(empty,{MAIL_ENABLED:"false"}));
   assert.deepEqual(logged,[]);
   await worker.scheduled(controller,environment(undefined,{DB:undefined}));
   assert.deepEqual(logged.map(line=>JSON.parse(line)),[{event:"mail.unavailable",reason:"no DB binding"}]);

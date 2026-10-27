@@ -6,6 +6,7 @@ import { createPaymentMailSender } from "../../lib/email/payment-mail.ts";
 import { createRankingMailSender } from "../../lib/email/ranking-mail.ts";
 import { opsAlertSender, runOpsAlert } from "../../lib/email/ops-alert.ts";
 import { deliverListingNotices, listingNoticeSender, projectListingNotices } from "../../lib/email/listing-notice.ts";
+import { eraseDueAccounts } from "../../lib/auth/erasure.ts";
 import { deliverWeeklyRecaps, projectWeeklyRecaps, weeklyRecapSender } from "../../lib/email/weekly-recap.ts";
 import { deliverModerationNotices, moderationNoticeSender, projectModerationNotices } from "../../lib/email/moderation-notice.ts";
 import { createAuthMailSender } from "../../lib/email/auth-mail-sender.ts";
@@ -109,6 +110,11 @@ export default {
           workersAiJudge(env.AI));
         if(swept.reviewed>0)console.log(JSON.stringify({event:"auto_review.sweep",...swept}));
       } catch { console.error(JSON.stringify({event:"auto_review.sweep.failed"})); }
+      // Accounts whose deletion grace period has passed (lib/auth/erasure.ts), independent of mail.
+      try {
+        const erasure=await eraseDueAccounts(env.DB as unknown as Database,Date.now());
+        if(erasure.erased||erasure.blocked)console.log(JSON.stringify({event:"account.erasure",...erasure}));
+      } catch { console.error(JSON.stringify({event:"account.erasure.failed"})); }
     }
   },
 } satisfies ExportedHandler<MailWorkerEnv>;
