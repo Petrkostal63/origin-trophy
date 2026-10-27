@@ -250,7 +250,7 @@ or the new owner does not qualify, nothing is written.
 
 ## Changing prices (`npm run pricing:activate`)
 
-Prices live in `pricing_versions`, one active version per campaign (`preseason` for companies, `people-launch` for individuals). To change them without a code release, write the new price list as JSON (same shape as `launchPricing` in `lib/preseason/rules.ts`, with a new `id`) and run:
+Prices live in `pricing_versions`, one active version per campaign. Only the company campaign `preseason` can be repriced this way: People checkout still charges its fixed list `people-eur-v1` (from EUR 10), so changing it needs a code change. To change them without a code release, write the new price list as JSON (same shape as `launchPricing` in `lib/preseason/rules.ts`, with a new `id`) and run:
 
     npm run pricing:activate -- --file prices.json --database origin-trophy --operator "Petr" --reason "Why"
 

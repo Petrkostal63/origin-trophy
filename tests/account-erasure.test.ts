@@ -33,7 +33,7 @@ test("an account past the grace period loses its personal data; its People entry
     VALUES ('gone','r1','Quiet Name','CZ','music',1,1,'pending',1,1)`).run();
   sql.prepare(`INSERT INTO person_portraits(id,account_id,mime_type,width,height,byte_size,checksum,bytes,state,rights_attested_at,created_at,updated_at)
     VALUES ('p1','gone','image/png',64,64,3,'c',X'010203','pending',1,1,1)`).run();
-  assert.deepEqual(await eraseDueAccounts(db,NOW),{erased:1,blocked:0});
+  assert.deepEqual(await eraseDueAccounts(db,NOW),{erased:1,blocked:0,failed:0});
   const account=sql.prepare("SELECT email,lifecycle_state AS state FROM accounts WHERE id='gone'").get() as {email:string;state:string};
   assert.equal(account.state,"deletion_completed");
   assert.match(account.email,/@accounts\.invalid$/);
@@ -42,7 +42,7 @@ test("an account past the grace period loses its personal data; its People entry
   assert.equal((sql.prepare("SELECT display_name AS d FROM person_name_reservations").get() as {d:string}).d,"Deleted");
   assert.equal(sql.prepare("SELECT count(*) AS n FROM audit_events WHERE action='account.erased'").get()?.n,1);
   assert.equal((sql.prepare("SELECT lifecycle_state AS s FROM accounts WHERE id='waiting'").get() as {s:string}).s,"deletion_requested");
-  assert.deepEqual(await eraseDueAccounts(db,NOW+1),{erased:0,blocked:0},"never twice");
+  assert.deepEqual(await eraseDueAccounts(db,NOW+1),{erased:0,blocked:0,failed:0},"never twice");
 });
 
 test("the only owner of a company is held back until ownership is transferred", async () => {
@@ -51,5 +51,26 @@ test("the only owner of a company is held back until ownership is transferred", 
   sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at,verification)
     VALUES ('c','c','C','C s.r.o.','1','c.test','CZ','Retail','',1,'verified')`).run();
   sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES ('c','owner','owner',1)").run();
-  assert.deepEqual(await eraseDueAccounts(db,NOW),{erased:0,blocked:1});
+  assert.deepEqual(await eraseDueAccounts(db,NOW),{erased:0,blocked:1,failed:0});
+});
+
+test("review of #187: TOTP and login name, drafts, mail addresses and consents go; pending mail is cancelled; a co-owner frees the owner", async () => {
+  const {sql,db}=setup();
+  requested(sql,"u",NOW-DELETION_GRACE_PERIOD_MS-1);
+  requested(sql,"co",NOW);
+  sql.prepare("UPDATE accounts SET totp_secret='SECRET',totp_enrolled_at=1 WHERE id='u'").run();
+  sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at,verification)
+    VALUES ('c','c','C','C s.r.o.','1','c.test','CZ','Retail','',1,'verified')`).run();
+  sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES ('c','u','owner',1),('c','co','owner',1)").run();
+  sql.prepare(`INSERT INTO email_consents(id,account_id,email,purpose,status,policy_version,source,granted_at,created_at) VALUES ('ec','u','u@p.test','newsletter','granted','v','form',1,1)`).run();
+  sql.prepare(`INSERT INTO weekly_recap_outbox(id,week,company_id,account_id,recipient_email,company_name,rank,clicks,state,attempts,created_at,updated_at)
+    VALUES ('w','2027-W08','c','u','U@p.test','C',1,0,'pending',0,1,1)`).run();
+  assert.deepEqual(await eraseDueAccounts(db,NOW),{erased:1,blocked:0,failed:0});
+  const account=sql.prepare("SELECT totp_secret AS t,username AS u FROM accounts WHERE id='u'").get() as {t:unknown;u:unknown};
+  assert.equal(account.t,null);assert.equal(account.u,null);
+  const mail=sql.prepare("SELECT recipient_email AS e,state FROM weekly_recap_outbox").get() as {e:string;state:string};
+  assert.match(mail.e,/@accounts\.invalid$/);assert.equal(mail.state,"cancelled");
+  const consent=sql.prepare("SELECT email,status FROM email_consents").get() as {email:string;status:string};
+  assert.match(consent.email,/@accounts\.invalid$/);assert.equal(consent.status,"revoked");
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM memberships WHERE account_id='u'").get()?.n,0);
 });

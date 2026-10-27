@@ -17,6 +17,8 @@ import { pricingSchema, type Pricing } from "./rules.ts";
  */
 export type ActivationPlan={pricing:unknown;now:number;audit:BootstrapAudit};
 export const MIN_ANY_TIER_MINOR=1000;
+/** Campaigns whose checkout reads the active version (lib/business/checkout.ts). The floor applies to tiers; business top-ups have their own minimum (BUSINESS_TOPUP_MINIMUM_MINOR). */
+export const ACTIVATABLE_CAMPAIGNS:readonly string[]=["preseason"];
 
 const quote=(value:string)=>`'${value.replace(/'/g,"''")}'`;
 
@@ -25,6 +27,8 @@ export function parsePricing(value:unknown):Pricing {
   if(!parsed.success)throw new BootstrapError(`Invalid price list: ${parsed.error.issues.map(i=>i.message).join("; ")}`);
   if(!/^[a-z0-9-]{3,64}$/.test(parsed.data.id))throw new BootstrapError("The price list id must be lowercase letters, digits and dashes");
   if(parsed.data.tiers.some(tier=>tier.minimumMinor<MIN_ANY_TIER_MINOR))throw new BootstrapError("No tier may be below EUR 10");
+  // Only the company campaign reads its active version today; People checkout charges its fixed price list (review of #187).
+  if(!ACTIVATABLE_CAMPAIGNS.includes(parsed.data.campaignId))throw new BootstrapError(`Only these campaigns can be repriced: ${ACTIVATABLE_CAMPAIGNS.join(", ")}`);
   return parsed.data;
 }
 
@@ -33,9 +37,11 @@ export function pricingActivationSql(plan:ActivationPlan):string {
   if(!Number.isSafeInteger(plan.now)||plan.now<0)throw new BootstrapError("Invalid timestamp");
   const audit=validateBootstrapAudit(plan.audit);
   const campaign=quote(pricing.campaignId),id=quote(pricing.id);
+  // Each statement guards itself, so even a non-atomic run cannot leave the campaign without its active version:
+  // nothing is deactivated unless the new id is free, and the insert fails loudly when it is not.
+  const fresh=`NOT EXISTS (SELECT 1 FROM pricing_versions WHERE id=${id})`;
   return [
-    `UPDATE pricing_versions SET active=0 WHERE campaign_id=${campaign} AND active=1;`,
-    // Plain INSERT: an id that already exists fails and rolls the import back.
+    `UPDATE pricing_versions SET active=0 WHERE campaign_id=${campaign} AND active=1 AND ${fresh};`,
     `INSERT INTO pricing_versions(id,campaign_id,config_json,active,created_at) VALUES(${id},${campaign},${quote(JSON.stringify(pricing))},1,${plan.now});`,
     `INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES(${quote(`pricing-activate:${audit.operationId}`)},NULL,'pricing.activated',${id},`,
     `json_object('source','trusted_manual_cli','operator',${quote(audit.operator)},'reason',${quote(audit.reason)},'operationId',${quote(audit.operationId)},'campaignId',${campaign}),${plan.now});`,
