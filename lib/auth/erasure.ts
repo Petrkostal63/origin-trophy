@@ -43,7 +43,11 @@ export async function eraseDueAccounts(db:Database,now:number,limit=20):Promise<
   return {erased,blocked,failed};
 }
 
-/** Mail records keyed by address; the waitlist keeps its own consent-based rules. */
+/**
+ * Mail records keyed by address; the waitlist keeps its own consent-based rules,
+ * the listing notice went to the company's own domain, and mail_suppressions
+ * keeps the address as the evidence that it must not be mailed.
+ */
 const MAIL_TABLES=["auth_mail_outbox","application_mail_outbox","payment_mail_outbox","ranking_mail_outbox","moderation_notice_outbox","weekly_recap_outbox"];
 
 async function eraseOne(db:Database,accountId:string,email:string,now:number):Promise<boolean> {
@@ -63,8 +67,9 @@ async function eraseOne(db:Database,accountId:string,email:string,now:number):Pr
       after("DELETE FROM business_application_drafts WHERE account_id=?",row.id),
       ...MAIL_TABLES.map(table=>after(`UPDATE ${table} SET recipient_email='deleted-'||?||'@accounts.invalid',
         state=CASE WHEN state='pending' THEN 'cancelled' ELSE state END WHERE lower(recipient_email)=lower(?)`,row.id,email)),
-      after(`UPDATE email_consents SET email='deleted-'||?||'@accounts.invalid',status='revoked',revoked_at=COALESCE(revoked_at,?)
-        WHERE account_id=? OR lower(email)=lower(?)`,row.id,now,row.id,email),
+      // Each consent gets its own address (its row id): (email, purpose) is unique (re-review of #187).
+      after(`UPDATE email_consents SET email='deleted-'||id||'@consents.invalid',status='revoked',revoked_at=COALESCE(revoked_at,?)
+        WHERE account_id=? OR lower(email)=lower(?)`,now,row.id,email),
       after("DELETE FROM account_credentials WHERE account_id=?",row.id),
       after("DELETE FROM auth_sessions WHERE account_id=?",row.id),
       after("DELETE FROM auth_tokens WHERE account_id=?",row.id),

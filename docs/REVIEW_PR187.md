@@ -15,3 +15,5 @@ AI review, not legal approval. First verdict: **request changes**. Verified soun
 | 9 | SHOULD-FIX | Atomicity relied on the import | Fixed: deactivation is guarded on the new id being free; a refused reuse deactivates nothing. Test. |
 | 10 | SHOULD-FIX | Top-up floor | Documented: the floor is for tiers; business top-ups have their own minimum. |
 | NIT | | name_key length, audit detail, hostile quotes test | Fixed. |
+| Re-review | BLOCKING | Two consents of one purpose collided on the unique index and stopped erasure | Fixed: each consent gets its own address from its row id. Test. |
+| Re-review | SHOULD-FIX | Reused operation id could activate a version without its audit row | Fixed: the operation id guards both statements. |

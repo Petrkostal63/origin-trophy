@@ -71,6 +71,15 @@ test("review of #187: TOTP and login name, drafts, mail addresses and consents g
   const mail=sql.prepare("SELECT recipient_email AS e,state FROM weekly_recap_outbox").get() as {e:string;state:string};
   assert.match(mail.e,/@accounts\.invalid$/);assert.equal(mail.state,"cancelled");
   const consent=sql.prepare("SELECT email,status FROM email_consents").get() as {email:string;status:string};
-  assert.match(consent.email,/@accounts\.invalid$/);assert.equal(consent.status,"revoked");
+  assert.match(consent.email,/@consents\.invalid$/);assert.equal(consent.status,"revoked");
   assert.equal(sql.prepare("SELECT count(*) AS n FROM memberships WHERE account_id='u'").get()?.n,0);
+});
+
+test("re-review of #187: two consents of one purpose do not stop erasure", async () => {
+  const {sql,db}=setup();
+  requested(sql,"u",NOW-DELETION_GRACE_PERIOD_MS-1);
+  sql.prepare(`INSERT INTO email_consents(id,account_id,email,purpose,status,policy_version,source,granted_at,created_at)
+    VALUES ('c1','u','old@p.test','newsletter','granted','v','form',1,1),('c2',NULL,'u@p.test','newsletter','granted','v','form',1,1)`).run();
+  assert.deepEqual(await eraseDueAccounts(db,NOW),{erased:1,blocked:0,failed:0});
+  assert.equal(sql.prepare("SELECT count(*) AS n FROM email_consents WHERE email LIKE '%@consents.invalid' AND status='revoked'").get()?.n,2);
 });

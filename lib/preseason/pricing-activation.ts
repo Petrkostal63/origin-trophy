@@ -39,10 +39,12 @@ export function pricingActivationSql(plan:ActivationPlan):string {
   const campaign=quote(pricing.campaignId),id=quote(pricing.id);
   // Each statement guards itself, so even a non-atomic run cannot leave the campaign without its active version:
   // nothing is deactivated unless the new id is free, and the insert fails loudly when it is not.
-  const fresh=`NOT EXISTS (SELECT 1 FROM pricing_versions WHERE id=${id})`;
+  const auditId=quote(`pricing-activate:${audit.operationId}`);
+  const fresh=`NOT EXISTS (SELECT 1 FROM pricing_versions WHERE id=${id}) AND NOT EXISTS (SELECT 1 FROM audit_events WHERE id=${auditId})`;
   return [
     `UPDATE pricing_versions SET active=0 WHERE campaign_id=${campaign} AND active=1 AND ${fresh};`,
-    `INSERT INTO pricing_versions(id,campaign_id,config_json,active,created_at) VALUES(${id},${campaign},${quote(JSON.stringify(pricing))},1,${plan.now});`,
+    // The version id is checked by the unique key (a reuse fails loudly); the operation id by the guard.
+    `INSERT INTO pricing_versions(id,campaign_id,config_json,active,created_at) SELECT ${id},${campaign},${quote(JSON.stringify(pricing))},1,${plan.now} WHERE NOT EXISTS (SELECT 1 FROM audit_events WHERE id=${auditId});`,
     `INSERT INTO audit_events(id,actor_id,action,target_id,details_json,created_at) VALUES(${quote(`pricing-activate:${audit.operationId}`)},NULL,'pricing.activated',${id},`,
     `json_object('source','trusted_manual_cli','operator',${quote(audit.operator)},'reason',${quote(audit.reason)},'operationId',${quote(audit.operationId)},'campaignId',${campaign}),${plan.now});`,
   ].join("\n");
