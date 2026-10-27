@@ -1,3 +1,4 @@
+import { DELETION_GRACE_PERIOD_MS } from "../auth/lifecycle.ts";
 import { PreseasonRepository, type Database } from "../preseason/repository.ts";
 import { pendingRankEvents } from "../preseason/rank-events.ts";
 import { CompanyWorkflow } from "../preseason/company-workflow.ts";
@@ -82,6 +83,12 @@ export type Operations={
    * deliberate impersonation or a deliberate breach of the rules (founder
    * decision 2026-10-27, lib/people/payment-terms.ts).
    */
+  /**
+   * Accounts past their 30-day deletion grace period that erasure holds back
+   * because they are a company's only owner (lib/auth/erasure.ts): transfer
+   * ownership (npm run company:transfer-owner) and the next run erases them.
+   */
+  erasureBlocked:{companyName:string;requestedAt:number}[];
   personMoney:{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;
     rankCreditMinor:number;listed:boolean;refundOwed:boolean;
     /** Why the entry was last rejected or released, so the operator can tell a deliberate breach (no refund) from any other case. */
@@ -251,6 +258,12 @@ export class OverviewService {
       ...await this.#rolesAndConsents(),
       companyMoney:await this.#companyMoney(),
       personMoney:await this.#personMoney(),
+      erasureBlocked:(await this.#db.prepare(`SELECT c.name AS companyName,a.deletion_requested_at AS requestedAt FROM accounts a
+          JOIN memberships m ON m.account_id=a.id AND m.role='owner' JOIN companies c ON c.id=m.company_id
+          WHERE a.lifecycle_state='deletion_requested' AND a.deletion_requested_at<=? AND a.platform_role='user'
+            AND NOT EXISTS (SELECT 1 FROM memberships o WHERE o.company_id=m.company_id AND o.role='owner' AND o.account_id<>a.id)
+          ORDER BY a.deletion_requested_at LIMIT 50`).bind(now-DELETION_GRACE_PERIOD_MS)
+        .all<{companyName:string;requestedAt:number}>()).results.map(row=>({companyName:row.companyName,requestedAt:Number(row.requestedAt)})),
       funnel:await this.#funnel(),
       failedMail:await new FailedMailService(this.#db).list(accountId),
     };

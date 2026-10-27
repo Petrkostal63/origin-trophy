@@ -83,3 +83,16 @@ test("re-review of #187: two consents of one purpose do not stop erasure", async
   assert.deepEqual(await eraseDueAccounts(db,NOW),{erased:1,blocked:0,failed:0});
   assert.equal(sql.prepare("SELECT count(*) AS n FROM email_consents WHERE email LIKE '%@consents.invalid' AND status='revoked'").get()?.n,2);
 });
+
+test("operators see a held-back sole owner in the overview", async () => {
+  const {sql,db}=setup();
+  requested(sql,"owner",NOW-DELETION_GRACE_PERIOD_MS-1);
+  sql.prepare(`INSERT INTO companies(id,slug,name,legal_name,registration_number,domain,country,sector,summary,created_at,verification)
+    VALUES ('c','c','Kovárna','Kovárna s.r.o.','1','c.test','CZ','Retail','',1,'verified')`).run();
+  sql.prepare("INSERT INTO memberships(company_id,account_id,role,created_at) VALUES ('c','owner','owner',1)").run();
+  sql.prepare("INSERT INTO accounts(id,provider,subject,email,email_verified_at,work_email_verified_at,created_at) VALUES ('op','password','op','op@p.test',1,1,1)").run();
+  sql.prepare("INSERT INTO platform_roles(account_id,role,created_at) VALUES ('op','reviewer',1),('op','operator',1)").run();
+  const { OverviewService }=await import("../lib/admin/overview.ts");
+  const overview=await new OverviewService(db).read("op",NOW);
+  assert.deepEqual(overview.operations?.erasureBlocked.map(r=>r.companyName),["Kovárna"]);
+});
