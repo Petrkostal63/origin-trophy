@@ -36,6 +36,7 @@ unavailable: Indisponível no momento
 retry: Tente novamente em instantes.
 sponsored: PATROCINADO / COMERCIAL
 adLabel: Publicidade
+skipToContent: Saltar para o conteúdo
 disclosure: A posição reflete o apoio promocional pago elegível confirmado, não a qualidade da empresa. Mais apoio significa posição superior. Empates consideram a confirmação mais antiga do total atual e depois o ID da empresa. Reembolsos e estornos removem apoio inelegível. Pagamentos não compram resultados de Games nem o troféu anual.
 next: O PRÓXIMO CAPÍTULO · EM DESENVOLVIMENTO
 gamesTitle: Inteligência. Estratégia. Habilidade.

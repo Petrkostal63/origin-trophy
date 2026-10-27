@@ -701,3 +701,8 @@ html[dir="rtl"] .vision-imagine, html[dir="rtl"] .vision-win { font-family: Taho
 .ad-label{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .ad-slot a{display:flex;gap:.6rem;align-items:center;color:inherit;text-decoration:none}
 .ad-slot img{width:40px;height:40px;object-fit:contain;border-radius:8px}
+
+/* Skip link: hidden until focused, then the first thing a keyboard user reaches. */
+.skip-link{position:absolute;left:1rem;top:-3rem;z-index:1000;padding:.6rem 1rem;border-radius:8px;background:#fff;color:#000;text-decoration:none;font-weight:600}
+.skip-link:focus{top:1rem}
+#content:focus{outline:none}

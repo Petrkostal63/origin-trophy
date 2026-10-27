@@ -3,7 +3,9 @@
  * so a company leaves the sitemap as soon as it leaves the board. Account,
  * admin, operator and API paths are never listed and are disallowed.
  */
-export const PUBLIC_PATHS=["/","/rankings","/countries","/sectors","/how-it-works","/story","/people","/join","/policies"];
+/** Real pages only: there is no /policies index, each policy has its own address. */
+export const PUBLIC_PATHS=["/","/rankings","/countries","/sectors","/how-it-works","/story","/people","/join",
+  ...["terms","privacy","commercial","preseason","refunds","verification","prohibited"].map(slug=>`/policies/${slug}`)];
 export const PRIVATE_PREFIXES=["/account","/admin","/operator","/api/","/go/","/review","/sign-in","/sign-up","/forgot-password","/reset-password","/verify-email"];
 
 const escapeXml=(value:string)=>value.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[char]!));

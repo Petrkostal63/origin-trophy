@@ -36,6 +36,7 @@ unavailable: Indisponible pour le moment
 retry: Veuillez réessayer dans quelques instants.
 sponsored: SPONSORISÉ / COMMERCIAL
 adLabel: Publicité
+skipToContent: Aller au contenu
 disclosure: La position reflète le soutien promotionnel payé admissible confirmé, pas la qualité de l’entreprise. Un soutien supérieur donne une meilleure position. À égalité, la confirmation la plus ancienne du total actuel prévaut, puis l’identifiant de l’entreprise. Remboursements et rétrofacturations retirent le soutien inadmissible. Aucun paiement n’achète de résultat Games ni le trophée annuel.
 next: LE PROCHAIN CHAPITRE · EN DÉVELOPPEMENT
 gamesTitle: Intelligence. Stratégie. Talent.

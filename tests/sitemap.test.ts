@@ -16,3 +16,11 @@ test("robots disallows private areas and points at the sitemap", () => {
   assert.match(text,/Disallow: \/account/);
   assert.match(text,/Sitemap: https:\/\/x.test\/sitemap.xml/);
 });
+
+test("every listed policy is a real policy page", async () => {
+  const { POLICY_SLUGS }=await import("../lib/legal/policies.ts");
+  const { PUBLIC_PATHS }=await import("../lib/sitemap.ts");
+  const listed=PUBLIC_PATHS.filter(path=>path.startsWith("/policies")).map(path=>path.split("/")[2]);
+  assert.ok(!PUBLIC_PATHS.includes("/policies"),"no index page exists");
+  for(const slug of listed)assert.ok(["terms","privacy",...POLICY_SLUGS].includes(slug as never),slug);
+});

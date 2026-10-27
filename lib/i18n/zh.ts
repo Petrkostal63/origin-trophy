@@ -36,6 +36,7 @@ unavailable: 暂时无法使用
 retry: 请稍后重试。
 sponsored: 赞助 / 商业展示
 adLabel: 广告
+skipToContent: 跳到正文
 disclosure: 排名反映已确认且符合条件的付费推广支持总额，而非企业质量。支持越多，赞助位置越高。金额相同时，先比较达到当前总额的确认时间，再比较企业 ID。退款和拒付会扣除不符合条件的支持。付款不能购买未来 Games 的结果或年度奖杯。
 next: 下一篇章 · 开发中
 gamesTitle: 智慧。策略。实力。

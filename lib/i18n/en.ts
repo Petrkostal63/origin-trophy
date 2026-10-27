@@ -23,6 +23,7 @@ export const en = {
   unavailable: "Currently unavailable", retry: "Please try again shortly.",
   sponsored: "SPONSORED / COMMERCIAL",
   adLabel: "Advertisement",
+  skipToContent: "Skip to content",
   disclosure: "Position reflects total confirmed eligible paid promotional support, not company quality. Higher support means a higher sponsored position. Equal totals use the earlier time the current total was confirmed, then company ID. Refunds and chargebacks remove ineligible support. Payment cannot buy future Games results or the annual Trophy.",
   next: "THE NEXT CHAPTER · IN DEVELOPMENT", gamesTitle: "Intelligence. Strategy. Skill.",
   gamesDesc: "Origin Games will bring verified companies together in competitive challenges. Games are in development; no matches or results are live. Playing and challenging other companies will require registration and verified company membership.",
