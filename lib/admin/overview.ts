@@ -76,9 +76,11 @@ export type Operations={
     rankingEligible:boolean}[];
   /**
    * Individuals' money, live mode (review of #184): the same ledger figures by
-   * person, and whether the entry is still public. Rank credit on an entry
-   * that is not public (rejected, released, disabled) is money a person paid
-   * for nothing: a refund is owed and must be made by hand in Stripe.
+   * person, and whether the entry is still public. Rank credit that does not
+   * rank - on an entry that is not public, or paid under an earlier, released
+   * name - is flagged: refund it in Stripe unless the entry was removed for
+   * deliberate impersonation or a deliberate breach of the rules (founder
+   * decision 2026-10-27, lib/people/payment-terms.ts).
    */
   personMoney:{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;
     rankCreditMinor:number;listed:boolean;refundOwed:boolean}[];
@@ -320,20 +322,24 @@ export class OverviewService {
     const rows=await this.#db.prepare(`SELECT COALESCE(r.display_name,p.display_name) AS displayName,l.currency,
         ${net("gross_support","credit")} AS receivedMinor,${net("refund","debit")} AS refundedMinor,
         ${net("chargeback","debit")} AS chargedBackMinor,${net("eligible_rank_credit","credit")} AS rankCreditMinor,
-        EXISTS (SELECT 1 FROM person_profiles pp JOIN person_name_reservations ar ON ar.id=pp.reservation_id
-          AND ar.account_id=pp.account_id AND ar.released_at IS NULL JOIN accounts a ON a.id=pp.account_id AND a.disabled_at IS NULL
-          WHERE pp.account_id=o2.owner_account_id AND pp.state='approved') AS listed
+        cur.since IS NOT NULL AS listed,
+        SUM(CASE WHEN l.category='eligible_rank_credit' AND (cur.since IS NULL OR o.created_at<cur.since)
+          THEN CASE WHEN l.direction='credit' THEN l.amount_minor ELSE -l.amount_minor END ELSE 0 END) AS staleCreditMinor
       FROM commercial_ledger_entries l JOIN payment_orders o ON o.id=l.order_id AND o.mode='live'
         JOIN participants p ON p.id=l.participant_id AND p.type='person'
         JOIN person_participants o2 ON o2.participant_id=p.id
+        -- The public entry now, if any, and since when its name is held: money paid before it does not rank.
+        LEFT JOIN (SELECT pp.account_id,ar.created_at AS since FROM person_profiles pp JOIN person_name_reservations ar
+          ON ar.id=pp.reservation_id AND ar.account_id=pp.account_id AND ar.released_at IS NULL
+          JOIN accounts a ON a.id=pp.account_id AND a.disabled_at IS NULL WHERE pp.state='approved') cur ON cur.account_id=o2.owner_account_id
         LEFT JOIN person_profiles pr ON pr.account_id=o2.owner_account_id
         LEFT JOIN person_name_reservations r ON r.id=pr.reservation_id
       GROUP BY p.id,l.currency ORDER BY receivedMinor DESC LIMIT 50`)
-      .all<{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;rankCreditMinor:number;listed:number}>();
+      .all<{displayName:string;currency:string;receivedMinor:number;refundedMinor:number;chargedBackMinor:number;rankCreditMinor:number;listed:number;staleCreditMinor:number}>();
     return rows.results.map(row=>{
       const listed=Boolean(Number(row.listed)),rankCreditMinor=Number(row.rankCreditMinor);
       return {displayName:row.displayName,currency:row.currency,receivedMinor:Number(row.receivedMinor),refundedMinor:Number(row.refundedMinor),
-        chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor,listed,refundOwed:!listed&&rankCreditMinor>0};
+        chargedBackMinor:Number(row.chargedBackMinor),rankCreditMinor,listed,refundOwed:Number(row.staleCreditMinor)>0};
     });
   }
 }

@@ -15,7 +15,9 @@ import type { Database } from "../preseason/repository.ts";
  * universe added together (review of #183, board findings 1-2). Support that
  * is reversed or disputed does not count, and a ledger row must belong to its
  * support's recipient and currency. Ties go to whoever reached their total
- * first (the earlier final change), then the participant id. Nothing is invented: an
+ * first (the earlier final change), then the participant id. Only orders made
+ * since the current reservation count, so support paid under a name that was
+ * later released never ranks under the account's next name. Nothing is invented: an
  * empty result is an empty board.
  */
 export type PersonRow={rank:number;displayName:string;country:string;category:string;portraitId:string|null};
@@ -37,6 +39,8 @@ export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope
     JOIN person_profiles pp ON pp.account_id=o.owner_account_id AND pp.state='approved'
     JOIN person_name_reservations r ON r.id=pp.reservation_id AND r.account_id=pp.account_id AND r.released_at IS NULL
     JOIN accounts a ON a.id=pp.account_id AND a.disabled_at IS NULL
+    -- Only money paid under the name shown now: support never follows a released name to the next one (founder decision 2026-10-27).
+    JOIN payment_orders po ON po.id=l.order_id AND po.created_at>=r.created_at
     LEFT JOIN person_portraits pt ON pt.account_id=pp.account_id AND pt.state='approved'
     WHERE l.category='eligible_rank_credit'
     GROUP BY p.id HAVING SUM(CASE l.direction WHEN 'credit' THEN l.amount_minor ELSE -l.amount_minor END)>0
