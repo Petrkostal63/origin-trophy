@@ -36,6 +36,7 @@ unavailable: Şu anda kullanılamıyor
 retry: Lütfen biraz sonra tekrar deneyin.
 sponsored: SPONSORLU / TİCARİ
 adLabel: Reklam
+skipToContent: İçeriğe geç
 disclosure: Konum, şirket kalitesini değil onaylanmış uygun ücretli tanıtım desteğini yansıtır. Daha fazla destek daha yüksek konum demektir. Eşitlikte mevcut toplamın daha erken onaylandığı zaman, ardından şirket kimliği kullanılır. İadeler ve ters ibrazlar uygun olmayan desteği kaldırır. Ödeme Games sonuçlarını veya yıllık kupayı satın alamaz.
 next: SONRAKİ BÖLÜM · GELİŞTİRİLİYOR
 gamesTitle: Zekâ. Strateji. Beceri.

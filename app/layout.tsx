@@ -36,5 +36,5 @@ export const viewport:Viewport={themeColor:"#080808"};
 export default async function RootLayout({children}:Readonly<{children:React.ReactNode}>) {
   const {locale,dir,t}=await getLanguage();
   const experience=experienceLabels(locale);
-  return <html lang={locale} dir={dir}><body><SiteSky pause={experience.pause} resume={experience.resume}/><SiteHeader/>{children}<CursorGlow/><InstallApp labels={{install:t.install,installDesc:t.installDesc,ios:t.ios,installed:t.installed,installLater:t.installLater}}/><SiteFooter/></body></html>;
+  return <html lang={locale} dir={dir}><body><a className="skip-link" href="#content">{t.skipToContent}</a><SiteSky pause={experience.pause} resume={experience.resume}/><SiteHeader/><div id="content" tabIndex={-1}>{children}</div><CursorGlow/><InstallApp labels={{install:t.install,installDesc:t.installDesc,ios:t.ios,installed:t.installed,installLater:t.installLater}}/><SiteFooter/></body></html>;
 }

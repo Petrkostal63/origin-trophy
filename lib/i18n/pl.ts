@@ -36,6 +36,7 @@ unavailable: Obecnie niedostępne
 retry: Spróbuj ponownie za chwilę.
 sponsored: SPONSOROWANE / KOMERCYJNE
 adLabel: Reklama
+skipToContent: Przejdź do treści
 disclosure: Pozycja odzwierciedla potwierdzone kwalifikowane płatne wsparcie promocyjne, nie jakość firmy. Większe wsparcie oznacza wyższą pozycję. Przy remisie decyduje wcześniejsze potwierdzenie obecnej sumy, potem ID firmy. Zwroty i obciążenia zwrotne usuwają niekwalifikowane wsparcie. Płatność nie kupuje wyników Games ani rocznego trofeum.
 next: NASTĘPNY ROZDZIAŁ · W PRZYGOTOWANIU
 gamesTitle: Inteligencja. Strategia. Umiejętności.

@@ -36,6 +36,7 @@ unavailable: Derzeit nicht verfügbar
 retry: Bitte versuchen Sie es in Kürze erneut.
 sponsored: GESPONSERT / KOMMERZIELL
 adLabel: Anzeige
+skipToContent: Zum Inhalt springen
 disclosure: Die Position richtet sich nach der gesamten bestätigten anrechenbaren Werbeunterstützung, nicht nach Unternehmensqualität. Mehr Unterstützung bedeutet eine höhere Position. Bei Gleichstand zählt der frühere Bestätigungszeitpunkt des aktuellen Gesamtbetrags, danach die Unternehmens-ID. Erstattungen und Rückbuchungen reduzieren die anrechenbare Unterstützung. Zahlungen kaufen weder künftige Games-Ergebnisse noch die Jahrestrophäe.
 next: DAS NÄCHSTE KAPITEL · IN ENTWICKLUNG
 gamesTitle: Intelligenz. Strategie. Können.

@@ -36,6 +36,7 @@ unavailable: Momentaneamente non disponibile
 retry: Riprova tra poco.
 sponsored: SPONSORIZZATO / COMMERCIALE
 adLabel: Pubblicità
+skipToContent: Vai al contenuto
 disclosure: La posizione riflette il sostegno promozionale pagato ammissibile confermato, non la qualità aziendale. Più sostegno significa una posizione superiore. A parità, conta la prima conferma del totale attuale, poi l’ID aziendale. Rimborsi e storni eliminano il sostegno non ammissibile. Pagare non compra risultati Games né il trofeo annuale.
 next: IL PROSSIMO CAPITOLO · IN SVILUPPO
 gamesTitle: Intelligenza. Strategia. Abilità.
