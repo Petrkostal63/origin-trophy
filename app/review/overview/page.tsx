@@ -120,6 +120,9 @@ export default async function OverviewPage() {
           <td>{row.rankingEligible?"✓":"✗"}</td>
         </tr>)}</tbody>
       </table></div>}
+      {operations.erasureBlocked.length>0&&<><h3>{t.erasureBlocked}</h3><ul className="overview-list">
+        {operations.erasureBlocked.map(row=><li key={`${row.companyName}-${row.requestedAt}`}><bdi translate="no">{row.companyName}</bdi> · {day.format(new Date(row.requestedAt))}</li>)}
+      </ul></>}
       <h3>{t.personMoney}</h3>
       {operations.personMoney.length===0?<p>{t.personMoneyEmpty}</p>:<div className="legal-table"><table>
         <thead><tr><th scope="col"></th><th scope="col">{t.received}</th><th scope="col">{t.refunded}</th>

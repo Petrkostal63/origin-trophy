@@ -13,7 +13,7 @@ type Other=Exclude<Locale,"en"|"cs">;
 const brands={linkedin:"LinkedIn",x:"X",instagram:"Instagram"};
 
 /** The People money rows (review of #184) are in English and Czech only until translated; the others fall back to English. */
-export type PersonMoneyKeys="personMoney"|"personMoneyEmpty"|"listedLabel"|"refundOwed";
+export type PersonMoneyKeys="erasureBlocked"|"personMoney"|"personMoneyEmpty"|"listedLabel"|"refundOwed";
 export const OVERVIEW_TRANSLATIONS:Record<Other,Omit<OverviewCopy,PersonMoneyKeys>>={
   de:{title:"Betriebsübersicht",intro:"Alles über die Website an einem Ort. Diese Seite liest nur; entschieden wird in der Prüf-Warteschlange.",
     unavailable:"Die Übersicht konnte nicht geladen werden. Versuch es erneut, bevor du Schlüsse ziehst.",
