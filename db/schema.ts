@@ -984,7 +984,18 @@ export const adCampaigns=sqliteTable("ad_campaigns",{
   assetId:text("asset_id").notNull().references(()=>brandAssets.id),
   orderId:text("order_id").references(()=>paymentOrders.id), destination:text("destination").notNull(),
   state:text("state").notNull().default("pending"),startsAt:integer("starts_at").notNull(),endsAt:integer("ends_at").notNull(),
+  // Migration 0048 (lib/ads/inventory.ts); state and destination rules are triggers there.
+  headline:text("headline").notNull().default(""),paymentReference:text("payment_reference"),
+  reviewReason:text("review_reason"),reviewedAt:integer("reviewed_at"),
+  createdAt:integer("created_at").notNull().default(0),updatedAt:integer("updated_at").notNull().default(0),
 },t=>[index("campaigns_placement_window").on(t.placementId,t.startsAt,t.endsAt)]);
+
+// Ad impressions and clicks per campaign and UTC day (migration 0048): counts only, no visitor data.
+export const adStats=sqliteTable("ad_stats",{
+  campaignId:text("campaign_id").notNull().references(()=>adCampaigns.id),day:text("day").notNull(),
+  impressions:integer("impressions").notNull().default(0),clicks:integer("clicks").notNull().default(0),
+},t=>[primaryKey({columns:[t.campaignId,t.day]}),
+  check("ad_stats_counts",sql`${t.impressions} >= 0 AND ${t.clicks} >= 0 AND length(${t.day}) = 10`)]);
 
 export const auditEvents=sqliteTable("audit_events",{
   id:text("id").primaryKey(),actorId:text("actor_id"),action:text("action").notNull(),
