@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import type { Database } from "../preseason/repository.ts";
 import { NameReservationService, type Reservation } from "./name-reservation.ts";
 import { PersonProfileService, type PersonProfile } from "./profile.ts";
-import { personBoard, type PersonRow } from "./board.ts";
+import { personBoard, personStanding, type PersonRow } from "./board.ts";
+import { deploymentMode } from "../business/checkout-runtime.ts";
 import { PersonPortraitService, type PortraitInfo } from "./portrait.ts";
 
 const service=()=>{
@@ -38,4 +39,11 @@ export async function readPersonBoard():Promise<PersonRow[]|null> {
 export async function readPersonPortraitFor(accountId:string):Promise<PortraitInfo|null> {
   const db=(env as {DB?:D1Database}).DB;
   try { return db?await new PersonPortraitService(db as unknown as Database).read(accountId):null; } catch { return null; }
+}
+
+/** The viewer's own place on the People board of this deployment's money, and what it takes to pass the one above; null when not listed. */
+export async function readPersonStanding(accountId:string):Promise<{rank:number;passMinor:number|null}|null> {
+  const db=(env as {DB?:D1Database}).DB;
+  if(!db)return null;
+  try { return await personStanding(db as unknown as Database,accountId,deploymentMode()); } catch { return null; }
 }

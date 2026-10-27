@@ -8,7 +8,7 @@ import { PersonProfileForm } from "@/components/person-profile-form";
 import { PersonPortraitUpload } from "@/components/person-portrait-upload";
 import { PersonCheckoutForm } from "@/components/person-checkout-form";
 import { PERSON_PAYMENT_TERMS_FINAL, PERSON_PAYMENT_TERMS_VERSION, personPaymentTermsFor } from "@/lib/people/payment-terms";
-import { readPersonPortraitFor, readPersonProfileFor } from "@/lib/people/reservation-server";
+import { readPersonPortraitFor, readPersonProfileFor, readPersonStanding } from "@/lib/people/reservation-server";
 export const dynamic="force-dynamic";
 
 /**
@@ -43,7 +43,7 @@ export default async function ReserveNamePage({searchParams}:{searchParams:Promi
           :<NameReservationForm copy={copy} locale={locale}/>}
     {reservation&&<PersonProfileForm locale={locale} initial={profile?.value??null}/>}
     {profile?.value&&<PersonPortraitUpload locale={locale} initial={portrait}/>}
-    {profile?.value?.state==="approved"&&<PersonCheckoutForm locale={locale} returned={returned}
+    {profile?.value?.state==="approved"&&viewer&&<PersonCheckoutForm locale={locale} returned={returned} standing={await readPersonStanding(viewer.accountId)}
       terms={{version:PERSON_PAYMENT_TERMS_VERSION,final:PERSON_PAYMENT_TERMS_FINAL,...personPaymentTermsFor(locale==="cs")}}/>}
     <p className="flow-note"><SiteLink href="/join">{copy.notify}</SiteLink></p>
   </main>;

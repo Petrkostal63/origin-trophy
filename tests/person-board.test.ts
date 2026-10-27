@@ -81,3 +81,14 @@ test("founder decision 2026-10-27: support paid under a released name never rank
   credit("a",500,40);
   assert.deepEqual((await personBoard(db,"live")).map(r=>[r.displayName,r.rank]),[["Name b",1],["Second a",2]]);
 });
+
+test("a person's own standing: rank and what passes the one above, from the same ranking", async () => {
+  const { personStanding }=await import("../lib/people/board.ts");
+  const {db,person,credit}=setup();
+  person("a");person("b");
+  credit("a",3000,1);credit("b",1000,1);
+  assert.deepEqual(await personStanding(db,"b","live"),{rank:2,passMinor:2001});
+  assert.deepEqual(await personStanding(db,"a","live"),{rank:1,passMinor:null});
+  assert.equal(await personStanding(db,"nobody","live"),null);
+  assert.ok(!("netMinor" in (await personBoard(db,"live"))[0]),"the public board carries no amounts");
+});
