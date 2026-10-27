@@ -87,8 +87,16 @@ test("a person's own standing: rank and what passes the one above, from the same
   const {db,person,credit}=setup();
   person("a");person("b");
   credit("a",3000,1);credit("b",1000,1);
-  assert.deepEqual(await personStanding(db,"b","live"),{rank:2,passMinor:2001});
+  assert.deepEqual(await personStanding(db,"b","live"),{rank:2,passMinor:3000},"2001 cents rounded up to whole tens of euros");
   assert.deepEqual(await personStanding(db,"a","live"),{rank:1,passMinor:null});
   assert.equal(await personStanding(db,"nobody","live"),null);
   assert.ok(!("netMinor" in (await personBoard(db,"live"))[0]),"the public board carries no amounts");
+});
+
+test("review of #190: a tie or near tie still asks for the EUR 10 minimum", async () => {
+  const { personStanding }=await import("../lib/people/board.ts");
+  const {db,person,credit}=setup();
+  person("a");person("b");
+  credit("a",1000,1);credit("b",1000,2);
+  assert.deepEqual(await personStanding(db,"b","live"),{rank:2,passMinor:1000});
 });

@@ -32,16 +32,19 @@ export async function personBoard(db:Database,mode:"test"|"live",limit=100,scope
 }
 
 /**
- * The owner's own place and what it takes to pass the person above (the
- * difference plus one cent), from the same ranking as the public board.
- * Null when the person is not on the board.
+ * The owner's own place and an amount that passes the person above, from the
+ * same ranking as the public board. The amount is rounded up to whole tens of
+ * euros and is never below the EUR 10 minimum, so it is enough, it is payable,
+ * and it does not reveal the neighbour's exact total (review of #190). Null
+ * when the person is not among the first 500.
  */
 export async function personStanding(db:Database,accountId:string,mode:"test"|"live"):Promise<{rank:number;passMinor:number|null}|null> {
   const rows=await rankedPeople(db,mode,500,PEOPLE_BOARD);
   const own=rows.find(row=>row.accountId===accountId);
   if(!own)return null;
   const above=rows.find(row=>row.rank===own.rank-1);
-  return {rank:own.rank,passMinor:above?above.netMinor-own.netMinor+1:null};
+  const exact=above?above.netMinor-own.netMinor+1:null;
+  return {rank:own.rank,passMinor:exact===null?null:Math.max(1000,Math.ceil(exact/1000)*1000)};
 }
 
 async function rankedPeople(db:Database,mode:"test"|"live",limit:number,scope:{campaignId:string;currency:string}):Promise<RankedRow[]> {

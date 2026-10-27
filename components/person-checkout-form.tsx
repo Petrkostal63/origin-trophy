@@ -32,8 +32,8 @@ export function PersonCheckoutForm({locale,terms,returned,standing=null}:{locale
     <h2 id="person-pay-title">{copy.payTitle}</h2>
     {returned==="processing"&&<p className="flow-message flow-success" role="status">{copy.payProcessing}</p>}
     {returned==="cancelled"&&<p className="flow-message" role="status">{copy.payCancelled}</p>}
-    {standing&&<p className="rank-own" role="status">{copy.standing.replace("{n}",String(standing.rank))}{" "}
-      {standing.passMinor===null?copy.standingTop:copy.standingPass.replace("{x}",money.format(standing.passMinor/100)).replace("{m}",String(standing.rank-1))}</p>}
+    {standing&&<p className="rank-own" role="status">{standing.rank===1?copy.standingTop:copy.standing.replace("{n}",String(standing.rank))}{" "}
+      {standing.passMinor===null?"":copy.standingPass.replace("{x}",money.format(standing.passMinor/100)).replace("{m}",String(standing.rank-1))}</p>}
     <p className="flow-intro">{copy.payLead}</p>
     <form className="flow-form" onSubmit={pay} noValidate>
       <label className="flow-field"><span>{copy.payAmount}</span>
