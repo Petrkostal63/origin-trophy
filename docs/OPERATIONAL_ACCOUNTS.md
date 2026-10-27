@@ -247,3 +247,23 @@ draft, makes them owner, and keeps the previous owner as `admin` or removes
 them. It writes everything, including a `company.owner_transferred` audit event
 with your name and reason, in one import. If `--from` is no longer the owner,
 or the new owner does not qualify, nothing is written.
+
+## Changing prices (`npm run pricing:activate`)
+
+Prices live in `pricing_versions`, one active version per campaign. Only the company campaign `preseason` can be repriced this way: People checkout still charges its fixed list `people-eur-v1` (from EUR 10), so changing it needs a code change. To change them without a code release, write the new price list as JSON (same shape as `launchPricing` in `lib/preseason/rules.ts`, with a new `id`) and run:
+
+    npm run pricing:activate -- --file prices.json --database origin-trophy --operator "Petr" --reason "Why"
+
+It prints the tiers, asks for confirmation and, in one atomic import, deactivates the current version, activates the new one and writes a `pricing.activated` audit row. A version id can be used only once; no tier may be below EUR 10. Orders already placed keep their version. Update the public price text (payment terms, rules page) in the same change if the visible prices move.
+
+## Selling an ad (`npm run ads`)
+
+Ads are separate from the board: an ad never changes a sponsored position. A placement is a labelled slot on a page (`home` below the homepage board, `rankings` below the full board) with a price and a sales window; a campaign shows one verified company's **approved** logo, a short headline (80 characters) and an https link.
+
+1. Create the placement once, from JSON `{"id":"home-sponsor","name":"Homepage sponsor","surface":"home","priceMinor":20000,"startsAt":<ms>,"endsAt":<ms>,"disclosure":"Advertisement"}`:
+   `npm run ads -- placement --file placement.json --database origin-trophy --operator "Petr" --reason "Why"`
+2. After the company paid (invoice by hand), create the campaign from `{"id":"spring-acme","placementId":"home-sponsor","companySlug":"acme","headline":"…","destination":"https://…","startsAt":<ms>,"endsAt":<ms>,"paymentReference":"INV-…"}`:
+   `npm run ads -- campaign --file campaign.json …`
+3. Check it and approve: `npm run ads -- approve --id spring-acme …` (also `reject`, `pause`). An approval that overlaps another approved campaign in the same placement is refused.
+
+The slot shows nothing unless a campaign is approved, inside its dates and the company's logo is still the approved one. It is always labelled "Advertisement" in the visitor's language, and the link is marked sponsored. Impressions and clicks are daily totals in `ad_stats` (bots excluded). Every step is in `audit_events`.

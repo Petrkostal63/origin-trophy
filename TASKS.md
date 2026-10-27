@@ -1644,7 +1644,7 @@ model already carries both participant types and separate ranking universes.
   derivation.
 - [ ] People board data path (person ranking universe) and public person profile.
   - Required before any person name is public (founder decision 2026-10-26, from docs/MARKET_ASSESSMENT.md section 11): moderation before a name appears, 18+ (already required for reservations), verification for names of well-known people, and a daily cap on new public names if moderation cannot run every day. Market People separately (its own self-ironic hook and channels), one to two weeks after the company launch.
-- [ ] Account deletion (manual today) must also remove `person_profiles` and `person_portraits` rows and photo bytes; the privacy policy promises the photo is kept only until it is replaced or the account is closed (review of #185).
+- [x] Account deletion: automatic erasure 30 days after a deletion request (lib/auth/erasure.ts, run by the mail worker): credentials, sessions, tokens, identities, preferences, People entry and photo bytes, memberships and work-email claims removed; e-mail, People name and person participant anonymised; payments, support, ledger and audit kept. A sole company owner is held back until ownership is transferred. Follow-up: show held-back owners in the operator overview (now only logged as `account.erasure` blocked).
 - [ ] Payments for both universes with configurable minimums (with P0.5).
   - 2026-10-26, branch `claude/people-payments` (needs independent review): People checkout from EUR 10 (lib/people/checkout.ts, migration 0047 with the `people-launch` EUR universes and pricing `people-eur-v1`). Only an approved entry under an active reservation pays; each payment is its own top-up order; reconciliation, ledger, refunds and the People board are the existing participant-based paths. Consumer payment terms keep the 14-day withdrawal (lib/people/payment-terms.ts); `PERSON_PAYMENT_TERMS_FINAL=false`, so only Stripe test mode opens until the founder approves them. No payment mail for individuals yet (payment mail is company-based). Founder decision 2026-10-27: support never moves to another name (the board counts only orders made since the current reservation); an entry removed for deliberate impersonation or a deliberate rule breach is not refunded beyond what the law requires, any other removal or name change is refunded in full (person terms `people-2026-10-27-v3`; AI review of #186: keeping a consumer's money as a sanction may be challenged under the EU Unfair Terms Directive and Civil Code §1813 ff.; the founder declined a lawyer, so the clause is reasoned, open to objection and keeps the 14-day withdrawal; AI review of #186: keeping a consumer's money as a sanction may be challenged under the EU Unfair Terms Directive and Civil Code §1813 ff.; the founder declined a lawyer, so the clause is proportionate, reasoned and open to objection, and the 14-day withdrawal stays; the operator overview flags credit that does not rank). Before live: confirm Stripe receipt e-mails; refund owed is shown in the operator overview.
   - **Founder decision 2026-10-26: People entry from EUR 10** (the minimum for an individual's entry; the amount is configurable in the person universe's pricing, not hard-coded). Market it with its own self-ironic hook (docs/MARKET_ASSESSMENT.md section 11).
@@ -2124,9 +2124,9 @@ model already carries both participant types and separate ranking universes.
 - [x] Payment/provider/support ledger visibility. (2026-10-25: live money per company from the ledger on `/review/overview`, operator only.)
 - [x] Eligible-support and ranking-eligibility visibility. (2026-10-26: remaining eligible rank credit and the company's ranking eligibility per company, live mode, on `/review/overview`, operator only.)
 - [x] Refund/chargeback visibility. (2026-10-25: refunded and charged-back amounts per company, net, same table.)
-- [ ] Pricing/cohort/campaign configuration.
+- [x] Pricing/cohort/campaign configuration. (2026-10-27: `npm run pricing:activate` activates a validated new price list per campaign in one audited import, docs/OPERATIONAL_ACCOUNTS.md; prices change without a release. A web form is not built: price changes are rare and money-critical, so the CLI with confirmation is the safer surface.)
 - [x] Founding Ten status inspection.
-- [ ] Tie-break/ranking configuration.
+- [ ] Tie-break/ranking configuration. (2026-10-27 recommendation: keep "earliest attainment" fixed and published; changing a ranking rule after launch would reorder paid positions, so it should stay a code change with review, not a setting.)
 - [x] Email event/failure visibility and safe resend. (2026-10-25: failed counts and suppressions on `/review/overview`; failed application mail resent by an operator with a reason and audit, `lib/email/resend-failed.ts`. Account and waitlist mail are not resendable by design: their links expire and the person requests a new one.)
 - [x] Marketing consent/suppression visibility. (2026-10-25: consent and suppression counts on `/review/overview`.)
 - [x] Audit log.
@@ -2146,18 +2146,18 @@ model already carries both participant types and separate ranking universes.
 
 > **On hold (founder decision 2026-10-26):** advertising is part of marketing and must be thought through first. It waits for the founder's marketing plan and does not block the company launch.
 
-- [ ] Implement configurable placement definitions.
-- [ ] Implement availability/date windows.
-- [ ] Implement price/config metadata without hard-coding final packages.
-- [ ] Implement campaign/participant assignment where relevant.
-- [ ] Implement creative approval.
-- [ ] Implement destination URL validation.
-- [ ] Implement disclosure label.
-- [ ] Implement start/end scheduling.
-- [ ] Implement impression/click tracking.
-- [ ] Associate commercial/payment reference where applicable.
-- [ ] Prevent expired/unapproved campaigns from rendering.
-- [ ] Prove ad spend does not silently change sponsored rank.
+- [x] Implement configurable placement definitions. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement availability/date windows. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement price/config metadata without hard-coding final packages. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement campaign/participant assignment where relevant. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement creative approval. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement destination URL validation. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement disclosure label. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement start/end scheduling. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Implement impression/click tracking. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Associate commercial/payment reference where applicable. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Prevent expired/unapproved campaigns from rendering. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
+- [x] Prove ad spend does not silently change sponsored rank. (2026-10-27: lib/ads/inventory.ts, migration 0048, `npm run ads`, components/ad-slot.tsx; tests/ads-inventory.test.ts)
 - [ ] Run check/lint/build and commit.
 
 ## P0.9 — Complete website UX and every visible interaction
@@ -2285,7 +2285,7 @@ model already carries both participant types and separate ranking universes.
 - [x] Generate share card for country/sector milestone when backed by real data. (2026-10-26: `/api/share/<slug>?moment=country|sector` adds "#1 IN <COUNTRY/SECTOR>" only while the company leads its country or sector on the live board. The company page picks #1 overall, then country, then sector, then founding.)
 - [x] Do not auto-post externally until credentials/review controls are intentionally enabled. (2026-10-26: sharing is visitor-initiated network links and the system share sheet only (lib/share.ts); nothing posts on its own.)
 - [x] Instrument Business funnel: visit -> join -> account -> verified -> draft -> submitted -> approved -> checkout -> paid -> public listing -> top-up/support -> rank change -> podium change -> share. (2026-10-26: `/review/overview` (operator) counts accounts, confirmed, drafts, submitted, approved, checkout opened, paid, listed, topped up, rank and podium changes from stored records (live mode for money). Visit, join click and share are not counted: they would need tracking the privacy policy does not describe.)
-- [ ] Track ad impressions/clicks.
+- [x] Track ad impressions/clicks. (2026-10-27: daily totals in `ad_stats`, bots excluded.)
 - [x] Track key payment/support failure points. (2026-10-26: `/review/overview` shows failed and stuck payment events, failed payment and ranking mail, and the funnel's checkout-opened vs paid gap.)
 - [x] Keep analytics configurable/privacy-compatible. (2026-10-26: the funnel uses only records the product already keeps; no analytics cookies, scripts or third parties.)
 - [ ] Run check/lint/build and commit.
