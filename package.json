@@ -29,6 +29,7 @@
     "account:grant-role": "node --experimental-strip-types scripts/grant-platform-role.ts",
     "company:transfer-owner": "node --experimental-strip-types scripts/transfer-company-owner.ts",
     "people:release-name": "node --experimental-strip-types scripts/release-name-reservation.ts",
+    "ads": "node --experimental-strip-types scripts/ads.ts",
     "gates": "node scripts/gates.mjs",
     "ship": "node scripts/ship.mjs"
   },

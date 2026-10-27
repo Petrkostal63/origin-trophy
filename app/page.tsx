@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/ad-slot";
 import { foundingMeter } from "@/lib/founding-meter";
 import { WorldHorizons } from "@/components/world-horizons";
 import { OrbitalPlanet } from "@/components/orbital-planet";
@@ -115,7 +116,7 @@ export default async function Home() {
     </section>
     <section className="ranking-section" id="founding-board">
       <div className="section-heading"><div><p className="eyebrow">{t.sponsored}</p><h2>{t.board}</h2></div><SiteLink href="/rankings">{t.all} ↗</SiteLink></div>
-      <SponsoredBoard rows={board.rows.slice(0,10)} state={board.state} podium/><SponsoredDisclosure/>
+      <SponsoredBoard rows={board.rows.slice(0,10)} state={board.state} podium/><SponsoredDisclosure/><AdSlot surface="home" label={t.adLabel}/>
     </section>
     <section className="global-section" aria-labelledby="global-title">
       <div className="global-heading"><div><p className="eyebrow" translate="no">ORIGIN / WORLD</p><h2 id="global-title">{t.countries}</h2><p>{t.countriesDesc}</p></div>

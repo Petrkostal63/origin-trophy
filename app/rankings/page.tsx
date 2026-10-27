@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/ad-slot";
 import { SiteLink } from "@/components/site-link";
 import { ShareBar } from "@/components/share-bar";
 import { SponsoredBoard, SponsoredDisclosure } from "@/components/sponsored-board";
@@ -132,6 +133,7 @@ export default async function RankingsPage({searchParams}:{searchParams:Promise<
         <li key={title}><span className="entry-step-number" aria-hidden="true"><bdi>{place(index+1)}</bdi></span><h3>{title}</h3><p>{text}</p></li>)}
       </ol>
     </section>
+    <AdSlot surface="rankings" label={t.adLabel}/>
     <SponsoredDisclosure/>
   </main>;
 }

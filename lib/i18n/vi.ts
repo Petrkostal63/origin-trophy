@@ -35,6 +35,7 @@ emptyDesc: Khi những doanh nghiệp đầu tiên được duyệt và đã tha
 unavailable: Hiện không khả dụng
 retry: Vui lòng thử lại sau ít phút.
 sponsored: ĐƯỢC TÀI TRỢ / THƯƠNG MẠI
+adLabel: Quảng cáo
 disclosure: Vị trí phản ánh tổng hỗ trợ quảng bá trả phí hợp lệ đã xác nhận, không phải chất lượng doanh nghiệp. Hỗ trợ nhiều hơn có vị trí cao hơn. Nếu bằng nhau, ưu tiên thời điểm xác nhận tổng hiện tại sớm hơn, rồi ID doanh nghiệp. Hoàn tiền và bồi hoàn loại bỏ hỗ trợ không hợp lệ. Thanh toán không mua được kết quả Games hay cúp thường niên.
 next: CHƯƠNG TIẾP THEO · ĐANG PHÁT TRIỂN
 gamesTitle: Trí tuệ. Chiến lược. Kỹ năng.
